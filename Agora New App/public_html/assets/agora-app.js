@@ -239,7 +239,7 @@ const conectada = () => !!ESPACIO?.conectada;
 /** Módulos cuyos datos se leen y escriben en la cuenta cuando la subcuenta está conectada. */
 const EN_VIVO = ['contactos', 'oportunidades', 'tareas'];
 /* 2.8.6 · Los dueños de Ágora (Master y Superadmin) ven todos los módulos, sin importar permisos, reporte cargado ni módulos apagados. */
-const moduleAllowed = id => { if (MODS[id] && esSuperAdmin()) return true; try { return !!MODS[id]?.ok(); } catch { return false; } };
+const moduleAllowed = id => { if (MODS[id] && esSuperAdmin()) return true; if (!puedeMod(id)) return false; /* 2.29.0 */ try { return !!MODS[id]?.ok(); } catch { return false; } };
 const moduleCaption = id => moduleAllowed(id) ? MODS[id].desc : 'Acceso restringido para tu rol · Consulta al administrador.';
 const homeMod = () => ALL()[0] || null;
 /* Nombre del módulo de agencia que antes se llamaba "Gobierno de agencia" (2.1.7). Cambiarlo aquí lo cambia en todo el panel. */
@@ -2397,28 +2397,80 @@ function permisoRol(rol, clave) {
   const inicial = PERMISOS_MATRIZ.find(p => p[0] === clave)?.[2] || [];
   return PERMISOS_CONFIG?.[rol]?.[clave] ?? inicial.includes(rol);
 }
+/* 2.29.0 · Permisos individuales por módulo (pedido del usuario): cada módulo tiene «Ver» (el general: apagado, la persona no entra
+   aunque tenga acciones encendidas) y sus acciones. Solo restringen lo que el rol ya permite. El servidor lo exige ruta por ruta
+   (Security/Modulos.php); aquí se esconden el módulo y los botones de las acciones apagadas. */
+const MOD_ACCIONES = {comercial: ['descargar'], inicio: ['descargar'], bandeja: ['crear', 'editar'], contactos: ['crear', 'editar', 'descargar'],
+  oportunidades: ['crear', 'editar', 'descargar'], tareas: ['crear', 'editar'], equipo: ['descargar'], publicidad: ['descargar'], redes: ['descargar'],
+  ventas: ['crear', 'editar', 'descargar'], facturacion: ['editar', 'descargar'], productos: ['crear', 'editar', 'eliminar'], catalogo: ['descargar'],
+  costos: ['editar', 'descargar'], tendencias: ['descargar'], calidad: ['descargar'], facturas: ['crear', 'editar', 'eliminar', 'descargar'],
+  libroVentas: ['descargar'], datosFiscales: ['editar', 'eliminar'], tasasBcv: ['editar'], convenios: ['crear', 'editar', 'eliminar', 'descargar'],
+  conConvenio: ['descargar'], registro: ['descargar'], auditoria: ['descargar'], configuracion: ['editar'], usuarios: ['crear', 'editar', 'eliminar'],
+  conexiones: ['editar'], personalizar: ['editar'], migracion: ['crear', 'descargar']};
+const ACC_NOMBRE = {crear: 'Crear', editar: 'Editar', eliminar: 'Eliminar', descargar: 'Descargar'};
+/* Rótulos más claros donde la acción tiene un nombre propio. */
+const ACC_ROTULO = {bandeja: {crear: 'Responder', editar: 'Reasignar'}, facturas: {eliminar: 'Anular'}, facturacion: {editar: 'Marcar cobros'}, usuarios: {crear: 'Invitar'}};
+/* Qué permiso del rol hace falta para entrar al módulo o para la acción (si el rol no lo tiene, no se puede ni encender). */
+const MOD_ROL = {bandeja: 'datos.consultar', contactos: 'datos.consultar', oportunidades: 'datos.consultar', tareas: 'datos.consultar', comercial: 'datos.consultar',
+  convenios: 'datos.consultar', conConvenio: 'datos.consultar', usuarios: 'usuarios.administrar', conexiones: 'ajustes.editar', auditoria: 'auditoria.ver', registro: 'auditoria.ver'};
+const ACC_ROL = {bandeja: {crear: 'conversaciones.atender', editar: 'conversaciones.reasignar'}, convenios: {crear: 'convenios.enviar'}};
+function puedeMod(k, acc = 'ver') {
+  if (esSuperAdmin()) return true;
+  const m = ESPACIO?.permisos?.modulos?.[k]; if (!m) return true;
+  return m.ver !== false && (acc === 'ver' || m[acc] !== false);
+}
 function permisosUsuarioModal(u) {
   if (!esSuperAdmin() && !esAdmin()) return;
-  const rol = u.rol;
-  const body = PERMISOS_MATRIZ.map(([clave, titulo]) => {
-    const reserved = PERMISOS_RESERVADOS.has(clave) || rol === 'SUPERADMIN';
-    const actual = u.permisos?.[clave];
-    return `<label class="perm-persona"><span>${esc(titulo)}</span><select data-override="${esc(clave)}" ${reserved ? 'disabled' : ''}>
-       <option value="inherit" ${actual === undefined ? 'selected' : ''}>Heredar rol</option>
-       <option value="allow" ${!PERMISOS_MATRIZ.find(p=>p[0]===clave)?.[2].includes(rol)?'disabled':''} ${actual === true ? 'selected' : ''}>Permitir</option>
-       <option value="deny" ${actual === false ? 'selected' : ''}>Denegar</option></select></label>`;
-  }).join('');
+  const rol = u.rol, apag = JSON.parse(JSON.stringify(u.modulos || {}));
+  const rolDeja = k => !k || permisoRol(rol, k);
+  const grupos = Object.keys(GRUPOS).map(g => [g, Object.keys(MODS).filter(k => MODS[k].g === g && MOD_ACCIONES[k] && !MODS[k].dentro)]).filter(([, l]) => l.length);
+  const fila = k => {
+    const m = MODS[k], entra = rolDeja(MOD_ROL[k]), ve = entra && apag[k]?.ver !== false;
+    const accs = MOD_ACCIONES[k].map(a => { const deja = entra && rolDeja(ACC_ROL[k]?.[a]); const on = deja && apag[k]?.[a] !== false;
+      return `<label class="pm-acc${deja ? '' : ' off'}"><input type="checkbox" data-pm-acc="${a}" ${on ? 'checked' : ''} ${deja && ve ? '' : 'disabled'}> ${esc(ACC_ROTULO[k]?.[a] || ACC_NOMBRE[a])}</label>`; }).join('');
+    return `<div class="pm-mod${ve ? '' : ' is-off'}" data-pm-mod="${k}"><div class="pm-mod-h"><span class="pm-nom">${esc(m.name)}${entra ? '' : '<small>Su rol no entra aquí</small>'}</span>
+      <label class="pm-ver"><input type="checkbox" role="switch" data-pm-ver ${ve ? 'checked' : ''} ${entra ? '' : 'disabled'}> <span>Ver</span></label></div><div class="pm-accs">${accs}</div></div>`;
+  };
   const s = openModal(modalHead('Permisos individuales', esc(u.nombre) + ' · ' + esc(ROLES_SISTEMA[rol]?.l || rol)) +
-    `<form class="form"><p class="dialog-copy">Las excepciones se aplican a esta persona y subcuenta dentro del alcance de su rol.</p>${body}<p class="fld-err" role="alert"></p><div class="form-ft"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn btn-cta">Guardar permisos</button></div></form>`);
+    `<form class="form pm-form"><p class="dialog-copy">Por módulo: <b>Ver</b> es el permiso general (si está apagado, no entra al módulo aunque tenga acciones encendidas) y debajo van las acciones. Solo se puede quitar lo que su rol permite.</p>
+     <input type="search" class="pm-buscar" placeholder="Buscar un módulo" aria-label="Buscar un módulo">
+     ${grupos.map(([g, l]) => `<section class="pm-grupo" data-pm-g="${g}"><h3>${esc(GRUPOS[g].name)}</h3>${l.map(fila).join('')}</section>`).join('')}
+     <p class="fld-err" role="alert"></p><div class="form-ft"><button type="button" class="btn" data-pm-todo>${icon('refresh')}Todo lo de su rol</button><span class="grow"></span><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn btn-cta">Guardar permisos</button></div></form>`, {wide: true});
   const f = s.querySelector('form');
+  const leer = () => { const out = {}; f.querySelectorAll('[data-pm-mod]').forEach(d => { const k = d.dataset.pmMod, v = d.querySelector('[data-pm-ver]');
+    if (!v.disabled && !v.checked) (out[k] ||= {}).ver = false;
+    d.querySelectorAll('[data-pm-acc]').forEach(c => { if (!c.closest('.off') && !c.checked && !(c.disabled && v.checked)) (out[k] ||= {})[c.dataset.pmAcc] = false; }); }); return out; };
+  f.addEventListener('change', e => {
+    const v = e.target.closest('[data-pm-ver]'); if (!v) return;
+    const d = v.closest('[data-pm-mod]'); d.classList.toggle('is-off', !v.checked);
+    d.querySelectorAll('[data-pm-acc]').forEach(c => { if (!c.closest('.off')) c.disabled = !v.checked; });
+  });
+  f.querySelector('.pm-buscar').oninput = e => { const q = e.target.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    f.querySelectorAll('.pm-grupo').forEach(g => { let n = 0; g.querySelectorAll('[data-pm-mod]').forEach(d => { const ok = !q || d.querySelector('.pm-nom').textContent.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(q); d.hidden = !ok; n += ok; }); g.hidden = !n; }); };
+  f.querySelector('[data-pm-todo]').onclick = () => { f.querySelectorAll('[data-pm-mod]').forEach(d => { const v = d.querySelector('[data-pm-ver]'); if (!v.disabled) v.checked = true; d.classList.remove('is-off');
+    d.querySelectorAll('[data-pm-acc]').forEach(c => { if (!c.closest('.off')) { c.checked = true; c.disabled = v.disabled; } }); }); };
   f.onsubmit = async ev => {
-    ev.preventDefault(); const permisos = {};
-    f.querySelectorAll('[data-override]').forEach(sel => { if (!sel.disabled && sel.value !== 'inherit') permisos[sel.dataset.override] = sel.value === 'allow'; });
-    const b = f.querySelector('[type=submit]'); busy(b, true, 'Guardando…');
-    try { await agoraApi('workspace/usuarios/permisos', {method:'POST', body:{id:u.id, permisos}}); await cargarUsuarios(true); closeModal(); repaint(); toast('Permisos individuales actualizados.'); }
-    catch(x) { b.disabled = false; f.querySelector('.fld-err').textContent = x.message; }
+    ev.preventDefault(); const b = f.querySelector('[type=submit]'); busy(b, true, 'Guardando…');
+    try { await agoraApi('workspace/usuarios/permisos', {method: 'POST', body: {id: u.id, modulos: leer()}}); await cargarUsuarios(true); closeModal(); repaint(); toast('Permisos guardados.'); }
+    catch (x) { b.disabled = false; busy(b, false); f.querySelector('.fld-err').textContent = x.message; }
   };
 }
+/* 2.29.0 · Botones de acciones apagadas: se esconden en el módulo abierto (y en sus ventanas). El servidor las rechaza igual. */
+const ACC_TEXTO = {crear: /^(\+\s*)?(Agregar|Nuevo|Nueva|Crear|Registrar|Invitar|Importar|Emitir|Cargar)\b/i, editar: /^(Editar(?! Dashboard)|Cambiar|Marcar|Mover|Asignar|Reasignar)\b/i,
+  eliminar: /^(Eliminar|Borrar|Anular|Quitar)\b/i, descargar: /^Descargar\b/i};
+function accionesAplicar() {
+  if (esSuperAdmin() || !ESPACIO?.permisos?.modulos) return;
+  const k = R?.mod; if (!k) return;
+  const raices = [document.querySelector('main#app'), document.getElementById('layer')].filter(Boolean);
+  for (const [acc, re] of Object.entries(ACC_TEXTO)) {
+    if (puedeMod(k, acc)) continue;
+    raices.forEach(r => r.querySelectorAll('button, a.btn').forEach(b => { if (!b.hidden && re.test((b.textContent || '').trim())) { b.hidden = true; b.dataset.pmOculto = acc; } }));
+  }
+  // La Bandeja: sin «Responder» no hay cuadro para escribir; sin editar oportunidades, no hay «ganada» ni «perdido».
+  if (!puedeMod('bandeja', 'crear')) document.querySelectorAll('#live-composer').forEach(x => { x.hidden = true; });
+  if (!puedeMod('oportunidades', 'editar')) document.querySelectorAll('#live-won, #live-lost').forEach(x => { x.hidden = true; });
+}
+(() => { let t = null; const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(accionesAplicar, 60); }); const go = () => mo.observe(document.body, {childList: true, subtree: true}); if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); })();
 document.addEventListener('change', e => {
   if (e.target.matches?.('#matriz-permisos [data-perm-rol]')) {
     const c = e.target, rol = c.dataset.permRol, clave = c.dataset.permClave;
@@ -4379,7 +4431,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.28.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.29.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

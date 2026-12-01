@@ -52,6 +52,8 @@ try{
  // Al recargar o volver al módulo salen al instante. Cualquier cambio guardado en la subcuenta borra las copias (nunca se ve un dato
  // viejo después de editar). Se guardan en servidor/storage/cache-vivo (fuera de la parte pública) y se limpian solas.
  $vivoDir=dirname($bootstrap).'/storage/cache-vivo';
+ // 2.29.0 · Permisos individuales por módulo: una persona sin «ver» (o sin la acción) en un módulo no usa sus rutas.
+ if($api->a->user)\Agora\Security\Modulos::exigir($api->a,$db,$path,$method);
  if($api->a->user&&$method!=='GET'){$tw=(int)($_SERVER['HTTP_X_WORKSPACE_ID']??0);if($tw>0&&is_dir($vivoDir))@file_put_contents("$vivoDir/gen-$tw",bin2hex(random_bytes(6)));}
  if($api->a->user&&$method==='GET'&&in_array($path,['workspace/dashboard','workspace/board-month','workspace/dia','workspace/ads','workspace/eficacia','workspace/campanas','workspace/indicadores'],true)){
   try{

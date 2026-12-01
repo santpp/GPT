@@ -1445,3 +1445,19 @@ code.clave-temp { display: inline-block; margin-top: 10px; padding: 8px 12px; bo
 .wg-graf .wg-lista2 li b,.wg-graf .wg-barrash b,.wg-graf .wg-embudo b{text-align:right}
 .wg-graf .wg-calor{width:auto;margin:0}
 .wg-graf .wg-calor td{width:34px}
+/* 2.29.0 · Permisos individuales por módulo */
+.pm-form .pm-buscar{width:100%;margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.pm-grupo{margin:0 0 14px}
+.pm-grupo h3{font-size:16.5px;margin:0 0 8px}
+.pm-mod{border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin:0 0 8px;background:#fff}
+.pm-mod-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pm-nom{font-weight:600;overflow-wrap:anywhere}
+.pm-nom small{display:block;font-weight:400;color:var(--muted)}
+.pm-ver{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.pm-ver input,.pm-acc input{width:18px;height:18px;accent-color:var(--ag-1,#ad103c)}
+.pm-accs{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}
+.pm-accs:empty{display:none}
+.pm-acc{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.pm-acc.off{color:var(--muted);text-decoration:line-through}
+.pm-mod.is-off{background:var(--fill,#f6f6f8)}
+.pm-mod.is-off .pm-accs{opacity:.45}

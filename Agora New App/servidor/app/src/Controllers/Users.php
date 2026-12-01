@@ -86,7 +86,11 @@ final class Users {
    foreach($roles as $role=>$rules){if(!in_array($role,['ADMIN','SUPERVISOR','EJECUTIVO','CONSULTA','REMITENTE','USUARIO','VISOR'])||!is_array($rules))Http::fail('Rol inválido.');$this->validateRules($role,$rules);}
    $this->db->saveSetting($t,'permissions.roles',$roles);
   }else{
-   if($method!=='POST')Http::fail('Método no permitido.',405);$id=Http::integer($b['id']??0,1,PHP_INT_MAX);$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=? FOR UPDATE',[$id,$t]);if(!$u||(int)$id===(int)$this->auth->user['id'])Http::fail('Usuario protegido o fuera de alcance.',403);$rules=$b['permisos']??null;if(!is_array($rules))Http::fail('Permisos inválidos.');$this->validateRules($u['role'],$rules);$this->db->saveSetting($t,'permissions.user.'.$id,$rules);
+   if($method!=='POST')Http::fail('Método no permitido.',405);$id=Http::integer($b['id']??0,1,PHP_INT_MAX);$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=? FOR UPDATE',[$id,$t]);if(!$u||(int)$id===(int)$this->auth->user['id'])Http::fail('Usuario protegido o fuera de alcance.',403);// 2.29.0 · Permisos por módulo: llegan en «modulos» y reemplazan a las restricciones viejas que tienen su equivalente; las demás se conservan.
+   if(array_key_exists('modulos',$b)){if(in_array($u['role'],['MASTER','SUPERADMIN'],true))Http::fail('Los dueños no tienen restricciones.',403);$mods=\Agora\Security\Modulos::limpiar($b['modulos']);
+    $prev=$this->db->setting($t,'permissions.user.'.$id,[]);$rules=[];foreach((array)$prev as $k=>$v)if($k!=='modulos'&&!isset(\Agora\Security\Modulos::ANTES[$k])&&isset(Auth::POLICY[$k])&&is_bool($v))$rules[$k]=$v;
+    if($mods)$rules['modulos']=$mods;$this->db->saveSetting($t,'permissions.user.'.$id,$rules);}
+   else{$rules=$b['permisos']??null;if(!is_array($rules))Http::fail('Permisos inválidos.');$this->validateRules($u['role'],$rules);$this->db->saveSetting($t,'permissions.user.'.$id,$rules);}
   }$this->auth->audit('permisos.actualizados','usuario',(string)($b['id']??'roles'));return ['ok'=>true];
  }
  private function validateRules(string $role,array $rules):void{foreach($rules as $key=>$value)if(!isset(Auth::POLICY[$key])||$key==='subcuentas.cambiar'||!is_bool($value)||($value&&!in_array($role,Auth::POLICY[$key],true)))Http::fail('Los permisos solo pueden restringir el alcance del rol.');}

@@ -1,5 +1,12 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.29.0 · Permisos individuales por módulo (1 dic):**
+- En Usuarios y roles → «…» de una persona → **Permisos individuales**, ahora los permisos van **por módulo**, agrupados como el menú y con buscador.
+- Cada módulo tiene **«Ver»**, el permiso general: si está apagado, la persona no ve ese módulo ni puede usarlo, aunque tenga sus acciones encendidas. Debajo van las acciones que tenga el módulo: crear, editar, eliminar y descargar (con su nombre propio donde lo hay: «Responder» y «Reasignar» en la Bandeja, «Anular» en Facturas, «Marcar cobros» en Cobros, «Invitar» en Usuarios).
+- Solo se puede quitar lo que el rol permite: lo que su rol no deja aparece bloqueado («Su rol no entra aquí»). «Todo lo de su rol» lo devuelve todo.
+- El servidor lo exige ruta por ruta (no solo se esconde): sin «Ver», las rutas del módulo responden «Tu acceso no incluye este módulo»; sin una acción, «Tu acceso a este módulo no te deja …». En pantalla se esconden el módulo del menú y los botones de las acciones apagadas.
+- Las restricciones guardadas antes se leen en el modelo nuevo y se reemplazan al guardar.
+
 **Novedades 2.28.0 · Widgets, etapa 2 (28 nov; fases 7, 9, 10 y 11 aprobadas):**
 - **Widget de datos (constructor libre, sin fórmulas):** en «Editar Dashboard» → «Widget de datos» se elige qué contar (ventas, cuotas de cobro, oportunidades, contactos, tareas, conversaciones, plantillas de WhatsApp pedidas), cómo (contar, sumar, promedio, mínimo, máximo), el período (el mes del widget, los últimos 12 meses o todo) y por qué agrupar (vendedor, producto, forma de cobro, moneda, embudo, etapa, responsable, canal, etiqueta, campos personalizados, día, semana, mes, día de la semana u hora).
 - **Filtros por widget:** hasta 6, con «es» o «no es» y los valores reales para marcar.
