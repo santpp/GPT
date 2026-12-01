@@ -7,6 +7,12 @@
 - El servidor lo exige ruta por ruta (no solo se esconde): sin «Ver», las rutas del módulo responden «Tu acceso no incluye este módulo»; sin una acción, «Tu acceso a este módulo no te deja …». En pantalla se esconden el módulo del menú y los botones de las acciones apagadas.
 - Las restricciones guardadas antes se leen en el modelo nuevo y se reemplazan al guardar.
 
+**Ejecutivos sin conversaciones ni leads (reporte del usuario, 1 dic):**
+- Decisión del usuario: los ejecutivos ven **solo lo asignado a ellos**, y el enlace con su usuario de la cuenta se hace **solo, por correo**.
+- La causa era el enlace: un ejecutivo cuyo correo en Ágora no coincide con ningún usuario de la cuenta, o cuyo usuario se creó en la cuenta después de conectarla, no veía nada («No tienes permiso para consultar esta cuenta»).
+- Ahora, si no tiene enlace, Ágora relee el equipo de la cuenta (como mucho cada 10 minutos) y lo enlaza si encuentra su correo. Si no, le dice claramente qué pasa («Tu usuario de Ágora (correo) no está enlazado con tu usuario de la cuenta…») y la administración recibe una vez el aviso «Falta enlazar a …», que lleva a Usuarios y roles.
+
+
 **Novedades 2.28.0 · Widgets, etapa 2 (28 nov; fases 7, 9, 10 y 11 aprobadas):**
 - **Widget de datos (constructor libre, sin fórmulas):** en «Editar Dashboard» → «Widget de datos» se elige qué contar (ventas, cuotas de cobro, oportunidades, contactos, tareas, conversaciones, plantillas de WhatsApp pedidas), cómo (contar, sumar, promedio, mínimo, máximo), el período (el mes del widget, los últimos 12 meses o todo) y por qué agrupar (vendedor, producto, forma de cobro, moneda, embudo, etapa, responsable, canal, etiqueta, campos personalizados, día, semana, mes, día de la semana u hora).
 - **Filtros por widget:** hasta 6, con «es» o «no es» y los valores reales para marcar.

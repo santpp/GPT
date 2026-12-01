@@ -125,6 +125,20 @@ final class MotorMobile {
   self::instalar($erp,$config);self::arrancar($config);
   if(!\query('SELECT 1 FROM ghl_connections WHERE id=? AND tenant_id=?',[$tenant,self::AGENCIA])->fetchColumn())self::sincronizar($erp,$config,$tenant);
   $restringido=$a->assignedOnly();
+  // 2.29.0 · Quien solo ve lo suyo necesita estar enlazado con su usuario de la cuenta. El enlace por correo ya es automático;
+  // si no aparece, se relee el equipo de la cuenta (como mucho cada 10 minutos) por si su usuario se creó después, y si sigue
+  // sin enlace se le dice claramente (en vez de «sin permiso») y se avisa una vez a la administración.
+  if($restringido){
+   $links=new \Agora\Services\UserLinks($erp);$yo=['id'=>$user['id'],'email'=>$user['email']];
+   if(!$links->forUser((int)$tenant,$yo)){
+    $ult=(int)$erp->setting((int)$tenant,'equipo.releido',0);
+    if(time()-$ult>600){$erp->saveSetting((int)$tenant,'equipo.releido',time());try{self::sincronizar($erp,$config,(int)$tenant);}catch(\Throwable){}}
+    if(!$links->forUser((int)$tenant,$yo)){
+     \Agora\Services\Notificaciones::aRoles($erp,(int)$tenant,['ADMIN'],'aviso','Falta enlazar a '.$user['name'],'Su correo ('.$user['email'].') no coincide con ningún usuario de la cuenta, así que no ve conversaciones ni leads. Enlázalo en Usuarios y roles.','/usuarios','sin-enlace:'.$user['id']);
+     Http::fail('Tu usuario de Ágora ('.$user['email'].') no está enlazado con tu usuario de la cuenta, por eso no ves conversaciones ni leads. Ya avisamos a la administración: te enlaza en Usuarios y roles (o usa el mismo correo en los dos lados).',403);
+    }
+   }
+  }
   $puede=static function(string $k)use($a):bool{try{$a->permit($k);return true;}catch(HttpError){return false;}};
   $escribe=$puede('conversaciones.atender');$reasigna=$puede('conversaciones.reasignar');
   // 2.4.0 · una tarea creada o completada desde la ficha del contacto queda también en el módulo Tareas (misma tarea, mismo identificador).
