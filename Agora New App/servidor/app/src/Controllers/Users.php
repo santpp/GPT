@@ -87,9 +87,12 @@ final class Users {
    $this->db->saveSetting($t,'permissions.roles',$roles);
   }else{
    if($method!=='POST')Http::fail('Método no permitido.',405);$id=Http::integer($b['id']??0,1,PHP_INT_MAX);$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=? FOR UPDATE',[$id,$t]);if(!$u||(int)$id===(int)$this->auth->user['id'])Http::fail('Usuario protegido o fuera de alcance.',403);// 2.29.0 · Permisos por módulo: llegan en «modulos» y reemplazan a las restricciones viejas que tienen su equivalente; las demás se conservan.
-   if(array_key_exists('modulos',$b)){if(in_array($u['role'],['MASTER','SUPERADMIN'],true))Http::fail('Los dueños no tienen restricciones.',403);$mods=\Agora\Security\Modulos::limpiar($b['modulos']);
+   if(array_key_exists('modulos',$b)){if(in_array($u['role'],['MASTER','SUPERADMIN'],true))Http::fail('Los dueños tienen todo: no llevan permisos individuales.',403);$mods=\Agora\Security\Modulos::limpiar($b['modulos'],$u['role']);
     $prev=$this->db->setting($t,'permissions.user.'.$id,[]);$rules=[];foreach((array)$prev as $k=>$v)if($k!=='modulos'&&!isset(\Agora\Security\Modulos::ANTES[$k])&&isset(Auth::POLICY[$k])&&is_bool($v))$rules[$k]=$v;
-    if($mods)$rules['modulos']=$mods;$this->db->saveSetting($t,'permissions.user.'.$id,$rules);}
+    if($mods)$rules['modulos']=$mods;
+    // 2.30.0 · alcance: ver solo lo asignado o todo el equipo (se guarda solo si difiere de la plantilla del rol)
+    $al=$b['alcance']??null;if($al!==null){if(!in_array($al,['propio','todo'],true))Http::fail('Alcance inválido.');if(($al==='propio')!==in_array($u['role'],\Agora\Security\Modulos::SOLO_PROPIO,true))$rules['alcance']=$al;}
+    $this->db->saveSetting($t,'permissions.user.'.$id,$rules);\Agora\Security\Modulos::olvidar();}
    else{$rules=$b['permisos']??null;if(!is_array($rules))Http::fail('Permisos inválidos.');$this->validateRules($u['role'],$rules);$this->db->saveSetting($t,'permissions.user.'.$id,$rules);}
   }$this->auth->audit('permisos.actualizados','usuario',(string)($b['id']??'roles'));return ['ok'=>true];
  }

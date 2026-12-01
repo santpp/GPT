@@ -1461,3 +1461,8 @@ code.clave-temp { display: inline-block; margin-top: 10px; padding: 8px 12px; bo
 .pm-acc.off{color:var(--muted);text-decoration:line-through}
 .pm-mod.is-off{background:var(--fill,#f6f6f8)}
 .pm-mod.is-off .pm-accs{opacity:.45}
+/* 2.30.0 · El rol como plantilla: punto en lo cambiado y alcance de los datos */
+.pm-dif{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ag-1,#ad103c);margin-left:6px;vertical-align:middle}
+.pm-alcance{border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.pm-alcance legend{font-weight:600;padding:0 6px}
+.pm-alcance small{flex-basis:100%;color:var(--muted)}

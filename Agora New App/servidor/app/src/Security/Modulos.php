@@ -55,10 +55,6 @@ final class Modulos {
   'admin/integrations'=>[['conexiones'],null],'admin/integrations/'=>[['conexiones'],null],'admin/access-channel'=>[['conexiones'],null],'admin/access-channel/'=>[['conexiones'],null],
   'workspace/personalizar'=>[['personalizar'],null],'workspace/migracion/'=>[['migracion'],null],
  ];
- /** 2.29.1 · Lo que se puede DAR a una persona aunque su rol no lo traiga (módulo => acción => permiso del rol que concede). */
- public const OTORGABLES=['registro'=>['ver'=>'auditoria.ver'],'auditoria'=>['ver'=>'auditoria.ver'],'bandeja'=>['editar'=>'conversaciones.reasignar']];
- /** 2.29.1 · Módulos que solo usa la administración: dárselos a otro rol sería hacerlo administrador (cambia su rol). */
- public const SOLO_ADMIN=['usuarios','conexiones'];
  /** 2.29.0 · Cómo se leen las restricciones viejas (una por función) en el modelo por módulo. Al guardar con la pantalla nueva se cambian por estas. */
  public const ANTES=[
   'datos.consultar'=>[['bandeja','ver'],['contactos','ver'],['oportunidades','ver'],['tareas','ver'],['comercial','ver'],['convenios','ver'],['conConvenio','ver']],
@@ -73,60 +69,96 @@ final class Modulos {
   'workspace/won-alert'=>'editar','workspace/embudos'=>'editar','workspace/config-mensual'=>'editar','workspace/personalizar'=>'editar','workspace/fiscal/perfil'=>'editar','workspace/fiscal/rangos'=>'crear',
   'workspace/fiscal/clientes'=>'editar','workspace/fiscal/tasas'=>'editar','contratos/calculo'=>'ver','workspace/reminders'=>'editar'];
 
- /** Lo que esta persona tiene apagado en esta subcuenta: [módulo => [acción => false]]. */
- public static function apagados(DB $db,int $tenant,int $user):array{
-  return self::desde($db->setting($tenant,'permissions.user.'.$user,[]));
- }
- /** Lo apagado, a partir de lo guardado para la persona (formato nuevo y restricciones viejas). */
- public static function desde(mixed $s):array{
-  $s=is_array($s)?$s:[];$m=is_array($s['modulos']??null)?$s['modulos']:[];
-  $out=[];foreach(self::ANTES as $k=>$pares)if(($s[$k]??null)===false)foreach($pares as [$mod,$a])$out[$mod][$a]=false; // restricciones guardadas antes de 2.29.0
-  foreach($m as $mod=>$acc)if(isset(self::MODULOS[$mod])&&is_array($acc))foreach($acc as $a=>$v)if($v===false&&isset(self::ACCIONES[$a]))$out[$mod][$a]=false;
+ /** 2.30.0 · El rol es solo una PLANTILLA (como en la cuenta): qué trae cada rol por defecto en cada módulo. A cada persona se le
+  *  puede encender o apagar cualquier cosa encima de su plantilla. Los dueños (MASTER, SUPERADMIN) tienen todo. */
+ private const A=['ADMIN'],AS=['ADMIN','SUPERVISOR'],ASE=['ADMIN','SUPERVISOR','EJECUTIVO'],ASER=['ADMIN','SUPERVISOR','EJECUTIVO','REMITENTE'],
+  LEC=['ADMIN','SUPERVISOR','EJECUTIVO','CONSULTA'],FAC=['ADMIN','SUPERVISOR','EJECUTIVO','REMITENTE','CONSULTA','USUARIO'],TODOS=['ADMIN','SUPERVISOR','EJECUTIVO','CONSULTA','REMITENTE','USUARIO','VISOR'];
+ public const PLANTILLA=[
+  'comercial'=>['ver'=>self::LEC,'descargar'=>self::LEC],'inicio'=>['ver'=>self::AS,'descargar'=>self::AS],
+  'bandeja'=>['ver'=>self::LEC,'crear'=>self::ASER,'editar'=>self::AS],'contactos'=>['ver'=>self::LEC,'crear'=>self::ASER,'editar'=>self::ASER,'descargar'=>self::LEC],
+  'oportunidades'=>['ver'=>self::LEC,'crear'=>self::ASER,'editar'=>self::ASER,'descargar'=>self::LEC],'tareas'=>['ver'=>self::LEC,'crear'=>self::ASER,'editar'=>self::ASER],
+  'equipo'=>['ver'=>self::AS,'descargar'=>self::AS],'publicidad'=>['ver'=>self::AS,'descargar'=>self::AS],'redes'=>['ver'=>self::AS,'descargar'=>self::AS],
+  'ventas'=>['ver'=>self::LEC,'crear'=>self::ASER,'editar'=>self::AS,'descargar'=>self::LEC],'facturacion'=>['ver'=>self::LEC,'editar'=>self::ASE,'descargar'=>self::LEC],
+  'productos'=>['ver'=>self::LEC,'crear'=>self::A,'editar'=>self::A,'eliminar'=>self::A],'catalogo'=>['ver'=>self::AS,'descargar'=>self::AS],
+  'costos'=>['ver'=>self::AS,'editar'=>self::A,'descargar'=>self::AS],'tendencias'=>['ver'=>self::AS,'descargar'=>self::AS],'calidad'=>['ver'=>self::AS,'descargar'=>self::AS],
+  'facturas'=>['ver'=>self::FAC,'crear'=>['ADMIN','SUPERVISOR','EJECUTIVO','REMITENTE','USUARIO'],'editar'=>self::AS,'eliminar'=>self::AS,'descargar'=>self::FAC],
+  'libroVentas'=>['ver'=>self::AS,'descargar'=>self::AS],'datosFiscales'=>['ver'=>self::AS,'editar'=>self::A,'eliminar'=>self::A],'tasasBcv'=>['ver'=>self::TODOS,'editar'=>self::A],
+  'convenios'=>['ver'=>self::LEC,'crear'=>['ADMIN','EJECUTIVO'],'editar'=>['ADMIN','EJECUTIVO'],'eliminar'=>self::A,'descargar'=>self::LEC],'conConvenio'=>['ver'=>self::LEC,'descargar'=>self::LEC],
+  'registro'=>['ver'=>self::AS,'descargar'=>self::AS],'auditoria'=>['ver'=>self::AS,'descargar'=>self::AS],'configuracion'=>['ver'=>self::A,'editar'=>self::A],
+  'usuarios'=>['ver'=>self::A,'crear'=>self::A,'editar'=>self::A,'eliminar'=>self::A],'conexiones'=>['ver'=>self::A,'editar'=>self::A],
+  'personalizar'=>['ver'=>self::A,'editar'=>self::A],'migracion'=>['ver'=>self::A,'crear'=>self::A,'descargar'=>self::A],
+ ];
+ /** Permisos de función de antes (Auth::POLICY) → de qué módulo y acción salen ahora. */
+ public const CLAVES=[
+  'datos.consultar'=>[['bandeja','ver'],['contactos','ver'],['oportunidades','ver'],['tareas','ver'],['comercial','ver'],['convenios','ver'],['conConvenio','ver']],
+  'conversaciones.atender'=>[['bandeja','crear'],['contactos','editar']],'conversaciones.reasignar'=>[['bandeja','editar']],'convenios.enviar'=>[['convenios','crear']],
+  'usuarios.administrar'=>[['usuarios','ver']],'ajustes.editar'=>[['conexiones','ver'],['configuracion','ver']],'auditoria.ver'=>[['auditoria','ver'],['registro','ver']],
+  'equipo.metricas'=>[['equipo','ver'],['inicio','ver']],'facturas.ver'=>[['facturas','ver']],'facturas.emitir'=>[['facturas','crear']],'facturas.anular'=>[['facturas','eliminar']],
+  'fiscal.configurar'=>[['datosFiscales','editar']],'libro.ventas'=>[['libroVentas','ver']],
+ ];
+ private const DUENOS=['MASTER','SUPERADMIN'];
+ /** Roles que por plantilla solo ven lo asignado a ellos. */
+ public const SOLO_PROPIO=['USUARIO','CONSULTA','VISOR','REMITENTE','EJECUTIVO'];
+ /** true mientras la ruta pedida está permitida por los permisos de la persona: las comprobaciones de rol de esa ruta se dan por cumplidas. */
+ public static bool $ruta=false;
+ private static array $cache=[];
+
+ public static function plantilla(string $rol):array{
+  $out=[];foreach(self::PLANTILLA as $mod=>$accs)foreach($accs as $a=>$roles)$out[$mod][$a]=in_array($rol,self::DUENOS,true)||in_array($rol,$roles,true);
   return $out;
  }
- /** 2.29.1 · Lo dado a la persona más allá de su rol: [módulo => [acción => true]]. */
- public static function otorgados(mixed $s):array{
-  $s=is_array($s)?$s:[];$m=is_array($s['modulos']??null)?$s['modulos']:[];$out=[];
-  foreach(self::OTORGABLES as $mod=>$accs)foreach($accs as $a=>$k)if(($m[$mod][$a]??null)===true&&($m[$mod]['ver']??null)!==false)$out[$mod][$a]=true;
-  return $out;
+ private static function guardado(DB $db,int $t,int $uid):array{$k=$t.':'.$uid;return self::$cache[$k]??=(array)$db->setting($t,'permissions.user.'.$uid,[]);}
+ public static function olvidar():void{self::$cache=[];}
+ /** Lo que tiene la persona: plantilla de su rol + lo que se le cambió (y lo que se guardó con el sistema anterior). Sin «ver», sin acciones. */
+ public static function efectivos(string $rol,mixed $s):array{
+  $e=self::plantilla($rol);if(in_array($rol,self::DUENOS,true))return $e;
+  $s=is_array($s)?$s:[];
+  foreach(self::ANTES as $k=>$pares)if(($s[$k]??null)===false)foreach($pares as [$mod,$a])$e[$mod][$a]=false;
+  foreach((is_array($s['modulos']??null)?$s['modulos']:[]) as $mod=>$accs)if(isset($e[$mod])&&is_array($accs))foreach($accs as $a=>$v)if(isset($e[$mod][$a])&&is_bool($v))$e[$mod][$a]=$v;
+  foreach($e as $mod=>$accs)if(!$accs['ver'])foreach($accs as $a=>$_)$e[$mod][$a]=false;
+  return $e;
  }
- /** ¿Algo dado a esta persona le concede este permiso del rol? */
- public static function concede(DB $db,int $tenant,int $user,string $key):bool{
-  if($tenant<=0)return false;$o=self::otorgados($db->setting($tenant,'permissions.user.'.$user,[]));
-  foreach(self::OTORGABLES as $mod=>$accs)foreach($accs as $a=>$k)if($k===$key&&($o[$mod][$a]??false))return true;
+ /** ¿Ve solo lo asignado a ella? Por plantilla según el rol; se puede cambiar por persona. */
+ public static function soloPropio(string $rol,mixed $s):bool{
+  if(in_array($rol,self::DUENOS,true))return false;$a=is_array($s)?($s['alcance']??null):null;
+  return $a==='propio'?true:($a==='todo'?false:in_array($rol,self::SOLO_PROPIO,true));
+ }
+ public static function de(DB $db,array $u,int $t):array{return self::efectivos($u['role'],$t>0?self::guardado($db,$t,(int)$u['id']):[]);}
+ /** Un permiso de función (los de antes) según los módulos de la persona. null = no depende de módulos. */
+ public static function clave(DB $db,array $u,int $t,string $key):?bool{
+  if(!isset(self::CLAVES[$key]))return null;$e=self::de($db,$u,$t);
+  foreach(self::CLAVES[$key] as [$m,$a])if($e[$m][$a]??false)return true;
   return false;
  }
- public static function puede(array $apagados,string $mod,string $accion):bool{
-  if(($apagados[$mod]['ver']??true)===false)return false;
-  return ($apagados[$mod][$accion]??true)!==false;
+ /** Compatibilidad: lo apagado respecto de la plantilla (para quien lea el formato de 2.29.0). */
+ public static function apagados(DB $db,int $tenant,int $user):array{
+  $u=$db->one('SELECT id,role FROM agora_users WHERE id=?',[$user]);if(!$u)return [];
+  $p=self::plantilla($u['role']);$e=self::efectivos($u['role'],self::guardado($db,$tenant,$user));$out=[];
+  foreach($e as $m=>$accs)foreach($accs as $a=>$v)if(!$v&&$p[$m][$a])$out[$m][$a]=false;return $out;
  }
- /** Corta la petición si la ruta es de un módulo (o acción) que esta persona tiene apagado. Los dueños no tienen restricciones. */
+ /** Decide la ruta con los permisos de la persona. Si la permite, las comprobaciones de rol de esa ruta se dan por cumplidas. */
  public static function exigir(Auth $a,DB $db,string $path,string $method):void{
-  $u=$a->user;if(!$u||in_array($u['role'],['MASTER','SUPERADMIN'],true))return;
+  self::$ruta=false;$u=$a->user;if(!$u||in_array($u['role'],self::DUENOS,true))return;
   if($path==='workspace/auditoria'&&$method!=='GET')return; // apuntar una descarga lo hace cualquier módulo
   $regla=self::RUTAS[$path]??null;
   if(!$regla){$mejor='';foreach(self::RUTAS as $r=>$x)if(str_ends_with($r,'/')&&str_starts_with($path,$r)&&strlen($r)>strlen($mejor)){$mejor=$r;$regla=$x;}}
   if(!$regla)return;
   $t=(int)($_SERVER['HTTP_X_WORKSPACE_ID']??0);if($t<=0)return;
   [$mods,$accion]=$regla;
-  // 2.29.1 · lo que el rol no trae solo se usa si se le dio a la persona (por ejemplo, Registro sin Auditoría)
-  $acc0=$accion??($method==='GET'?'ver':'');
-  foreach($mods as $m0){$k=self::OTORGABLES[$m0][$acc0]??null;if($k&&!in_array($u['role'],Auth::POLICY[$k]??[],true)){$o=self::otorgados($db->setting($t,'permissions.user.'.(int)$u['id'],[]));if(!($o[$m0][$acc0]??false)&&count($mods)===1)Http::fail('Tu acceso no incluye este módulo. Si lo necesitas, pídelo a la administración.',403);}}
-  $apag=self::apagados($db,$t,(int)$u['id']);if(!$apag)return;
   if($accion===null)$accion=$method==='GET'?'ver':(self::POST_ES[$path]??($method==='DELETE'?'eliminar':(in_array($method,['PUT','PATCH'],true)?'editar':'crear')));
   if($method==='GET')$accion='ver';
   if($accion!=='ver')$mods=[$mods[0]]; // una escritura la decide el módulo dueño de la ruta; una lectura compartida, cualquiera de ellos
-  $ok=false;foreach($mods as $m)if(self::puede($apag,$m,$accion)){$ok=true;break;}
-  if($ok)return;
-  $acc=['ver'=>'ver','crear'=>'crear','editar'=>'editar','eliminar'=>'eliminar','descargar'=>'descargar'][$accion]??'usar';
-  Http::fail($accion==='ver'?'Tu acceso no incluye este módulo. Si lo necesitas, pídelo a la administración.':'Tu acceso a este módulo no te deja '.$acc.'. Si lo necesitas, pídelo a la administración.',403);
+  $e=self::de($db,$u,$t);$ok=false;foreach($mods as $m)if(($e[$m][$accion]??$e[$m]['ver']??false)===true){$ok=true;break;}
+  if($ok){self::$ruta=true;return;}
+  Http::fail($accion==='ver'?'Tu acceso no incluye este módulo. Si lo necesitas, pídelo a la administración.':'Tu acceso a este módulo no te deja '.$accion.'. Si lo necesitas, pídelo a la administración.',403);
  }
- /** Valida lo que llega de la pantalla y devuelve solo lo apagado. */
- public static function limpiar(mixed $m):array{
+ /** Valida lo que llega de la pantalla y guarda solo lo que difiere de la plantilla del rol. */
+ public static function limpiar(mixed $m,string $rol):array{
   if($m===null)return [];if(!is_array($m))Http::fail('Permisos por módulo inválidos.');
-  $out=[];foreach($m as $mod=>$acc){
-   if(!isset(self::MODULOS[$mod])||!is_array($acc))Http::fail('Permisos por módulo inválidos.');
-   foreach($acc as $a=>$v){if(!is_bool($v)||!($a==='ver'||in_array($a,self::MODULOS[$mod],true)))Http::fail('Permisos por módulo inválidos.');if($v===false)$out[$mod][$a]=false;elseif(isset(self::OTORGABLES[$mod][$a]))$out[$mod][$a]=true;}
+  $p=self::plantilla($rol);$out=[];
+  foreach($m as $mod=>$acc){
+   if(!isset(self::PLANTILLA[$mod])||!is_array($acc))Http::fail('Permisos por módulo inválidos.');
+   foreach($acc as $a=>$v){if(!is_bool($v)||!isset(self::PLANTILLA[$mod][$a]))Http::fail('Permisos por módulo inválidos.');if($v!==$p[$mod][$a])$out[$mod][$a]=$v;}
   }
   return $out;
  }
