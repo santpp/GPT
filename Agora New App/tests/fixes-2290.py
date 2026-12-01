@@ -12,7 +12,8 @@ def sql(q):return subprocess.run(['mysql','--socket=/tmp/mdb/run/mysql.sock','-N
 def fake(path,body=None):
     r=urllib.request.Request('http://127.0.0.1:8099'+path,data=json.dumps(body).encode() if body is not None else None,method='POST' if body is not None else 'GET',headers={'Content-Type':'application/json','Authorization':'Bearer pit-pruebas'})
     with urllib.request.urlopen(r) as x:return json.loads(x.read())
-EJE='ejecutivo3.asocim@agora.test';uid=int(sql(f"select id from agora_users where email='{EJE}'"));t=int(sql(f"select local_tenant_id from agora_users where id={uid}"))
+ORIG='ejecutivo3.asocim@agora.test';uid=int(sql(f"select id from agora_users where email='{ORIG}'"));t=int(sql(f"select local_tenant_id from agora_users where id={uid}"))
+import uuid;EJE=f'ej3-{uuid.uuid4().hex[:8]}@agora.test';sql(f"update agora_users set email='{EJE}' where id={uid}") # correo nuevo: que no esté en la cuenta simulada de una ejecución anterior
 def limpio():sql(f"delete from agora_notifications where clave='sin-enlace:{uid}'");sql(f"delete from agora_settings where tenant_id={t} and setting_key='equipo.releido'");sql(f"delete from agora_user_links where user_id={uid}")
 limpio()
 try:
@@ -42,7 +43,7 @@ try:
                 ok('no está enlazado con tu usuario de la cuenta' in txt,f'{w}px: la Bandeja muestra el aviso claro')
                 ok(pg.evaluate('document.documentElement.scrollWidth')<=w,f'{w}px: sin desborde')
                 pg.close()
-        finally:br.close();sql(f"update agora_users set email='{EJE}' where id={uid}")
+        finally:br.close()
 finally:
-    limpio()
+    limpio();sql(f"update agora_users set email='{ORIG}' where id={uid}")
 print(n,'comprobaciones')
