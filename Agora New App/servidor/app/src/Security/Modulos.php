@@ -49,12 +49,16 @@ final class Modulos {
   'workspace/fiscal/verificar'=>[['datosFiscales','facturas'],'ver'],'workspace/fiscal/tasas'=>[['tasasBcv','facturas'],null],'workspace/fiscal/tasas/actualizar'=>[['tasasBcv'],'editar'],
   'workspace/fiscal/monedas'=>[['tasasBcv','facturas'],'ver'],
   'workspace/redes'=>[['redes'],'ver'],'workspace/redes/publicaciones'=>[['redes'],'ver'],'workspace/campanas'=>[['publicidad'],'ver'],
-  'contratos'=>[['convenios','conConvenio'],null],'contratos/'=>[['convenios','conConvenio'],null],'registro'=>[['registro'],'ver'],
+  'contratos'=>[['convenios','conConvenio'],null],'contratos/'=>[['convenios','conConvenio'],null],'registro'=>[['registro'],'ver'],'workspace/auditoria'=>[['auditoria'],'ver'],
   'workspace/config-mensual'=>[['configuracion'],null],
   'workspace/usuarios'=>[['usuarios'],null],'workspace/usuarios/'=>[['usuarios'],null],'workspace/permisos'=>[['usuarios'],null],
   'admin/integrations'=>[['conexiones'],null],'admin/integrations/'=>[['conexiones'],null],'admin/access-channel'=>[['conexiones'],null],'admin/access-channel/'=>[['conexiones'],null],
   'workspace/personalizar'=>[['personalizar'],null],'workspace/migracion/'=>[['migracion'],null],
  ];
+ /** 2.29.1 · Lo que se puede DAR a una persona aunque su rol no lo traiga (módulo => acción => permiso del rol que concede). */
+ public const OTORGABLES=['registro'=>['ver'=>'auditoria.ver'],'auditoria'=>['ver'=>'auditoria.ver'],'bandeja'=>['editar'=>'conversaciones.reasignar']];
+ /** 2.29.1 · Módulos que solo usa la administración: dárselos a otro rol sería hacerlo administrador (cambia su rol). */
+ public const SOLO_ADMIN=['usuarios','conexiones'];
  /** 2.29.0 · Cómo se leen las restricciones viejas (una por función) en el modelo por módulo. Al guardar con la pantalla nueva se cambian por estas. */
  public const ANTES=[
   'datos.consultar'=>[['bandeja','ver'],['contactos','ver'],['oportunidades','ver'],['tareas','ver'],['comercial','ver'],['convenios','ver'],['conConvenio','ver']],
@@ -80,6 +84,18 @@ final class Modulos {
   foreach($m as $mod=>$acc)if(isset(self::MODULOS[$mod])&&is_array($acc))foreach($acc as $a=>$v)if($v===false&&isset(self::ACCIONES[$a]))$out[$mod][$a]=false;
   return $out;
  }
+ /** 2.29.1 · Lo dado a la persona más allá de su rol: [módulo => [acción => true]]. */
+ public static function otorgados(mixed $s):array{
+  $s=is_array($s)?$s:[];$m=is_array($s['modulos']??null)?$s['modulos']:[];$out=[];
+  foreach(self::OTORGABLES as $mod=>$accs)foreach($accs as $a=>$k)if(($m[$mod][$a]??null)===true&&($m[$mod]['ver']??null)!==false)$out[$mod][$a]=true;
+  return $out;
+ }
+ /** ¿Algo dado a esta persona le concede este permiso del rol? */
+ public static function concede(DB $db,int $tenant,int $user,string $key):bool{
+  if($tenant<=0)return false;$o=self::otorgados($db->setting($tenant,'permissions.user.'.$user,[]));
+  foreach(self::OTORGABLES as $mod=>$accs)foreach($accs as $a=>$k)if($k===$key&&($o[$mod][$a]??false))return true;
+  return false;
+ }
  public static function puede(array $apagados,string $mod,string $accion):bool{
   if(($apagados[$mod]['ver']??true)===false)return false;
   return ($apagados[$mod][$accion]??true)!==false;
@@ -87,12 +103,16 @@ final class Modulos {
  /** Corta la petición si la ruta es de un módulo (o acción) que esta persona tiene apagado. Los dueños no tienen restricciones. */
  public static function exigir(Auth $a,DB $db,string $path,string $method):void{
   $u=$a->user;if(!$u||in_array($u['role'],['MASTER','SUPERADMIN'],true))return;
+  if($path==='workspace/auditoria'&&$method!=='GET')return; // apuntar una descarga lo hace cualquier módulo
   $regla=self::RUTAS[$path]??null;
   if(!$regla){$mejor='';foreach(self::RUTAS as $r=>$x)if(str_ends_with($r,'/')&&str_starts_with($path,$r)&&strlen($r)>strlen($mejor)){$mejor=$r;$regla=$x;}}
   if(!$regla)return;
   $t=(int)($_SERVER['HTTP_X_WORKSPACE_ID']??0);if($t<=0)return;
-  $apag=self::apagados($db,$t,(int)$u['id']);if(!$apag)return;
   [$mods,$accion]=$regla;
+  // 2.29.1 · lo que el rol no trae solo se usa si se le dio a la persona (por ejemplo, Registro sin Auditoría)
+  $acc0=$accion??($method==='GET'?'ver':'');
+  foreach($mods as $m0){$k=self::OTORGABLES[$m0][$acc0]??null;if($k&&!in_array($u['role'],Auth::POLICY[$k]??[],true)){$o=self::otorgados($db->setting($t,'permissions.user.'.(int)$u['id'],[]));if(!($o[$m0][$acc0]??false)&&count($mods)===1)Http::fail('Tu acceso no incluye este módulo. Si lo necesitas, pídelo a la administración.',403);}}
+  $apag=self::apagados($db,$t,(int)$u['id']);if(!$apag)return;
   if($accion===null)$accion=$method==='GET'?'ver':(self::POST_ES[$path]??($method==='DELETE'?'eliminar':(in_array($method,['PUT','PATCH'],true)?'editar':'crear')));
   if($method==='GET')$accion='ver';
   if($accion!=='ver')$mods=[$mods[0]]; // una escritura la decide el módulo dueño de la ruta; una lectura compartida, cualquiera de ellos
@@ -106,7 +126,7 @@ final class Modulos {
   if($m===null)return [];if(!is_array($m))Http::fail('Permisos por módulo inválidos.');
   $out=[];foreach($m as $mod=>$acc){
    if(!isset(self::MODULOS[$mod])||!is_array($acc))Http::fail('Permisos por módulo inválidos.');
-   foreach($acc as $a=>$v){if(!is_bool($v)||!($a==='ver'||in_array($a,self::MODULOS[$mod],true)))Http::fail('Permisos por módulo inválidos.');if($v===false)$out[$mod][$a]=false;}
+   foreach($acc as $a=>$v){if(!is_bool($v)||!($a==='ver'||in_array($a,self::MODULOS[$mod],true)))Http::fail('Permisos por módulo inválidos.');if($v===false)$out[$mod][$a]=false;elseif(isset(self::OTORGABLES[$mod][$a]))$out[$mod][$a]=true;}
   }
   return $out;
  }

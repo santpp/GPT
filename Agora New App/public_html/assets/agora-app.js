@@ -2414,32 +2414,43 @@ const ACC_ROTULO = {bandeja: {crear: 'Responder', editar: 'Reasignar'}, facturas
 const MOD_ROL = {bandeja: 'datos.consultar', contactos: 'datos.consultar', oportunidades: 'datos.consultar', tareas: 'datos.consultar', comercial: 'datos.consultar',
   convenios: 'datos.consultar', conConvenio: 'datos.consultar', usuarios: 'usuarios.administrar', conexiones: 'ajustes.editar', auditoria: 'auditoria.ver', registro: 'auditoria.ver'};
 const ACC_ROL = {bandeja: {crear: 'conversaciones.atender', editar: 'conversaciones.reasignar'}, convenios: {crear: 'convenios.enviar'}};
+/* 2.29.1 · Lo que se puede DAR por persona aunque el rol no lo traiga, y lo que solo usa la administración (dárselo = cambiar su rol). */
+const MOD_OTORGABLE = {registro: {ver: 'auditoria.ver'}, auditoria: {ver: 'auditoria.ver'}, bandeja: {editar: 'conversaciones.reasignar'}};
+const MOD_SOLO_ADMIN = ['usuarios', 'conexiones'];
+const rolTrae = (rol, clave) => !clave || (PERMISOS_MATRIZ.find(x => x[0] === clave)?.[2] || []).includes(rol);
 function puedeMod(k, acc = 'ver') {
   if (esSuperAdmin()) return true;
-  const m = ESPACIO?.permisos?.modulos?.[k]; if (!m) return true;
+  const p = ESPACIO?.permisos;
+  // lo otorgable que su rol no trae: solo si se le dio a esta persona
+  for (const a of acc === 'ver' ? ['ver'] : ['ver', acc]) { const cl = MOD_OTORGABLE[k]?.[a]; if (cl && ME && !rolTrae(ME.rol, cl) && p?.otorgados?.[k]?.[a] !== true) return false; }
+  const m = p?.modulos?.[k]; if (!m) return true;
   return m.ver !== false && (acc === 'ver' || m[acc] !== false);
 }
 function permisosUsuarioModal(u) {
   if (!esSuperAdmin() && !esAdmin()) return;
-  const rol = u.rol, apag = JSON.parse(JSON.stringify(u.modulos || {}));
+  const rol = u.rol, apag = JSON.parse(JSON.stringify(u.modulos || {})), dado = u.otorgados || {};
   const rolDeja = k => !k || permisoRol(rol, k);
+  const otorgable = (k, a) => { const cl = MOD_OTORGABLE[k]?.[a]; return !!cl && !rolDeja(cl); }; // su rol no lo trae, pero se le puede dar
   const grupos = Object.keys(GRUPOS).map(g => [g, Object.keys(MODS).filter(k => MODS[k].g === g && MOD_ACCIONES[k] && !MODS[k].dentro)]).filter(([, l]) => l.length);
   const fila = k => {
-    const m = MODS[k], entra = rolDeja(MOD_ROL[k]), ve = entra && apag[k]?.ver !== false;
-    const accs = MOD_ACCIONES[k].map(a => { const deja = entra && rolDeja(ACC_ROL[k]?.[a]); const on = deja && apag[k]?.[a] !== false;
-      return `<label class="pm-acc${deja ? '' : ' off'}"><input type="checkbox" data-pm-acc="${a}" ${on ? 'checked' : ''} ${deja && ve ? '' : 'disabled'}> ${esc(ACC_ROTULO[k]?.[a] || ACC_NOMBRE[a])}</label>`; }).join('');
-    return `<div class="pm-mod${ve ? '' : ' is-off'}" data-pm-mod="${k}"><div class="pm-mod-h"><span class="pm-nom">${esc(m.name)}${entra ? '' : '<small>Su rol no entra aquí</small>'}</span>
+    const m = MODS[k], soloAdm = MOD_SOLO_ADMIN.includes(k) && !rolDeja(MOD_ROL[k]), darVer = otorgable(k, 'ver');
+    const entra = !soloAdm && (rolDeja(MOD_ROL[k]) || darVer), ve = entra && (darVer ? dado[k]?.ver === true : apag[k]?.ver !== false);
+    const accs = MOD_ACCIONES[k].map(a => { const darA = otorgable(k, a), deja = entra && (rolDeja(ACC_ROL[k]?.[a]) || darA); const on = deja && (darA ? dado[k]?.[a] === true : apag[k]?.[a] !== false);
+      return `<label class="pm-acc${deja ? '' : ' off'}"${darA ? ' data-pm-dar' : ''}><input type="checkbox" data-pm-acc="${a}" ${on ? 'checked' : ''} ${deja && ve ? '' : 'disabled'}> ${esc(ACC_ROTULO[k]?.[a] || ACC_NOMBRE[a])}${darA ? ' <small>(su rol no lo trae)</small>' : ''}</label>`; }).join('');
+    const nota = soloAdm ? '<small>Solo administración: para darle acceso, cambia su rol a Administración</small>' : darVer ? '<small>Su rol no lo trae: enciéndelo para dárselo a esta persona</small>' : !entra ? '<small>Su rol no lo trae: cámbiale el rol para dárselo</small>' : '';
+    return `<div class="pm-mod${ve ? '' : ' is-off'}" data-pm-mod="${k}"${darVer ? ' data-pm-dar' : ''}><div class="pm-mod-h"><span class="pm-nom">${esc(m.name)}${nota}</span>
       <label class="pm-ver"><input type="checkbox" role="switch" data-pm-ver ${ve ? 'checked' : ''} ${entra ? '' : 'disabled'}> <span>Ver</span></label></div><div class="pm-accs">${accs}</div></div>`;
   };
   const s = openModal(modalHead('Permisos individuales', esc(u.nombre) + ' · ' + esc(ROLES_SISTEMA[rol]?.l || rol)) +
-    `<form class="form pm-form"><p class="dialog-copy">Por módulo: <b>Ver</b> es el permiso general (si está apagado, no entra al módulo aunque tenga acciones encendidas) y debajo van las acciones. Solo se puede quitar lo que su rol permite.</p>
+    `<form class="form pm-form"><p class="dialog-copy">Por módulo: <b>Ver</b> es el permiso general (si está apagado, no entra al módulo aunque tenga acciones encendidas) y debajo van las acciones. Lo que su rol trae se puede quitar; algunas cosas que su rol no trae (como Registro, Auditoría o Reasignar) se le pueden dar.</p>
      <input type="search" class="pm-buscar" placeholder="Buscar un módulo" aria-label="Buscar un módulo">
      ${grupos.map(([g, l]) => `<section class="pm-grupo" data-pm-g="${g}"><h3>${esc(GRUPOS[g].name)}</h3>${l.map(fila).join('')}</section>`).join('')}
      <p class="fld-err" role="alert"></p><div class="form-ft"><button type="button" class="btn" data-pm-todo>${icon('refresh')}Todo lo de su rol</button><span class="grow"></span><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn btn-cta">Guardar permisos</button></div></form>`, {wide: true});
   const f = s.querySelector('form');
-  const leer = () => { const out = {}; f.querySelectorAll('[data-pm-mod]').forEach(d => { const k = d.dataset.pmMod, v = d.querySelector('[data-pm-ver]');
-    if (!v.disabled && !v.checked) (out[k] ||= {}).ver = false;
-    d.querySelectorAll('[data-pm-acc]').forEach(c => { if (!c.closest('.off') && !c.checked && !(c.disabled && v.checked)) (out[k] ||= {})[c.dataset.pmAcc] = false; }); }); return out; };
+  const leer = () => { const out = {}; f.querySelectorAll('[data-pm-mod]').forEach(d => { const k = d.dataset.pmMod, v = d.querySelector('[data-pm-ver]'), darVer = d.hasAttribute('data-pm-dar');
+    if (!v.disabled) { if (darVer && v.checked) (out[k] ||= {}).ver = true; else if (!darVer && !v.checked) (out[k] ||= {}).ver = false; }
+    d.querySelectorAll('[data-pm-acc]').forEach(c => { if (c.closest('.off')) return; const dar = c.closest('[data-pm-dar]') !== null && c.parentElement.hasAttribute('data-pm-dar');
+      if (dar) { if (c.checked && v.checked) (out[k] ||= {})[c.dataset.pmAcc] = true; } else if (!c.checked && !(c.disabled && v.checked)) (out[k] ||= {})[c.dataset.pmAcc] = false; }); }); return out; };
   f.addEventListener('change', e => {
     const v = e.target.closest('[data-pm-ver]'); if (!v) return;
     const d = v.closest('[data-pm-mod]'); d.classList.toggle('is-off', !v.checked);
@@ -2447,8 +2458,8 @@ function permisosUsuarioModal(u) {
   });
   f.querySelector('.pm-buscar').oninput = e => { const q = e.target.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
     f.querySelectorAll('.pm-grupo').forEach(g => { let n = 0; g.querySelectorAll('[data-pm-mod]').forEach(d => { const ok = !q || d.querySelector('.pm-nom').textContent.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(q); d.hidden = !ok; n += ok; }); g.hidden = !n; }); };
-  f.querySelector('[data-pm-todo]').onclick = () => { f.querySelectorAll('[data-pm-mod]').forEach(d => { const v = d.querySelector('[data-pm-ver]'); if (!v.disabled) v.checked = true; d.classList.remove('is-off');
-    d.querySelectorAll('[data-pm-acc]').forEach(c => { if (!c.closest('.off')) { c.checked = true; c.disabled = v.disabled; } }); }); };
+  f.querySelector('[data-pm-todo]').onclick = () => { f.querySelectorAll('[data-pm-mod]').forEach(d => { const v = d.querySelector('[data-pm-ver]'), darVer = d.hasAttribute('data-pm-dar'); if (!v.disabled) v.checked = !darVer; d.classList.toggle('is-off', !v.checked);
+    d.querySelectorAll('[data-pm-acc]').forEach(c => { if (!c.closest('.off')) { c.checked = !c.parentElement.hasAttribute('data-pm-dar'); c.disabled = v.disabled || !v.checked; } }); }); };
   f.onsubmit = async ev => {
     ev.preventDefault(); const b = f.querySelector('[type=submit]'); busy(b, true, 'Guardando…');
     try { await agoraApi('workspace/usuarios/permisos', {method: 'POST', body: {id: u.id, modulos: leer()}}); await cargarUsuarios(true); closeModal(); repaint(); toast('Permisos guardados.'); }
@@ -4431,7 +4442,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.29.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.29.1').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

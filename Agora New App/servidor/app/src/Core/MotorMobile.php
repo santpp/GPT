@@ -166,7 +166,7 @@ final class MotorMobile {
    if(!$restringido){$caps=$full;}
    else{$caps=$eu?\PermissionPolicy::capabilities($eu+['identity_type'=>'external']):array_map(fn($v)=>false,$full);$caps['assignedDataOnly']=true;}
    foreach(['sendMessages','editContacts','editOpportunities'] as $k)$caps[$k]=($caps[$k]??false)&&$escribe;
-   return ['external_user_id'=>$eu['external_user_id']??null,'capabilities'=>$caps,'assigned_data_only'=>$caps['assignedDataOnly'],'can_assign'=>$reasigna&&!$restringido,'role_name'=>$eu['role_name']??null,'role_type'=>$eu['role_type']??null];
+   return ['external_user_id'=>$eu['external_user_id']??null,'capabilities'=>$caps,'assigned_data_only'=>$caps['assignedDataOnly'],'can_assign'=>$reasigna, /* 2.29.1: «Reasignar» se puede dar por persona aunque el rol solo vea lo suyo */'role_name'=>$eu['role_name']??null,'role_type'=>$eu['role_type']??null];
   }];
   $u=['id'=>(int)$user['id'],'tenant_id'=>self::AGENCIA,'email'=>(string)$user['email'],'role'=>$restringido?'team':'administrator','identity_type'=>$restringido?'external':'native','ghl_user_id'=>null];
   $u['capabilities']=\PermissionPolicy::capabilities($u);

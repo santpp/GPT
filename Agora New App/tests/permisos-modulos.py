@@ -59,7 +59,7 @@ try:
                 ok('Ver es el permiso general' in t_.replace('\n',' ') or 'es el permiso general' in t_,f'{w}px: la ventana explica que «Ver» es el general')
                 ok(pg.locator('.pm-grupo').count()>=5 and pg.locator('[data-pm-mod="ventas"] [data-pm-ver]').is_checked()==False and pg.locator('[data-pm-mod="ventas"]').get_attribute('class').find('is-off')>=0,f'{w}px: permisos por módulo, agrupados, y Ventas aparece sin «Ver»')
                 ok(pg.locator('[data-pm-mod="ventas"] [data-pm-acc="crear"]').is_disabled(),f'{w}px: con «Ver» apagado sus acciones quedan bloqueadas')
-                ok('Su rol no entra aquí' in pg.inner_text('[data-pm-mod="usuarios"]') and pg.locator('[data-pm-mod="usuarios"] [data-pm-ver]').is_disabled(),f'{w}px: lo que su rol no permite no se puede encender')
+                ok('Solo administración' in pg.inner_text('[data-pm-mod="usuarios"]') and pg.locator('[data-pm-mod="usuarios"] [data-pm-ver]').is_disabled(),f'{w}px: Usuarios y roles queda solo para administración (cambiando el rol)')
                 ok('Responder' in pg.inner_text('[data-pm-mod="bandeja"]') and not pg.locator('[data-pm-mod="bandeja"] [data-pm-acc="crear"]').is_checked(),f'{w}px: la Bandeja muestra «Responder» apagado')
                 pg.fill('.pm-buscar','cobr');pg.wait_for_timeout(200);ok(pg.locator('[data-pm-mod]:visible').count()==1,f'{w}px: buscador de módulos')
                 pg.fill('.pm-buscar','')

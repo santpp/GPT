@@ -1,5 +1,10 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.29.1 · Permisos individuales: también se puede dar (1 dic, reporte del usuario):**
+- Salía «Su rol no entra aquí» en cosas que un ejecutivo tiene que ver: la ventana solo dejaba quitar lo que el rol trae.
+- Ahora **Registro**, **Auditoría** y **«Reasignar»** de la Bandeja se pueden **dar** a una persona aunque su rol no los traiga («Su rol no lo trae: enciéndelo para dárselo»). El servidor lo respeta: dar Registro no abre Auditoría, y quien recibe «Reasignar» puede asignar sus conversaciones.
+- **Usuarios y roles** y **Ajustes** siguen siendo de administración: dárselos sería hacerlo administrador (podría cambiar su propio rol o la conexión). Lo dice: «Solo administración: para darle acceso, cambia su rol a Administración».
+
 **Novedades 2.29.0 · Permisos individuales por módulo (1 dic):**
 - En Usuarios y roles → «…» de una persona → **Permisos individuales**, ahora los permisos van **por módulo**, agrupados como el menú y con buscador.
 - Cada módulo tiene **«Ver»**, el permiso general: si está apagado, la persona no ve ese módulo ni puede usarlo, aunque tenga sus acciones encendidas. Debajo van las acciones que tenga el módulo: crear, editar, eliminar y descargar (con su nombre propio donde lo hay: «Responder» y «Reasignar» en la Bandeja, «Anular» en Facturas, «Marcar cobros» en Cobros, «Invitar» en Usuarios).

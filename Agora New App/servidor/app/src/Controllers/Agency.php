@@ -103,7 +103,8 @@ final class Agency {
    'ips'=>array_map(fn($r)=>['ip'=>$r['ip'],'n'=>(int)$r['n'],'malos'=>(int)$r['malos'],'cuentas'=>(int)$r['cuentas']],$res)];
  }
  public function audit(bool $agency,?string $modulo=null):array{
-  $agency?$this->auth->agency():$this->auth->financial();$args=[];$where=$agency?'tenant_id IS NULL':'tenant_id=?';if(!$agency)$args[]=$this->auth->tenant;
+  // 2.29.1 · también quien recibió Registro o Auditoría en «Permisos individuales» (permit los reconoce)
+  if($agency)$this->auth->agency();elseif(in_array($this->auth->user['role']??'',['MASTER','SUPERADMIN','ADMIN','SUPERVISOR'],true))$this->auth->financial();else $this->auth->permit('auditoria.ver');$args=[];$where=$agency?'tenant_id IS NULL':'tenant_id=?';if(!$agency)$args[]=$this->auth->tenant;
   if($modulo!==null){$where.=' AND module=?';$args[]=$modulo;}
   if($agency&&$this->auth->user['role']!=='MASTER'){$where.=' AND actor_id=?';$args[]=$this->auth->user['id'];}
   if(isset($_GET['period'])){$period=Http::period($_GET['period']);$where.=' AND created_at>=? AND created_at<DATE_ADD(?,INTERVAL 1 MONTH)';$args[]=$period.'-01';$args[]=$period.'-01';}

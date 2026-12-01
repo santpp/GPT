@@ -47,7 +47,10 @@ final class Auth {
  ];
  public function can(string $key):bool{return $this->user!==null&&in_array($this->user['role'],self::POLICY[$key]??[],true);}
  public function permit(string $key):void{
-  $role=$this->requireUser()['role'];if(!in_array($role,self::POLICY[$key]??[],true))Http::fail('Tu rol no permite esta función.',403);
+  $role=$this->requireUser()['role'];if(!in_array($role,self::POLICY[$key]??[],true)){
+   // 2.29.1 · lo que su rol no trae pero se le dio a esta persona en «Permisos individuales» (Registro, Auditoría, Reasignar)
+   $tt=(int)($this->tenant??($_SERVER['HTTP_X_WORKSPACE_ID']??0));if(Modulos::concede($this->db,$tt,(int)$this->user['id'],$key))return;
+   Http::fail('Tu rol no permite esta función.',403);}
   if(in_array($role,['MASTER','SUPERADMIN'],true))return;
   $roles=$this->db->setting($this->tenant,'permissions.roles',[]);$user=$this->db->setting($this->tenant,'permissions.user.'.$this->user['id'],[]);
   if(($user[$key]??$roles[$role][$key]??true)===false)Http::fail('Esta función está restringida para tu acceso.',403);
@@ -58,6 +61,7 @@ final class Auth {
   $out['finanzas']=in_array($this->requireUser()['role'],['MASTER','SUPERADMIN','ADMIN','SUPERVISOR'],true);
   $out['administra']=in_array($this->requireUser()['role'],['MASTER','SUPERADMIN','ADMIN'],true);
   $out['soloAsignado']=$this->assignedOnly();
+  $out['otorgados']=(object)(in_array($this->user['role'],['MASTER','SUPERADMIN'],true)||!$this->tenant?[]:Modulos::otorgados($this->db->setting((int)$this->tenant,'permissions.user.'.$this->user['id'],[]))); // 2.29.1
   $out['modulos']=(object)(in_array($this->user['role'],['MASTER','SUPERADMIN'],true)||!$this->tenant?[]:Modulos::apagados($this->db,(int)$this->tenant,(int)$this->user['id'])); // 2.29.0
   return $out;
  }
@@ -76,7 +80,7 @@ final class Auth {
  public function tenants():array{$u=$this->requireUser();if($u['role']==='MASTER')return $this->db->all('SELECT * FROM agora_tenants ORDER BY id LIMIT 1000');if($u['role']==='SUPERADMIN')return $this->db->all('SELECT t.* FROM agora_tenants t JOIN agora_assignments a ON a.tenant_id=t.id WHERE a.user_id=? ORDER BY t.id LIMIT 1000',[$u['id']]);return $this->db->all('SELECT * FROM agora_tenants WHERE id=?',[$u['local_tenant_id']]);}
  public function publicUser(array $u,?array $permissions=null):array{
   $ids=$u['role']==='SUPERADMIN'?array_column($this->db->all('SELECT tenant_id FROM agora_assignments WHERE user_id=?',[$u['id']]),'tenant_id'):($u['local_tenant_id']?[$u['local_tenant_id']]:[]);
-  return ['id'=>(int)$u['id'],'nombre'=>$u['name'],'correo'=>$u['email'],'telefono'=>$u['phone'],'foto'=>$u['avatar'],'rol'=>$u['role'],'activo'=>(bool)$u['active'],'estado'=>$u['active']?'activo':'inactivo','tenants'=>array_map('intval',$ids),'permisos'=>$perm=($permissions??($u['local_tenant_id']?$this->db->setting((int)$u['local_tenant_id'],'permissions.user.'.$u['id'],[]):[])),'modulos'=>(object)Modulos::desde($perm),'invitacion'=>($u['password_hash']??'')==='!invitacion','origen'=>'sistema','yo'=>(int)$u['id']===(int)($this->user['id']??0)];
+  return ['id'=>(int)$u['id'],'nombre'=>$u['name'],'correo'=>$u['email'],'telefono'=>$u['phone'],'foto'=>$u['avatar'],'rol'=>$u['role'],'activo'=>(bool)$u['active'],'estado'=>$u['active']?'activo':'inactivo','tenants'=>array_map('intval',$ids),'permisos'=>$perm=($permissions??($u['local_tenant_id']?$this->db->setting((int)$u['local_tenant_id'],'permissions.user.'.$u['id'],[]):[])),'modulos'=>(object)Modulos::desde($perm),'otorgados'=>(object)Modulos::otorgados($perm),'invitacion'=>($u['password_hash']??'')==='!invitacion','origen'=>'sistema','yo'=>(int)$u['id']===(int)($this->user['id']??0)];
  }
  public function me():array{$u=$this->requireUser();$p=$this->publicUser($u);return $p+['csrf'=>$this->csrf(),'activeTenantId'=>$u['local_tenant_id']?(int)$u['local_tenant_id']:null,'user'=>['id'=>(int)$u['id'],'name'=>$u['name'],'email'=>$u['email'],'role'=>in_array($u['role'],['MASTER','SUPERADMIN','ADMIN'])?'administrator':'member','capabilities'=>['viewConversations'=>true,'sendMessages'=>!in_array($u['role'],['USUARIO','CONSULTA','VISOR']),'assignedDataOnly'=>$this->assignedOnly()]]];}
  public function login(array $b):array{
