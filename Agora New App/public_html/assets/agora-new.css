@@ -1466,3 +1466,8 @@ code.clave-temp { display: inline-block; margin-top: 10px; padding: 8px 12px; bo
 .pm-alcance{border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .pm-alcance legend{font-weight:600;padding:0 6px}
 .pm-alcance small{flex-basis:100%;color:var(--muted)}
+/* 2.31.0 · «Entrar como»: franja fija arriba mientras un dueño mira como otra persona */
+#vc-bar{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--ag-1,#ad103c);color:#fff;font-size:14px}
+#vc-bar span{display:block;flex:1 1 220px;line-height:1.4;overflow-wrap:anywhere}
+#vc-bar .ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+#vc-bar .btn{background:#fff;color:var(--ag-1,#ad103c);border-color:#fff}

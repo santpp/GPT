@@ -1,5 +1,10 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.31.0 · «Entrar como», solo para dueños (1 dic, pedido del usuario):**
+- Un dueño (Master o Superadmin) puede entrar como cualquier persona de una subcuenta: en Usuarios y roles → «…» → **Entrar como**. Ve Ágora exactamente como esa persona: sus módulos, sus permisos y sus datos.
+- **Solo mirar:** mientras dura, el servidor no deja guardar ni enviar nada. Una franja arriba dice como quién se está mirando, con **Salir**. Termina sola a las 2 horas.
+- Nadie más puede usarlo (ni la administración de la subcuenta), no se puede entrar como otro dueño, y cada inicio y fin queda en la auditoría.
+
 **Novedades 2.30.0 · El rol es una plantilla de permisos, como en la cuenta (1 dic, pedido del usuario):**
 - El rol ya no impide nada: es la **plantilla** con la que empieza cada persona. En Permisos individuales se le puede **encender o apagar cualquier cosa** de cualquier módulo (también Usuarios y roles, Ajustes, Registro o Auditoría), y su **alcance**: solo lo asignado a ella o todo el equipo.
 - «Ver» sigue siendo el permiso general de cada módulo: apagado, no entra aunque tenga acciones encendidas.

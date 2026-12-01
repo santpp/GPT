@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.30.0'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.31.0'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -20,6 +20,10 @@ final class Api {
   if($p==='factura-publica'&&$m==='GET'){$this->a->rate('factura-publica:'.Auth::ipCliente(),60,600);return (new Facturacion($this->db,$this->a,$this->config))->publica((string)($_GET['t']??''));} // 2.20.0
   $this->a->requireUser();
   if($m==='POST'&&$p==='logout')return $this->a->logout();
+  // 2.31.0 · «Entrar como» (solo dueños, solo mirar)
+  if($p==='agency/entrar-como'&&$m==='GET')return $this->a->entrarComo('lista',[]);
+  if($p==='agency/entrar-como'&&$m==='POST')return $this->a->entrarComo('iniciar',$b);
+  if($p==='entrar-como/salir'&&$m==='POST')return $this->a->entrarComo('salir',[]);
   if($m==='GET'&&$p==='yo')return ['usuario'=>$this->a->publicUser($this->a->user)];
   if($m==='GET'&&$p==='me')return $this->a->me();
   if($m==='POST'&&$p==='clave')return $this->u->password($b);

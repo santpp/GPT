@@ -2009,9 +2009,28 @@ function accountSwitch() { return ''; }
 /* =====================================================================================
    Arranque de la sesión de Ágora y de la identidad del espacio
    ===================================================================================== */
+/* 2.31.0 · «Entrar como» (solo dueños): mirar Ágora como una persona de la subcuenta. Solo mirar: el servidor no deja guardar nada mientras dura. */
+function entrarComo(u) {
+  if (!esSuperAdmin()) return;
+  const s = openModal(modalHead('Entrar como ' + esc(u.nombre), esc(ROLES_SISTEMA[u.rol]?.l || u.rol)) + `<div class="form"><p class="dialog-copy">Vas a ver Ágora exactamente como la ve <b>${esc(u.nombre)}</b>: sus módulos, sus permisos y sus datos. Es solo para mirar: mientras dure no se puede guardar ni enviar nada. Queda anotado en la auditoría y termina solo a las 2 horas.</p><p class="fld-err" role="alert"></p><div class="form-ft"><span class="grow"></span><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn btn-cta" data-vc-ir>${icon('eye')}Entrar como ${esc(u.nombre)}</button></div></div>`);
+  s.querySelector('[data-vc-ir]').onclick = async e => {
+    const b = e.currentTarget; busy(b, true, 'Entrando…');
+    try { await agoraApi('agency/entrar-como', {method: 'POST', body: {userId: u.id, tenantId: window.agoraWorkspace?.()}}); location.href = '/centro'; }
+    catch (x) { busy(b, false); s.querySelector('.fld-err').textContent = x.message; }
+  };
+}
+function vcFranja() {
+  const v = AGORA_ME?.viendoComo; let bar = document.getElementById('vc-bar');
+  document.body.classList.toggle('viendo-como', !!v);
+  if (!v) { bar?.remove(); return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'vc-bar'; bar.setAttribute('role', 'status'); document.body.prepend(bar); }
+  bar.innerHTML = `<span>${icon('eye')}Estás viendo Ágora como <b>${esc(v.nombre)}</b> · ${esc(ROLES_SISTEMA[v.rol]?.l || v.rol)} · ${esc(v.subcuenta)}. Solo mirar.</span><button type="button" class="btn btn-sm" data-vc-salir>Salir</button>`;
+  bar.querySelector('[data-vc-salir]').onclick = async e => { busy(e.currentTarget, true, 'Saliendo…'); try { await agoraApi('entrar-como/salir', {method: 'POST', body: {}}); } catch {} location.href = '/usuarios'; };
+}
 async function bootAgora() {
   if (!AG_READY) return;
   try { AGORA_ME = await agoraApi('me'); } catch { AGORA_ME = null; }
+  try { vcFranja(); } catch {}
   if (!AGORA_ME) { AGORA_CONN = []; ws?.reset(); return; }
   ws.setProfile(AGORA_ME);
   try {
@@ -3157,7 +3176,7 @@ function invitadoModal(fd, r) {
 function usuarioMenu(id, ancla) {
   const u = (DATOS.usuarios || []).find(x => String(x.id) === String(id));
   if (!u) return;
-  const el = openPop(ancla, `${u.invitacion ? `<button type="button" data-u="invitar">${icon('mail')}Reenviar invitación</button>` : u.estado !== 'inactivo' && !u.yo ? `<button type="button" data-u="invitar">${icon('mail')}Enviar enlace para crear una clave nueva</button>` : ''}${conectada() && !u.enlace ? `<button type="button" data-u="cuenta">${icon('plus')}Crear en la cuenta</button>` : ''}<button type="button" data-u="nombre">${icon('edit')}Cambiar nombre</button><button type="button" data-u="rol">${icon('shield')}Cambiar rol</button><button type="button" data-u="permisos">${icon('check')}Permisos individuales</button>${conectada() ? `<button type="button" data-u="enlace">${icon('sync')}Enlazar con la cuenta</button>` : ''}${u.estado === 'inactivo' ? `<button type="button" data-u="on">${icon('check')}Reactivar</button>` : `<button type="button" data-u="off">${icon('pause')}Suspender</button>`}${String(u.id) !== String(ME?.id ?? AGORA_ME?.id) ? `<button type="button" class="is-danger" data-u="borrar">${icon('warn')}Eliminar</button>` : ''}`, 'ctx', {align: 'right'});
+  const el = openPop(ancla, `${u.invitacion ? `<button type="button" data-u="invitar">${icon('mail')}Reenviar invitación</button>` : u.estado !== 'inactivo' && !u.yo ? `<button type="button" data-u="invitar">${icon('mail')}Enviar enlace para crear una clave nueva</button>` : ''}${conectada() && !u.enlace ? `<button type="button" data-u="cuenta">${icon('plus')}Crear en la cuenta</button>` : ''}<button type="button" data-u="nombre">${icon('edit')}Cambiar nombre</button><button type="button" data-u="rol">${icon('shield')}Cambiar rol</button><button type="button" data-u="permisos">${icon('check')}Permisos individuales</button>${esSuperAdmin() && !u.yo && !['MASTER', 'SUPERADMIN'].includes(u.rol) && u.estado !== 'inactivo' && !u.invitacion ? `<button type="button" data-u="entrar">${icon('eye')}Entrar como</button>` : ''}${conectada() ? `<button type="button" data-u="enlace">${icon('sync')}Enlazar con la cuenta</button>` : ''}${u.estado === 'inactivo' ? `<button type="button" data-u="on">${icon('check')}Reactivar</button>` : `<button type="button" data-u="off">${icon('pause')}Suspender</button>`}${String(u.id) !== String(ME?.id ?? AGORA_ME?.id) ? `<button type="button" class="is-danger" data-u="borrar">${icon('warn')}Eliminar</button>` : ''}`, 'ctx', {align: 'right'});
   if (!el) return;
   el.setAttribute('role', 'menu');
   el.onclick = async e => {
@@ -3165,6 +3184,7 @@ function usuarioMenu(id, ancla) {
     if (a === 'nombre') return usuarioNombreModal(u);
     if (a === 'rol') return usuarioModal(u);
     if (a === 'permisos') return permisosUsuarioModal(u);
+    if (a === 'entrar') return entrarComo(u);
     if (a === 'enlace') return usuarioEnlaceModal(u);
     if (a === 'invitar') { try { const r = await agoraApi('workspace/usuarios/invitacion', {method: 'POST', body: {id: u.id}}); toast(r.invitacion?.mensaje || 'Enviado.'); } catch (x) { toast(x.message); } return; }
     if (a === 'cuenta') { try { const r = await agoraApi('workspace/usuarios/cuenta', {method: 'POST', body: {id: u.id}}); await cargarUsuarios(true); repaint(); toast(r.mensaje || 'Creada en la cuenta.'); } catch (x) { toast(x.message); } return; }
@@ -4444,7 +4464,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.30.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.31.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
