@@ -4,6 +4,7 @@
 return [
  'env' => 'production',
  'app_url' => 'https://tu-dominio.com',            // exactamente como se entra (con o sin www)
+ // 'dominios' => ['https://nueva.agoradigital.app'], // 2.32.0 · opcional: otras direcciones que abren este mismo Ágora (ver INSTALAR-CYBERPANEL.md)
  // Genera cada clave con: /usr/local/lsws/lsphp83/bin/php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
  'app_key' => 'REEMPLAZAR_POR_64_CARACTERES_HEXADECIMALES',
  'vault_key' => 'REEMPLAZAR_POR_OTROS_64_CARACTERES_HEXADECIMALES', // cifra los tokens de las cuentas. No la cambies después.

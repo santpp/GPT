@@ -335,6 +335,22 @@ Sirve para estrenar el dominio definitivo **sin perder nada** de lo que ya está
 - **Avisos de la cuenta (webhooks):** este ERP no los usa; los mensajes llegan por el cron. No hay nada que cambiar en la cuenta.
 - Revisa en Agencia → **Correo de Ágora** que la subcuenta que envía sigue conectada y manda un correo de prueba: el logo de los correos sale de `app_url`.
 
+## Que nueva.agoradigital.app abra este mismo Ágora (2.32.0)
+
+Para que la app de Ágora Mobile que la gente ya tiene instalada abra el ERP **como app, sin la barra del navegador** (la «X» con la dirección arriba). Android solo muestra una app instalada sin esa barra cuando la página es de **su misma dirección**: por eso redirigir de nueva.agoradigital.app a mi.agoradigital.app no basta. La salida es que nueva.agoradigital.app sirva este mismo ERP.
+
+1. **Antes, unos días con Mobile 1.10.38** (dormida) en su servidor: así los teléfonos borran la copia guardada de Mobile.
+2. **DNS:** cambia el registro A de `nueva.agoradigital.app` a la IP de este servidor (el del ERP). Los datos de Mobile quedan intactos en su servidor viejo.
+3. **CyberPanel → Websites → List Websites → (sitio del ERP) → Manage → Add Domain Alias**: agrega `nueva.agoradigital.app`. Luego **SSL → Issue SSL** para ese alias (o «Issue SSL» del sitio, que cubre los alias).
+4. En `servidor/config/config.php` agrega la línea:
+   ```php
+   'dominios' => ['https://nueva.agoradigital.app'],
+   ```
+   `app_url` sigue siendo `https://mi.agoradigital.app` (los enlaces de los correos salen con esa).
+5. Comprueba: `https://nueva.agoradigital.app/api/health` responde `{"status":"ok","version":"2.32.0"}` y la entrada de Ágora abre en esa dirección.
+
+Qué pasa en cada teléfono: el ícono viejo abre Ágora (el ERP) a pantalla completa. Cada persona entra una vez con su correo y clave en esa dirección (las sesiones son por dirección) y, si quiere, activa ahí el acceso biométrico (también es por dirección).
+
 ## Actualizar a una versión nueva
 
 1. Haz un **respaldo**: CyberPanel → Backup (sitio y base de datos).

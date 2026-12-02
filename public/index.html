@@ -1,17 +1,35 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ágora se mudó</title><meta name="robots" content="noindex"><meta http-equiv="refresh" content="2;url=https://mi.agoradigital.app/">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ágora se mudó</title><meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.ico">
-<!-- Ágora Mobile 1.10.38 (dormida). La app (/assets/app.js) no se carga mientras duerme: todo se atiende en el ERP. -->
+<!-- Ágora Mobile 1.10.39 (dormida). La app (/assets/app.js) no se carga mientras duerme: todo se atiende en el ERP. -->
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f7f7fa;color:#0b0b10;padding:24px;box-sizing:border-box}
 main{max-width:420px;text-align:center}h1{font-size:22px;margin:0 0 10px}p{font-size:15px;line-height:1.6;color:#30343c;margin:0 0 18px}
-a{display:inline-block;background:#ad103c;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600}</style></head>
-<body><main><h1>Ágora ahora está en mi.agoradigital.app</h1><p>Te llevamos en un momento. Entra con tu correo y tu clave de Ágora; si es tu primera vez, busca en tu correo la invitación.</p><a href="https://mi.agoradigital.app/">Ir a Ágora</a></main>
+a.ir,button{display:inline-block;background:#ad103c;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600;font-size:15px;border:0;cursor:pointer}
+ol{text-align:left;font-size:15px;line-height:1.6;color:#30343c;padding-left:22px;margin:0 0 20px}li{margin-bottom:8px}
+.dir{display:block;margin:0 auto 14px;font-weight:700;font-size:17px;color:#0b0b10}a.ir.sec{background:#fff;color:#0b0b10;border:1px solid #d9dae0;margin-top:10px}
+[hidden]{display:none!important}</style></head>
+<body><main>
+<section id="web"><h1>Ágora ahora está en mi.agoradigital.app</h1><p>Te llevamos en un momento. Entra con tu correo y tu clave de Ágora; si es tu primera vez, busca en tu correo la invitación.</p><a class="ir" href="https://mi.agoradigital.app/">Ir a Ágora</a></section>
+<section id="app" hidden><h1>Ágora tiene una app nueva</h1><p>Esta app ya no se usa. Instala la nueva (sin tienda, en un minuto) y borra esta.</p>
+<span class="dir">mi.agoradigital.app</span>
+<ol id="pasos"></ol>
+<button type="button" id="copiar">Copiar la dirección</button><br><a class="ir sec" href="https://mi.agoradigital.app/">Seguir sin instalar</a></section>
+</main>
 <script>
-// 1.10.38 · Ágora Mobile dormida: se quita la app instalada (service worker y copias) y se va al ERP, a la pantalla equivalente.
+// 1.10.38 · Ágora Mobile dormida: se quitan el service worker y las copias guardadas.
+// En el navegador, se va al ERP (a la pantalla equivalente). Dentro de la app instalada de Mobile no se redirige: Android y iPhone
+// mostrarían la otra dirección con la barra del navegador. Ahí se explica cómo instalar la app nueva (la del ERP) y borrar esta.
 (function(){var D='https://mi.agoradigital.app',p=location.pathname,m={'/bandeja':'/bandeja','/contactos':'/contactos','/oportunidades':'/oportunidades','/tablero':'/comercial','/contratos':'/contratos','/ayuda':'/ayuda','/conexiones':'/ajustes','/consumos':'/ajustes'};
 var dest=D+(m[p.replace(/\/$/,'')]||(/^\/conversations\/[A-Za-z0-9_-]+$/.test(p)?p:'/'));
-var fin=function(){location.replace(dest)};
-try{Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0]).then(fin,fin)}catch(e){fin()}
-setTimeout(fin,1500);})();
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var app=false;try{app=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true}catch(e){}
+var limpiar=function(){try{return Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}):0])}catch(e){return Promise.resolve()}};
+if(!app){var fin=function(){location.replace(dest)};limpiar().then(fin,fin);setTimeout(fin,1500);return}
+limpiar();document.getElementById('web').hidden=true;document.getElementById('app').hidden=false;document.title='Ágora tiene una app nueva';
+document.getElementById('pasos').innerHTML=ios
+ ?'<li>Abre <b>Safari</b> y entra a <b>mi.agoradigital.app</b>.</li><li>Toca <b>Compartir</b> (el cuadrado con la flecha) y elige <b>«Añadir a pantalla de inicio»</b>.</li><li>Mantén presionado este ícono viejo y elige <b>«Eliminar app»</b>.</li>'
+ :'<li>Abre <b>Chrome</b> y entra a <b>mi.agoradigital.app</b>.</li><li>Toca <b>«Instalar»</b> en el aviso de abajo (o el menú <b>⋮</b> → <b>«Instalar app»</b>).</li><li>Mantén presionado este ícono viejo y elige <b>«Desinstalar»</b>.</li>';
+document.getElementById('copiar').onclick=function(){var b=this;try{navigator.clipboard.writeText(D+'/').then(function(){b.textContent='Dirección copiada'})}catch(e){}};
+})();
 </script></body></html>

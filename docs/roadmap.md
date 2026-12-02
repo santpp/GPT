@@ -16,7 +16,7 @@
 
 **Otros (sin decidir):** módulos del reporte para empresas que no son ASOCIM; límite de intentos de contraseña por correo; Capacitor 6.2.3.
 
-Estado actualizado: 10 de noviembre de 2026. **Versión activa: 1.10.38, dormida: redirige al ERP (antes 1.10.37: 1.10.1 + Consumos + teléfono + Embudos y búsqueda + Entrar como + listas por vendedor + menú «Más»)**, con el cambio de fuente (texto negro y más grande) y el canal de origen a la vista. El usuario probó en el teléfono todo lo pendiente (comisión por cierre, asignación, novedades, avisos con subcuenta y destino, comentarios de Instagram/Facebook) y está bien. El usuario descartó el comentario interno por contacto y el resto de ideas de después de la v1.0.
+Estado actualizado: 10 de noviembre de 2026. **Versión activa: 1.10.39, dormida: redirige al ERP (antes 1.10.37: 1.10.1 + Consumos + teléfono + Embudos y búsqueda + Entrar como + listas por vendedor + menú «Más»)**, con el cambio de fuente (texto negro y más grande) y el canal de origen a la vista. El usuario probó en el teléfono todo lo pendiente (comisión por cierre, asignación, novedades, avisos con subcuenta y destino, comentarios de Instagram/Facebook) y está bien. El usuario descartó el comentario interno por contacto y el resto de ideas de después de la v1.0.
 
 El trabajo de la 1.11.0 y la 1.11.1 (rutas de servidor para el armazón nuevo de Agora Digital App: tareas, recordatorios, auditoría, identidad del espacio, resumen, subcuenta de demostración) **queda en pausa, sin subir**, hasta que el usuario retome ese desarrollo. El código y los paquetes siguen en el repositorio por si se retoma, pero no son la versión activa. El desarrollo sigue a partir de la 1.10.1.
 
@@ -316,7 +316,7 @@ Sin webhooks, “tiempo real” significa consulta frecuente: el chat visible pu
 - **2.24.0 (23 de noviembre)**: sin botón de usuarios de agencia (solo terminal); Ágora no pone ni genera claves (invitación y enlace para clave nueva, también desde Agencia); ficha del contacto con el diseño del ERP.
 - **2.25.0 (24 de noviembre)**: ícono de Ayuda en la cabecera (tutorial, manual y PDF); Ayuda con el manual del ERP; plantillas de WhatsApp en la subcuenta con «Comprobar»; explicada la falla intermitente de las pruebas.
 - **2.26.0 (24 de noviembre)**: plantillas de WhatsApp pedidas con el identificador de la subcuenta (como dice la documentación); número opcional; diagnóstico sin filtro; envío con `templateId`.
-- **2.32.0 (2 de diciembre)**: vista del teléfono optimizada (barra de abajo, toques más grandes, «Ficha» visible) e instalación como app desde el navegador (Android e iPhone); entrada con huella o rostro; arreglada la entrada que se quedaba en «Acceso restringido».
+- **2.32.0 (2 de diciembre)**: vista del teléfono optimizada (barra de abajo, toques más grandes, «Ficha» visible) e instalación como app desde el navegador (Android e iPhone); acceso biométrico (pregunta al entrar, menú de la cuenta y tutorial); otra dirección opcional para el mismo Ágora; arreglada la entrada que se quedaba en «Acceso restringido».
 - **2.31.0 (1 de diciembre)**: «Entrar como» para dueños: miran Ágora como cualquier persona de una subcuenta, solo para mirar y con auditoría.
 - **2.30.0 (1 de diciembre)**: el rol es solo una plantilla de permisos (como en la cuenta): a cada persona se le enciende o apaga cualquier módulo, acción y alcance; el servidor decide con los permisos de la persona.
 - **2.29.0 (1 de diciembre)**: permisos individuales por módulo, con «Ver» como permiso general y las acciones de cada módulo; exigidos por el servidor.
@@ -416,6 +416,10 @@ Sin webhooks, “tiempo real” significa consulta frecuente: el chat visible pu
 
 ## 1.10.4 · Consumos: movimientos de la agencia
 - Bloque «Agencia · movimientos propios», bloques para las subcuentas no conectadas, y selector «Sólo la agencia».
+
+## 1.10.39 · Mobile dormida sin la barra del navegador
+
+Dentro de la app vieja instalada ya no se redirige al ERP (Android lo mostraba con la barra del navegador y la «X»): se borran las copias y se explica cómo instalar la app nueva desde mi.agoradigital.app y borrar la vieja. En el navegador sigue redirigiendo. Alternativa sin reinstalar: que nueva.agoradigital.app sirva el ERP (ERP 2.32.0, `dominios`).
 
 ## 1.10.38 · Ágora Mobile duerme
 

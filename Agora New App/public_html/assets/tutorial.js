@@ -70,6 +70,11 @@
       {sel: 'main#app .tw', t: 'La tabla', x: 'Ordena y filtra por columna. Con «Descargar» la bajas a Excel.'},
     ],
   };
+  // 2.32.0 · Al final de cada tutorial (pedido del usuario): el botón de usuario y, dentro, el acceso biométrico.
+  // Si el navegador no tiene acceso biométrico, la opción no existe y el paso se salta solo.
+  Object.values(PASOS).forEach(l => l.push(
+    {sel: '#b-acct', t: 'Tu cuenta', x: 'Toca tu ícono de usuario para ver tus opciones: perfil, apariencia, ayuda, instalar Ágora y el acceso biométrico.'},
+    {abrir: '#b-acct', sel: '[data-biometria]', dep: true, t: 'Acceso biométrico', x: 'Actívalo aquí y entra a Ágora en este equipo con un toque, sin clave ni código. Tus datos biométricos nunca salen del equipo; puedes quitarlo cuando quieras.'}));
   const clave = (u, mod) => `agora.tutorial.${u || 'x'}.${mod}`;
   const visto = (u, mod) => { try { return localStorage.getItem(clave(u, mod)) === '1'; } catch { return true; } };
   const marcar = (u, mod) => { try { localStorage.setItem(clave(u, mod), '1'); } catch {} };
@@ -99,6 +104,7 @@
     const ps = pasos.filter(p => !p.sel || p.abrir || p.dep || buscar(p));
     const colocar = () => {
       const tel = innerWidth < 640;
+      card.classList.toggle('tour-arriba', !!(tel && objetivo && objetivo.getBoundingClientRect().top > innerHeight * .5)); // 2.32.0: en el teléfono la tarjeta no tapa lo que señala
       if (!objetivo) { hueco.style.cssText = 'left:50%;top:50%;width:0;height:0'; card.style.cssText = tel ? '' : 'left:50%;top:50%;transform:translate(-50%,-50%)'; card.classList.toggle('tour-centro', true); return; }
       card.classList.toggle('tour-centro', false);
       const r = objetivo.getBoundingClientRect(), m = 6;
@@ -112,7 +118,7 @@
     const ir = async (n, paso = 1) => {
       if (n < 0) { n = 0; paso = 1; } if (n >= ps.length) { cerrar(true); return; }
       i = n; const p = ps[i];
-      if (p.abrir && !buscar(p)) { const a = [...document.querySelectorAll(p.abrir)].find(visible); if (a) { a.click(); for (let k = 0; k < 20 && !buscar(p); k++) await new Promise(r => setTimeout(r, 150)); } }
+      if (p.abrir && !buscar(p)) { const a = [...document.querySelectorAll(p.abrir)].find(visible); if (a) { await new Promise(r => setTimeout(r, 40)); /* 2.32.0: después del toque en «Siguiente», que si no cierra el menú recién abierto */ a.click(); for (let k = 0; k < 20 && !buscar(p); k++) await new Promise(r => setTimeout(r, 150)); } }
       objetivo = buscar(p);
       if (p.sel && !objetivo) { ir(n + paso, paso); return; }
       if (objetivo && !p.fuera) objetivo.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});

@@ -960,6 +960,7 @@ function athenaEscena(stage) {
 V.entrar = {
   render() {
     document.documentElement.classList.add('is-auth');
+    try { sessionStorage.removeItem('agora.bio.preguntado'); } catch {} // 2.32.0: al entrar otra vez se vuelve a preguntar por el acceso biométrico
     let s = $('#lg');
     if (!s) { s = document.createElement('div'); s.id = 'lg'; s.className = 'lg'; document.body.append(s); }
     s.innerHTML = `<div class="lg-wrap lg-v2" role="main">
@@ -985,7 +986,7 @@ V.entrar = {
           <p class="fld-err" role="alert"></p>
           <button class="btn btn-cta lg-go" type="submit"><span>Continuar</span><span class="lg-go-ic" aria-hidden="true">${icon('arrowR')}</span></button>
         </form>
-        <button class="btn lg-bio" type="button" hidden>${icon('finger')}<span>Entrar con huella o rostro</span></button>
+        <button class="btn lg-bio" type="button" hidden>${icon('finger')}<span>Entrar con acceso biométrico</span></button>
         <button class="lg-link lg-forgot" type="button">¿Olvidaste tu clave?</button>
         <p class="lg-help" id="lg-forgot-help" hidden>Pide a quien administra tu empresa que restablezca tu clave desde Usuarios y roles. Por seguridad no se envían claves por correo.</p>
         ${window.__DEMO__ ? '<p class="lg-help lg-demo"><b>Cuenta de prueba:</b> usuario <b>admin</b> · clave <b>123456789</b><br><small>Solo funciona en prueba.html; no es una cuenta real.</small></p>' : ''}
@@ -1053,9 +1054,9 @@ V.entrar = {
         catch (x) { busy(bt, false); err.textContent = x.message; } };
     }
     s.querySelector('.lg-forgot').onclick = () => pasoOlvido(s.querySelector('#lg-mail')?.value.trim() || '');
-    /* 2.32.0 · Huella o rostro: el botón aparece en el equipo donde la persona la activó. */
+    /* 2.32.0 · Acceso biométrico: el botón aparece en el equipo donde la persona lo activó. */
     { const bb = s.querySelector('.lg-bio'); if (BIO.get('activa')) BIO.hay().then(ok => { bb.hidden = !ok; });
-      bb.onclick = async () => { const err = card.querySelector('.fld-err'); busy(bb, true, 'Esperando tu huella…'); err.textContent = '';
+      bb.onclick = async () => { const err = card.querySelector('.fld-err'); busy(bb, true, 'Esperando la verificación…'); err.textContent = '';
         try { await listo(await bioEntrar(true)); } catch (x) { busy(bb, false); err.textContent = x.message; if (!BIO.get('activa')) bb.hidden = true; } }; }
     s.querySelector('form').onsubmit = async e => {
       e.preventDefault();
@@ -1130,7 +1131,7 @@ function openAccount() {
       ${ME && !esSuperAdmin() ? opcion('data-clave', 'lock', 'Cambiar mi clave') : ''}
       ${opcion('data-keys', 'keyboard', 'Atajos del teclado', '?')}
       ${ME && window.AgoraTutorial?.hay(R.mod) ? opcion('data-tutorial', 'info', 'Ver el tutorial de esta pantalla') : ''}
-      ${ME && window.PublicKeyCredential ? opcion('data-biometria', 'finger', 'Entrar con huella o rostro') : ''}
+      ${ME && window.PublicKeyCredential ? opcion('data-biometria', 'finger', 'Acceso biométrico') : ''}
       ${!instalada() ? opcion('data-instalar', 'download', 'Instalar Ágora en este equipo') : ''}
       ${ME ? opcion('data-reportar', 'warn', 'Reportar un problema') : ''}
     </div>
@@ -2055,7 +2056,7 @@ function instAviso() {
   b.querySelector('[data-inst-si]').onclick = instalar;
   b.querySelector('[data-inst-no]').onclick = () => { b.remove(); try { localStorage.setItem('agora.instalar.no', '1'); } catch {} };
 }
-/* 2.32.0 · Entrar con huella o rostro (llave del equipo). La huella o el rostro nunca salen del teléfono: el equipo firma un reto
+/* 2.32.0 · Acceso biométrico (llave del equipo). Los datos biométricos nunca salen del teléfono: el equipo firma un reto
    del servidor y Ágora comprueba la firma con la llave pública que guardó al activarla. Se activa con la sesión abierta
    (aviso en el teléfono, una vez, o en el menú de la cuenta) y desde ahí ese equipo entra sin clave ni código. */
 IC.finger = '<path d="M12 11v3a6 6 0 0 1-1.6 4"/><path d="M8.6 7.7A5 5 0 0 1 17 11v2.6a10 10 0 0 1-.9 4"/><path d="M7 11a5 5 0 0 1 .5-2.2"/><path d="M7 14.2a8 8 0 0 1-.7 3.3"/><path d="M5 8.3a8 8 0 0 1 14.2 1.2"/><path d="M9.8 20.6A9 9 0 0 0 12 15"/>';
@@ -2066,7 +2067,7 @@ const BIO = {
   set: (k, v) => { try { v ? localStorage.setItem('agora.bio.' + k, v) : localStorage.removeItem('agora.bio.' + k); } catch {} },
   async hay() { try { return !!(window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; } },
   nombreEquipo() { const ua = navigator.userAgent; const m = /iPhone|iPad|Android|Windows|Mac/.exec(ua); const n = {iPhone: 'iPhone', iPad: 'iPad', Android: 'Teléfono Android', Windows: 'Ordenador Windows', Mac: 'Mac'}[m?.[0]] || 'Este equipo'; return n + ' · ' + new Date().toLocaleDateString('es'); },
-  error(x) { const n = x?.name; if (n === 'NotAllowedError' || n === 'AbortError') return 'Se canceló o no se reconoció la huella o el rostro.'; if (n === 'InvalidStateError') return 'Este equipo ya tiene la huella activada.'; if (n === 'NotSupportedError' || n === 'SecurityError') return 'Este navegador no permite entrar con huella o rostro aquí.'; return x?.message || 'No se pudo usar la huella o el rostro.'; },
+  error(x) { const n = x?.name; if (n === 'NotAllowedError' || n === 'AbortError') return 'Se canceló o el equipo no te reconoció.'; if (n === 'InvalidStateError') return 'Este equipo ya tiene el acceso biométrico activado.'; if (n === 'NotSupportedError' || n === 'SecurityError') return 'Este navegador no permite el acceso biométrico aquí.'; return x?.message || 'No se pudo usar el acceso biométrico.'; },
 };
 async function bioActivar() {
   document.getElementById('bio-bar')?.remove();
@@ -2074,7 +2075,7 @@ async function bioActivar() {
   const pk = {...o, challenge: BIO.b64d(o.challenge), user: {...o.user, id: BIO.b64d(o.user.id)}, excludeCredentials: (o.excludeCredentials || []).map(c => ({...c, id: BIO.b64d(c.id)}))};
   let c; try { c = await navigator.credentials.create({publicKey: pk}); } catch (x) { throw new Error(BIO.error(x)); }
   const r = c.response, llave = r.getPublicKey?.(), alg = r.getPublicKeyAlgorithm?.();
-  if (!llave || !r.getAuthenticatorData) throw new Error('Este navegador es muy antiguo para la huella. Actualízalo y vuelve a intentarlo.');
+  if (!llave || !r.getAuthenticatorData) throw new Error('Este navegador es muy antiguo para el acceso biométrico. Actualízalo y vuelve a intentarlo.');
   const d = await api('biometria', {method: 'POST', body: {id: c.id, clientDataJSON: BIO.b64e(r.clientDataJSON), authenticatorData: BIO.b64e(r.getAuthenticatorData()), publicKey: BIO.b64e(llave), alg, nombre: BIO.nombreEquipo()}});
   BIO.set('activa', c.id); BIO.set('no', '');
   return d;
@@ -2084,40 +2085,50 @@ async function bioEntrar(recordar = true) {
   let c; try { c = await navigator.credentials.get({publicKey: {...o, challenge: BIO.b64d(o.challenge)}}); } catch (x) { throw new Error(BIO.error(x)); }
   const r = c.response;
   try { return await api('biometria/entrar', {method: 'POST', body: {id: c.id, clientDataJSON: BIO.b64e(r.clientDataJSON), authenticatorData: BIO.b64e(r.authenticatorData), signature: BIO.b64e(r.signature), recordar}}); }
-  catch (x) { if (x.status === 401 && /ya no tiene la huella/.test(x.message || '')) BIO.set('activa', ''); throw x; }
+  catch (x) { if (x.status === 401 && /ya no tiene el acceso biométrico/.test(x.message || '')) BIO.set('activa', ''); throw x; }
 }
 async function bioVentana() {
   const hay = await BIO.hay();
   const pintar = eqs => {
     const mio = BIO.get('activa').slice(-12), aqui = eqs.some(e => e.credencial === mio);
     if (mio && !aqui) BIO.set('activa', '');
-    return modalHead('Entrar con huella o rostro', 'Tu huella o tu rostro nunca salen del equipo: Ágora solo guarda una llave que el equipo usa después de reconocerte.') + `<div class="form" data-pm-no>
+    return modalHead('Acceso biométrico', 'Tus datos biométricos nunca salen del equipo: Ágora solo guarda una llave que el equipo usa después de reconocerte.') + `<div class="form" data-pm-no>
       ${eqs.length ? `<ul class="bio-lista">${eqs.map(e => `<li><span>${icon('finger')}<b>${esc(e.nombre)}</b>${e.credencial === mio ? ' <span class="sc sc-ok">Este equipo</span>' : ''}<small>${e.usado ? 'Usada el ' + esc(new Date(String(e.usado).replace(' ', 'T') + 'Z').toLocaleDateString('es-VE', {day: 'numeric', month: 'short', year: 'numeric'})) : 'Sin usar todavía'}</small></span><button type="button" class="btn btn-sm" data-bio-quitar="${e.id}">Quitar</button></li>`).join('')}</ul>` : '<p class="dialog-copy">Todavía no la activaste en ningún equipo.</p>'}
-      ${!hay ? '<p class="dialog-copy">Este equipo o este navegador no tiene lector de huella o rostro disponible.</p>' : ''}
+      ${!hay ? '<p class="dialog-copy">Este equipo o este navegador no tiene acceso biométrico disponible.</p>' : ''}
       <p class="fld-err" role="alert"></p>
       <div class="form-ft"><button type="button" class="btn" data-close>Cerrar</button><span class="grow"></span>${hay && !aqui ? `<button type="button" class="btn btn-cta" data-bio-activar>${icon('finger')}Activar en este equipo</button>` : ''}</div></div>`;
   };
   const enlazar = m => {
     const err = m.querySelector('.fld-err');
-    m.querySelector('[data-bio-activar]')?.addEventListener('click', async e => { const b = e.currentTarget; busy(b, true, 'Esperando tu huella…'); err.textContent = ''; try { const d = await bioActivar(); toast('Listo: ya puedes entrar con tu huella o rostro.'); m.innerHTML = pintar(d.equipos); enlazar(m); } catch (x) { busy(b, false); err.textContent = x.message; } });
+    m.querySelector('[data-bio-activar]')?.addEventListener('click', async e => { const b = e.currentTarget; busy(b, true, 'Esperando la verificación…'); err.textContent = ''; try { const d = await bioActivar(); toast('Listo: acceso biométrico activado.'); m.innerHTML = pintar(d.equipos); enlazar(m); } catch (x) { busy(b, false); err.textContent = x.message; } });
     m.querySelectorAll('[data-bio-quitar]').forEach(b => b.addEventListener('click', async () => { busy(b, true, 'Quitando…'); try { const d = await api('biometria', {method: 'DELETE', body: {id: Number(b.dataset.bioQuitar)}}); toast('Equipo quitado.'); m.innerHTML = pintar(d.equipos); enlazar(m); } catch (x) { busy(b, false); err.textContent = x.message; } }));
   };
   let d; try { d = await api('biometria'); } catch (x) { toast(x.message); return; }
   const m = openModal(pintar(d.equipos)).querySelector('[role=dialog]'); enlazar(m);
 }
+/* Cada vez que se entra (al iniciar sesión o al abrir la app) se pregunta, si en este equipo no está activo en ese momento.
+   «Ahora no» vale solo hasta la próxima vez que se entre. Solo en el teléfono y si el equipo tiene acceso biométrico. */
 async function bioAviso() {
-  try { if (!ME || AGORA_ME?.viendoComo || ME.viendoComo || BIO.get('activa') || BIO.get('no')) return false; } catch { return false; }
-  if (!matchMedia('(max-width: 760px)').matches || document.getElementById('bio-bar') || document.getElementById('inst-bar') || document.getElementById('vc-bar')) return false;
+  try { if (!ME || AGORA_ME?.viendoComo || ME.viendoComo || sessionStorage.getItem('agora.bio.preguntado')) return false; } catch { return false; }
+  if (!matchMedia('(max-width: 760px)').matches || document.getElementById('vc-bar') || modal) return false;
   if (!await BIO.hay()) return false;
-  const b = document.createElement('div'); b.id = 'bio-bar'; b.className = 'inst-bar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Entrar con huella');
-  b.innerHTML = `<span>${icon('finger')}La próxima vez entra con tu huella o rostro, sin clave ni código.</span><div><button type="button" class="btn btn-sm" data-bio-no>Ahora no</button><button type="button" class="btn btn-sm btn-cta" data-bio-si>Activar</button></div>`;
-  document.body.appendChild(b);
-  b.querySelector('[data-bio-si]').onclick = async e => { const bt = e.currentTarget; busy(bt, true, 'Esperando…'); try { await bioActivar(); b.remove(); toast('Listo: ya puedes entrar con tu huella o rostro.'); } catch (x) { busy(bt, false); toast(x.message); } };
-  b.querySelector('[data-bio-no]').onclick = () => { b.remove(); BIO.set('no', '1'); };
+  let eqs; try { eqs = (await api('biometria')).equipos || []; } catch { return false; }
+  const mio = BIO.get('activa').slice(-12);
+  if (mio && eqs.some(e => e.credencial === mio)) return false;
+  if (mio) BIO.set('activa', '');
+  try { sessionStorage.setItem('agora.bio.preguntado', '1'); } catch {}
+  if (modal || !ME) return false;
+  const m = openModal(modalHead('Activa el acceso biométrico', 'Entra a Ágora en este equipo con un toque, sin clave ni código.') + `<div class="form" data-pm-no>
+    <p class="dialog-copy">Tus datos biométricos nunca salen del equipo: Ágora solo guarda una llave que el equipo usa después de reconocerte. Puedes quitarlo cuando quieras desde el menú de tu cuenta.</p>
+    <p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button type="button" class="btn" data-close>Ahora no</button><span class="grow"></span><button type="button" class="btn btn-cta" data-bio-si autofocus>${icon('finger')}Activar</button></div></div>`, {cls: 'modal bio-prompt'});
+  const err = m.querySelector('.fld-err');
+  m.querySelector('[data-bio-si]').onclick = async e => { const bt = e.currentTarget; busy(bt, true, 'Esperando la verificación…'); err.textContent = '';
+    try { await bioActivar(); closeModal(); toast('Listo: acceso biométrico activado.'); } catch (x) { busy(bt, false); err.textContent = x.message; } };
   return true;
 }
-/* En el teléfono, un solo aviso a la vez: primero la huella; si no aplica, instalar. */
-async function avisosTelefono() { if (!(await bioAviso())) instAviso(); }
+/* En el teléfono, un aviso a la vez: primero el acceso biométrico; si no aplica, instalar. Espera a que termine un tutorial abierto. */
+async function avisosTelefono() { for (let i = 0; i < 40 && (window.AgoraTutorial?.activo() || modal); i++) await new Promise(r => setTimeout(r, 1500)); if (!(await bioAviso())) instAviso(); }
 /* 2.31.0 · «Entrar como» (solo dueños): mirar Ágora como una persona de la subcuenta. Solo mirar: el servidor no deja guardar nada mientras dura. */
 function entrarComo(u) {
   if (!esSuperAdmin()) return;

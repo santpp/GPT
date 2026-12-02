@@ -1272,6 +1272,7 @@ main#app#app :is(.g-hero,.grid):has(> .grid > .micro) > .grid{display:contents}
 #ag-tour .tour-acc .tour-sig { background: var(--brand, #4b3fd6); border-color: var(--brand, #4b3fd6); color: #fff; font-weight: 600; }
 #ag-tour .tour-acc button:focus-visible { outline: 2px solid var(--brand, #4b3fd6); outline-offset: 2px; }
 @media (max-width: 639px) { #ag-tour .tour-card, #ag-tour .tour-card.tour-centro { left: 16px !important; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); top: auto !important; width: auto; transform: none !important; } }
+@media (max-width: 639px) { #ag-tour .tour-card.tour-arriba { top: calc(16px + env(safe-area-inset-top, 0px)) !important; bottom: auto; } } /* 2.32.0 */
 @media (prefers-reduced-motion: reduce) { #ag-tour .tour-hueco { transition: none; } }
 /* 2.21.0 · Cabecera de la conversación con «¿Venta ganada?» y «Lead perdido»: el nombre se corta con «…» y, si el panel es angosto,
    «Recordar» y «Ficha» quedan en ícono, luego «Ganada» y «Perdido» en etiqueta corta y al final solo ícono (mide el panel, no la ventana). La ficha deja Asignar, Editar y cerrar en una línea. */
@@ -1476,7 +1477,7 @@ code.clave-temp { display: inline-block; margin-top: 10px; padding: 8px 12px; bo
 #inst-bar span,#bio-bar span{flex:1 1 200px;line-height:1.4}
 #inst-bar .ic,#bio-bar .ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px;color:var(--ag-1,#ad103c)}
 #inst-bar div,#bio-bar div{display:flex;gap:8px;margin-left:auto}
-/* 2.32.0 · Entrar con huella o rostro */
+/* 2.32.0 · Acceso biométrico */
 .lg-card .lg-bio{width:100%;margin-top:10px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
 .lg-card .lg-bio .ic{width:20px;height:20px}
 .lg-card .lg-bio[hidden]{display:none}
