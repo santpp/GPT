@@ -18,6 +18,10 @@ try {
     if ($path === '/api/health' && $method === 'GET') { query('SELECT 1'); respond(['status'=>'ok']); }
     // Lo único que la pantalla de mantenimiento pregunta: ¿está pausado Ágora? Sin sesión y sin datos de nadie.
     if ($path === '/api/status' && $method === 'GET') { require_once $appRoot.'/src/Maintenance.php'; respond(['maintenance'=>Maintenance::on()]); }
+    // 1.10.38 · Ágora Mobile dormida: la app ahora es el ERP. Las pantallas viejas que aún pregunten reciben el aviso y la dirección nueva.
+    // Los avisos automáticos de la cuenta se aceptan y se descartan: un error haría que la cuenta los reintente.
+    if (str_starts_with($path, '/api/webhooks/') && $method === 'POST') respond(['ignored'=>true,'motivo'=>'dormida']);
+    respond(['error'=>'Ágora se mudó a mi.agoradigital.app. Entra allí con tu correo y tu clave de Ágora.','code'=>'moved','mudanza'=>'https://mi.agoradigital.app/'],410);
     if ($path === '/api/webhooks/ghl' && $method === 'POST') {
         if (getenv('GHL_WEBHOOKS_ENABLED') !== '1') respond(['error'=>'Webhooks disabled'],404);
         require $appRoot.'/src/Webhook.php';

@@ -8,6 +8,20 @@ RewriteRule ^api/.*$ router.php [L,QSA]
 # Standalone entry point may only be reached through an internal API rewrite.
 RewriteCond %{THE_REQUEST} \s/+router\.php(?:[?\s]) [NC]
 RewriteRule ^router\.php$ - [F,L]
+# 1.10.38 · Ágora Mobile DORMIDA: todo se atiende en el ERP (https://mi.agoradigital.app). Los datos siguen aquí, sin tocar.
+# Para despertarla, vuelve a instalar la 1.10.37 (o borra este bloque).
+RewriteRule ^sw\.js$ - [L]
+RewriteRule ^(?:assets/|favicon\.ico|manifest\.webmanifest) - [L]
+RewriteRule ^bandeja/?$ https://mi.agoradigital.app/bandeja [R=302,L]
+RewriteRule ^conversations/([A-Za-z0-9_-]+)/?$ https://mi.agoradigital.app/conversations/$1 [R=302,L]
+RewriteRule ^contactos/?$ https://mi.agoradigital.app/contactos [R=302,L]
+RewriteRule ^oportunidades/?$ https://mi.agoradigital.app/oportunidades [R=302,L]
+RewriteRule ^tablero/?$ https://mi.agoradigital.app/comercial [R=302,L]
+RewriteRule ^contratos/?$ https://mi.agoradigital.app/contratos [R=302,L]
+RewriteRule ^ayuda/?$ https://mi.agoradigital.app/ayuda [R=302,L]
+RewriteRule ^(?:conexiones|consumos)/?$ https://mi.agoradigital.app/ajustes [R=302,L]
+RewriteCond %{REQUEST_URI} !^/api/
+RewriteRule ^ https://mi.agoradigital.app/ [R=302,L]
 # Named screens and conversation deep links load the shell.
 RewriteRule ^(?:conexiones|bandeja|contactos|oportunidades|tablero|ayuda|consumos|contratos)/?$ index.html [L]
 RewriteRule ^conversations/[A-Za-z0-9_-]+/?$ index.html [L]
