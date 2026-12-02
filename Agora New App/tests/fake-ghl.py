@@ -41,7 +41,17 @@ class H(BaseHTTPRequestHandler):
         try:return json.loads(self.rfile.read(n) or b'{}')
         except Exception:return {}
     def route(self,m):
-        u=urlparse(self.path);p=u.path;q={k:v[0] for k,v in parse_qs(u.query).items()};b=self.body() if m in('POST','PUT','DELETE') else {}
+        u=urlparse(self.path);p=u.path;q={k:v[0] for k,v in parse_qs(u.query).items()}
+        # 2.34.0 · Pruebas: hace de servicio de avisos push (recibe lo cifrado, tal cual). «gone» en la dirección = suscripción borrada (410).
+        if p=='/__push' and m=='POST':
+            raw=self.rfile.read(int(self.headers.get('Content-Length') or 0));H.pushes=getattr(H,'pushes',[])
+            H.pushes.append({'u':q.get('u',''),'h':{k:v for k,v in self.headers.items()},'b':__import__('base64').b64encode(raw).decode()})
+            return self.out(410 if 'gone' in q.get('u','') else 201,{})
+        if p=='/__pushes':
+            r=getattr(H,'pushes',[]);
+            if m=='POST':H.pushes=[]
+            return self.out(200,{'pushes':r})
+        b=self.body() if m in('POST','PUT','DELETE') else {}
         log(m,self.path,self.headers.get('Version'),json.dumps(b)[:200] if b else '')
         if not (self.headers.get('Authorization') or '').startswith('Bearer pit-'):return self.out(401,{'message':'Invalid JWT'})
         if p==f'/locations/{LOC}':return self.out(200,{'location':{'id':LOC,'name':'ASOCIM Admisiones','companyId':'comp-asocim'}})

@@ -119,7 +119,7 @@ try:
         ok(not errs,f'sin errores en pantalla ({errs[:2]})')
         # En el ordenador no aparece el aviso
         pc=br.new_context(viewport={'width':1280,'height':800},service_workers='block').new_page();lector(pc);pantalla(pc,'ejecutivo2.asocim@agora.test');pc.wait_for_timeout(5000)
-        ok(pc.locator('.bio-prompt').count()==0,'en el ordenador no aparece la pregunta (sigue en el menú de la cuenta)')
+        ok(pc.locator('.bio-prompt:not(.push-prompt)').count()==0,'en el ordenador no aparece la pregunta (sigue en el menú de la cuenta)')
         br.close()
 finally:
     open(CFG,'w',encoding='utf-8').write(original)

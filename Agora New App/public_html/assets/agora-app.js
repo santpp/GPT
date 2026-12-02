@@ -275,6 +275,8 @@ function route() {
   if (p === '/conexiones' || p === '/consumos') return {view: 'ag_settings', mod: 'conexiones'};
   if (p === '/contratos/nuevo') return {view: 'nuevo', mod: 'convenios'};
   let m = p.match(/^\/contratos\/([a-f0-9]{24})$/); if (m) return {view: 'detalle', mod: 'convenios', uid: m[1]};
+  m = p.match(/^\/contactos\/([A-Za-z0-9_-]{1,80})$/); // 2.34.0 · el aviso de un lead abre su ficha
+  if (m) return {view: MODS.contactos.view, mod: 'contactos', contact: m[1]};
   m = p.match(/^\/conversations\/([A-Za-z0-9_-]{1,80})$/);
   if (m) return {view: 'ag_inbox', mod: 'bandeja', conversation: m[1]};
   m = p.match(/^\/modulos\/([a-z-]{2,30})$/);
@@ -342,6 +344,11 @@ function render(focus) {
     ws.pendingConversation = {id: R.conversation, explicit: false};
     history.replaceState(null, '', HASH ? location.pathname + '#/bandeja' : '/bandeja');
     R = {view: 'ag_inbox', mod: 'bandeja'};
+  }
+  if (R.contact && ws) {
+    ws.pendingContact = R.contact;
+    history.replaceState(null, '', HASH ? location.pathname + '#/contactos' : '/contactos');
+    R = {view: MODS.contactos.view, mod: 'contactos'};
   }
   if (R.unknown) { toast('Esa dirección no existe. Te llevamos al inicio.'); go(homePath(), {replace:true}); return; }
   if (['agencyControl','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R.view) && !esSuperAdmin()) { topbar();paint(agencyRouteDenied());return; }
@@ -1091,6 +1098,7 @@ function modoPruebas() {
 modoPruebas();
 async function salir() {
   closeAll(); cerrarAthena();
+  if (ME) { try { await pushQuitarEste(); } catch {} } // 2.34.0 · este equipo deja de recibir avisos de esta persona
   if (ME) { try { await api('logout', {method: 'POST'}); } catch { /* igual se sale */ } }
   // Un solo cierre de sesión. El backend invalida todos los módulos en una operación.
   window.dispatchEvent(new Event('agora:logout'));
@@ -1132,6 +1140,7 @@ function openAccount() {
       ${opcion('data-keys', 'keyboard', 'Atajos del teclado', '?')}
       ${ME && window.AgoraTutorial?.hay(R.mod) ? opcion('data-tutorial', 'info', 'Ver el tutorial de esta pantalla') : ''}
       ${ME && window.PublicKeyCredential ? opcion('data-biometria', 'finger', 'Acceso biométrico') : ''}
+      ${ME ? opcion('data-push', 'bell', 'Avisos en este equipo') : ''}
       ${!instalada() ? opcion('data-instalar', 'download', 'Instalar Ágora en este equipo') : ''}
       ${ME ? opcion('data-reportar', 'warn', 'Reportar un problema') : ''}
     </div>
@@ -1152,6 +1161,7 @@ function openAccount() {
   el.querySelector('[data-reportar]')?.addEventListener('click', () => { closePop(); reportarProblema(); });
   el.querySelector('[data-instalar]')?.addEventListener('click', () => { closePop(); instalar(); }); // 2.32.0
   el.querySelector('[data-biometria]')?.addEventListener('click', () => { closePop(); bioVentana(); }); // 2.32.0
+  el.querySelector('[data-push]')?.addEventListener('click', () => { closePop(); pushVentana(); }); // 2.34.0
   el.querySelector('[data-tutorial]')?.addEventListener('click', () => { closePop(); window.AgoraTutorial?.iniciar(R.mod, ME?.id); }); // 2.21.0
   el.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', e => { closePop(); go(e.currentTarget.dataset.ir.replace(/^#/, '')); }));
   const bl = el.querySelector('[data-bloqueo]');
@@ -1869,8 +1879,9 @@ function notifPop() {
   const hora = iso => { const t = new Date(iso), h = new Date(); return t.toDateString() === h.toDateString() ? t.toLocaleTimeString('es-VE', {hour: 'numeric', minute: '2-digit'}) : t.toLocaleDateString('es-VE', {day: 'numeric', month: 'short'}); };
   const el = openPop($('#b-notif'), `<div class="ntf-h"><p class="mdm-gt">Notificaciones</p>${NOTIF.n ? '<button type="button" class="ntf-todas" data-ntf-todas>Marcar todas como leídas</button>' : ''}</div>
     ${NOTIF.items.length ? `<div class="ntf-l">${NOTIF.items.map(x => `<button type="button" class="ntf-i ${x.leida ? '' : 'nueva'}" data-ntf="${x.id}"><b>${esc(x.titulo)}</b>${x.texto ? `<span>${esc(x.texto)}</span>` : ''}<small>${esc(hora(x.fecha))}</small></button>`).join('')}</div>`
-      : '<p class="empty" style="padding:22px 16px"><b>Sin notificaciones</b>Aquí aparecen los mensajes y leads nuevos que te tocan, los convenios firmados y lo que pase en tu espacio.</p>'}`, 'ctx ntf', {align: 'right'});
+      : '<p class="empty" style="padding:22px 16px"><b>Sin notificaciones</b>Aquí aparecen los mensajes y leads nuevos que te tocan, los convenios firmados y lo que pase en tu espacio.</p>'}${PUSH.soporta() && PUSH.permiso() !== 'granted' && PUSH.permiso() !== 'denied' ? '<button type="button" class="ntf-push" data-ntf-push>' + icon('bell') + '<span>Recibir estos avisos en este equipo</span></button>' : ''}`, 'ctx ntf', {align: 'right'});
   if (!el) return;
+  el.querySelector('[data-ntf-push]')?.addEventListener('click', () => { closePop(); pushVentana(); }); // 2.34.0
   el.querySelector('[data-ntf-todas]')?.addEventListener('click', async () => { try { await agoraApi('notificaciones/leidas', {method: 'POST', body: {todas: true}}); NOTIF.items.forEach(x => x.leida = true); NOTIF.n = 0; notifBadge(); closePop(); } catch (x) { toast(x.message); } });
   el.querySelectorAll('[data-ntf]').forEach(b => b.onclick = async () => {
     const x = NOTIF.items.find(y => y.id === +b.dataset.ntf); closePop(); if (!x) return;
@@ -2131,7 +2142,93 @@ async function bioAviso() {
   return true;
 }
 /* En el teléfono, un aviso a la vez: primero el acceso biométrico; si no aplica, instalar. Espera a que termine un tutorial abierto. */
-async function avisosTelefono() { for (let i = 0; i < 40 && (window.AgoraTutorial?.activo() || modal); i++) await new Promise(r => setTimeout(r, 1500)); if (!(await bioAviso())) instAviso(); }
+async function avisosTelefono() {
+  for (let i = 0; i < 40 && (window.AgoraTutorial?.activo() || modal); i++) await new Promise(r => setTimeout(r, 1500));
+  // 2.34.0 · y los avisos push (teléfono y escritorio). En el ordenador solo se pregunta por los avisos.
+  if (!matchMedia('(max-width: 760px)').matches) { await pushAviso(); return; }
+  if (await bioAviso()) return;
+  if (await pushAviso()) return;
+  instAviso();
+}
+/* 2.34.0 · Avisos push (pedido del usuario: «tienen que ser push al móvil y al escritorio también»). Web Push estándar, sin tiendas:
+   el navegador entrega una suscripción, el servidor la guarda (push) y manda ahí cada notificación de la campana de esa persona
+   (Services/Push::entregar, desde el cron). En iPhone solo funciona con Ágora instalada en la pantalla de inicio. */
+IC.bellon = '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/><path d="M22 8c0-2.3-.8-4.3-2-6"/>';
+const PUSH = {
+  soporta: () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+  iosSinInstalar: () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches,
+  permiso: () => (window.Notification ? Notification.permission : 'denied'),
+  async reg() { const r = await navigator.serviceWorker.getRegistration(); if (r) return r; await navigator.serviceWorker.register('/sw.js'); return navigator.serviceWorker.ready; },
+  async sub() { try { return await (await PUSH.reg())?.pushManager.getSubscription() || null; } catch { return null; } },
+  clave: t => { const b = atob((t + '='.repeat((4 - t.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); },
+  async hash(ep) { try { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ep)); return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16); } catch { return ''; } },
+};
+async function pushActivar(pedir = true) {
+  if (!PUSH.soporta()) throw new Error(PUSH.iosSinInstalar() ? 'En iPhone, primero instala Ágora en la pantalla de inicio (Compartir → Agregar a inicio) y ábrela desde ahí.' : 'Este navegador no acepta avisos.');
+  let p = PUSH.permiso();
+  if (p === 'default' && pedir) p = await Notification.requestPermission();
+  if (p !== 'granted') throw new Error(p === 'denied' ? 'Los avisos están bloqueados para Ágora en este navegador. Actívalos en los permisos del sitio (el ícono junto a la dirección) y vuelve a intentarlo.' : 'No diste permiso para los avisos.');
+  const {clave} = await api('push/clave'), k = PUSH.clave(clave), reg = await PUSH.reg();
+  let sub = await reg.pushManager.getSubscription();
+  const kv = sub?.options?.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+  if (sub && kv && (kv.length !== k.length || kv.some((x, i) => x !== k[i]))) { await sub.unsubscribe().catch(() => {}); sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: k});
+  const j = sub.toJSON();
+  return api('push', {method: 'POST', body: {endpoint: j.endpoint, keys: j.keys, equipo: BIO.nombreEquipo()}});
+}
+async function pushQuitarEste() {
+  const sub = await PUSH.sub(); if (!sub) return;
+  try { await api('push', {method: 'DELETE', body: {endpoint: sub.endpoint}}); } catch {}
+  await sub.unsubscribe().catch(() => {});
+}
+async function pushVentana() {
+  const sub = await PUSH.sub(); let mio = sub ? await PUSH.hash(sub.endpoint) : '';
+  const pintar = eqs => {
+    const aqui = !!mio && eqs.some(e => e.hash === mio) && PUSH.permiso() === 'granted';
+    const nota = !PUSH.soporta() ? (PUSH.iosSinInstalar() ? 'En iPhone los avisos llegan solo con Ágora instalada: Compartir → Agregar a inicio, y ábrela desde ese ícono.' : 'Este navegador no acepta avisos.')
+      : PUSH.permiso() === 'denied' ? 'Los avisos están bloqueados para Ágora en este navegador. Actívalos en los permisos del sitio (el ícono junto a la dirección).' : '';
+    return modalHead('Avisos en este equipo', 'Los mensajes y leads nuevos que te tocan, y lo demás de la campana, llegan a este teléfono o computadora aunque Ágora esté cerrada.') + `<div class="form" data-pm-no>
+      ${eqs.length ? `<ul class="bio-lista">${eqs.map(e => `<li><span>${icon('bell')}<b>${esc(e.equipo)}</b>${e.hash === mio ? ' <span class="sc sc-ok">Este equipo</span>' : ''}<small>${e.ultimo ? 'Último aviso el ' + esc(new Date(String(e.ultimo).replace(' ', 'T') + 'Z').toLocaleString('es-VE', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})) : 'Sin avisos todavía'}</small></span><button type="button" class="btn btn-sm" data-push-quitar="${e.id}">Quitar</button></li>`).join('')}</ul>` : '<p class="dialog-copy">Todavía no recibes avisos en ningún equipo.</p>'}
+      ${nota ? `<p class="dialog-copy">${esc(nota)}</p>` : ''}
+      <p class="fld-err" role="alert"></p>
+      <div class="form-ft"><button type="button" class="btn" data-close>Cerrar</button><span class="grow"></span>${eqs.length ? '<button type="button" class="btn" data-push-probar>Probar</button>' : ''}${PUSH.soporta() && PUSH.permiso() !== 'denied' && !aqui ? `<button type="button" class="btn btn-cta" data-push-activar>${icon('bell')}Activar en este equipo</button>` : ''}</div></div>`;
+  };
+  let d; try { d = await api('push'); } catch (x) { toast(x.message); return; }
+  const m = openModal(pintar(d.equipos)).querySelector('[role=dialog]');
+  const repintar = eqs => { m.innerHTML = pintar(eqs); enlazar(); };
+  const enlazar = () => {
+    const err = m.querySelector('.fld-err');
+    m.querySelector('[data-push-activar]')?.addEventListener('click', async e => { const b = e.currentTarget; busy(b, true, 'Activando…'); err.textContent = '';
+      try { const r = await pushActivar(true); toast('Listo: avisos activados en este equipo.'); const s2 = await PUSH.sub(); mio = s2 ? await PUSH.hash(s2.endpoint) : ''; repintar(r.equipos); } catch (x) { busy(b, false); err.textContent = x.message; } });
+    m.querySelector('[data-push-probar]')?.addEventListener('click', async e => { const b = e.currentTarget; busy(b, true, 'Enviando…'); err.textContent = '';
+      try { const r = await api('push/probar', {method: 'POST', body: {}}); busy(b, false); toast(r.enviados ? 'Aviso de prueba enviado.' : 'No se pudo enviar.'); if (!r.enviados && r.fallos?.length) err.textContent = r.fallos[0]; } catch (x) { busy(b, false); err.textContent = x.message; } });
+    m.querySelectorAll('[data-push-quitar]').forEach(b => b.addEventListener('click', async () => { busy(b, true, 'Quitando…');
+      try { const r = await api('push', {method: 'DELETE', body: {id: Number(b.dataset.pushQuitar)}}); const s2 = await PUSH.sub(); if (s2 && !(r.equipos || []).some(x => x.hash === mio)) await s2.unsubscribe().catch(() => {}); toast('Equipo quitado.'); repintar(r.equipos); } catch (x) { busy(b, false); err.textContent = x.message; } }));
+  };
+  enlazar();
+}
+/* Al entrar: si el permiso ya está dado, el equipo queda anotado sin preguntar. Si no se ha preguntado, una ventana con «Activar»
+   (el permiso del navegador solo se puede pedir con un toque). «Ahora no» vale hasta la próxima vez que se entre. */
+async function pushAviso() {
+  try { if (!ME || AGORA_ME?.viendoComo || ME.viendoComo || !PUSH.soporta()) return false; } catch { return false; }
+  if (PUSH.permiso() === 'granted') { pushActivar(false).catch(() => {}); return false; }
+  if (PUSH.permiso() === 'denied' || modal || document.getElementById('vc-bar')) return false;
+  try { if (sessionStorage.getItem('agora.push.preguntado')) return false; sessionStorage.setItem('agora.push.preguntado', '1'); } catch { return false; }
+  const m = openModal(modalHead('Activa los avisos', 'Entérate al momento de los mensajes y leads nuevos que te tocan, aunque Ágora esté cerrada.') + `<div class="form" data-pm-no>
+    <p class="dialog-copy">Llegan a este equipo como avisos del sistema. Solo los tuyos: lo que tienes asignado y lo que pasa en tu espacio. Puedes quitarlos cuando quieras desde el menú de tu cuenta.</p>
+    <p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button type="button" class="btn" data-close>Ahora no</button><span class="grow"></span><button type="button" class="btn btn-cta" data-push-si autofocus>${icon('bell')}Activar</button></div></div>`, {cls: 'modal bio-prompt push-prompt'});
+  const err = m.querySelector('.fld-err');
+  m.querySelector('[data-push-si]').onclick = async e => { const bt = e.currentTarget; busy(bt, true, 'Activando…'); err.textContent = '';
+    try { await pushActivar(true); closeModal(); toast('Listo: avisos activados en este equipo.'); } catch (x) { busy(bt, false); err.textContent = x.message; } };
+  return true;
+}
+/* El trabajador de servicio avisa que llegó algo (la campana se actualiza) o que se tocó un aviso con Ágora abierta (ir sin recargar). */
+navigator.serviceWorker?.addEventListener('message', e => {
+  const d = e.data || {};
+  if (d.type === 'agora-aviso') { NOTIF.enCurso = false; notifCargar(); }
+  if (d.type === 'agora-ir' && typeof d.path === 'string' && /^\/[A-Za-z0-9/_-]{0,120}$/.test(d.path)) go(d.path);
+});
 /* 2.31.0 · «Entrar como» (solo dueños): mirar Ágora como una persona de la subcuenta. Solo mirar: el servidor no deja guardar nada mientras dura. */
 function entrarComo(u) {
   if (!esSuperAdmin()) return;
@@ -4588,7 +4685,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.33.1').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.34.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

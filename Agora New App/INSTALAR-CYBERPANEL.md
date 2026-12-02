@@ -350,11 +350,16 @@ Eso es todo. **En cada actualización no hay que hacer nada más**: nueva se pon
 
 Qué hace el comando: respalda la carpeta de nueva en `/root`, pausa el cron de Mobile, guarda los archivos de Mobile en `public_html-mobile`, pone ahí una copia de este Ágora (misma configuración y misma base: los mismos datos), permite la dirección nueva y deja una copia automática cada minuto (`/etc/cron.d/agora-nueva`).
 
-- Ver cómo está: `bash /home/mi.agoradigital.app/servidor/bin/nueva.sh estado`
+- Antes de tocar nada, el comando busca el sitio de nueva en la configuración del servidor (`/usr/local/lsws/conf/vhosts/nueva.agoradigital.app/`). Si **no existe** (por ejemplo, si se borró en CyberPanel), lo dice y no hace nada: créalo otra vez (Websites → Create Website → `nueva.agoradigital.app`), emite su SSL y vuelve a correrlo. Al final comprueba que la dirección responda; si no, **vuelve a dejar Mobile solo**.
+- Ver cómo está (si el sitio existe, si tiene página y qué responde): `bash /home/mi.agoradigital.app/servidor/bin/nueva.sh estado`
 - **Volver atrás** (Mobile vuelve tal cual, con su cron): `bash /home/mi.agoradigital.app/servidor/bin/nueva.sh deshacer`
 - Si el sitio nueva no está en `/home/nueva.agoradigital.app`, el comando lo dice; entonces: `AGORA_NUEVA_DIR=/ruta/del/sitio bash …/nueva.sh activar`.
 
 Los enlaces viejos de Mobile siguen valiendo (`/bandeja`, `/contactos`, `/oportunidades`, `/conversations/…`, `/tablero`, `/conexiones`, `/consumos`). Los avisos automáticos que la cuenta mandaba a Mobile se aceptan y se descartan. Cada persona entra una vez con su correo y clave en esa dirección y, si quiere, activa ahí el acceso biométrico.
+
+## Avisos push al teléfono y al escritorio (2.34.0)
+
+No hay nada que configurar: la clave de los avisos sale de la `app_key` del `config.php` (la misma en mi y en nueva). Hace falta lo que ya hay: el sitio con **https** y el **cron** del paso 10 corriendo (los avisos salen desde ahí, en segundos). El servidor tiene que poder salir a internet por https para entregar los avisos a Google, Apple y Mozilla.
 
 ## Actualizar a una versión nueva
 

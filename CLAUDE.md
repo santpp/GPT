@@ -6,7 +6,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 
 - **Ágora** (Ágora Digital): espacio de trabajo comercial en español sobre subcuentas de GoHighLevel (GHL). Lo usan agencias y sus clientes (ej.: ASOCIM, educación).
 - Responde en **español**, claro, sin jerga técnica innecesaria.
-- **Al final de cada respuesta, un roadmap corto** en este orden: hecho, de tu lado, siguiente (lo más urgente primero), después, en pausa, en espera, futuro lejano y, de último, **«Otros»**. Cada punto dice su producto (ERP o Mobile). «En pausa» es del ERP (avisos al teléfono, publicar/borrar publicaciones, conexión directa con Meta); «En espera» (plantillas de WhatsApp) y «Futuro lejano» (inventario) son de Mobile. Quita de «De tu lado» lo ya confirmado.
+- **Al final de cada respuesta, un roadmap corto** en este orden: hecho, de tu lado, siguiente (lo más urgente primero), después, en pausa, en espera, futuro lejano y, de último, **«Otros»**. Cada punto dice su producto (ERP o Mobile). «En pausa» es del ERP (publicar/borrar publicaciones, conexión directa con Meta); «En espera» (plantillas de WhatsApp) y «Futuro lejano» (inventario) son de Mobile. Quita de «De tu lado» lo ya confirmado.
 - Decide tú lo técnico y de diseño y explícalo; pregunta solo lo que es del usuario (producto, prioridades, nombres, gastos).
 - Haz y entrega (ZIP listo) en vez de describir. Muestra evidencia (pruebas, capturas revisadas). Si algo no se pudo probar (p. ej. con la cuenta real), dilo.
 - **Ahorra tokens:** no leas archivos grandes enteros (busca con grep y lee trozos); corre las pruebas en segundo plano y muestra solo el resumen; pocas capturas, solo de lo que cambió.
@@ -35,7 +35,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 |---|---|---|
 | Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia) |
 | Dónde | Producción: nueva.agoradigital.app | Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
-| Versión | **1.10.39** | **2.33.1** |
+| Versión | **1.10.39** | **2.34.0** |
 | Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `public_html/assets/agora-app.js` (un archivo grande, se va a refactorizar), `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |
@@ -73,7 +73,7 @@ Cuando el usuario pide «prueba todo / no arregles nada»:
 - **Refactorización de `agora-app.js` (ERP): después del lanzamiento, cuando el usuario avise.** Plan (Etapa 1): una herramienta lee el archivo y escribe los archivos; primero en orden sin importaciones, luego importaciones y router generados; se verifica con nombres sin definir, HTML idéntico antes y después y todas las pruebas. Mobile no entra.
 - **ERP en espera:** módulo de agenda de citas (pedido del cliente).
 - **Por confirmar con la cuenta real:** escrituras (enviar, asignar, editar contacto, mover/crear oportunidad, marcar ganada, tareas, nuevo contacto), cifras de redes y Campañas de Meta.
-- **No hacer por ahora:** avisos al teléfono, publicar o borrar publicaciones desde Ágora, conexión directa con Meta.
+- **No hacer por ahora:** publicar o borrar publicaciones desde Ágora, conexión directa con Meta. (Los avisos push al teléfono y al escritorio salieron de la pausa en ERP 2.34.0, pedido del usuario.)
 - **No afirmes que algo no existe en la cuenta sin evidencia**; si el usuario muestra lo contrario, créele y corrige.
 - Decisiones del usuario que aplican a todo el ERP:
   - Ventas desde el 1/1/2026.

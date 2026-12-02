@@ -1,5 +1,13 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.34.0 · Avisos push al teléfono y al escritorio (2 dic, pedido del usuario):**
+- Todo lo de la campana (mensajes y leads nuevos que te tocan, convenios firmados, tareas cuando se enciendan…) llega también como **aviso del sistema** al teléfono y a la computadora, aunque Ágora esté cerrada. Tocarlo abre lo que avisa: la conversación, la ficha del lead, etc.
+- Al entrar, Ágora pregunta **«Activa los avisos»** (una vez por sesión). También en el menú de tu cuenta → **Avisos en este equipo** (ver tus equipos, quitarlos y «Probar»), y en la campana.
+- Si Ágora está abierta y a la vista, no se repite el aviso del sistema: lo muestra la campana. El ícono de la app instalada lleva el número sin leer donde el sistema lo permite.
+- Al cerrar sesión, ese equipo deja de recibir avisos. En iPhone llegan solo con Ágora instalada en la pantalla de inicio.
+- Sin servicios de terceros ni nada que configurar en el servidor: la clave de los avisos sale de la configuración que ya tiene Ágora (la misma en mi y en nueva).
+- **nueva.sh más seguro:** encuentra solo la carpeta del sitio nueva en la configuración del servidor, avisa si el sitio no existe, y si al final la dirección no responde bien, vuelve a dejar Mobile solo. `estado` dice si el sitio existe, si tiene página y qué responde.
+
 **Novedades 2.33.1 · nueva.agoradigital.app con un solo comando (2 dic, pedido del usuario: «muy complicado»):**
 - `bash /home/mi.agoradigital.app/servidor/bin/nueva.sh activar` (como root) hace todo: respaldo, pausa el cron de Mobile, guarda Mobile a un lado, pone este Ágora en nueva y lo mantiene igual solo cada minuto. En cada actualización no hay que hacer nada más.
 - `estado` dice cómo está; `deshacer` devuelve Mobile tal cual, con su cron. El sitio nueva no se borra y la base de Mobile no se toca.
@@ -8,7 +16,7 @@
 **Novedades 2.33.0 · Avisos de conversaciones y leads nuevos, solo a su responsable (2 dic, pedido del usuario):**
 - **Mensajes nuevos:** le llegan solo a quien tiene la conversación asignada en esa subcuenta. Si nadie la tiene, solo a administración de la subcuenta, marcado «Sin responsable · …» para que la asigne (antes también le llegaba a supervisión).
 - **Leads nuevos:** cada contacto que entra a la cuenta avisa a su responsable en la campana («Nuevo lead: nombre», con origen y teléfono). Tocar el aviso abre su ficha. Sin responsable, a administración. Ágora revisa una vez por minuto; cada lead avisa una sola vez y las fichas internas de Ágora no cuentan.
-- Nunca le llega a otra subcuenta ni a los dueños de la agencia. Siguen siendo avisos dentro de Ágora (al teléfono, en pausa).
+- Nunca le llega a otra subcuenta ni a los dueños de la agencia. Desde 2.34.0 también llegan como avisos push.
 - **Tareas (preparado, apagado):** avisos de tarea asignada, «para hoy» y «vencida», solo al responsable, listos para el módulo nuevo de Tareas.
 
 **Novedades 2.32.0 · Ágora en el teléfono, instalable sin tienda (2 dic, pedido del usuario):**

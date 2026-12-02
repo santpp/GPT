@@ -73,8 +73,9 @@
   // 2.32.0 · Al final de cada tutorial (pedido del usuario): el botón de usuario y, dentro, el acceso biométrico.
   // Si el navegador no tiene acceso biométrico, la opción no existe y el paso se salta solo.
   Object.values(PASOS).forEach(l => l.push(
-    {sel: '#b-acct', t: 'Tu cuenta', x: 'Toca tu ícono de usuario para ver tus opciones: perfil, apariencia, ayuda, instalar Ágora y el acceso biométrico.'},
-    {abrir: '#b-acct', sel: '[data-biometria]', dep: true, t: 'Acceso biométrico', x: 'Actívalo aquí y entra a Ágora en este equipo con un toque, sin clave ni código. Tus datos biométricos nunca salen del equipo; puedes quitarlo cuando quieras.'}));
+    {sel: '#b-acct', t: 'Tu cuenta', x: 'Toca tu ícono de usuario para ver tus opciones: perfil, apariencia, ayuda, instalar Ágora, el acceso biométrico y los avisos.'},
+    {abrir: '#b-acct', sel: '[data-biometria]', dep: true, t: 'Acceso biométrico', x: 'Actívalo aquí y entra a Ágora en este equipo con un toque, sin clave ni código. Tus datos biométricos nunca salen del equipo; puedes quitarlo cuando quieras.'},
+    {abrir: '#b-acct', sel: '[data-push]', t: 'Avisos en este equipo', x: 'Recibe en este teléfono o computadora los mensajes y leads nuevos que te tocan, aunque Ágora esté cerrada. Toca «Probar» para ver cómo llegan.'}));
   const clave = (u, mod) => `agora.tutorial.${u || 'x'}.${mod}`;
   const visto = (u, mod) => { try { return localStorage.getItem(clave(u, mod)) === '1'; } catch { return true; } };
   const marcar = (u, mod) => { try { localStorage.setItem(clave(u, mod), '1'); } catch {} };

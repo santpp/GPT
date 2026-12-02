@@ -25,6 +25,7 @@ CRON_D=${AGORA_CRON_D:-/etc/cron.d}
 CRON_F=$CRON_D/agora-nueva
 RESP=${AGORA_RESPALDOS:-/root}
 DOMS=$ERP/servidor/config/dominios.txt
+LSWS=${AGORA_LSWS:-/usr/local/lsws}
 
 falla(){ echo "No se pudo: $*" >&2; exit 1; }
 dueno(){ stat -c '%U:%G' "$1"; }
@@ -34,9 +35,30 @@ reiniciar(){
     || echo "Aviso: reinicia el servidor web (systemctl restart lsws)."
 }
 activo(){ [ -d "$NUEVA/public_html-mobile" ]; }
+# 2.34.0 · El sitio de nueva según OpenLiteSpeed (CyberPanel): carpeta pública real y si existe el sitio.
+sitio(){
+  local conf="$LSWS/conf/vhosts/$DOM/vhost.conf" raiz doc
+  if [ ! -f "$conf" ]; then
+    # Puede ser un alias o un child domain: se busca en la configuración general.
+    if grep -qs "$DOM" "$LSWS/conf/httpd_config.conf"; then echo "?"; return 0; fi
+    echo "-"; return 0
+  fi
+  raiz=$(awk -v d="$DOM" '$1=="virtualhost"&&$2==d{f=1} f&&$1=="vhRoot"{print $2;exit}' "$LSWS/conf/httpd_config.conf" 2>/dev/null)
+  [ -n "$raiz" ] || raiz=/home/$DOM
+  doc=$(awk '$1=="docRoot"{print $2;exit}' "$conf"); doc=${doc//\$VH_ROOT/$raiz}; doc=${doc%/}
+  echo "${doc:-$raiz/public_html}"
+}
+ubicar(){ [ -d "$LSWS/conf" ] && [ -z "${AGORA_NUEVA_DIR:-}" ] || return 0; local d; d=$(sitio); case "$d" in */public_html) NUEVA=${d%/public_html} ;; esac; return 0; }
+salud(){ curl -sk -m 15 --resolve "$DOM:443:127.0.0.1" "https://$DOM/api/health" 2>/dev/null || true; }
 comprobar(){
   [ "$(id -u)" = 0 ] || falla "hay que correrlo como root."
   [ -f "$ERP/public_html/api/index.php" ] && [ -f "$ERP/servidor/config/config.php" ] || falla "no encuentro el Ágora en $ERP (public_html/ y servidor/config/config.php)."
+  if [ -d "$LSWS/conf" ] && [ -z "${AGORA_NUEVA_DIR:-}" ]; then
+    local d; d=$(sitio)
+    [ "$d" = "-" ] && falla "este servidor no tiene un sitio para $DOM (¿se borró en CyberPanel?). Créalo otra vez en Websites → Create Website con ese dominio, emite su SSL y vuelve a correr este comando."
+    [ "$d" = "?" ] && falla "$DOM está como alias o child domain de otro sitio. Dime la carpeta pública: AGORA_NUEVA_DIR=/carpeta/que/contiene/public_html bash $0 activar"
+    case "$d" in */public_html) NUEVA=${d%/public_html} ;; *) falla "la carpeta pública de $DOM es $d (no termina en public_html). Avísame antes de seguir." ;; esac
+  fi
   [ -d "$NUEVA" ] || falla "no existe la carpeta $NUEVA. Si el sitio está en otra carpeta: AGORA_NUEVA_DIR=/ruta bash $0 activar"
   command -v rsync >/dev/null || falla "falta rsync (apt install rsync, o dnf install rsync)."
 }
@@ -83,8 +105,12 @@ activar(){
   printf '# Ágora: mantiene %s igual a este Ágora (bin/nueva.sh). Para quitarlo: nueva.sh deshacer\n* * * * * root /bin/bash %q sincronizar >/dev/null 2>&1\n' "$DOM" "$ERP/servidor/bin/nueva.sh" >"$CRON_F"
   chmod 644 "$CRON_F"
   reiniciar
-  echo "Listo. Comprueba: https://$DOM/api/health"
-  [ -n "${AGORA_SIN_REINICIO:-}" ] || curl -s -m 10 "https://$DOM/api/health" || true; echo
+  [ -f "$NUEVA/public_html/index.html" ] || { echo "Algo no se copió: vuelvo a dejar Mobile."; deshacer; falla "no quedó la página de Ágora en $NUEVA/public_html."; }
+  if [ -z "${AGORA_SIN_REINICIO:-}" ]; then
+    local r=""; for i in 1 2 3 4 5 6; do sleep 3; r=$(salud); case "$r" in *'"status":"ok"'*) break ;; esac; done
+    case "$r" in *'"status":"ok"'*) echo "Listo: https://$DOM abre Ágora ($r)." ;;
+      *) echo "La dirección no respondió bien (${r:-sin respuesta}): vuelvo a dejar Mobile para que no quede caída."; deshacer; falla "revisa el sitio de $DOM en CyberPanel y mándame lo que dice: bash $0 estado" ;; esac
+  else echo "Listo."; fi
 }
 
 deshacer(){
@@ -104,6 +130,9 @@ deshacer(){
 }
 
 estado(){
+  [ -d "$LSWS/conf" ] && echo "sitio $DOM en el servidor: $(sitio | sed 's/^-$/NO EXISTE/; s/^?$/alias o child domain/')"
+  echo "carpeta: $NUEVA $( [ -f "$NUEVA/public_html/index.html" ] && echo '(tiene página)' || echo '(SIN página)')"
+  [ -z "${AGORA_SIN_REINICIO:-}" ] && echo "respuesta: $(salud | head -c 160)"
   if activo; then echo "nueva: abre Ágora (Mobile guardado en $NUEVA/public_html-mobile)"; else echo "nueva: no activado"; fi
   echo "mi:    $(cat "$ERP/public_html/version.json" 2>/dev/null || echo '?')"
   activo && echo "nueva: $(cat "$NUEVA/public_html/version.json" 2>/dev/null || echo '?')"
@@ -111,6 +140,7 @@ estado(){
   return 0
 }
 
+ubicar
 case "${1:-}" in
   activar) activar ;;
   sincronizar) comprobar; sincronizar ;;

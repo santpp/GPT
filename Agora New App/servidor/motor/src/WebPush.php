@@ -37,8 +37,6 @@ final class WebPush {
      * @param array{token:string,p256dh:?string,auth:?string} $device
      */
     public function send(array $device,array $notice):void {
-        $endpoint=(string)($device['token']??'');
-        if(!preg_match('~^https://[A-Za-z0-9.-]+/~',$endpoint))throw new PushProblem('unregistered','La suscripción de ese navegador no es válida.');
         $payload=json_encode([
             'title'=>(string)$notice['title'],
             'body'=>(string)$notice['body'],
@@ -46,6 +44,13 @@ final class WebPush {
             'unread'=>max(0,(int)($notice['unread']??0)),
             'data'=>['path'=>$notice['conversation_id']==='prueba'?'/bandeja':'/conversations/'.$notice['conversation_id'],'conversationId'=>(string)$notice['conversation_id'],'connectionId'=>(string)$notice['connection_id']],
         ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+        $this->sendPayload($device,$payload);
+    }
+
+    /** Agora New App 2.34.0 · Envía un aviso ya armado (JSON) a una suscripción: lo usan las notificaciones del ERP. */
+    public function sendPayload(array $device,string $payload):void {
+        $endpoint=(string)($device['token']??'');
+        if(!preg_match('~^https://[A-Za-z0-9.-]+(:\d+)?/~',$endpoint))throw new PushProblem('unregistered','La suscripción de ese navegador no es válida.');
         $body=$this->encrypt($payload,(string)($device['p256dh']??''),(string)($device['auth']??''));
         $origin=parse_url($endpoint,PHP_URL_SCHEME).'://'.parse_url($endpoint,PHP_URL_HOST);
         $headers=[

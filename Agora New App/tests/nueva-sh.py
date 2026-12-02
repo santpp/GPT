@@ -27,8 +27,13 @@ try:
     open(NU+'/public_html/index.html','w').write('<!-- Ágora Mobile 1.10.39 -->');open(NU+'/public_html/.well-known/acme-challenge/tok','w').write('reto-ssl')
     open(NU+'/agora-private/config/local.php','w').write('<?php return [];')
     sh('chown','-R',f'{U}:{U}',NU)
-    E={'AGORA_NUEVA_DIR':NU,'AGORA_CRON_D':T+'/cron.d','AGORA_RESPALDOS':T,'AGORA_SIN_REINICIO':'1'}
+    L=T+'/lsws';os.makedirs(L+'/conf');open(L+'/conf/httpd_config.conf','w').write('virtualhost mi.agoradigital.app {\n  vhRoot '+MI+'\n}\n')
+    E={'AGORA_LSWS':L,'AGORA_CRON_D':T+'/cron.d','AGORA_RESPALDOS':T,'AGORA_SIN_REINICIO':'1'}
     S=MI+'/servidor/bin/nueva.sh'
+    r=sh('bash',S,'activar',env=E);ok(r.returncode!=0 and 'no tiene un sitio' in r.stderr and os.path.isfile(NU+'/public_html/index.html') and not os.path.exists(NU+'/public_html-mobile'),'si el sitio nueva no existe en el servidor, lo dice y no toca nada')
+    open(L+'/conf/httpd_config.conf','a').write('virtualhost nueva.agoradigital.app {\n  vhRoot '+NU+'\n  configFile $SERVER_ROOT/conf/vhosts/$VH_NAME/vhost.conf\n}\n')
+    os.makedirs(L+'/conf/vhosts/nueva.agoradigital.app');open(L+'/conf/vhosts/nueva.agoradigital.app/vhost.conf','w').write('docRoot                   $VH_ROOT/public_html\nvhDomain                  $VH_NAME\n')
+    r=sh('bash',S,'estado',env=E);ok(NU+'/public_html' in r.stdout and '(tiene página)' in r.stdout,'encuentra solo la carpeta pública real de nueva en la configuración del servidor')
     r=sh('bash',S,'estado',env=E);ok('no activado' in r.stdout,'estado antes: no activado')
     r=sh('bash',S,'sincronizar',env=E);ok(r.returncode!=0 and 'activar' in r.stderr,'sincronizar antes de activar lo pide')
     r=sh('bash',S,'activar',env=E);ok(r.returncode==0,f'activar termina bien {r.stderr[-300:]}')
