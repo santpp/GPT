@@ -1846,6 +1846,9 @@ function notifIniciar() {
 function notifIr(x) {
   const m = /^\/bandeja\?c=([A-Za-z0-9_-]{1,80})$/.exec(x.enlace || '');
   if (m) { if (ws) ws.pendingConversation = {id: m[1], explicit: true}; go('/bandeja'); return; }
+  /* 2.33.0 · Lead nuevo: abre la ficha del contacto. */
+  const c = /^\/contactos\?c=([A-Za-z0-9_-]{1,80})$/.exec(x.enlace || '');
+  if (c) { if (ws) ws.pendingContact = c[1]; go(MODS.contactos.path); return; }
   if (x.enlace && x.enlace.startsWith('/')) go(x.enlace);
 }
 /* 2.25.0 · Ayuda en la cabecera (pedido del usuario): repetir el tutorial de la pantalla, abrir el manual o descargarlo. */
@@ -1866,7 +1869,7 @@ function notifPop() {
   const hora = iso => { const t = new Date(iso), h = new Date(); return t.toDateString() === h.toDateString() ? t.toLocaleTimeString('es-VE', {hour: 'numeric', minute: '2-digit'}) : t.toLocaleDateString('es-VE', {day: 'numeric', month: 'short'}); };
   const el = openPop($('#b-notif'), `<div class="ntf-h"><p class="mdm-gt">Notificaciones</p>${NOTIF.n ? '<button type="button" class="ntf-todas" data-ntf-todas>Marcar todas como leídas</button>' : ''}</div>
     ${NOTIF.items.length ? `<div class="ntf-l">${NOTIF.items.map(x => `<button type="button" class="ntf-i ${x.leida ? '' : 'nueva'}" data-ntf="${x.id}"><b>${esc(x.titulo)}</b>${x.texto ? `<span>${esc(x.texto)}</span>` : ''}<small>${esc(hora(x.fecha))}</small></button>`).join('')}</div>`
-      : '<p class="empty" style="padding:22px 16px"><b>Sin notificaciones</b>Aquí aparecen los mensajes nuevos, los convenios firmados y lo que pase en tu espacio.</p>'}`, 'ctx ntf', {align: 'right'});
+      : '<p class="empty" style="padding:22px 16px"><b>Sin notificaciones</b>Aquí aparecen los mensajes y leads nuevos que te tocan, los convenios firmados y lo que pase en tu espacio.</p>'}`, 'ctx ntf', {align: 'right'});
   if (!el) return;
   el.querySelector('[data-ntf-todas]')?.addEventListener('click', async () => { try { await agoraApi('notificaciones/leidas', {method: 'POST', body: {todas: true}}); NOTIF.items.forEach(x => x.leida = true); NOTIF.n = 0; notifBadge(); closePop(); } catch (x) { toast(x.message); } });
   el.querySelectorAll('[data-ntf]').forEach(b => b.onclick = async () => {
@@ -4585,7 +4588,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.32.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.33.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

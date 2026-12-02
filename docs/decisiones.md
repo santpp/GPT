@@ -90,3 +90,5 @@ Al cerrar una versión, anota aquí las decisiones nuevas del usuario y el detal
 - **Tarjetas (2.18.7, decisión del usuario):** siempre 4 por fila (2 en el teléfono), salvo gráficos. Idea del usuario en estudio: que tarjetas y botones sean un solo recurso que la app reparte en cada tablero (ver propuesta en la respuesta del 22 nov).
 - **Recurso único de tarjetas y botones (decisión del usuario, 22 nov):** se hace junto con la refactorización de `agora-app.js`, después del lanzamiento.
 - **Entrada (2.18.8):** pantalla de entrada sutil con el logo de Ágora pieza por pieza al abrir, recargar e iniciar sesión.
+- **Avisos solo al responsable (ERP 2.33.0, usuario):** mensajes y leads nuevos le llegan solo a quien los tiene asignados en esa subcuenta; sin responsable, a administración de la subcuenta («Sin responsable»). Avisos de tareas preparados y apagados hasta el módulo nuevo de Tareas. Al teléfono sigue en pausa.
+- **nueva.agoradigital.app sin borrar el sitio (ERP 2.33.0, usuario):** segunda copia del ERP en la carpeta del sitio nueva, misma base y configuración; Mobile queda guardado a un lado y su base intacta.

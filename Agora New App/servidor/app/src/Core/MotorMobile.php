@@ -323,6 +323,15 @@ final class MotorMobile {
   if($e instanceof \GhlApiException){if($e->status===404)Http::fail('La cuenta no encuentra esa oportunidad. Puede que la hayan borrado.',404);Http::fail(in_array($e->status,[401,403],true)?'La cuenta rechazó la operación por permisos. Revisa el permiso de oportunidades en la conexión.':'La cuenta no aceptó la operación (código '.$e->status.').',424);}
   throw $e;
  }
+ /** 2.33.0 · Contactos que entraron a la cuenta después de $desde (para avisar de leads nuevos). Nunca lanza: null si la cuenta falló. */
+ public static function contactosNuevos(DB $erp,array $config,int $tenant,string $desde):?array{
+  try{
+   $c=self::conexion($erp,$config,$tenant);
+   $f=[['field'=>'dateAdded','operator'=>'range','value'=>['gt'=>$desde,'lt'=>gmdate('Y-m-d\TH:i:s\Z',time()+86400)]]];
+   $r=(new \GhlGateway())->execute($c,fn(\GhlClient $cl):array=>$cl->searchContacts($c['location_id'],$f,1,50,null,[['field'=>'dateAdded','direction'=>'desc']]),false,true);
+   return array_values(array_filter((array)($r['contacts']??[]),'is_array'));
+  }catch(\Throwable){return null;}
+ }
  /** La oportunidad y su contacto, leídos de la cuenta (y guardados en el espejo). */
  public static function oportunidadCuenta(DB $erp,array $config,int $tenant,string $id):array{
   if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$id))Http::fail('Oportunidad inválida.');

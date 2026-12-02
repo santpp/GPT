@@ -11,7 +11,8 @@ declare(strict_types=1);
  *  1. worker.php: tareas pendientes, tasa BCV y limpieza (sesiones, límites, idempotencia).
  *  2. La pasada de la Bandeja de Mobile (Sweep del motor): trae los mensajes nuevos de cada subcuenta conectada y el equipo de la cuenta.
  *     Se repite cada 10 s durante 50 s, así un mensaje se nota en segundos y no en un minuto.
- *  3. Después de cada pasada, las notificaciones de mensajes nuevos (Services/Notificaciones::generar).
+ *  3. Después de cada pasada, las notificaciones (Services/Notificaciones::generar): mensajes nuevos y, desde 2.33.0, leads nuevos
+ *     (una consulta por subcuenta y minuto) y tareas (preparado, apagado), cada una solo a su responsable.
  * Deja la hora de la última corrida en agora_settings(0,'cron.ultimo'): el diagnóstico avisa si el cron no corre.
  * Dos cron a la vez no se pisan (bloqueo). «--once» hace una sola pasada y dice qué hizo, para probarlo a mano.
  */
@@ -22,7 +23,7 @@ $db=new DB($config['db']);
 $once=in_array('--once',$argv,true);
 $lock='agora_cron_'.substr(hash('sha256',(string)($config['db']['name']??'agora')),0,30);
 if(!(int)($db->one('SELECT GET_LOCK(?,0) ok',[$lock])['ok']??0)){if($once)echo "Ya hay otro cron corriendo.\n";exit(0);}
-$inicio=microtime(true);$hecho=['worker'=>null,'pasadas'=>0,'mensajes'=>0,'errores'=>[]];
+$inicio=microtime(true);$hecho=['worker'=>null,'pasadas'=>0,'mensajes'=>0,'leads'=>0,'tareas'=>0,'errores'=>[]];
 try{
  try{Installer::migrate($db);}catch(Throwable $e){$hecho['errores'][]='migraciones: '.get_class($e);}
  // 1. worker (tiene su propio bloqueo)
@@ -36,13 +37,13 @@ try{
   for($i=0;$i<$vueltas;$i++){
    $t=microtime(true);
    try{\Sweep::run('cron-erp');$hecho['pasadas']++;}catch(Throwable $e){$hecho['errores'][]='bandeja: '.get_class($e);}
-   $hecho['mensajes']+=Notificaciones::generar($db)['mensajes'];
+   $g=Notificaciones::generar($db,$config);foreach(['mensajes','leads','tareas'] as $k)$hecho[$k]+=$g[$k];
    if($i<$vueltas-1){$espera=10-(microtime(true)-$t);if($espera>0)usleep((int)($espera*1e6));if(microtime(true)-$inicio>52)break;}
   }
- } else Notificaciones::generar($db);
+ } else {$g=Notificaciones::generar($db,$config);$hecho['tareas']+=$g['tareas'];}
 }catch(Throwable $e){$hecho['errores'][]=get_class($e).': '.mb_substr($e->getMessage(),0,160);error_log('Agora cron: '.get_class($e));}
 finally{
  try{$db->saveSetting(0,'cron.ultimo',['at'=>gmdate('c'),'segundos'=>round(microtime(true)-$inicio,1)]+$hecho);}catch(Throwable){}
  $db->one('SELECT RELEASE_LOCK(?) ok',[$lock]);
 }
-if($once)printf("Cron: worker %s · %d pasada(s) de la Bandeja · %d notificación(es) de mensajes%s\n",$hecho['worker'],$hecho['pasadas'],$hecho['mensajes'],$hecho['errores']?' · problemas: '.implode('; ',$hecho['errores']):'');
+if($once)printf("Cron: worker %s · %d pasada(s) de la Bandeja · %d notificación(es) de mensajes · %d de leads · %d de tareas%s\n",$hecho['worker'],$hecho['pasadas'],$hecho['mensajes'],$hecho['leads'],$hecho['tareas'],$hecho['errores']?' · problemas: '.implode('; ',$hecho['errores']):'');

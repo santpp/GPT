@@ -190,6 +190,11 @@ class H(BaseHTTPRequestHandler):
         if p=='/__tasks':return self.out(200,{'tasks':TASKS})
         # 2.13.0 · Correo por la cuenta: buscar por correo, crear el contacto interno, etiquetarlo y un buzón de prueba (/__sent).
         if p=='/__sent':return self.out(200,{'sent':SENT})
+        # 2.33.0 · Pruebas: entra un lead nuevo a la cuenta (contacto con fecha de alta de ahora).
+        if p=='/__lead' and m=='POST':
+            k='L'+__import__('uuid').uuid4().hex[:18];n=b.get('name','Lead Prueba')
+            CONTACTS[k]={'id':k,'locationId':LOC,'contactName':n,'firstName':n.split()[0],'lastName':(n.split()+[''])[1],'email':b.get('email'),'phone':b.get('phone',''),'assignedTo':b.get('assignedTo'),'tags':b.get('tags',[]),'source':b.get('source',''),'dateAdded':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'customFields':[]}
+            return self.out(200,{'ok':True,'id':k})
         # 2.20.0 · Pruebas: llega un mensaje nuevo del cliente a una conversación (para las notificaciones del cron).
         if p=='/__entrante' and m=='POST':
             cv=next((c for c in CONVS if c['id']==b.get('conversationId')),None)

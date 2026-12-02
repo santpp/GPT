@@ -335,35 +335,62 @@ Sirve para estrenar el dominio definitivo **sin perder nada** de lo que ya está
 - **Avisos de la cuenta (webhooks):** este ERP no los usa; los mensajes llegan por el cron. No hay nada que cambiar en la cuenta.
 - Revisa en Agencia → **Correo de Ágora** que la subcuenta que envía sigue conectada y manda un correo de prueba: el logo de los correos sale de `app_url`.
 
-## Que nueva.agoradigital.app abra este mismo Ágora (2.32.0)
+## Que nueva.agoradigital.app abra este mismo Ágora (2.32.0, sin borrar el sitio)
 
 Para que la app de Ágora Mobile que la gente ya tiene instalada abra el ERP **como app, sin la barra del navegador** (la «X» con la dirección arriba). Android solo muestra una app instalada sin esa barra cuando la página es de **su misma dirección**: por eso redirigir de nueva.agoradigital.app a mi.agoradigital.app no basta. La salida es que nueva.agoradigital.app sirva este mismo ERP.
 
-**No hace falta instalar Mobile 1.10.38 ni 1.10.39** (esas son para el otro camino: mandar a la gente a instalar la app nueva). La copia de Mobile guardada en los teléfonos pide primero la página a la red: el día del cambio recibe el ERP y el service worker del ERP borra las copias de Mobile.
+**El sitio `nueva.agoradigital.app` de CyberPanel se queda como está** (no se borra, no se toca el DNS ni el SSL). Solo se cambian los archivos de su carpeta: donde hoy están los de Mobile se pone **una segunda copia del ERP** que usa **la misma base de datos y la misma configuración** que mi.agoradigital.app. Las dos direcciones muestran entonces el mismo Ágora, con los mismos datos al instante. La base de datos de Mobile **no se toca** y los archivos de Mobile quedan guardados en la misma carpeta para volver atrás en un minuto.
 
-Las dos direcciones están en el **mismo servidor**: no hay que tocar el DNS. Lo que cambia es qué sitio de CyberPanel atiende `nueva`: hoy es el sitio de Mobile; pasa a ser un alias del sitio del ERP. CyberPanel no deja poner de alias un dominio que ya es un sitio, así que primero se quita el sitio de Mobile (con respaldo: al quitar un sitio, CyberPanel puede borrar también su carpeta y su base de datos).
+**No hace falta instalar Mobile 1.10.38 ni 1.10.39.**
 
-1. **Antes del cambio:** instala la 2.32.0 en mi.agoradigital.app e invita en el ERP a cada persona que use Mobile (Usuarios y roles → «Invitar persona»). Revisa que queden enlazadas con su usuario de la cuenta.
-2. **Respaldo de Mobile** (por terminal, como root). El nombre de su base está en `agora-private/config/local.php` del sitio de Mobile (normalmente `/home/nueva.agoradigital.app/agora-private/`; si se creó como *child domain*, dentro de la carpeta del sitio principal), en `DB_DSN` (`dbname=…`). Usa esa misma carpeta en el `tar`:
+En los pasos, `/home/nueva.agoradigital.app` es la carpeta del sitio nueva y `/home/mi.agoradigital.app` la del ERP (si alguno es *child domain*, su carpeta está dentro del sitio principal: búscala en CyberPanel → Websites → Manage → «Document Root», que es su `public_html`). Todo por terminal, como root.
+
+1. **Antes del cambio:** instala la 2.32.0 (o la más nueva) en mi.agoradigital.app e invita en el ERP a cada persona que use Mobile (Usuarios y roles → «Invitar persona»). Revisa que queden enlazadas con su usuario de la cuenta.
+2. **Respaldo de Mobile.** El nombre de su base está en `/home/nueva.agoradigital.app/agora-private/config/local.php`, en `DB_DSN` (`dbname=…`):
    ```bash
    mysqldump --single-transaction --routines -u root -p NOMBRE_BASE_MOBILE > /root/respaldo-mobile-$(date +%F).sql
    tar czf /root/respaldo-sitio-nueva-$(date +%F).tgz /home/nueva.agoradigital.app
    ls -lh /root/respaldo-*   # los dos archivos tienen que pesar más de 0
    ```
-3. **Pausa el cron de Mobile:** CyberPanel → Websites → nueva.agoradigital.app → Cron Jobs → borra o comenta su línea (`crontab -l -u <usuario del sitio>` para verla).
-4. **Quita el sitio de Mobile:** CyberPanel → Websites → Delete Website → `nueva.agoradigital.app` (si es un *child domain*: Websites → Child Domains → borrar `nueva.agoradigital.app`). Desde aquí y hasta el paso 6, nueva.agoradigital.app no abre (unos minutos).
-   - Si el DNS de agoradigital.app lo maneja este mismo CyberPanel (DNS → Zone Editor), revisa después que siga el registro A de `nueva` con la IP de este servidor; si se borró, vuelve a crearlo.
-5. **Agrégalo al ERP:** CyberPanel → Websites → List Websites → mi.agoradigital.app → Manage → **Domain Alias** → `nueva.agoradigital.app`, y emite su SSL (la opción de SSL del alias, o «Issue SSL» del sitio).
-6. En `servidor/config/config.php` del ERP agrega la línea:
+3. **Pausa el cron de Mobile:** CyberPanel → Websites → nueva.agoradigital.app → Cron Jobs → borra o comenta su línea (`crontab -l -u USUARIO_NUEVA` para verla). El usuario del sitio es el dueño de su carpeta: `stat -c %U /home/nueva.agoradigital.app/public_html`.
+4. **Guarda los archivos de Mobile a un lado** (no se borran):
+   ```bash
+   cd /home/nueva.agoradigital.app
+   mv public_html public_html-mobile
+   ```
+   Desde aquí y hasta el paso 6, nueva.agoradigital.app no abre (un par de minutos).
+5. **Pon la copia del ERP** con el mismo ZIP que tiene mi.agoradigital.app:
+   ```bash
+   cd /home/nueva.agoradigital.app
+   unzip -o /RUTA/agora-new-app-2.32.0.zip          # deja public_html/ y servidor/
+   cp /home/mi.agoradigital.app/servidor/config/config.php servidor/config/config.php
+   cp /home/mi.agoradigital.app/servidor/storage/motor-vault.key servidor/storage/motor-vault.key
+   U=$(stat -c %U public_html-mobile)                 # usuario del sitio nueva
+   chown -R $U:$U public_html servidor
+   chmod 640 servidor/config/config.php servidor/storage/motor-vault.key
+   systemctl restart lsws
+   ```
+   - **La clave `motor-vault.key` tiene que ser la misma copia** que la de mi.agoradigital.app. Sin ella, esta copia crearía otra clave y volvería a cifrar los tokens de la cuenta, y la otra dirección dejaría de poder leerlos.
+   - **El cron del ERP corre solo en mi.agoradigital.app.** No pongas `servidor/bin/cron.php` en el sitio nueva (se duplicarían los avisos y las consultas a la cuenta).
+6. **En los dos `config.php`** (el de mi y la copia de nueva) agrega la línea:
    ```php
    'dominios' => ['https://nueva.agoradigital.app'],
    ```
-   `app_url` sigue siendo `https://mi.agoradigital.app` (los enlaces de los correos salen con esa).
+   `app_url` sigue siendo `https://mi.agoradigital.app` (los enlaces de los correos salen con esa). Lo más simple: edítalo en mi y vuelve a copiarlo a nueva con el `cp` del paso 5 (y el `chown`/`chmod`).
 7. Comprueba:
    - `https://nueva.agoradigital.app/api/health` responde `{"status":"ok","version":"2.32.0"}` (o la versión que tengas) y el candado del navegador está bien.
-   - En un teléfono con el ícono viejo de Ágora: abre a pantalla completa, sin barra arriba, con la entrada del ERP.
+   - `php /home/nueva.agoradigital.app/servidor/bin/diagnostico.php` sin nada en rojo (salvo el cron, que es de la otra copia).
+   - En un teléfono con el ícono viejo de Ágora: abre a pantalla completa, sin barra arriba, con la entrada del ERP. La copia de Mobile guardada en el teléfono se borra sola al abrir.
 
-**Para volver atrás** (si algo sale mal): quita el alias del ERP, crea otra vez el sitio `nueva.agoradigital.app`, restaura la carpeta (`tar xzf /root/respaldo-sitio-nueva-….tgz -C /`) y la base (`mysql -u root -p NOMBRE_BASE_MOBILE < /root/respaldo-mobile-….sql`, creando antes la base y su usuario con los mismos datos de `config/local.php`), emite su SSL y vuelve a poner su cron.
+**Cada actualización del ERP va a las dos carpetas, una detrás de otra** (mismo ZIP, mismos pasos de «Actualizar a una versión nueva»; conserva en cada una su `config.php` y su `storage/`). Hazlo el mismo día: la base es una sola y la copia que quede vieja no conoce las tablas o columnas nuevas.
+
+**Para volver atrás** (si algo sale mal):
+```bash
+cd /home/nueva.agoradigital.app
+mv public_html public_html-erp && mv public_html-mobile public_html
+systemctl restart lsws
+```
+y vuelve a poner el cron de Mobile. La base de Mobile nunca se tocó. La carpeta `servidor/` del ERP puede quedarse ahí (no es pública).
 
 Los enlaces viejos de Mobile siguen valiendo: `/bandeja`, `/contactos`, `/oportunidades`, `/conversations/…`, `/tablero` (Dashboard), `/conexiones` y `/consumos` (Ajustes). Los avisos automáticos que la cuenta mandaba a Mobile (`/api/webhooks/ghl`) se aceptan y se descartan: el ERP consulta la cuenta por su cuenta.
 
