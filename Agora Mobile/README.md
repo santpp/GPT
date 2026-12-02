@@ -1,6 +1,6 @@
 # Agora Mobile
 
-Ágora 1.x, en producción en **nueva.agoradigital.app**. Es estable y sigue en desarrollo.
+Ágora 1.x. **Soporte terminado el 2 de diciembre de 2026**; la última versión es la 1.10.39. Desde entonces nueva.agoradigital.app abre el ERP (Agora New App) y Mobile ya no recibe cambios. Para volver a Mobile en nueva: `bash /home/mi.agoradigital.app/servidor/bin/nueva.sh deshacer`.
 
 | Archivo | Qué es |
 |---|---|

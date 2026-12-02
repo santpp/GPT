@@ -5,8 +5,8 @@ Se carga junto con el `CLAUDE.md` de la raíz (reglas generales, Git, entregas, 
 ## Qué es
 
 - Gestión completa de una subcuenta: ventas y facturación, clientes y atención (bandeja, contactos, oportunidades, tareas), gestión y resultados, contratos y administración. Más el panel de agencia (dueños).
-- Servidor de pruebas: **tests.agoradigital.app** (CyberPanel + OpenLiteSpeed). Instalación: `INSTALAR-CYBERPANEL.md`.
-- Ágora Mobile es otro producto: **no se toca desde aquí**. El ERP lleva su propia copia del motor de Mobile (`servidor/motor/`, de 1.10.14) y de sus pantallas (`public_html/assets/agora-modulos.js`). Cambios en esas copias: marca «Agora New App» y anótalos en `servidor/motor/LEEME.md`.
+- Producción: **mi.agoradigital.app** y **nueva.agoradigital.app** (copia automática con `servidor/bin/nueva.sh`, misma base; un solo cron, el de mi). Pruebas: **tests.agoradigital.app** (CyberPanel + OpenLiteSpeed). Instalación: `INSTALAR-CYBERPANEL.md`.
+- Ágora Mobile es otro producto, con **soporte terminado el 2 dic 2026**: **no se toca desde aquí**. Todo lo nuevo (también el inventario) va al ERP. El ERP lleva su propia copia del motor de Mobile (`servidor/motor/`, de 1.10.14) y de sus pantallas (`public_html/assets/agora-modulos.js`). Cambios en esas copias: marca «Agora New App» y anótalos en `servidor/motor/LEEME.md`.
 
 ## Derechos de autor (2.18.16; 2026-2027 desde 2.19.0)
 
@@ -184,6 +184,7 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 
 - Ventas desde el 1/1/2026. «Nuevo convenio» lleva a contratos.agoradigital.app. Estudiantes solo en subcuentas de educación. No se fusionan ni esconden módulos.
 - **En espera:** módulo de agenda de citas (lo pidió el cliente; el usuario lo dejó para después).
+- **Futuro lejano:** inventario (estaba en Mobile; pasó al ERP el 2 dic 2026, cuando terminó el soporte de Mobile).
 - **En pausa:** publicar o borrar publicaciones, conexión directa con Meta. (Avisos push: hechos en 2.34.0.)
 - **Refactorización de `agora-app.js`:** después del lanzamiento, cuando el usuario avise. Hasta entonces se trabaja sobre el archivo actual.
 - **Widgets 2.18.0:** se entra desde «Editar Dashboard» (widgets.js engancha `.wg-dash` en ese modal; si el módulo no tiene ese botón agrega `[data-wg-dashbtn]`, que `tgAplicar` ignora). Inicio (`centro`) no lleva widgets, solo `section.wg-avisos` (`workspace/alertas`). Buscar objetivo: `workspace/formulas/objetivo` (secante y bisección, `fijos` en el resolver). Consolidado: `agency/consolidado` (cambia `X-Workspace-ID` por subcuenta y lo restaura) y vista `agencyConsolidado`. Plantillas: `Widgets/Plantillas.php` (incluidas en código + tabla `agora_widget_plantillas`; fórmulas por nombre). Pruebas: `widgets-p7.py`, `fixes-218.py`.

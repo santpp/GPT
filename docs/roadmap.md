@@ -1,7 +1,7 @@
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.
 # Roadmap de Ágora Workspace
 
-## Próximo (actualizado el 18 de noviembre de 2026)
+## Próximo (actualizado el 2 de diciembre de 2026)
 
 0. **ERP · fixes pendientes de la revisión del 18 nov:** ver `Agora New App/FIXES-PENDIENTES.txt` (registro de agencia con texto técnico, pausa por oportunidad borrada, descargas sin auditoría, aviso que tapa la barra en el teléfono, menú de Agencia en el teléfono y menores).
 
@@ -12,11 +12,13 @@
    - Más adelante: el ERP usa los archivos separados de las pantallas de Mobile en lugar de la copia empaquetada `agora-modulos.js`.
 2. **ERP · widgets editables (mediano plazo, decisión del usuario: «tan personalizable o más que la cuenta»):** cada tarjeta como cifra o gráfico; diccionario de métricas (una sola definición por cifra); ruta de cálculo en el servidor con fuentes, operaciones y agrupaciones en lista cerrada; editor «Agregar widget»; fórmulas entre widgets, datos escritos a mano y plantillas por rubro. Después de la Etapa 1.
 3. **ERP · menú principal, puntos 4 y 5** (cuatro cifras por fila y separación con la barra superior): cuando el usuario los explique.
-4. **Ágora Mobile queda quieto:** no entra en la refactorización (ya está separado en archivos con importaciones).
+4. **Ágora Mobile: soporte terminado el 2 de diciembre de 2026** (gracias del usuario por la ayuda con eso). nueva.agoradigital.app abre el ERP; Mobile no entra en la refactorización ni recibe cambios.
+5. **ERP · futuro lejano: inventario** (pasó de Mobile al ERP el 2 dic 2026).
+6. **ERP · en espera: agenda de citas.**
 
 **Otros (sin decidir):** módulos del reporte para empresas que no son ASOCIM; límite de intentos de contraseña por correo; Capacitor 6.2.3.
 
-Estado actualizado: 10 de noviembre de 2026. **Versión activa: 1.10.39, dormida: redirige al ERP (antes 1.10.37: 1.10.1 + Consumos + teléfono + Embudos y búsqueda + Entrar como + listas por vendedor + menú «Más»)**, con el cambio de fuente (texto negro y más grande) y el canal de origen a la vista. El usuario probó en el teléfono todo lo pendiente (comisión por cierre, asignación, novedades, avisos con subcuenta y destino, comentarios de Instagram/Facebook) y está bien. El usuario descartó el comentario interno por contacto y el resto de ideas de después de la v1.0.
+Estado actualizado: 2 de diciembre de 2026. **Mobile: soporte terminado el 2 dic 2026. Última versión: 1.10.39, dormida: redirige al ERP (antes 1.10.37: 1.10.1 + Consumos + teléfono + Embudos y búsqueda + Entrar como + listas por vendedor + menú «Más»)**, con el cambio de fuente (texto negro y más grande) y el canal de origen a la vista. El usuario probó en el teléfono todo lo pendiente (comisión por cierre, asignación, novedades, avisos con subcuenta y destino, comentarios de Instagram/Facebook) y está bien. El usuario descartó el comentario interno por contacto y el resto de ideas de después de la v1.0.
 
 El trabajo de la 1.11.0 y la 1.11.1 (rutas de servidor para el armazón nuevo de Agora Digital App: tareas, recordatorios, auditoría, identidad del espacio, resumen, subcuenta de demostración) **queda en pausa, sin subir**, hasta que el usuario retome ese desarrollo. El código y los paquetes siguen en el repositorio por si se retoma, pero no son la versión activa. El desarrollo sigue a partir de la 1.10.1.
 

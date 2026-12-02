@@ -1,8 +1,8 @@
 # Ágora Digital · Workspace comercial
 
 > **Repositorio dividido (13 de noviembre de 2026):**
-> - **Agora Mobile**: Ágora 1.x en producción (nueva.agoradigital.app). Código en la raíz; releases en [`Agora Mobile/`](Agora%20Mobile/README.md).
-> - **Agora New App**: el ERP, en [`Agora New App/`](Agora%20New%20App/ANALISIS.md) (análisis y plan).
+> - **Agora Mobile**: Ágora 1.x. **Soporte terminado el 2 de diciembre de 2026** (última versión 1.10.39). Código en la raíz, solo como referencia; releases en [`Agora Mobile/`](Agora%20Mobile/README.md).
+> - **Agora New App**: el ERP, el producto activo, en [`Agora New App/`](Agora%20New%20App/ANALISIS.md). Producción: mi.agoradigital.app y nueva.agoradigital.app.
 
 **Actualización 0.8.0:** [ZIP sin configuración ni claves](releases/agora-update-0.8.0.zip) · [Pasos sin terminal](deploy/native/UPDATE-0.8.0.md).
 

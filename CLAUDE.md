@@ -6,7 +6,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 
 - **Ágora** (Ágora Digital): espacio de trabajo comercial en español sobre subcuentas de GoHighLevel (GHL). Lo usan agencias y sus clientes (ej.: ASOCIM, educación).
 - Responde en **español**, claro, sin jerga técnica innecesaria.
-- **Al final de cada respuesta, un roadmap corto** en este orden: hecho, de tu lado, siguiente (lo más urgente primero), después, en pausa, en espera, futuro lejano y, de último, **«Otros»**. Cada punto dice su producto (ERP o Mobile). «En pausa» es del ERP (publicar/borrar publicaciones, conexión directa con Meta); «En espera» (plantillas de WhatsApp) y «Futuro lejano» (inventario) son de Mobile. Quita de «De tu lado» lo ya confirmado.
+- **Al final de cada respuesta, un roadmap corto** en este orden: hecho, de tu lado, siguiente (lo más urgente primero), después, en pausa, en espera, futuro lejano y, de último, **«Otros»**. Cada punto dice su producto. Desde el 2 dic 2026 todo es del **ERP**: «En pausa» (publicar/borrar publicaciones, conexión directa con Meta), «En espera» (agenda de citas) y «Futuro lejano» (inventario, que pasó de Mobile al ERP). **Mobile ya no lleva puntos:** su soporte terminó el 2 dic 2026 (gracias del usuario por la ayuda con eso). Quita de «De tu lado» lo ya confirmado.
 - Decide tú lo técnico y de diseño y explícalo; pregunta solo lo que es del usuario (producto, prioridades, nombres, gastos).
 - Haz y entrega (ZIP listo) en vez de describir. Muestra evidencia (pruebas, capturas revisadas). Si algo no se pudo probar (p. ej. con la cuenta real), dilo.
 - **Ahorra tokens:** no leas archivos grandes enteros (busca con grep y lee trozos); corre las pruebas en segundo plano y muestra solo el resumen; pocas capturas, solo de lo que cambió.
@@ -17,7 +17,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 - **En pantalla nunca aparece** «GoHighLevel», «GHL», «HighLevel», «LeadConnector», endpoints ni nombres de permisos técnicos: se dice «la cuenta». (En guías de instalación para la agencia sí se pueden nombrar permisos.)
 - **Nada de secretos en Git** (tokens, `config.php`, `config/local.php`, claves, `servidor/storage/`). Revisa el diff antes de cada commit.
 - Tokens: se escriben en pantalla, se guardan **cifrados** y nunca se muestran completos (solo los 4 últimos caracteres).
-- **No tocar el servidor de producción** (VPS de nueva.agoradigital.app).
+- **No tocar el servidor de producción** (VPS de mi.agoradigital.app y nueva.agoradigital.app): los comandos los corre el usuario.
 - **No mostrar a nadie los códigos de 6 dígitos** de inicio de sesión de otras personas.
 - **No usar `pkill -f`**: `pgrep -f "…"` y `kill <pid>`.
 - **Sin Docker.** Base de datos: MySQL/MariaDB. Migraciones **idempotentes y automáticas**. Toda tabla nueva declara `DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci` (el servidor real de Mobile tenía latin1 y falló con «→»).
@@ -33,16 +33,17 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 
 | | **Ágora Mobile** (raíz del repo) | **Agora New App · ERP** (`Agora New App/`) |
 |---|---|---|
-| Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia) |
-| Dónde | Producción: nueva.agoradigital.app | Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
+| Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android. **Soporte terminado el 2 dic 2026** | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia). **El producto activo** |
+| Dónde | Ya no sirve: nueva.agoradigital.app abre el ERP (`nueva.sh`; Mobile guardado en `public_html-mobile`) | Producción: mi.agoradigital.app y nueva.agoradigital.app (copia automática). Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
 | Versión | **1.10.39** | **2.34.2** |
 | Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `public_html/assets/agora-app.js` (un archivo grande, se va a refactorizar), `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |
 
-- **Se desarrollan por separado**: al trabajar en uno, no se toca el otro. **Mobile no se refactoriza** y se toca solo cuando el usuario pide un cambio de Mobile.
+- **Mobile: soporte terminado (2 dic 2026).** No se desarrolla ni se refactoriza; solo se toca si el usuario lo pide expresamente. Su código queda en la raíz como referencia (el motor del ERP salió de ahí).
+- **Se desarrollan por separado**: al trabajar en uno, no se toca el otro.
 - El ERP lleva una **copia del motor de Mobile** (`servidor/motor/`, de 1.10.14). Sus cambios se marcan «Agora New App» y se anotan en `servidor/motor/LEEME.md`. Cambiar la copia no cambia Mobile, y al revés.
-- Ideas que pasan de un producto al otro se deciden y entregan por separado.
+- Ideas que pasan de un producto al otro se deciden y entregan por separado (desde el fin de Mobile, todo lo nuevo va al ERP).
 - `docs/roadmap.md`: historial de versiones de ambos.
 
 ## Revisión completa y fixes (metodología)
@@ -72,6 +73,7 @@ Cuando el usuario pide «prueba todo / no arregles nada»:
 
 - **Refactorización de `agora-app.js` (ERP): después del lanzamiento, cuando el usuario avise.** Plan (Etapa 1): una herramienta lee el archivo y escribe los archivos; primero en orden sin importaciones, luego importaciones y router generados; se verifica con nombres sin definir, HTML idéntico antes y después y todas las pruebas. Mobile no entra.
 - **ERP en espera:** módulo de agenda de citas (pedido del cliente).
+- **ERP futuro lejano:** inventario (antes de Mobile; pasó al ERP el 2 dic 2026).
 - **Por confirmar con la cuenta real:** escrituras (enviar, asignar, editar contacto, mover/crear oportunidad, marcar ganada, tareas, nuevo contacto), cifras de redes y Campañas de Meta.
 - **No hacer por ahora:** publicar o borrar publicaciones desde Ágora, conexión directa con Meta. (Los avisos push al teléfono y al escritorio salieron de la pausa en ERP 2.34.0, pedido del usuario.)
 - **No afirmes que algo no existe en la cuenta sin evidencia**; si el usuario muestra lo contrario, créele y corrige.
