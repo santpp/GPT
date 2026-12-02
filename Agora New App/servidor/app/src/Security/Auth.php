@@ -16,6 +16,9 @@ final class Auth {
     if($this->user&&in_array($this->user['role'],['MASTER','SUPERADMIN'],true)){try{$v=$db->one('SELECT * FROM agora_view_as WHERE token_hash=? AND owner_id=? AND expires_at>UTC_TIMESTAMP()',[$s['token_hash'],$this->user['id']]);
      $t=$v?$db->one("SELECT * FROM agora_users WHERE id=? AND local_tenant_id=? AND active=1 AND role NOT IN ('MASTER','SUPERADMIN')",[$v['user_id'],$v['tenant_id']]):null;
      if($t){$this->viewer=$this->user;$this->user=$t;$this->viendo=$v;}}catch(\PDOException){}}
+    // 2.34.2 · Última sesión: se anota el uso (no solo la entrada con clave), como mucho cada 5 minutos. Con «Entrar como», cuenta el dueño.
+    $quien=$this->viewer??$this->user;
+    if($quien&&(empty($quien['last_seen_at'])||strtotime($quien['last_seen_at'].' UTC')<time()-300)){try{$db->run('UPDATE agora_users SET last_seen_at=UTC_TIMESTAMP() WHERE id=?',[$quien['id']]);}catch(\PDOException){}}
    }
   }
  }
@@ -89,6 +92,8 @@ final class Auth {
   return $this->tenant=$id;
  }
  public function tenants():array{$u=$this->requireUser();if($u['role']==='MASTER')return $this->db->all('SELECT * FROM agora_tenants ORDER BY id LIMIT 1000');if($u['role']==='SUPERADMIN')return $this->db->all('SELECT t.* FROM agora_tenants t JOIN agora_assignments a ON a.tenant_id=t.id WHERE a.user_id=? ORDER BY t.id LIMIT 1000',[$u['id']]);return $this->db->all('SELECT * FROM agora_tenants WHERE id=?',[$u['local_tenant_id']]);}
+ /** 2.34.2 · La última vez que la persona usó Ágora (entrada con clave o uso con la sesión abierta), en UTC. */
+ public static function ultimaSesion(array $u):?string{$a=$u['last_seen_at']??null;$b=$u['last_login_at']??null;return ($a&&$b)?max((string)$a,(string)$b):(($a?:$b)?:null);}
  public function publicUser(array $u,?array $permissions=null):array{
   $ids=$u['role']==='SUPERADMIN'?array_column($this->db->all('SELECT tenant_id FROM agora_assignments WHERE user_id=?',[$u['id']]),'tenant_id'):($u['local_tenant_id']?[$u['local_tenant_id']]:[]);
   return ['id'=>(int)$u['id'],'nombre'=>$u['name'],'correo'=>$u['email'],'telefono'=>$u['phone'],'foto'=>$u['avatar'],'rol'=>$u['role'],'activo'=>(bool)$u['active'],'estado'=>$u['active']?'activo':'inactivo','tenants'=>array_map('intval',$ids),'permisos'=>$perm=($permissions??($u['local_tenant_id']?$this->db->setting((int)$u['local_tenant_id'],'permissions.user.'.$u['id'],[]):[])),'efectivos'=>Modulos::efectivos($u['role'],$perm),'plantilla'=>Modulos::plantilla($u['role']),'soloPropio'=>Modulos::soloPropio($u['role'],$perm),'soloPropioPlantilla'=>Modulos::soloPropio($u['role'],[]),'invitacion'=>($u['password_hash']??'')==='!invitacion','origen'=>'sistema','yo'=>(int)$u['id']===(int)($this->user['id']??0)];

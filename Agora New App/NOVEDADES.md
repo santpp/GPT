@@ -1,5 +1,9 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.34.2 · Última sesión de cada persona (2 dic, pedido del usuario):**
+- En **Usuarios y roles** de la subcuenta la columna pasa a llamarse **«Última sesión»** y ahora sí muestra cuándo usó Ágora cada persona («hace un momento», «hace 1 d»); antes decía «Nunca» a todos. «Nunca» queda solo para quien de verdad no ha entrado.
+- Cuenta también el uso con la sesión abierta o con huella, no solo la entrada con clave (se anota como mucho cada 5 minutos). Lo mismo en Usuarios de la agencia y en el último acceso de cada subcuenta. Con «Entrar como», cuenta para el dueño, no para la persona que mira. Prueba: `tests/fixes-2342.py` (10).
+
 **Novedades 2.34.1 · nueva.agoradigital.app respondía «403 Forbidden» (2 dic):**
 - `nueva.sh` dejaba la carpeta pública de nueva con el grupo del usuario del sitio. En CyberPanel esa carpeta lleva el grupo del servidor web («nobody»), como la de mi: sin él, el servidor no puede entrar y responde 403. Ahora cada copia le pone el mismo grupo que tiene la de mi. Al subir esta versión a mi, nueva se arregla sola en un minuto (la copia automática usa el `nueva.sh` nuevo). Prueba: `tests/nueva-sh.py` (29).
 

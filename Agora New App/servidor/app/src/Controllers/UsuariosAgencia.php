@@ -39,7 +39,7 @@ final class UsuariosAgencia {
   $ids=$u['role']==='SUPERADMIN'?$this->asignadas((int)$u['id']):($u['local_tenant_id']?[(int)$u['local_tenant_id']]:[]);
   $agencia=in_array($u['role'],['MASTER','SUPERADMIN'],true);
   return ['id'=>(int)$u['id'],'nombre'=>$u['name'],'correo'=>$u['email'],'rol'=>$u['role'],'activo'=>(bool)$u['active'],'invitacion'=>(bool)($u['invitacion']??false),'ambito'=>$agencia?'agencia':'subcuenta',
-   'subcuentaId'=>$agencia?null:(int)$u['local_tenant_id'],'subcuenta'=>$agencia?null:($nombres[(int)$u['local_tenant_id']]??''),'tenants'=>$ids,'ultimoAcceso'=>$u['last_login_at']??null,
+   'subcuentaId'=>$agencia?null:(int)$u['local_tenant_id'],'subcuenta'=>$agencia?null:($nombres[(int)$u['local_tenant_id']]??''),'tenants'=>$ids,'ultimoAcceso'=>\Agora\Security\Auth::ultimaSesion($u),
    'yo'=>(int)$u['id']===(int)$this->auth->user['id'],'editable'=>$this->editable($u)===null,'protegido'=>$this->editable($u)];
  }
  public function listar():array{
@@ -47,7 +47,7 @@ final class UsuariosAgencia {
   if(!$this->esMaster()){$al=$this->alcance();$slots=$al?implode(',',array_fill(0,count($al),'?')):'NULL';$where="(role IN ('MASTER','SUPERADMIN') OR local_tenant_id IN ($slots))";$args=$al;}
   $q=Http::text($_GET,'q',120,false);if($q!==''){$where.=' AND (name LIKE ? OR email LIKE ?)';$args[]='%'.$q.'%';$args[]='%'.$q.'%';}
   $total=(int)$this->db->one("SELECT COUNT(*) n FROM agora_users WHERE $where",$args)['n'];
-  $rows=$this->db->all("SELECT id,name,email,role,active,local_tenant_id,last_login_at,password_hash='!invitacion' invitacion FROM agora_users WHERE $where ORDER BY CASE role WHEN 'MASTER' THEN 0 WHEN 'SUPERADMIN' THEN 1 ELSE 2 END,name LIMIT 1000",$args);
+  $rows=$this->db->all("SELECT id,name,email,role,active,local_tenant_id,last_login_at,last_seen_at,password_hash='!invitacion' invitacion FROM agora_users WHERE $where ORDER BY CASE role WHEN 'MASTER' THEN 0 WHEN 'SUPERADMIN' THEN 1 ELSE 2 END,name LIMIT 1000",$args);
   $cuentas=[];foreach($this->auth->tenants() as $t)$cuentas[(int)$t['id']]=$t['subaccount'];
   if(!$this->esMaster())foreach($this->db->all('SELECT id,subaccount FROM agora_tenants LIMIT 1000') as $t)$cuentas[(int)$t['id']]??=$t['subaccount'];
   $mias=$this->alcance();

@@ -2767,7 +2767,7 @@ V.usuarios = {
       {k: 'nombre', l: 'Persona', f: (v, r) => `<span class="who-cell"><b>${esc(v)}${r.yo ? ' <span class="sc sc-gray">Tú</span>' : ''}</b><small>${esc(r.correo)}</small></span>`},
       {k: 'rol', l: 'Rol', f: v => `<span class="rol-chip" style="--c:${ROLES_SISTEMA[v]?.c || 'var(--muted)'}">${esc(ROLES_SISTEMA[v]?.l || v)}</span>`},
       ...(conectada() ? [{k: 'enlace', l: 'Usuario en la cuenta', f: v => v ? `<span class="who-cell"><span class="lt lt-ok"><i aria-hidden="true"></i>Enlazado con ${esc(v.nombre)}</span>${v.auto ? '<small>Por tener el mismo correo</small>' : ''}</span>` : '<span class="lt lt-warn"><i aria-hidden="true"></i>Sin enlazar</span>'}] : []),
-      {k: 'ultimoAcceso', l: 'Último acceso', f: v => v ? `<span title="${esc(fstamp(v))}">${esc(when(v))}</span>` : '<span class="muted">Nunca</span>'},
+      {k: 'ultimoAcceso', l: 'Última sesión', f: v => v ? `<span title="${esc(fstamp(v))}">${esc(when(v))}</span>` : '<span class="muted">Nunca</span>'},
       {k: 'estado', l: 'Estado', f: (v, r) => v === 'inactivo' ? '<span class="lt lt-bad"><i aria-hidden="true"></i>Suspendida</span>' : r.invitacion ? '<span class="lt lt-warn"><i aria-hidden="true"></i>Invitación pendiente</span>' : '<span class="lt lt-ok"><i aria-hidden="true"></i>Activa</span>'},
       {k: 'id', l: '', cls: 'act', f: (v, r) => (esAdmin() || puedeMod('usuarios', 'editar')) ? `<button class="btn btn-sm" type="button" data-usuario="${esc(v)}" aria-haspopup="true">${icon('more')}<span>Opciones</span></button>` : ''},
     ];
@@ -4685,7 +4685,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.34.1').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.34.2').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -10090,7 +10090,7 @@ function usrFilas() {
     <td><span class="sc ${u.rol === 'MASTER' ? 'sc-brand' : u.ambito === 'agencia' ? 'sc-info' : 'sc-gray'}">${esc(usrRol(u.rol))}</span></td>
     <td>${u.ambito === 'agencia' ? (u.rol === 'MASTER' ? 'Agencia · todas las subcuentas' : `Agencia · ${(u.tenants || []).length} ${(u.tenants || []).length === 1 ? 'subcuenta' : 'subcuentas'}<br><small>${esc((u.tenants || []).map(usrSub).join(', ') || 'Sin subcuentas')}</small>`) : esc(u.subcuenta || usrSub(u.subcuentaId))}</td>
     <td><span class="sc ${!u.activo ? 'sc-warn' : u.invitacion ? 'sc-gray' : 'sc-ok'}">${!u.activo ? 'Inactivo' : u.invitacion ? 'Invitación pendiente' : 'Activo'}</span></td>
-    <td><small>${u.ultimoAcceso ? esc(String(u.ultimoAcceso).slice(0, 16).replace('T', ' ')) : 'Nunca'}</small></td>
+    <td><small>${u.ultimoAcceso ? `<span title="${esc(fstamp(u.ultimoAcceso))}">${esc(when(u.ultimoAcceso))}</span>` : 'Nunca'}</small></td>
     <td class="usr-acc">${u.editable ? `<button type="button" class="btn btn-sm" data-usr-editar="${esc(u.id)}">${icon('edit')}Editar</button>` : `<span class="src" title="${esc(u.protegido || '')}">${icon('lock')}Protegido</span>`}</td></tr>`).join('');
 }
 V.agencyTeam = {
@@ -10107,7 +10107,7 @@ V.agencyTeam = {
           <label class="fld"><span class="sr-only">Subcuenta</span><select data-usr-f="sub"><option value="">Todas las subcuentas</option><option value="agencia" ${USR_F.sub === 'agencia' ? 'selected' : ''}>Solo agencia</option>${subs.map(s => `<option value="${esc(s.id)}" ${USR_F.sub === String(s.id) ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}</select></label>
           <label class="fld"><span class="sr-only">Rol</span><select data-usr-f="rol"><option value="">Todos los roles</option>${roles.map(r => `<option value="${esc(r)}" ${USR_F.rol === r ? 'selected' : ''}>${esc(usrRol(r))}</option>`).join('')}</select></label>
           <label class="fld"><span class="sr-only">Estado</span><select data-usr-f="est"><option value="">Activos e inactivos</option><option value="activo" ${USR_F.est === 'activo' ? 'selected' : ''}>Solo activos</option><option value="inactivo" ${USR_F.est === 'inactivo' ? 'selected' : ''}>Solo inactivos</option></select></label></div>
-        <div class="tw usr-tw"><table class="usr-t"><thead><tr><th>Persona</th><th>Rol</th><th>Dónde trabaja</th><th>Estado</th><th>Último acceso</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody data-usr-filas>${usrFilas()}</tbody></table></div>
+        <div class="tw usr-tw"><table class="usr-t"><thead><tr><th>Persona</th><th>Rol</th><th>Dónde trabaja</th><th>Estado</th><th>Última sesión</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody data-usr-filas>${usrFilas()}</tbody></table></div>
         ${USR.parcial ? '<p class="bx-help">Se muestran los primeros 1.000. Usa la búsqueda para encontrar a alguien más.</p>' : ''}
       </section>` : loading();
     return launcherFrame('agencia', head(AG_GOB_NOMBRE, 'Gestión de usuarios', 'Las personas de la agencia y de todas tus subcuentas, en un solo lugar.', acts) + cuerpo);

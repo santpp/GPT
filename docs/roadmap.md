@@ -321,6 +321,7 @@ Sin webhooks, “tiempo real” significa consulta frecuente: el chat visible pu
 - **2.33.1 (2 de diciembre)**: `servidor/bin/nueva.sh` (activar, estado, sincronizar, deshacer): nueva.agoradigital.app abre el ERP con un solo comando y se mantiene igual sola; direcciones extra en `config/dominios.txt`.
 - **2.34.0 (2 de diciembre)**: avisos push al teléfono y al escritorio (Web Push propio, clave desde app_key); `/contactos/<id>`; nueva.sh detecta el sitio en el servidor y vuelve a Mobile solo si algo falla.
 - **2.34.1 (2 de diciembre)**: arreglado el 403 de nueva.agoradigital.app (la carpeta pública lleva el grupo del servidor web, como la de mi).
+- **2.34.2 (2 de diciembre)**: «Última sesión» de cada persona en Usuarios y roles (antes «Nunca»), contando el uso con la sesión abierta.
 - **2.31.0 (1 de diciembre)**: «Entrar como» para dueños: miran Ágora como cualquier persona de una subcuenta, solo para mirar y con auditoría.
 - **2.30.0 (1 de diciembre)**: el rol es solo una plantilla de permisos (como en la cuenta): a cada persona se le enciende o apaga cualquier módulo, acción y alcance; el servidor decide con los permisos de la persona.
 - **2.29.0 (1 de diciembre)**: permisos individuales por módulo, con «Ver» como permiso general y las acciones de cada módulo; exigidos por el servidor.

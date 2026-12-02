@@ -54,7 +54,7 @@ final class Users {
   $rows=$this->db->all("SELECT * FROM agora_users WHERE $where AND id>? ORDER BY id LIMIT 101",$args);$more=count($rows)>100;if($more)array_pop($rows);
   $permissions=[];if(!$agency&&$rows){$keys=array_map(fn($u)=>'permissions.user.'.$u['id'],$rows);$slots=implode(',',array_fill(0,count($keys),'?'));foreach($this->db->all("SELECT setting_key,data FROM agora_settings WHERE tenant_id=? AND setting_key IN ($slots)",array_merge([$this->auth->tenant],$keys)) as $r)$permissions[$r['setting_key']]=json_decode($r['data'],true);}
   $enlaces=$agency?[]:(new \Agora\Services\UserLinks($this->db))->forUsers((int)$this->auth->tenant,$rows);
-  $items=array_map(function($u)use($permissions,$enlaces,$agency){$u['avatar']=null;$d=$this->auth->publicUser($u,$permissions['permissions.user.'.$u['id']]??[]);if(!$agency)$d['enlace']=$enlaces[(int)$u['id']]??null;return $d;},$rows);
+  $items=array_map(function($u)use($permissions,$enlaces,$agency){$u['avatar']=null;$d=$this->auth->publicUser($u,$permissions['permissions.user.'.$u['id']]??[]);if(!$agency)$d['enlace']=$enlaces[(int)$u['id']]??null;$d['ultimoAcceso']=Auth::ultimaSesion($u);return $d;},$rows);
   return ['items'=>$items,'usuarios'=>$items,'total'=>$total,'hasMore'=>$more,'nextCursor'=>$more?(string)end($rows)['id']:null];
  }
  public function save(array $b,bool $agency,bool $update=false):array{

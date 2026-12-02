@@ -192,8 +192,8 @@ final class Migracion {
    foreach($cat['productos']??[] as $p)$filas[]=$this->aFila($modulo,$campos,['id'=>$p['id'],'nombre'=>$p['nombre'],'codigo'=>$p['codigo']??'','rubro'=>$rub[$p['rubroId']??'']??'','tipo'=>$p['tipo']??'servicio','cobro'=>$p['cobro']??'','precio'=>$p['precio']??0,'moneda'=>$p['moneda']??'USD','frecuencia'=>$p['frecuencia']??'','duracion'=>$p['duracion']??'','existencia'=>$p['stock']??'','descripcion'=>$p['descripcion']??'','activo'=>($p['activo']??true)!==false],$p['customFields']??[]);
    $total=count($filas);
   }elseif($modulo==='usuarios'){
-   $rows=$this->db->all('SELECT name,email,role,active,last_login_at FROM agora_users WHERE local_tenant_id=? ORDER BY id LIMIT 5000',[$t]);
-   foreach($rows as $u)$filas[]=$this->aFila($modulo,$campos,['nombre'=>$u['name'],'correo'=>$u['email'],'rol'=>['MASTER'=>'Dueño','SUPERADMIN'=>'SuperAdmin','ADMIN'=>'Administración','SUPERVISOR'=>'Supervisión','EJECUTIVO'=>'Ejecutivo','CONSULTA'=>'Consulta'][$u['role']]??$u['role'],/* 2.12.14 · M5 */'estado'=>(int)$u['active']?'Activo':'Inactivo','ultimoAcceso'=>(string)($u['last_login_at']??'')],[]);
+   $rows=$this->db->all('SELECT name,email,role,active,last_login_at,last_seen_at FROM agora_users WHERE local_tenant_id=? ORDER BY id LIMIT 5000',[$t]);
+   foreach($rows as $u)$filas[]=$this->aFila($modulo,$campos,['nombre'=>$u['name'],'correo'=>$u['email'],'rol'=>['MASTER'=>'Dueño','SUPERADMIN'=>'SuperAdmin','ADMIN'=>'Administración','SUPERVISOR'=>'Supervisión','EJECUTIVO'=>'Ejecutivo','CONSULTA'=>'Consulta'][$u['role']]??$u['role'],/* 2.12.14 · M5 */'estado'=>(int)$u['active']?'Activo':'Inactivo','ultimoAcceso'=>(string)(\Agora\Security\Auth::ultimaSesion($u)??'')],[]);
    $total=count($filas);
   }else{
    $kind=$d['kind'];$cursor=max(0,(int)($_GET['cursor']??0));$limit=min(1000,max(1,(int)($_GET['limit']??1000)));
