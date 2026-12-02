@@ -6,7 +6,8 @@
 (() => {
   'use strict';
   const H = () => window.AgoraHost;
-  const MODULOS = ['bandeja', 'contactos', 'convenios', 'conConvenio', 'registro', 'libroVentas', 'datosFiscales', 'tasasBcv', 'inicio', 'comercial', 'oportunidades', 'tareas', 'equipo', 'publicidad', 'ventas', 'facturacion', 'costos', 'catalogo', 'tendencias', 'calidad', 'facturas', 'redes', 'productos'];
+  // 2.34.3 · Sin widgets en la Bandeja (decisión del usuario: «no tendría sentido»; las conversaciones son lo principal).
+  const MODULOS = ['contactos', 'convenios', 'conConvenio', 'registro', 'libroVentas', 'datosFiscales', 'tasasBcv', 'inicio', 'comercial', 'oportunidades', 'tareas', 'equipo', 'publicidad', 'ventas', 'facturacion', 'costos', 'catalogo', 'tendencias', 'calidad', 'facturas', 'redes', 'productos'];
   const GRAF = ['linea', 'barras', 'area', 'dona', 'tabla', 'ranking', 'embudo', 'meta', 'calor', 'lista'], SERIE = ['linea', 'barras', 'area'];
   const TIPOS = [['cifra', 'Cifra'], ['linea', 'Gráfico de línea'], ['barras', 'Gráfico de barras'], ['area', 'Gráfico de área'], ['dona', 'Dona (partes de un total)'], ['tabla', 'Tabla de los primeros'],
     ['ranking', 'Ranking'], ['embudo', 'Embudo de conversión'], ['meta', 'Meta con barra de avance'], ['calor', 'Mapa de calor'], ['lista', 'Tarjeta con lista']];

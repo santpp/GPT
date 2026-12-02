@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+# © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
+"""Agora New App 2.34.3 · El menú de la cuenta ya no muestra «Sesión unificada» ni el indicador verde «Activa» (pedido del usuario).
+Empieza en Apariencia. La Bandeja va sin «Editar Dashboard» ni cabecera: las conversaciones primero, como en Mobile. Ordenador y teléfono. Requiere la API local. Uso: python3 tests/fixes-2343.py"""
+import os,sys
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
+from playwright.sync_api import sync_playwright
+shot=sys.argv[1] if len(sys.argv)>1 else None
+with sync_playwright() as p:
+    br=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/opt/pw-browsers/chromium'),args=['--no-sandbox'])
+    for w,h,nom in((1280,800,'ordenador'),(390,844,'teléfono')):
+        pg=entrar(br,'admin.asocim@agora.test',w,h);pg.wait_for_timeout(1500)
+        pg.evaluate("document.getElementById('layer')&&(document.getElementById('layer').innerHTML='')")
+        pg.click('#b-acct');pg.wait_for_timeout(600)
+        t=pg.locator('.pop').last.inner_text()
+        ok('Sesión unificada' not in t and not t.split('Apariencia')[0].strip(),f'{nom}: el menú de la cuenta no dice «Sesión unificada» ni lleva el punto verde «Activa»')
+        ok(t.strip().startswith('Apariencia') and 'Perfil de cuenta' in t,f'{nom}: empieza en Apariencia y sigue con sus opciones')
+        if shot and nom=='teléfono':pg.locator('.pop').last.screenshot(path=shot)
+        pg.keyboard.press('Escape');pg.goto(B+'/bandeja');pg.wait_for_timeout(3500)
+        pg.evaluate("document.getElementById('layer')&&(document.getElementById('layer').innerHTML='')")
+        ok(pg.locator('main#app button:has-text("Editar Dashboard")').count()==0,f'{nom}: la Bandeja no tiene «Editar Dashboard» (sin widgets)')
+        y=pg.locator('#live-search').bounding_box()['y'];ok(pg.locator('main#app .mod-h').count()==0 and y<(200 if w<600 else 200),f'{nom}: sin cabecera de módulo; la búsqueda y la lista empiezan arriba (búsqueda a {round(y)} px)')
+        ok(pg.locator('#live-list .live-conversation').count()>0,f'{nom}: se ven las conversaciones')
+        pg.context.close()
+print(n,'comprobaciones')

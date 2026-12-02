@@ -1124,12 +1124,9 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyThe
 function toggleTheme() { store.set('tema', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); toast(document.documentElement.dataset.theme === 'dark' ? 'Tema oscuro' : 'Tema claro'); }
 function openAccount() {
   const bloqueada = ESPACIO?.bloqueado === true, puedeBloquear = esSuperAdmin();
-  const fila = (nombre, color, icono, detalle, accion) => `<div class="acct-row"><span class="lg-ic" style="--c:${color}">${icon(icono)}</span><span class="tx"><b>${nombre}</b><small>${detalle}</small></span>${accion}</div>`;
   const opcion = (attrs, icono, rotulo, atajo = '') => `<button class="acct-op" type="button" ${attrs}>${icon(icono)}<span>${rotulo}</span>${atajo ? `<kbd>${atajo}</kbd>` : ''}</button>`;
-  const el = openPop($('#b-acct'), `<div class="acct-sys">
-      ${fila('Sesión unificada', 'var(--mod-vino)', 'user', esc(ME?.nombre || AGORA_ME?.user?.email || 'Mi cuenta'), '<span class="lt lt-ok"><i aria-hidden="true"></i>Activa</span>')}
-    </div>
-    ${aparienciaHtml()}
+  // 2.34.3 · Sin la fila «Sesión unificada · Activa» (pedido del usuario): el menú empieza en Apariencia.
+  const el = openPop($('#b-acct'), `${aparienciaHtml()}
     <div class="acct-ops">
       ${opcion(`data-ir="${href('/perfil')}"`, 'user', 'Perfil de cuenta')}
       ${opcion('data-buscar', 'search', 'Buscar o ir a…', IS_MAC ? '⌘K' : 'Ctrl K')}
@@ -1451,7 +1448,8 @@ function agoraView(id, {eyebrow, title, lede, what, own = false, acts = () => ''
 }
 
 agoraView('dashboard', {eyebrow: 'Operación', title: 'Dashboard', lede: 'Las cifras del día, la inversión en anuncios y la rentabilidad del mes.', what: 'el tablero comercial', own: true});
-agoraView('inbox', {eyebrow: 'Atención', title: 'Bandeja de conversaciones', lede: 'Todos los canales en una sola lista, con recordatorios de seguimiento.', what: 'las conversaciones'});
+// 2.34.3 · Bandeja sin cabecera (el nombre ya está arriba): las conversaciones van primero, como en Mobile (decisión del usuario).
+agoraView('inbox', {eyebrow: 'Atención', title: 'Bandeja de conversaciones', lede: 'Todos los canales en una sola lista, con recordatorios de seguimiento.', what: 'las conversaciones', own: true});
 agoraView('contacts', {eyebrow: 'Cartera', title: 'Contactos', lede: 'Las fichas de la subcuenta, con su historial y sus etiquetas.', what: 'los contactos'});
 agoraView('board', {eyebrow: 'Embudo', title: 'Oportunidades', lede: 'De la conexión al cierre: cada oportunidad abierta, a la vista.', what: 'las oportunidades'});
 agoraView('settings', {eyebrow: 'Administración', title: 'Ajustes', lede: 'Las cuentas conectadas, el equipo importado y los avisos.', what: 'los ajustes'});
@@ -4685,7 +4683,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.34.2').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.34.3').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

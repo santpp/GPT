@@ -68,13 +68,6 @@
 @media (max-width: 860px) { .lg-pair { grid-template-columns: 1fr; } }
 
 /* Las dos sesiones, en el menú de la cuenta. */
-.acct-sys { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
-.acct-row { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 10px; }
-.acct-row .lg-ic { width: 30px; height: 30px; border-radius: 9px; }
-.acct-row .lg-ic .ic { width: 16px; height: 16px; }
-.acct-row .tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.acct-row .tx b { font: 600 13.5px/1.2 var(--font-text); }
-.acct-row .tx small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* =====================================================================================
    2 · El lienzo de un módulo de Ágora: valores por defecto

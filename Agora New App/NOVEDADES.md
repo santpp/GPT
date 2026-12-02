@@ -1,5 +1,9 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.34.3 · Bandeja con las conversaciones primero y menú de la cuenta más limpio (2 dic, pedido del usuario):**
+- **Bandeja de conversaciones:** sin «Editar Dashboard» (los widgets no tienen sentido ahí) y sin la cabecera grande que repetía el nombre: la búsqueda, los filtros y la lista empiezan arriba, como en Mobile. En el teléfono la lista ocupa todo el ancho, sin caja alrededor.
+- Fuera la fila «Sesión unificada · Agora Digital App» con el punto verde «Activa»: no decía nada útil. El menú empieza en Apariencia. Prueba: `tests/fixes-2343.py` (ordenador y teléfono).
+
 **Novedades 2.34.2 · Última sesión de cada persona (2 dic, pedido del usuario):**
 - En **Usuarios y roles** de la subcuenta la columna pasa a llamarse **«Última sesión»** y ahora sí muestra cuándo usó Ágora cada persona («hace un momento», «hace 1 d»); antes decía «Nunca» a todos. «Nunca» queda solo para quien de verdad no ha entrado.
 - Cuenta también el uso con la sesión abierta o con huella, no solo la entrada con clave (se anota como mucho cada 5 minutos). Lo mismo en Usuarios de la agencia y en el último acceso de cada subcuenta. Con «Entrar como», cuenta para el dueño, no para la persona que mira. Prueba: `tests/fixes-2342.py` (10).
