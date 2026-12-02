@@ -1,5 +1,9 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.34.4 · Conversación a pantalla completa en el teléfono (2 dic, pedido del usuario):**
+- En el teléfono (y la tableta), la conversación abierta es una pantalla de chat: arriba, fija, la cabecera con **‹ para volver**, el nombre y los botones; los mensajes se desplazan solos; abajo, fija, la respuesta con «Enviar». La página de atrás ya no se mueve ni se pierden la cabecera o la respuesta.
+- El **«atrás» del teléfono** (gesto o botón) cierra la conversación y vuelve a la lista, igual que la ‹. En el ordenador no cambia nada. Prueba: `tests/fixes-2344.py` (10).
+
 **Novedades 2.34.3 · Bandeja con las conversaciones primero y menú de la cuenta más limpio (2 dic, pedido del usuario):**
 - **Bandeja de conversaciones:** sin «Editar Dashboard» (los widgets no tienen sentido ahí) y sin la cabecera grande que repetía el nombre: la búsqueda, los filtros y la lista empiezan arriba, como en Mobile. En el teléfono la lista ocupa todo el ancho, sin caja alrededor.
 - Fuera la fila «Sesión unificada · Agora Digital App» con el punto verde «Activa»: no decía nada útil. El menú empieza en Apariencia. Prueba: `tests/fixes-2343.py` (ordenador y teléfono).

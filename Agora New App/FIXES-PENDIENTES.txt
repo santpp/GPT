@@ -39,3 +39,21 @@ SIN PROBAR (no se puede desde el entorno de desarrollo)
 - Pruebas con la subcuenta fija (2.32.0, solo entorno de pruebas): fixes-2210.py (cid=2), fixes-2200.py (facturas con org_id=2; la base local ya no tiene facturas), fixes-2240.py y acceso-ui.py / fixes-21815.py (connectionId 2, accountId 2) suponen que ASOCIM es la subcuenta 2. Tras resembrar la base local ASOCIM queda como la 1 y fallan al empezar («la oportunidad de prueba empieza abierta», «canal de correo encendido»), aunque el producto está bien (con la 1 pasan: 118, 37, 15 y 35). Idea: que cada prueba busque el número de ASOCIM por su nombre en agora_tenants.
 
 - **Entorno de pruebas · `tests/atajos.py`, parte 3 (Equipo sin reporte) (2.34.3).** Qué pasa: espera que la subcuenta 1 sea «Prueba SA» sin reporte, pero en la base local la 1 es ASOCIM (con reporte), así que Equipo no muestra las tarjetas en vivo y la comprobación da []. No es del producto (no cambió nada en Equipo). Idea: que la prueba busque la subcuenta sin reporte por nombre en vez de usar connectionId 1.
+
+== Limpieza UI (revisión de «AI slop» del 2 dic 2026; el usuario: «dejémoslo para post refactorización») ==
+Textos:
+1. Frases de relleno: «en un solo lugar» (4), «de un vistazo» (2), «Búsqueda en tiempo real». Quitarlas o decir el dato.
+2. Exclamaciones: «¡Hola! Soy Athena», «¡Listo! Bienvenido a Ágora Digital», «¡Listo!» de ventas ganadas. Confirmaciones cortas como el resto.
+3. Descripciones de módulo en el Inicio como listas «X, Y y Z» (25) que repiten las etiquetas de debajo. Quitar una de las dos.
+4. Ventanas de aviso (avisos, acceso biométrico) que explican lo mismo en la bajada y en el cuerpo. Una sola frase.
+Diseño:
+5. Tarjetas de módulo del Inicio: ícono grande en cuadro de color + franja de color + descripción + etiquetas + «N submódulos» + «Entrar». Dejar título y etiquetas como enlaces.
+6. Contadores grises del menú lateral (solo cuentan submódulos). Quitarlos.
+7. 21 degradados, 19 desenfoques (vidrio) y 223 sombras en los estilos. Quitar degradados y desenfoques; una o dos sombras.
+8. Color por categoría en los íconos: decisión del usuario (2.12.8); se mantiene salvo que diga otra cosa.
+Código:
+9. 122 comentarios con número de versión en agora-app.js (el historial está en git y NOVEDADES).
+10. 20 funciones con el mismo nombre definidas dos veces (when, money, pct…).
+11. 446 «!important» en cinco hojas de estilo que se pisan.
+12. 71 «catch» vacíos (44 en pantalla, 27 en el servidor): que anoten en la bitácora de errores.
+

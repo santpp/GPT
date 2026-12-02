@@ -35,7 +35,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 |---|---|---|
 | Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android. **Soporte terminado el 2 dic 2026** | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia). **El producto activo** |
 | Dónde | Ya no sirve: nueva.agoradigital.app abre el ERP (`nueva.sh`; Mobile guardado en `public_html-mobile`) | Producción: mi.agoradigital.app y nueva.agoradigital.app (copia automática). Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
-| Versión | **1.10.39** | **2.34.3** |
+| Versión | **1.10.39** | **2.34.4** |
 | Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `public_html/assets/agora-app.js` (un archivo grande, se va a refactorizar), `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |
@@ -71,7 +71,7 @@ Cuando el usuario pide «prueba todo / no arregles nada»:
 
 ## Estado y decisiones vigentes (detalle en `docs/decisiones.md`)
 
-- **Refactorización de `agora-app.js` (ERP): después del lanzamiento, cuando el usuario avise.** Plan (Etapa 1): una herramienta lee el archivo y escribe los archivos; primero en orden sin importaciones, luego importaciones y router generados; se verifica con nombres sin definir, HTML idéntico antes y después y todas las pruebas. Mobile no entra.
+- **Refactorización de `agora-app.js` (ERP): después del lanzamiento, cuando el usuario avise.** Después de ella, la **limpieza UI** (lista en `Agora New App/FIXES-PENDIENTES.txt` § Limpieza UI). Plan (Etapa 1): una herramienta lee el archivo y escribe los archivos; primero en orden sin importaciones, luego importaciones y router generados; se verifica con nombres sin definir, HTML idéntico antes y después y todas las pruebas. Mobile no entra.
 - **ERP en espera:** módulo de agenda de citas (pedido del cliente).
 - **ERP futuro lejano:** inventario (antes de Mobile; pasó al ERP el 2 dic 2026).
 - **Por confirmar con la cuenta real:** escrituras (enviar, asignar, editar contacto, mover/crear oportunidad, marcar ganada, tareas, nuevo contacto), cifras de redes y Campañas de Meta.

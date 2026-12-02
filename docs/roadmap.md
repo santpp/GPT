@@ -13,8 +13,9 @@
 2. **ERP · widgets editables (mediano plazo, decisión del usuario: «tan personalizable o más que la cuenta»):** cada tarjeta como cifra o gráfico; diccionario de métricas (una sola definición por cifra); ruta de cálculo en el servidor con fuentes, operaciones y agrupaciones en lista cerrada; editor «Agregar widget»; fórmulas entre widgets, datos escritos a mano y plantillas por rubro. Después de la Etapa 1.
 3. **ERP · menú principal, puntos 4 y 5** (cuatro cifras por fila y separación con la barra superior): cuando el usuario los explique.
 4. **Ágora Mobile: soporte terminado el 2 de diciembre de 2026** (gracias del usuario por la ayuda con eso). nueva.agoradigital.app abre el ERP; Mobile no entra en la refactorización ni recibe cambios.
-5. **ERP · futuro lejano: inventario** (pasó de Mobile al ERP el 2 dic 2026).
-6. **ERP · en espera: agenda de citas.**
+5. **ERP · limpieza UI (después de la refactorización, decisión del usuario 2 dic 2026):** quitar el «AI slop» de la revisión del 2 dic. Detalle en `Agora New App/FIXES-PENDIENTES.txt` § Limpieza UI.
+6. **ERP · futuro lejano: inventario** (pasó de Mobile al ERP el 2 dic 2026).
+7. **ERP · en espera: agenda de citas.**
 
 **Otros (sin decidir):** módulos del reporte para empresas que no son ASOCIM; límite de intentos de contraseña por correo; Capacitor 6.2.3.
 
@@ -325,6 +326,7 @@ Sin webhooks, “tiempo real” significa consulta frecuente: el chat visible pu
 - **2.34.1 (2 de diciembre)**: arreglado el 403 de nueva.agoradigital.app (la carpeta pública lleva el grupo del servidor web, como la de mi).
 - **2.34.2 (2 de diciembre)**: «Última sesión» de cada persona en Usuarios y roles (antes «Nunca»), contando el uso con la sesión abierta.
 - **2.34.3 (2 de diciembre)**: Bandeja con las conversaciones primero (sin widgets ni cabecera, como en Mobile); el menú de la cuenta ya no muestra «Sesión unificada» con el punto verde.
+- **2.34.4 (2 de diciembre)**: en el teléfono, la conversación abierta ocupa la pantalla (cabecera con ‹ arriba, respuesta abajo) y «atrás» vuelve a la lista.
 - **2.31.0 (1 de diciembre)**: «Entrar como» para dueños: miran Ágora como cualquier persona de una subcuenta, solo para mirar y con auditoría.
 - **2.30.0 (1 de diciembre)**: el rol es solo una plantilla de permisos (como en la cuenta): a cada persona se le enciende o apaga cualquier módulo, acción y alcance; el servidor decide con los permisos de la persona.
 - **2.29.0 (1 de diciembre)**: permisos individuales por módulo, con «Ver» como permiso general y las acciones de cada módulo; exigidos por el servidor.

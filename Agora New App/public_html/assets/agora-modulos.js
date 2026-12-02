@@ -2286,6 +2286,8 @@
         list();
         layout.classList.add("chat-open");
         layout.classList.remove("contact-open");
+        // Agora New App 2.34.4 · En el teléfono la conversación es una pantalla: «atrás» (gesto o botón del teléfono) vuelve a la lista.
+        if (matchMedia("(max-width: 1000px)").matches && !location.hash.startsWith("#/") && !history.state?.agChat) history.pushState({ ...(history.state || {}), agChat: 1 }, "", location.href);
         $("#live-messages").innerHTML = `<header class="live-chat-header"><button id="live-back" aria-label="Volver a conversaciones">${UI_ICONS.back}</button><span class="avatar">${esc7(initials(c))}</span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div>${canWin() ? '<button id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true">✓</span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span><span class="sr-only">¿Venta ganada?</span></button><button id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true">✕</span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>' : ""}<button id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/></svg></span><span class="rec-text">Recordar</span></button><button id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button><button id="live-contact-toggle" class="assign-button" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button></header><div id="live-rec" class="live-rec" role="status" hidden></div><div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div><div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"></div>${composer(c)}`;
         {
           const log = $("#live-log");
@@ -2300,13 +2302,15 @@
             lastHeight = log.clientHeight;
           }).observe(log);
         }
-        $("#live-back").onclick = () => {
+        const cerrarChat = () => {
           clearTimeout(pollTimer);
           document.body.classList.remove("agora-focus");
           layout.classList.remove("chat-open", "contact-open");
           say();
-          $("#live-search").focus();
+          if (!matchMedia("(max-width: 1000px)").matches) $("#live-search").focus();
         };
+        window.agoraChatAtras = () => { if (!document.body.contains(layout) || !layout.classList.contains("chat-open")) return false; cerrarChat(); return true; };
+        $("#live-back").onclick = () => { if (history.state?.agChat) history.back(); else cerrarChat(); };
         $("#live-contact-toggle").onclick = () => layout.classList.toggle("contact-open");
         const recordar = $("#live-recordar");
         if (recordar) recordar.onclick = () => recordatorioDialog(c);

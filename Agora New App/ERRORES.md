@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.34.4 · Bandeja en el teléfono: la conversación se desplazaba con toda la página (arreglado).** La cabecera con ‹ y la respuesta se iban de la pantalla al leer (vídeo del usuario). La conversación abierta pasa a `position: fixed` a pantalla completa (≤1000 px), con los mensajes desplazándose dentro; `#view` tenía un `transform` de la animación de entrada que pegaba lo «fijo» a `#view`, así que se anula mientras está abierta. «Atrás» del teléfono la cierra (`history.pushState` + `window.agoraChatAtras`). Prueba: `tests/fixes-2344.py`.
+
 - **2.34.2 · «Último acceso» decía «Nunca» a personas activas (arreglado).** La lista de usuarios de la subcuenta (`workspace/usuarios`) no enviaba el dato, y `last_login_at` solo se anotaba al escribir la clave. Ahora `last_seen_at` (migración 020) se anota con el uso (cada 5 min como mucho) y `Auth::ultimaSesion` da la más reciente de las dos. Prueba: `tests/fixes-2342.py`.
 
 - **2.34.1 · nueva.agoradigital.app con 403 tras `nueva.sh activar` (arreglado).** La copia ponía la carpeta pública como `usuario:usuario` 750 (permisos copiados de mi), pero el servidor web de CyberPanel entra por el grupo `nobody`: no podía leerla. Ahora `sincronizar` le pone el grupo de `public_html` de mi. Visto en el servidor real con `stat`. Prueba: `tests/nueva-sh.py`.

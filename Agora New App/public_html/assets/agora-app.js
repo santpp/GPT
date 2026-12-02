@@ -156,7 +156,8 @@ function go(p, {replace} = {}) {
   if (replace) history.replaceState(null, '', p); else history.pushState(null, '', p);
   render(true);
 }
-window.addEventListener(HASH ? 'hashchange' : 'popstate', () => render(true));
+// 2.34.4 · Con una conversación abierta en el teléfono, «atrás» solo la cierra (la Bandeja no se vuelve a cargar).
+window.addEventListener(HASH ? 'hashchange' : 'popstate', () => { if (!HASH && R?.view === 'ag_inbox' && window.agoraChatAtras?.()) return; render(true); });
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]');
   if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -4683,7 +4684,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.34.3').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.34.4').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

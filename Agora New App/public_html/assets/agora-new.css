@@ -1516,3 +1516,17 @@ main#app #view.ag[data-view="inbox"] .live-toolbar{margin:0 0 8px!important}
   main#app #view.ag[data-view="inbox"] .live-toolbar select{height:30px!important;min-height:30px!important}
   main#app #view.ag[data-view="inbox"] .live-sidebar{padding:0!important;background:transparent!important;box-shadow:none!important;border:0!important;gap:10px}
 }
+
+/* 2.34.4 · Teléfono y tableta: la conversación abierta ocupa la pantalla entera, como una app de chat (pedido del usuario:
+   «eso no puede pasar en la versión móvil»). Arriba, fija, la cabecera con «‹» para volver; los mensajes se desplazan solos;
+   abajo, fija, la respuesta. La página de atrás no se mueve. Las ventanas (asignar, venta ganada…) quedan por encima (z 70). */
+@media (max-width:1000px){
+  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) #live-messages{position:fixed!important;inset:0!important;z-index:60;height:100dvh;min-height:0!important;max-height:none!important;margin:0!important;border-radius:0!important;box-shadow:none!important;padding-top:env(safe-area-inset-top);overflow:hidden}
+  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) #live-messages > *{flex:none}
+  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) #live-log{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overscroll-behavior:contain}
+  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) .live-composer{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) #live-back{display:inline-flex!important}
+  body:has(#view.ag .live-inbox-layout.chat-open:not(.contact-open)){overflow:hidden}
+  /* la animación de entrada deja un transform en #view, y con transform «fixed» se pega a #view y no a la pantalla */
+  main#app #view.ag:has(.live-inbox-layout.chat-open:not(.contact-open)){transform:none!important;animation:none!important;filter:none!important}
+}
