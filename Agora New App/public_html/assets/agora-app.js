@@ -272,7 +272,7 @@ function route() {
   if (p === '/tablero') return {view: 'ag_dashboard', mod: 'comercial'};
   if (p === '/facturacion') return {view: 'tc_facturas', mod: 'facturacion'}; // 2.11.0: Facturación pasó a llamarse Cobros
   if (p === '/personas') return {view: 'usuarios', mod: 'usuarios'};
-  if (p === '/conexiones') return {view: 'ag_settings', mod: 'conexiones'};
+  if (p === '/conexiones' || p === '/consumos') return {view: 'ag_settings', mod: 'conexiones'};
   if (p === '/contratos/nuevo') return {view: 'nuevo', mod: 'convenios'};
   let m = p.match(/^\/contratos\/([a-f0-9]{24})$/); if (m) return {view: 'detalle', mod: 'convenios', uid: m[1]};
   m = p.match(/^\/conversations\/([A-Za-z0-9_-]{1,80})$/);

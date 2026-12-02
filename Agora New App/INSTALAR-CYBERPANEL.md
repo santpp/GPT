@@ -339,15 +339,22 @@ Sirve para estrenar el dominio definitivo **sin perder nada** de lo que ya está
 
 Para que la app de Ágora Mobile que la gente ya tiene instalada abra el ERP **como app, sin la barra del navegador** (la «X» con la dirección arriba). Android solo muestra una app instalada sin esa barra cuando la página es de **su misma dirección**: por eso redirigir de nueva.agoradigital.app a mi.agoradigital.app no basta. La salida es que nueva.agoradigital.app sirva este mismo ERP.
 
-1. **Antes, unos días con Mobile 1.10.38** (dormida) en su servidor: así los teléfonos borran la copia guardada de Mobile.
+**No hace falta instalar Mobile 1.10.38 ni 1.10.39** (esas son para el otro camino: mandar a la gente a instalar la app nueva). La copia de Mobile guardada en los teléfonos pide primero la página a la red: el día del cambio recibe el ERP y el service worker del ERP borra las copias de Mobile.
+
+1. **Antes del cambio:** invita en el ERP a cada persona que use Mobile (Usuarios y roles → «Invitar persona») y revisa que queden enlazadas con su usuario de la cuenta. Si puedes, baja el TTL del registro DNS de `nueva` a 5 minutos un día antes.
 2. **DNS:** cambia el registro A de `nueva.agoradigital.app` a la IP de este servidor (el del ERP). Los datos de Mobile quedan intactos en su servidor viejo.
-3. **CyberPanel → Websites → List Websites → (sitio del ERP) → Manage → Add Domain Alias**: agrega `nueva.agoradigital.app`. Luego **SSL → Issue SSL** para ese alias (o «Issue SSL» del sitio, que cubre los alias).
+3. **CyberPanel → Websites → List Websites → (sitio del ERP) → Manage → Domain Alias**: agrega `nueva.agoradigital.app`. Cuando el DNS ya apunte aquí (compruébalo con `ping nueva.agoradigital.app`), emite el certificado SSL del alias (la opción de SSL de ese alias, o «Issue SSL» del sitio). Antes de que el DNS apunte, el certificado no se puede emitir.
 4. En `servidor/config/config.php` agrega la línea:
    ```php
    'dominios' => ['https://nueva.agoradigital.app'],
    ```
    `app_url` sigue siendo `https://mi.agoradigital.app` (los enlaces de los correos salen con esa).
-5. Comprueba: `https://nueva.agoradigital.app/api/health` responde `{"status":"ok","version":"2.32.0"}` y la entrada de Ágora abre en esa dirección.
+5. Comprueba:
+   - `https://nueva.agoradigital.app/api/health` responde `{"status":"ok","version":"2.32.0"}` (o la versión que tengas).
+   - En un teléfono con el ícono viejo de Ágora: abre a pantalla completa, sin barra arriba, con la entrada del ERP.
+6. **En el servidor viejo de Mobile:** pausa su cron (ya nadie lo usa). No hace falta borrar nada.
+
+Los enlaces viejos de Mobile siguen valiendo: `/bandeja`, `/contactos`, `/oportunidades`, `/conversations/…`, `/tablero` (Dashboard), `/conexiones` y `/consumos` (Ajustes). Los avisos automáticos que la cuenta mandaba a Mobile (`/api/webhooks/ghl`) se aceptan y se descartan: el ERP consulta la cuenta por su cuenta.
 
 Qué pasa en cada teléfono: el ícono viejo abre Ágora (el ERP) a pantalla completa. Cada persona entra una vez con su correo y clave en esa dirección (las sesiones son por dirección) y, si quiere, activa ahí el acceso biométrico (también es por dirección).
 

@@ -46,6 +46,9 @@ try{
  if($probe){try{$db->one('SELECT 1 FROM agora_tenants LIMIT 1');}catch(\PDOException $e){$setup('migraciones','La base de datos está vacía o incompleta.','Abre /install.php (primera vez) o ejecuta: php servidor/bin/migrate.php');}}
  $api=new \Agora\Controllers\Api($db,$config);
  if(!in_array($method,['GET','POST','PUT','DELETE'],true))\Agora\Core\Http::fail('Método no permitido.',405);
+ // 2.32.0 · Si nueva.agoradigital.app apunta aquí, la cuenta sigue mandando a esta dirección los avisos que eran de Mobile.
+ // El ERP no los usa (consulta la cuenta por su cuenta): se aceptan y se descartan, así la cuenta no los reintenta.
+ if($method==='POST'&&$path==='webhooks/ghl'){\Agora\Core\Http::response(['ignored'=>true]);return;}
  $body=$method==='GET'?[]:\Agora\Core\Http::body();
  if($method!=='GET')$api->a->assertCsrf();
  // 2.19.0 · Cifras de la cuenta más rápidas: una copia de 30 s por persona, rol y subcuenta de las consultas pesadas del Dashboard.

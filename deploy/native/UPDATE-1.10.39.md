@@ -1,5 +1,7 @@
 # Actualizar Ágora Mobile a 1.10.39 · Mobile «dormida»
 
+> **Si vas a apuntar nueva.agoradigital.app al ERP (camino elegido el 2 de diciembre), no instales este paquete:** sigue la guía «Que nueva.agoradigital.app abra este mismo Ágora» de `INSTALAR-CYBERPANEL.md` del ERP. Este paquete queda solo por si Mobile siguiera en su servidor.
+>
 > Reemplaza al paquete 1.10.38 (no hace falta haber instalado ese). Cambio: dentro de la app vieja instalada ya no se redirige (Android mostraba la barra del navegador con la «X»); se explica cómo instalar la app nueva.
 
 Cambio: **Ágora Mobile deja de funcionar como app y lleva todo a Ágora (ERP) en https://mi.agoradigital.app**, que ya tiene su versión para el teléfono. No se borra ningún dato: la base de datos, la configuración y las conexiones quedan como están, por si hay que volver.
