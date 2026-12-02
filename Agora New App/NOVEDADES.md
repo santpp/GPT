@@ -1,5 +1,12 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.32.0 · Ágora en el teléfono, instalable sin tienda (2 dic, pedido del usuario):**
+- **Barra de abajo en el teléfono:** Inicio · Bandeja · Contactos · Oportunidades · Más. Solo aparecen los módulos que la persona puede abrir; la Bandeja muestra las conversaciones sin leer.
+- **Instalar como app desde el navegador:** en Android, un aviso abajo (una sola vez) con «Instalar»; en iPhone, los pasos (Compartir → Agregar a pantalla de inicio). También en el menú de la cuenta: «Instalar Ágora en este equipo». Abre a pantalla completa, con su ícono.
+- **Toques más cómodos:** botones, casillas, enlaces y celdas editables con alto mínimo para el dedo; el botón «Ficha» ya no se sale de la pantalla en «Con convenio».
+- **Arreglado:** la pantalla de entrada se quedaba puesta sobre «Tu acceso no incluye esta pantalla». El texto ahora dice qué hacer.
+- **Ágora Mobile duerme:** nueva.agoradigital.app lleva a mi.agoradigital.app (Mobile 1.10.38).
+
 **Novedades 2.31.0 · «Entrar como», solo para dueños (1 dic, pedido del usuario):**
 - Un dueño (Master o Superadmin) puede entrar como cualquier persona de una subcuenta: en Usuarios y roles → «…» → **Entrar como**. Ve Ágora exactamente como esa persona: sus módulos, sus permisos y sus datos.
 - **Solo mirar:** mientras dura, el servidor no deja guardar ni enviar nada. Una franja arriba dice como quién se está mirando, con **Salir**. Termina sola a las 2 horas.

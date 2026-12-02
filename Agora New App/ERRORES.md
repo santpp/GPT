@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.32.0 · La entrada no se iba en «Acceso restringido» (arreglado).** La pantalla de «Tu acceso no incluye esta pantalla» y la de «no se pudo cargar» usan `[data-placeholder]`, y la entrada espera a que no quede ninguno: se quedaba encima hasta el tope de 20 s. Esos dos mensajes llevan ahora `data-final` y la entrada los ignora. Prueba: `tests/fixes-2320.py`.
+
 - **2.29.0 · Ejecutivos sin conversaciones ni leads (arreglado).** Quien solo ve lo suyo necesita estar enlazado con su usuario de la cuenta (`UserLinks`: elegido a mano o por el mismo correo). Si su usuario se creó en la cuenta después de conectarla, el equipo guardado no lo tenía y no se enlazaba; y sin enlace el motor respondía «No tienes permiso para consultar esta cuenta». Ahora `MotorMobile::atender` relee el equipo (cada 10 min como mucho), enlaza por correo y, si no hay coincidencia, responde con un mensaje claro y avisa a la administración. Prueba: `tests/fixes-2290.py`.
 
 - **2.27.0 · Plantillas de WhatsApp: la cuenta no devuelve las de Meta (resuelto por otro camino).** Con el permiso activo, `GET /locations/{id}/templates` no devolvió nada (ni SMS ni correo). La documentación lo describe como «GET all or email/sms templates» y su respuesta solo tiene forma de SMS y correo: son los textos rápidos de la subcuenta, no las plantillas aprobadas por Meta. Ahora cada plantilla se envía con un flujo de trabajo de la cuenta (`WhatsappFlows`).

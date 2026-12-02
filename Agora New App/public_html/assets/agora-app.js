@@ -317,8 +317,8 @@ function sortRows(rows, st) { if (!st.sk) return rows; const k = st.sk, d = st.s
 function pager(st, total, per) { const pages = Math.max(1, Math.ceil(total / per)); st.p = Math.min(st.p, pages - 1); return pages < 2 ? `<div class="pager"><span>${int(total)} registro${total === 1 ? '' : 's'}</span></div>` : `<div class="pager"><span>${int(total)} registros · página ${st.p + 1} de ${pages}</span><div><button class="btn btn-sm" data-page="-1" ${st.p ? '' : 'disabled'}>Anterior</button><button class="btn btn-sm" data-page="1" ${st.p >= pages - 1 ? 'disabled' : ''}>Siguiente</button></div></div>`; }
 const searchFld = (val, ph, key = 'q') => `<label class="fld grow">Buscar<span class="search-in">${icon('search')}<input type="search" data-f="${key}" value="${esc(val)}" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="search"></span></label>`;
 const loading = (title = '') => `<span data-placeholder hidden></span>${title ? head(title, '<span class="sk w40" style="height:30px"></span>') : ''}<div class="grid g4">${'<div class="micro"><span class="sk w60"></span><span class="sk big"></span></div>'.repeat(4)}</div><div class="panel mt"><span class="sk w40"></span><span class="sk w80"></span><span class="sk w60"></span><span class="sk w80"></span></div>`;
-const failed = (msg) => `<span data-placeholder hidden></span><div class="panel"><p class="empty"><b>No se pudo cargar</b>${esc(msg)}<br><button class="btn btn-sm" type="button" data-retry>Intentar de nuevo</button></p></div>`;
-const noAccess = () => `<span data-placeholder hidden></span><section class="panel"><p class="empty"><b>${esc(MODS[R.mod]?.name || 'Módulo')} · Acceso restringido</b>Tu rol no tiene permiso para abrir esta pantalla en ${esc(ws?.name() || 'esta subcuenta')}. Consulta al administrador.<br><a class="btn btn-cta" href="${href(homePath())}">${icon('home')}Volver al inicio</a><button class="btn" type="button" data-open-modules>${icon('sidebar')}Ver todos los módulos</button></p></section>`;
+const failed = (msg) => `<span data-placeholder data-final hidden></span><div class="panel"><p class="empty"><b>No se pudo cargar</b>${esc(msg)}<br><button class="btn btn-sm" type="button" data-retry>Intentar de nuevo</button></p></div>`;
+const noAccess = () => `<span data-placeholder data-final hidden></span><section class="panel"><p class="empty"><b>${esc(MODS[R.mod]?.name || 'Módulo')} · Acceso restringido</b>Tu acceso no incluye esta pantalla en ${esc(ws?.name() || 'esta subcuenta')}. Si la necesitas, pídela a la administración.<br><a class="btn btn-cta" href="${href(homePath())}">${icon('home')}Volver al inicio</a><button class="btn" type="button" data-open-modules>${icon('sidebar')}Ver todos los módulos</button></p></section>`;
 const kv = pairs => `<dl class="kv">${pairs.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 
 /* =====================================================================================
@@ -1125,6 +1125,7 @@ function openAccount() {
       ${ME && !esSuperAdmin() ? opcion('data-clave', 'lock', 'Cambiar mi clave') : ''}
       ${opcion('data-keys', 'keyboard', 'Atajos del teclado', '?')}
       ${ME && window.AgoraTutorial?.hay(R.mod) ? opcion('data-tutorial', 'info', 'Ver el tutorial de esta pantalla') : ''}
+      ${!instalada() ? opcion('data-instalar', 'download', 'Instalar Ágora en este equipo') : ''}
       ${ME ? opcion('data-reportar', 'warn', 'Reportar un problema') : ''}
     </div>
     ${ESPACIO ? `<div class="acct-est">
@@ -1142,6 +1143,7 @@ function openAccount() {
   el.querySelector('[data-agency-back]')?.addEventListener('click', volverAgencia);
   el.querySelector('[data-buscar]').onclick = () => { closePop(); openCmd(); };
   el.querySelector('[data-reportar]')?.addEventListener('click', () => { closePop(); reportarProblema(); });
+  el.querySelector('[data-instalar]')?.addEventListener('click', () => { closePop(); instalar(); }); // 2.32.0
   el.querySelector('[data-tutorial]')?.addEventListener('click', () => { closePop(); window.AgoraTutorial?.iniciar(R.mod, ME?.id); }); // 2.21.0
   el.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', e => { closePop(); go(e.currentTarget.dataset.ir.replace(/^#/, '')); }));
   const bl = el.querySelector('[data-bloqueo]');
@@ -1518,8 +1520,18 @@ function topbar() {
     ${''/* 2.1.11: la barra superior solo lleva la marca Ágora; el logo del cliente vive en su Inicio. */}
     <div class="tb-mid">${periodBar()}</div>
     <div class="tb-r">${rightCluster()}</div>`;
-  $('#tabbar').style.setProperty('--tabs', 4);
-  $('#tabbar').innerHTML = `<a href="${href(homePath())}">${icon('home')}Inicio</a><button type="button" data-open-modules>${icon('sidebar')}Módulos</button><button type="button" data-nav-search>${icon('search')}Buscar</button><button type="button" data-nav-account>${icon('user')}Cuenta</button>`;
+  // 2.32.0 · En el teléfono el ERP reemplaza a Mobile: a un toque lo del día (Bandeja, Contactos, Oportunidades), como en Mobile, y «Más» con todos los módulos.
+  // Solo salen los módulos que la persona puede ver; si falta alguno, ese lugar lo ocupan Buscar y Cuenta.
+  const cur = k => R?.mod === k ? ' aria-current="page"' : '';
+  const nombreTab = {bandeja: 'Bandeja', contactos: 'Contactos', oportunidades: 'Oportunidades'};
+  const tabs = [`<a href="${href(homePath())}"${cur(homeMod())}>${icon('home')}Inicio</a>`,
+    ...['bandeja', 'contactos', 'oportunidades'].filter(k => MODS[k] && moduleAllowed(k)).map(k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
+      return `<a href="${href(MODS[k].path)}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}${nombreTab[k]}${n ? `<b class="tab-n" aria-label="${n} pendientes">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
+  const sobra = [`<button type="button" data-nav-search>${icon('search')}Buscar</button>`, `<button type="button" data-nav-account>${icon('user')}Cuenta</button>`];
+  while (tabs.length < 4 && sobra.length) tabs.push(sobra.shift());
+  tabs.push(`<button type="button" data-open-modules>${icon('sidebar')}Más</button>`);
+  $('#tabbar').style.setProperty('--tabs', tabs.length);
+  $('#tabbar').innerHTML = tabs.join('');
   $('#navigation-context')?.remove();
   sideNav();
   const abiertas = [
@@ -1956,7 +1968,9 @@ function responderAthena(texto) {
 const AG_TO_MOD = {dashboard: 'comercial', inbox: 'bandeja', contacts: 'contactos', board: 'oportunidades', settings: 'conexiones', help: 'ayuda'};
 
 window.addEventListener('agora:toast', e => toast(String(e.detail || '')));
-window.addEventListener('agora:unread', e => { unread = Number(e.detail) || 0; const b = $('#b-crumb .nav-b'); if (b && R.mod === 'bandeja') b.textContent = int(unread); });
+window.addEventListener('agora:unread', e => { unread = Number(e.detail) || 0; const b = $('#b-crumb .nav-b'); if (b && R.mod === 'bandeja') b.textContent = int(unread);
+  // 2.32.0 · el número de la Bandeja en la barra de abajo del teléfono
+  const tab = document.querySelector('#tabbar a.tab-mod[href$="/bandeja"]'); if (tab) { tab.querySelector('.tab-n')?.remove(); if (unread) tab.insertAdjacentHTML('beforeend', `<b class="tab-n" aria-label="${unread} pendientes">${unread > 99 ? '99+' : unread}</b>`); } });
 window.addEventListener('agora:won-alert', e => { wonPendientes = Number(e.detail?.count) || 0; });
 window.addEventListener('agora:goto', e => {
   const d = e.detail || {};
@@ -2009,6 +2023,31 @@ function accountSwitch() { return ''; }
 /* =====================================================================================
    Arranque de la sesión de Ágora y de la identidad del espacio
    ===================================================================================== */
+/* 2.32.0 · Instalar Ágora desde el navegador (sin tienda): en Android con el aviso del sistema; en iPhone, con los pasos de Safari.
+   En el teléfono, una vez por persona, un aviso discreto abajo («Ahora no» lo guarda). También en el menú de la cuenta. */
+let INST_EVT = null;
+const instalada = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
+const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST_EVT = e; setTimeout(instAviso, 1500); });
+addEventListener('appinstalled', () => { INST_EVT = null; document.getElementById('inst-bar')?.remove(); try { localStorage.setItem('agora.instalar.no', '1'); } catch {} });
+async function instalar() {
+  document.getElementById('inst-bar')?.remove();
+  if (INST_EVT) { const ev = INST_EVT; INST_EVT = null; ev.prompt(); try { const r = await ev.userChoice; if (r?.outcome === 'accepted') toast('Ágora quedó instalada.'); } catch {} return; }
+  const pasos = esIOS()
+    ? '<ol class="inst-pasos"><li>Abre Ágora en <b>Safari</b>.</li><li>Toca <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li><li>Elige <b>«Añadir a pantalla de inicio»</b> y toca <b>Añadir</b>.</li></ol>'
+    : '<ol class="inst-pasos"><li>Abre Ágora en <b>Chrome</b> (o Edge).</li><li>Toca el menú <b>⋮</b> (arriba a la derecha).</li><li>Elige <b>«Instalar app»</b> o <b>«Añadir a pantalla de inicio»</b>.</li></ol>';
+  openModal(modalHead('Instalar Ágora', 'Sin tienda de aplicaciones: queda en tu pantalla de inicio y se abre como una app.') + `<div class="form">${pasos}<p class="dialog-copy">Se actualiza sola: cada vez que hay una versión nueva, la ves al abrirla.</p><div class="form-ft"><span class="grow"></span><button type="button" class="btn btn-cta" data-close>Entendido</button></div></div>`);
+}
+function instAviso() {
+  try { if (instalada() || !(ME || AGORA_ME) || localStorage.getItem('agora.instalar.no')) return; } catch { return; }
+  if (!matchMedia('(max-width: 760px)').matches || document.getElementById('inst-bar') || document.getElementById('vc-bar')) return;
+  if (!INST_EVT && !esIOS()) return;
+  const b = document.createElement('div'); b.id = 'inst-bar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Instalar Ágora');
+  b.innerHTML = `<span>${icon('download')}Instala Ágora en tu teléfono: se abre como una app, sin tienda.</span><div><button type="button" class="btn btn-sm" data-inst-no>Ahora no</button><button type="button" class="btn btn-sm btn-cta" data-inst-si>Instalar</button></div>`;
+  document.body.appendChild(b);
+  b.querySelector('[data-inst-si]').onclick = instalar;
+  b.querySelector('[data-inst-no]').onclick = () => { b.remove(); try { localStorage.setItem('agora.instalar.no', '1'); } catch {} };
+}
 /* 2.31.0 · «Entrar como» (solo dueños): mirar Ágora como una persona de la subcuenta. Solo mirar: el servidor no deja guardar nada mientras dura. */
 function entrarComo(u) {
   if (!esSuperAdmin()) return;
@@ -2031,6 +2070,7 @@ async function bootAgora() {
   if (!AG_READY) return;
   try { AGORA_ME = await agoraApi('me'); } catch { AGORA_ME = null; }
   try { vcFranja(); } catch {}
+  setTimeout(() => { try { instAviso(); } catch {} }, 4000); // 2.32.0
   if (!AGORA_ME) { AGORA_CONN = []; ws?.reset(); return; }
   ws.setProfile(AGORA_ME);
   try {
@@ -4464,7 +4504,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.31.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.32.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

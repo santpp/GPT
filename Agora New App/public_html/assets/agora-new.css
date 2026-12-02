@@ -1471,3 +1471,24 @@ code.clave-temp { display: inline-block; margin-top: 10px; padding: 8px 12px; bo
 #vc-bar span{display:block;flex:1 1 220px;line-height:1.4;overflow-wrap:anywhere}
 #vc-bar .ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
 #vc-bar .btn{background:#fff;color:var(--ag-1,#ad103c);border-color:#fff}
+/* 2.32.0 · Instalar Ágora desde el navegador */
+#inst-bar{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:70;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #12151f26;font-size:14px}
+#inst-bar span{flex:1 1 200px;line-height:1.4}
+#inst-bar .ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px;color:var(--ag-1,#ad103c)}
+#inst-bar div{display:flex;gap:8px;margin-left:auto}
+.inst-pasos{margin:0 0 12px;padding-left:22px;line-height:1.7;font-size:14.5px}
+/* 2.32.0 · Teléfono (el ERP reemplaza a Mobile): zonas de toque cómodas para el dedo y botones dentro de la pantalla */
+@media (max-width:600px){
+  .cel-ed{min-height:32px;padding-top:6px;padding-bottom:6px}
+  main#app#app .cel .cel-ed{height:32px!important;min-height:32px!important}
+  .per .per-b,.per-b{min-height:36px}
+  input[type=checkbox],input[type=radio]{min-width:20px;min-height:20px}
+  .te-thm{min-width:36px;min-height:36px}
+  .lnk,.lnk-btn{min-height:32px;display:inline-flex;align-items:center}
+  #view.ag .lnk{min-height:32px;display:inline-flex;align-items:center}
+  table.t-fichas td.act{width:auto}
+}
+/* 2.32.0 · Barra de abajo del teléfono con Bandeja, Contactos y Oportunidades a un toque */
+.tabbar a.tab-mod{position:relative}
+.tabbar a{font-size:11px;white-space:nowrap}
+.tabbar .tab-n{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--ag-1,#ad103c);color:#fff;font:700 11px/18px var(--font-text);text-align:center}
