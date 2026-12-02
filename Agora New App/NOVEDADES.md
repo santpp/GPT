@@ -5,6 +5,7 @@
 - **Instalar como app desde el navegador:** en Android, un aviso abajo (una sola vez) con «Instalar»; en iPhone, los pasos (Compartir → Agregar a pantalla de inicio). También en el menú de la cuenta: «Instalar Ágora en este equipo». Abre a pantalla completa, con su ícono.
 - **Toques más cómodos:** botones, casillas, enlaces y celdas editables con alto mínimo para el dedo; el botón «Ficha» ya no se sale de la pantalla en «Con convenio».
 - **Arreglado:** la pantalla de entrada se quedaba puesta sobre «Tu acceso no incluye esta pantalla». El texto ahora dice qué hacer.
+- **Entrar con huella o rostro** (pedido del usuario): después de entrar con la clave, el teléfono ofrece activarla una vez («Activar» / «Ahora no»); también en el menú de la cuenta → «Entrar con huella o rostro», donde se ven y se quitan los equipos. Desde ahí, ese equipo entra con un toque, sin clave ni código. La huella o el rostro nunca salen del teléfono: Ágora guarda solo una llave pública y comprueba cada vez una firma nueva. Cambiar o restablecer la clave apaga las llaves de antes. Prueba: `tests/biometria.py`.
 - **Ágora Mobile duerme:** nueva.agoradigital.app lleva a mi.agoradigital.app (Mobile 1.10.38).
 
 **Novedades 2.31.0 · «Entrar como», solo para dueños (1 dic, pedido del usuario):**

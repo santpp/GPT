@@ -132,7 +132,7 @@ final class Auth {
  }
  /** Crea la sesión (14 días si «Recuérdame»; si no, la duración normal) y, si se pide, marca el equipo como de confianza. */
  private function recordarSegundos():int{$v=(int)($this->config['remember_seconds']??0);return $v>0&&$v!==604800?$v:1209600;} // 2.13.0: 14 días (el antiguo valor por defecto de 7 días se toma como 14)
- private function abrirSesion(array $u,bool $remember,bool $confiar):array{
+ public function abrirSesion(array $u,bool $remember,bool $confiar):array{
   $token=bin2hex(random_bytes(32));$expiry=time()+($remember?$this->recordarSegundos():(int)$this->config['session_seconds']);
   $this->db->transaction(function()use($u,$token,$expiry){if($this->session)$this->db->run('DELETE FROM agora_sessions WHERE token_hash=?',[$this->session['token_hash']]);$this->db->run('INSERT INTO agora_sessions(token_hash,user_id,auth_version,active_tenant_id,expires_at) VALUES(?,?,?,?,?)',[hash('sha256',$token),$u['id'],$u['auth_version'],$u['local_tenant_id'],gmdate('Y-m-d H:i:s',$expiry)]);$this->db->run('UPDATE agora_users SET last_login_at=UTC_TIMESTAMP() WHERE id=?',[$u['id']]);});
   $this->cookie('agora_session',$token,$remember?$expiry:0);
@@ -148,7 +148,7 @@ final class Auth {
  /* 2.18.15 · Registro de accesos con código: qué se pidió o usó, de quién, de qué subcuenta, desde qué IP y navegador. Nunca el código.
     Si el registro falla, el acceso sigue (no se deja a nadie fuera por esto). Se conservan 6 meses. */
  public static function ipCliente():string{$ip=(string)($_SERVER['REMOTE_ADDR']??'');return filter_var($ip,FILTER_VALIDATE_IP)?$ip:'';}
- private function registroAcceso(string $evento,string $uso,?array $u,string $correo=''):void{
+ public function registroAcceso(string $evento,string $uso,?array $u,string $correo=''):void{
   try{
    $ua=mb_substr(preg_replace('/[^\p{L}\p{N} .,;:()\/_+-]/u','',(string)($_SERVER['HTTP_USER_AGENT']??'')),0,160);
    $this->db->run('INSERT INTO agora_access_log(evento,uso,user_id,correo,tenant_id,ip,navegador) VALUES(?,?,?,?,?,?,?)',

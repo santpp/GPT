@@ -16,10 +16,17 @@ final class Api {
   if($m==='POST'&&$p==='login/reenviar')return $this->a->loginReenviar($b);
   if($m==='POST'&&$p==='clave/olvido')return $this->a->olvido($b);
   if($m==='POST'&&$p==='clave/restablecer')return $this->a->restablecer($b);
+  // 2.32.0 · Entrar con huella o rostro (sin sesión): reto y comprobación de la firma del equipo.
+  if($m==='POST'&&$p==='biometria/opciones-entrar')return (new \Agora\Security\Biometria($this->db,$this->a,$this->config))->opcionesEntrar();
+  if($m==='POST'&&$p==='biometria/entrar')return (new \Agora\Security\Biometria($this->db,$this->a,$this->config))->entrar($b);
   if($p==='sign'&&in_array($m,['GET','POST']))return $this->c->publicSign($m,$b);
   if($p==='factura-publica'&&$m==='GET'){$this->a->rate('factura-publica:'.Auth::ipCliente(),60,600);return (new Facturacion($this->db,$this->a,$this->config))->publica((string)($_GET['t']??''));} // 2.20.0
   $this->a->requireUser();
   if($m==='POST'&&$p==='logout')return $this->a->logout();
+  // 2.32.0 · Activar, ver y quitar la huella de mis equipos (con sesión; cada quien solo las suyas).
+  if($p==='biometria'||$p==='biometria/opciones'){$bio=new \Agora\Security\Biometria($this->db,$this->a,$this->config);
+   if($m==='GET'&&$p==='biometria')return $bio->lista();if($m==='POST'&&$p==='biometria/opciones')return $bio->opcionesRegistro();
+   if($m==='POST'&&$p==='biometria')return $bio->registrar($b);if($m==='DELETE'&&$p==='biometria')return $bio->borrar($b);}
   // 2.31.0 · «Entrar como» (solo dueños, solo mirar)
   if($p==='agency/entrar-como'&&$m==='GET')return $this->a->entrarComo('lista',[]);
   if($p==='agency/entrar-como'&&$m==='POST')return $this->a->entrarComo('iniciar',$b);

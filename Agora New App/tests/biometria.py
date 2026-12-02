@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+# © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
+"""Agora New App 2.32.0 · Entrar con huella o rostro (llave del equipo, estándar WebAuthn). Pedido del usuario.
+Usa el lector de huella virtual de Chromium. Los navegadores no aceptan una IP como dominio de la llave, así que la prueba
+cambia por un momento app_url a http://localhost:8090 en la configuración local (y la deja como estaba al final).
+ - Sin sesión no se activa; con sesión se activa (aviso en el teléfono) y se guarda solo la llave pública.
+ - Se entra sin clave ni código; un reto no se puede usar dos veces; una firma alterada no entra.
+ - «Quitar» desactiva ese equipo; cambiar la clave (auth_version) invalida las llaves de antes.
+ - En el ordenador no aparece el aviso. Nada de errores en pantalla.
+Requiere la API local en :8090. Uso: python3 tests/biometria.py"""
+import os,re,json,subprocess
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
+B='http://localhost:8090';SHOT=os.environ.get('SHOT','/tmp')
+CFG=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','servidor','config','config.php')
+def sql(q):return subprocess.run(['mysql','--socket=/tmp/mdb/run/mysql.sock','-N','-r','agora_erp','-e',q],capture_output=True,text=True).stdout.strip()
+U='ejecutivo1.asocim@agora.test'
+original=open(CFG,encoding='utf-8').read()
+open(CFG,'w',encoding='utf-8').write(original.replace("'app_url'=>'http://127.0.0.1:8090'","'app_url'=>'http://localhost:8090'"))
+uid=sql(f"select id from agora_users where email='{U}'")
+sql(f"delete from agora_passkeys where user_id={uid}")
+def lector(pg):
+    s=pg.context.new_cdp_session(pg);s.send('WebAuthn.enable')
+    return s,s.send('WebAuthn.addVirtualAuthenticator',{'options':{'protocol':'ctap2','transport':'internal','hasResidentKey':True,'hasUserVerification':True,'isUserVerified':True,'automaticPresenceSimulation':True}})['authenticatorId']
+def pantalla(pg,u=None):
+    pg.goto(B+'/entrar');pg.wait_for_timeout(1500)
+    if u:pg.locator('#lg-mail').fill(u);pg.locator('#lg-pw').fill(P);pg.keyboard.press('Enter');pg.wait_for_timeout(3500)
+try:
+    limpiar()
+    # Sin sesión no se puede activar
+    c=C.__new__(C);import http.cookiejar;c.cj=http.cookiejar.CookieJar();c.op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(c.cj));c.ws=None
+    c.call('session/csrf');st,_=c.call('biometria/opciones','POST',{})
+    ok(st==401,'sin sesión no se puede activar la huella')
+    st,d=c.call('biometria/entrar','POST',{'id':'abc','clientDataJSON':'e30','authenticatorData':'AA','signature':'AA'})
+    ok(st==401 and 'codigo' in d,f'una respuesta inventada no entra ({st})')
+    with sync_playwright() as pw:
+        br=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
+        ctx=br.new_context(viewport={'width':390,'height':844},service_workers='block');pg=ctx.new_page()
+        errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+        cdp,aid=lector(pg)
+        pantalla(pg,U)
+        ok(pg.locator('.lg-bio').is_hidden(),'en la entrada no aparece el botón de huella si no se activó en este equipo') if '/entrar' in pg.url else None
+        pg.wait_for_selector('#bio-bar',timeout=12000)
+        ok('huella o rostro' in pg.inner_text('#bio-bar'),'en el teléfono se ofrece activar la huella después de entrar')
+        pg.screenshot(path=SHOT+'/bio-aviso.png')
+        pg.click('[data-bio-si]');pg.wait_for_timeout(2500)
+        fila=sql(f"select alg,length(public_key),nombre,auth_version from agora_passkeys where user_id={uid}").split('\t')
+        ok(len(fila)==4 and fila[0]=='-7' and 'BEGIN PUBLIC KEY' in sql(f"select public_key from agora_passkeys where user_id={uid}"),f'se guarda solo la llave pública del equipo ({fila[:3]})')
+        ok(pg.locator('#bio-bar').count()==0,'el aviso se va al activarla')
+        # Salir y entrar con la huella
+        ctx.clear_cookies();pantalla(pg)
+        ok(pg.locator('.lg-bio').is_visible(),'en la entrada aparece «Entrar con huella o rostro»')
+        pg.screenshot(path=SHOT+'/bio-entrada.png')
+        cuerpos=[]
+        pg.on('request',lambda r:cuerpos.append(r.post_data) if r.url.endswith('/api/biometria/entrar') else None)
+        pg.click('.lg-bio');pg.wait_for_timeout(4500)
+        ok('/entrar' not in pg.url and pg.evaluate("!!document.querySelector('#tabbar, main#app')"),f'se entra con la huella, sin clave ni código ({pg.url})')
+        ok(sql(f"select count(*) from agora_passkeys where user_id={uid} and last_used_at is not null")=='1','queda anotado cuándo se usó')
+        ok(sql(f"select count(*) from agora_access_log where user_id={uid} and uso='huella' and evento='correcto'")!='0','el ingreso queda en el registro de accesos')
+        # Repetir la misma respuesta (reto ya usado) y alterar la firma
+        cuerpo=json.loads(cuerpos[0]);limpiar()
+        st,d=c.call('biometria/entrar','POST',cuerpo)
+        ok(st==401 and 'venció' in d.get('error',''),f'la misma respuesta no sirve dos veces ({st} {d.get("error")})')
+        st,o=c.call('biometria/opciones-entrar','POST',{})
+        ok(st==200 and o['rpId']=='localhost' and o['userVerification']=='required','el servidor exige verificar a la persona (huella, rostro o PIN)')
+        # Firma alterada: no entra
+        def alterar(route):
+            d=json.loads(route.request.post_data);sig=bytearray(__import__('base64').urlsafe_b64decode(d['signature']+'=='));sig[-3]^=0x55
+            d['signature']=__import__('base64').urlsafe_b64encode(bytes(sig)).decode().rstrip('=');route.continue_(post_data=json.dumps(d))
+        ctx.clear_cookies();limpiar();pantalla(pg);pg.route('**/api/biometria/entrar',alterar);pg.click('.lg-bio');pg.wait_for_timeout(3000);pg.unroute('**/api/biometria/entrar')
+        ok('/entrar' in pg.url and 'No se pudo comprobar' in pg.inner_text('.lg-card'),'una firma alterada no entra')
+        ok(pg.locator('.lg-bio').is_visible(),'y el botón sigue para volver a intentarlo')
+        pg.click('.lg-bio');pg.wait_for_timeout(4000)
+        ok('/entrar' not in pg.url,'el siguiente intento con la huella correcta entra')
+        # Menú de la cuenta: ver y quitar
+        pg.goto(B+'/inicio');pg.wait_for_timeout(3000)
+        pg.click('#b-acct');pg.wait_for_timeout(600);pg.click('[data-biometria]');pg.wait_for_selector('.bio-lista',timeout=8000);pg.wait_for_timeout(900)
+        ok('Este equipo' in pg.inner_text('.bio-lista'),'la ventana muestra los equipos con huella y marca este')
+        ok(pg.locator('[role=dialog] [data-bio-activar]').count()==0,'no ofrece activarla otra vez en el mismo equipo')
+        pg.screenshot(path=SHOT+'/bio-ventana.png')
+        pg.click('[data-bio-quitar]');pg.wait_for_timeout(1500)
+        ok(sql(f"select count(*) from agora_passkeys where user_id={uid}")=='0','«Quitar» la desactiva en el servidor')
+        ctx.clear_cookies();limpiar();pantalla(pg)
+        ok(pg.locator('.lg-bio').is_hidden(),'quitada en este equipo, la entrada ya no ofrece la huella')
+        # Activarla otra vez y cambiar la clave: la llave de antes deja de servir
+        pantalla(pg,U);pg.goto(B+'/inicio');pg.wait_for_timeout(3000);pg.click('#b-acct');pg.wait_for_timeout(600);pg.click('[data-biometria]');pg.wait_for_selector('[data-bio-activar]',timeout=8000);pg.click('[data-bio-activar]');pg.wait_for_timeout(2500)
+        ok(sql(f"select count(*) from agora_passkeys where user_id={uid}")=='1','se puede volver a activar desde la sesión')
+        sql(f"update agora_users set auth_version=auth_version+1 where id={uid}")
+        ctx.clear_cookies();limpiar();pantalla(pg);pg.click('.lg-bio');pg.wait_for_timeout(3000)
+        ok('/entrar' in pg.url and 'ya no tiene la huella' in pg.inner_text('.lg-card') and sql(f"select count(*) from agora_passkeys where user_id={uid}")=='0','al cambiar la clave, las llaves de antes ya no sirven y la entrada lo explica')
+        ok(pg.locator('.lg-bio').is_hidden(),'y el botón de huella se esconde')
+        pg.screenshot(path=SHOT+'/bio-rechazo.png')
+        ok(not errs,f'sin errores en pantalla ({errs[:2]})')
+        # En el ordenador no aparece el aviso
+        pc=br.new_context(viewport={'width':1280,'height':800},service_workers='block').new_page();lector(pc);pantalla(pc,'ejecutivo2.asocim@agora.test');pc.wait_for_timeout(5000)
+        ok(pc.locator('#bio-bar').count()==0,'en el ordenador no aparece el aviso (sigue en el menú de la cuenta)')
+        br.close()
+finally:
+    open(CFG,'w',encoding='utf-8').write(original)
+    sql(f"delete from agora_passkeys where user_id={uid}")
+print(n,'comprobaciones')

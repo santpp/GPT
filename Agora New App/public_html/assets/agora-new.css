@@ -1472,10 +1472,19 @@ code.clave-temp { display: inline-block; margin-top: 10px; padding: 8px 12px; bo
 #vc-bar .ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
 #vc-bar .btn{background:#fff;color:var(--ag-1,#ad103c);border-color:#fff}
 /* 2.32.0 · Instalar Ágora desde el navegador */
-#inst-bar{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:70;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #12151f26;font-size:14px}
-#inst-bar span{flex:1 1 200px;line-height:1.4}
-#inst-bar .ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px;color:var(--ag-1,#ad103c)}
-#inst-bar div{display:flex;gap:8px;margin-left:auto}
+#inst-bar,#bio-bar{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:70;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #12151f26;font-size:14px}
+#inst-bar span,#bio-bar span{flex:1 1 200px;line-height:1.4}
+#inst-bar .ic,#bio-bar .ic{width:18px;height:18px;vertical-align:-3px;margin-right:6px;color:var(--ag-1,#ad103c)}
+#inst-bar div,#bio-bar div{display:flex;gap:8px;margin-left:auto}
+/* 2.32.0 · Entrar con huella o rostro */
+.lg-card .lg-bio{width:100%;margin-top:10px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+.lg-card .lg-bio .ic{width:20px;height:20px}
+.lg-card .lg-bio[hidden]{display:none}
+.bio-lista{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.bio-lista li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.bio-lista li>span{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.bio-lista li small{flex-basis:100%;color:var(--muted,#5b6070)}
+.bio-lista .ic{width:18px;height:18px;color:var(--ag-1,#ad103c)}
 .inst-pasos{margin:0 0 12px;padding-left:22px;line-height:1.7;font-size:14.5px}
 /* 2.32.0 · Teléfono (el ERP reemplaza a Mobile): zonas de toque cómodas para el dedo y botones dentro de la pantalla */
 @media (max-width:600px){
