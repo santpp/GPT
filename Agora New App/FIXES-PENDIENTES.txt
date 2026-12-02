@@ -35,3 +35,5 @@ SIN PROBAR (no se puede desde el entorno de desarrollo)
   Cómo verlo: python3 tests/tipografia.py con la API local. Pasa igual con los estilos y widgets de 2.27.0, así que no lo trajo 2.28.0.
   Idea: revisar qué elementos marca como «cifra» la prueba (84 px parece el logo de la entrada o un número ajustado por tamaño) y
   decidir si es la prueba o la pantalla la que hay que ajustar.
+
+- Pruebas con la subcuenta fija (2.32.0, solo entorno de pruebas): fixes-2210.py (cid=2), fixes-2240.py y acceso-ui.py / fixes-21815.py (connectionId 2, accountId 2) suponen que ASOCIM es la subcuenta 2. Tras resembrar la base local ASOCIM queda como la 1 y fallan al empezar («la oportunidad de prueba empieza abierta», «canal de correo encendido»), aunque el producto está bien (con la 1 pasan: 118, 37, 15 y 35). Idea: que cada prueba busque el número de ASOCIM por su nombre en agora_tenants.
