@@ -1,11 +1,15 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.33.1 · nueva.agoradigital.app con un solo comando (2 dic, pedido del usuario: «muy complicado»):**
+- `bash /home/mi.agoradigital.app/servidor/bin/nueva.sh activar` (como root) hace todo: respaldo, pausa el cron de Mobile, guarda Mobile a un lado, pone este Ágora en nueva y lo mantiene igual solo cada minuto. En cada actualización no hay que hacer nada más.
+- `estado` dice cómo está; `deshacer` devuelve Mobile tal cual, con su cron. El sitio nueva no se borra y la base de Mobile no se toca.
+- Las direcciones extra también se pueden poner en `servidor/config/dominios.txt` (una por línea; lo escribe el comando).
+
 **Novedades 2.33.0 · Avisos de conversaciones y leads nuevos, solo a su responsable (2 dic, pedido del usuario):**
 - **Mensajes nuevos:** le llegan solo a quien tiene la conversación asignada en esa subcuenta. Si nadie la tiene, solo a administración de la subcuenta, marcado «Sin responsable · …» para que la asigne (antes también le llegaba a supervisión).
 - **Leads nuevos:** cada contacto que entra a la cuenta avisa a su responsable en la campana («Nuevo lead: nombre», con origen y teléfono). Tocar el aviso abre su ficha. Sin responsable, a administración. Ágora revisa una vez por minuto; cada lead avisa una sola vez y las fichas internas de Ágora no cuentan.
 - Nunca le llega a otra subcuenta ni a los dueños de la agencia. Siguen siendo avisos dentro de Ágora (al teléfono, en pausa).
 - **Tareas (preparado, apagado):** avisos de tarea asignada, «para hoy» y «vencida», solo al responsable, listos para el módulo nuevo de Tareas.
-- **nueva.agoradigital.app sin borrar el sitio:** la guía ahora pone una segunda copia del ERP en la carpeta del sitio nueva (misma base y configuración), con los archivos de Mobile guardados a un lado para volver atrás.
 
 **Novedades 2.32.0 · Ágora en el teléfono, instalable sin tienda (2 dic, pedido del usuario):**
 - **Barra de abajo en el teléfono:** Inicio · Bandeja · Contactos · Oportunidades · Más. Solo aparecen los módulos que la persona puede abrir; la Bandeja muestra las conversaciones sin leer.
