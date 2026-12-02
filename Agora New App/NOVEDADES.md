@@ -1,5 +1,8 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.34.1 · nueva.agoradigital.app respondía «403 Forbidden» (2 dic):**
+- `nueva.sh` dejaba la carpeta pública de nueva con el grupo del usuario del sitio. En CyberPanel esa carpeta lleva el grupo del servidor web («nobody»), como la de mi: sin él, el servidor no puede entrar y responde 403. Ahora cada copia le pone el mismo grupo que tiene la de mi. Al subir esta versión a mi, nueva se arregla sola en un minuto (la copia automática usa el `nueva.sh` nuevo). Prueba: `tests/nueva-sh.py` (29).
+
 **Novedades 2.34.0 · Avisos push al teléfono y al escritorio (2 dic, pedido del usuario):**
 - Todo lo de la campana (mensajes y leads nuevos que te tocan, convenios firmados, tareas cuando se enciendan…) llega también como **aviso del sistema** al teléfono y a la computadora, aunque Ágora esté cerrada. Tocarlo abre lo que avisa: la conversación, la ficha del lead, etc.
 - Al entrar, Ágora pregunta **«Activa los avisos»** (una vez por sesión). También en el menú de tu cuenta → **Avisos en este equipo** (ver tus equipos, quitarlos y «Probar»), y en la campana.

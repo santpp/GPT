@@ -74,6 +74,9 @@ sincronizar(){
   rsync -a --delete --exclude '/.well-known/' "$ERP/public_html/" "$NUEVA/public_html/"
   rsync -a --delete --exclude '/storage/cache-vivo/' --exclude '*.sqlite' "$ERP/servidor/" "$NUEVA/servidor/"
   chown -R "$quien" "$NUEVA/public_html" "$NUEVA/servidor"
+  # 2.34.1 · La carpeta pública lleva el grupo del servidor web (en CyberPanel, «nobody»), como la de mi:
+  # con 750 y el grupo del usuario, el servidor web no puede entrar y responde 403.
+  chgrp "$(stat -c %G "$ERP/public_html")" "$NUEVA/public_html"
   chmod 640 "$NUEVA/servidor/config/config.php"; [ -f "$NUEVA/servidor/storage/motor-vault.key" ] && chmod 600 "$NUEVA/servidor/storage/motor-vault.key"
   despues=$(sha256sum "$NUEVA/public_html/.htaccess" 2>/dev/null | cut -c1-64 || true)
   [ "$antes" = "$despues" ] || reiniciar

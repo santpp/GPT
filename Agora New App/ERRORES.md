@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.34.1 · nueva.agoradigital.app con 403 tras `nueva.sh activar` (arreglado).** La copia ponía la carpeta pública como `usuario:usuario` 750 (permisos copiados de mi), pero el servidor web de CyberPanel entra por el grupo `nobody`: no podía leerla. Ahora `sincronizar` le pone el grupo de `public_html` de mi. Visto en el servidor real con `stat`. Prueba: `tests/nueva-sh.py`.
+
 - **2.33.0 · Avisos de mensajes sin asignar a toda la supervisión (cambiado).** Una conversación sin responsable avisaba a ADMIN y SUPERVISOR. Por pedido del usuario («solo a sus responsables») ahora va solo a administración y marcada «Sin responsable». Prueba: `tests/fixes-2330.py`.
 
 - **2.32.0 · La entrada no se iba en «Acceso restringido» (arreglado).** La pantalla de «Tu acceso no incluye esta pantalla» y la de «no se pudo cargar» usan `[data-placeholder]`, y la entrada espera a que no quede ninguno: se quedaba encima hasta el tope de 20 s. Esos dos mensajes llevan ahora `data-final` y la entrada los ignora. Prueba: `tests/fixes-2320.py`.

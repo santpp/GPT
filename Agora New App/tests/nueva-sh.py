@@ -14,6 +14,7 @@ def ok(c,m):
 def sh(*a,env=None):return subprocess.run(list(a),capture_output=True,text=True,env=dict(os.environ,**(env or {})))
 if os.getuid()!=0:sys.exit('Hay que correrlo como root.')
 U='nuevasitio'
+if sh('getent','group','nobody').returncode:sh('groupadd','nobody')
 if sh('id',U).returncode:sh('useradd','-M','-s','/usr/sbin/nologin',U)
 T=tempfile.mkdtemp(prefix='agora-nueva-');MI=T+'/home/mi.agoradigital.app';NU=T+'/home/nueva.agoradigital.app'
 srv=None
@@ -22,6 +23,7 @@ try:
     ok(os.path.isfile(MI+'/servidor/config/config.php'),'el sitio mi de ensayo tiene su config.php (la local)')
     for f in('dominios.txt',):
         if os.path.exists(MI+'/servidor/config/'+f):os.remove(MI+'/servidor/config/'+f)
+    sh('chgrp','nobody',MI+'/public_html');os.chmod(MI+'/public_html',0o750)  # como CyberPanel: carpeta pública del usuario, grupo del servidor web
     open(MI+'/servidor/storage/motor-vault.key','w').write(open(APP+'/servidor/storage/motor-vault.key').read() if os.path.exists(APP+'/servidor/storage/motor-vault.key') else 'clave-de-ensayo')
     os.makedirs(NU+'/public_html/.well-known/acme-challenge');os.makedirs(NU+'/agora-private/config')
     open(NU+'/public_html/index.html','w').write('<!-- Ágora Mobile 1.10.39 -->');open(NU+'/public_html/.well-known/acme-challenge/tok','w').write('reto-ssl')
@@ -43,6 +45,7 @@ try:
     ok(os.path.isfile(NU+'/public_html/api/index.php') and os.path.isfile(NU+'/servidor/bootstrap.php'),'nueva tiene ahora este Ágora (public_html y servidor)')
     ok(open(NU+'/servidor/config/config.php').read()==open(MI+'/servidor/config/config.php').read(),'con el mismo config.php')
     ok(open(NU+'/servidor/storage/motor-vault.key').read()==open(MI+'/servidor/storage/motor-vault.key').read(),'y la misma clave del motor')
+    st=os.stat(NU+'/public_html');import grp;ok(grp.getgrgid(st.st_gid).gr_name=='nobody' and pwd.getpwuid(st.st_uid).pw_name==U,'la carpeta pública de nueva queda del usuario del sitio y con el grupo del servidor web, como la de mi (sin eso: 403)')
     st=os.stat(NU+'/servidor/config/config.php');ok(pwd.getpwuid(st.st_uid).pw_name==U and oct(st.st_mode)[-3:]=='640','los archivos son del usuario del sitio nueva y config.php no es legible por otros')
     ok(open(MI+'/servidor/config/dominios.txt').read().strip()=='https://nueva.agoradigital.app','la dirección nueva queda en servidor/config/dominios.txt')
     cr=open(T+'/cron.d/agora-nueva').read();ok('* * * * * root /bin/bash' in cr and 'sincronizar' in cr,'deja la copia automática cada minuto (cron de root)')
@@ -52,6 +55,7 @@ try:
     os.makedirs(NU+'/public_html/.well-known/acme-challenge',exist_ok=True);open(NU+'/public_html/.well-known/acme-challenge/tok2','w').write('ssl')
     r=sh('bash',S,'sincronizar',env=E);ok(r.returncode==0,'sincronizar corre')
     ok(json.load(open(NU+'/public_html/version.json'))['version']=='9.9.9' and os.path.isfile(NU+'/public_html/assets/archivo-nuevo.js'),'lo que cambia en mi pasa a nueva')
+    ok(grp.getgrgid(os.stat(NU+'/public_html').st_gid).gr_name=='nobody','cada copia mantiene el grupo del servidor web')
     ok(os.path.isfile(NU+'/public_html/.well-known/acme-challenge/tok2'),'no borra los archivos del certificado (SSL) de nueva')
     r=sh('bash',S,'estado',env=E);ok('abre Ágora' in r.stdout and '9.9.9' in r.stdout and 'copia automática: sí' in r.stdout,'estado dice que abre Ágora, las versiones y la copia automática')
     r=sh('bash',S,'activar',env=E);ok(r.returncode==0 and 'ya estaba' in r.stdout and os.path.isfile(NU+'/public_html-mobile/index.html'),'activar dos veces no rompe nada ni pisa a Mobile')
