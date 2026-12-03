@@ -131,7 +131,7 @@ final class Embudos {
   $fuentes=[];foreach(self::FUENTES as $id=>[$n,$f,$s])$fuentes[]=['id'=>$id,'nombre'=>$n,'formato'=>$f,'sentido'=>$s];
   return ['config'=>['kpis'=>$kpis,'actualizado'=>$c['actualizado']??null,'por'=>$c['por']??null],'porDefecto'=>!is_array($c),'fuentes'=>$fuentes,'mes'=>$mes,
    'asesores'=>$this->db->all("SELECT id,name FROM agora_users WHERE local_tenant_id=? AND active=1 AND role NOT IN ('CONSULTA','VISOR') ORDER BY name LIMIT 100",[$this->auth->tenant]),
-   'canEdit'=>in_array($this->auth->user['role'],['MASTER','SUPERADMIN','ADMIN'],true)];
+   'canEdit'=>$this->auth->modulo('personalizar','editar')]; // 2.34.7: según el permiso, no el rol
  }
  private static function num(mixed $v,float $min,float $max,string $campo):?float{if($v===null||$v==='')return null;if(!is_numeric($v)||$v<$min||$v>$max)Http::fail("Revisa «{$campo}».");return round((float)$v,2);}
  public static function kpi(mixed $k):array{

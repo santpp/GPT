@@ -40,6 +40,15 @@ SIN PROBAR (no se puede desde el entorno de desarrollo)
 
 - **Entorno de pruebas · `tests/atajos.py`, parte 3 (Equipo sin reporte) (2.34.3).** Qué pasa: espera que la subcuenta 1 sea «Prueba SA» sin reporte, pero en la base local la 1 es ASOCIM (con reporte), así que Equipo no muestra las tarjetas en vivo y la comprobación da []. No es del producto (no cambió nada en Equipo). Idea: que la prueba busque la subcuenta sin reporte por nombre en vez de usar connectionId 1.
 
+== Revisión de permisos del 3 dic 2026 (2.34.7): menores que quedan ==
+- Ventas decide «puede escribir» y «cambiar vendedor» por el ROL (Ventas.php puedeEscribir/administra), no por los permisos de la
+  persona. Por qué importa: si a alguien de consulta se le enciende Ventas → Editar, igual no puede cambiar el estado de una venta.
+  Cómo verlo: encender Ventas → Editar a consulta.asocim y abrir una venta. Idea: usar Auth::modulo('ventas','editar').
+- La pestaña Embudos de Personalizar pide esAdmin() en la pantalla (agora-app.js, «pide.has('emb')»); con Personalizar → Editar
+  encendido a supervisión, el servidor la deja guardar pero la pantalla no la carga. Idea: puedeMod('personalizar','editar').
+- Pruebas locales que fallan por los datos de la base (también sin cambios): herramientas.py (filtro por vendedor), fixes-2121.py
+  (cifra vacía), fixes-2111.py (cifras en dos columnas en el teléfono). No es del producto; rehacer los datos de prueba.
+
 == Limpieza UI (revisión de «AI slop» del 2 dic 2026; el usuario: «dejémoslo para post refactorización») ==
 Textos:
 1. Frases de relleno: «en un solo lugar» (4), «de un vistazo» (2), «Búsqueda en tiempo real». Quitarlas o decir el dato.

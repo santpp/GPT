@@ -110,7 +110,7 @@ final class Migracion {
   Http::fail('Ruta no disponible.',404);
  }
  private function tenant():int{return (int)($this->auth->tenant??Http::fail('Selecciona una subcuenta.',403));}
- private function puedeEditar():bool{return in_array($this->auth->user['role']??'',['MASTER','SUPERADMIN','ADMIN'],true);}
+ private function puedeEditar():bool{return $this->auth->modulo('migracion','crear');} // 2.34.7: según el permiso, no el rol
  private static function def(string $modulo):array{return self::MODULOS[$modulo]??Http::fail('Módulo de datos desconocido.',404);}
  public static function norm(string $s):string{$s=mb_strtolower(trim($s));$s=strtr($s,['á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'=>'u','ü'=>'u','ñ'=>'n']);return preg_replace('/[^a-z0-9]+/','',$s)??'';}
 

@@ -34,9 +34,9 @@ final class Modulos {
   'workspace/contact-fields'=>[['contactos','bandeja'],null],'workspace/observaciones'=>[['contactos','bandeja'],'editar'],'workspace/import'=>[['contactos'],'crear'],
   'workspace/opportunities'=>[['oportunidades'],null],'workspace/board'=>[['oportunidades'],null],'workspace/opportunity/new'=>[['oportunidades'],'crear'],
   'workspace/opportunity/edit'=>[['oportunidades'],'editar'],'workspace/opportunity/status'=>[['oportunidades'],'editar'],'workspace/won'=>[['oportunidades','ventas'],'ver'],
-  'workspace/won-alert'=>[['oportunidades'],null],'workspace/embudos'=>[['oportunidades'],null],
+  'workspace/won-alert'=>[['oportunidades'],null],'workspace/embudos'=>[['personalizar','oportunidades'],null] /* 2.34.7: configurar embudos es de Personalizar */,
   'workspace/tareas'=>[['tareas'],null],'workspace/reminders'=>[['tareas','bandeja'],null],'workspace/activity/contact'=>[['contactos'],'editar'] /* 2.34.5 · guardar la ficha es de Contactos → Editar */,'workspace/activity/task'=>[['tareas'],'crear'],'workspace/activity/task-state'=>[['tareas'],'editar'],
-  'workspace/dashboard'=>[['comercial'],'ver'],'workspace/dia'=>[['comercial'],'ver'],'workspace/indicadores'=>[['comercial'],'ver'],
+  'workspace/dashboard'=>[['comercial'],'ver'],'workspace/dia'=>[['comercial'],'ver'],'workspace/indicadores'=>[['personalizar','comercial'],null] /* 2.34.7: leer, con Gestión comercial; cambiar, Personalizar → Editar */,
   'workspace/ventas'=>[['ventas','facturacion'],null],'workspace/ventas/contexto'=>[['ventas','facturacion'],'ver'],'workspace/ventas/alumno'=>[['ventas'],'editar'],
   'workspace/ventas/cobro'=>[['facturacion'],'editar'],'workspace/ventas/pendiente'=>[['facturacion'],'editar'],
   'workspace/productos'=>[['productos','ventas','facturas'],null],
@@ -53,7 +53,7 @@ final class Modulos {
   'workspace/config-mensual'=>[['configuracion'],null],
   'workspace/usuarios'=>[['usuarios'],null],'workspace/usuarios/'=>[['usuarios'],null],'workspace/permisos'=>[['usuarios'],null],
   'admin/integrations'=>[['conexiones'],null],'admin/integrations/'=>[['conexiones'],null],'admin/access-channel'=>[['conexiones'],null],'admin/access-channel/'=>[['conexiones'],null],
-  'workspace/personalizar'=>[['personalizar'],null],'workspace/migracion/'=>[['migracion'],null],
+  'workspace/personalizar'=>[['personalizar'],null],'workspace/migracion/'=>[['migracion'],null],'workspace/campos'=>[['migracion'],null] /* 2.34.7 */,
  ];
  /** 2.29.0 · Cómo se leen las restricciones viejas (una por función) en el modelo por módulo. Al guardar con la pantalla nueva se cambian por estas. */
  public const ANTES=[
@@ -67,7 +67,7 @@ final class Modulos {
  private const POST_ES=['workspace/usuarios/permisos'=>'editar','workspace/usuarios/invitacion'=>'crear','workspace/usuarios/cuenta'=>'editar','workspace/usuarios/enlace'=>'editar','workspace/usuarios/equipo'=>'ver',
   'workspace/usuarios/borrar/desafio'=>'eliminar','workspace/migracion/exportar'=>'descargar','workspace/migracion/plantilla'=>'descargar','workspace/contact'=>'editar','workspace/contacts'=>'editar',
   'workspace/won-alert'=>'editar','workspace/embudos'=>'editar','workspace/config-mensual'=>'editar','workspace/personalizar'=>'editar','workspace/fiscal/perfil'=>'editar','workspace/fiscal/rangos'=>'crear',
-  'workspace/fiscal/clientes'=>'editar','workspace/fiscal/tasas'=>'editar','contratos/calculo'=>'ver','workspace/reminders'=>'editar'];
+  'workspace/fiscal/clientes'=>'editar','workspace/fiscal/tasas'=>'editar','contratos/calculo'=>'ver','workspace/reminders'=>'editar','workspace/campos'=>'crear'];
 
  /** 2.30.0 · El rol es solo una PLANTILLA (como en la cuenta): qué trae cada rol por defecto en cada módulo. A cada persona se le
   *  puede encender o apagar cualquier cosa encima de su plantilla. Los dueños (MASTER, SUPERADMIN) tienen todo. */
@@ -149,7 +149,8 @@ final class Modulos {
   if($method==='GET')$accion='ver';
   if($accion!=='ver')$mods=[$mods[0]]; // una escritura la decide el módulo dueño de la ruta; una lectura compartida, cualquiera de ellos
   $e=self::de($db,$u,$t);$ok=false;foreach($mods as $m)if(($e[$m][$accion]??$e[$m]['ver']??false)===true){$ok=true;break;}
-  if($ok){self::$ruta=true;return;}
+  // 2.34.7 · Una regla de solo «ver» no aprueba escrituras: así no se saltan las comprobaciones de administración de esa ruta.
+  if($ok){self::$ruta=!($regla[1]==='ver'&&$method!=='GET');return;}
   Http::fail($accion==='ver'?'Tu acceso no incluye este módulo. Si lo necesitas, pídelo a la administración.':'Tu acceso a este módulo no te deja '.$accion.'. Si lo necesitas, pídelo a la administración.',403);
  }
  /** Valida lo que llega de la pantalla y guarda solo lo que difiere de la plantilla del rol. */

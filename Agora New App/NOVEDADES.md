@@ -1,5 +1,11 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.34.7 · Revisión del resto de permisos (3 dic, pedido del usuario):**
+- **Grave, arreglado:** una persona de **consulta** o una ejecutiva podía cambiar la configuración de los **indicadores** de Gestión comercial (metas y semáforos). Ahora solo quien tiene **Personalizar → Editar** (administración por plantilla). Verlos sigue igual para todos.
+- **Embudos:** configurarlos (etapas, nombres, colores) pasa a ser de **Personalizar → Editar**; antes bastaba Oportunidades → Editar, que tienen los ejecutivos. Mover oportunidades en el tablero no cambia.
+- Lo que la pantalla muestra como editable en **Productos, Embudos, Indicadores y Migración** sigue el permiso de la persona, no su rol (si le das el permiso a alguien de supervisión, ya lo ve editable y el servidor lo deja guardar).
+- Revisadas con la ejecutiva y con consulta todas las rutas que guardan algo: el resto responde según el permiso de su módulo. Prueba: `tests/fixes-2347.py` (15).
+
 **Novedades 2.34.6 · Revisión de permisos: crear contacto, oportunidades y la ficha (3 dic, pregunta del usuario):**
 - **Cada acción sigue el permiso de su módulo.** Antes, todo lo que se guardaba (crear un contacto, mover una oportunidad…) pedía además «Responder» de la Bandeja o «Contactos → Editar». Ahora basta el permiso del módulo: **Contactos → Crear** para crear contactos, **Oportunidades → Editar** para moverlas o editarlas, **Contactos → Editar** para la ficha y **Bandeja → Responder** para escribir.
 - Quien tiene «Responder» pero no Oportunidades → Editar ya no puede mover oportunidades en el tablero (antes sí); quien tiene Oportunidades → Editar sin «Responder» ahora sí puede.

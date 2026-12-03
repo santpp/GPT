@@ -59,6 +59,8 @@ final class Auth {
   'fiscal.configurar'=>['MASTER','SUPERADMIN','ADMIN'],
   'libro.ventas'=>['MASTER','SUPERADMIN','ADMIN','SUPERVISOR']
  ];
+ /** 2.34.7 · ¿Tiene la persona esta acción de este módulo? (dueños: siempre). Para lo que la pantalla muestra como editable. */
+ public function modulo(string $m,string $acc):bool{$u=$this->user;if(!$u)return false;if(in_array($u['role'],['MASTER','SUPERADMIN'],true))return true;$t=(int)($this->tenant??($_SERVER['HTTP_X_WORKSPACE_ID']??0));return (Modulos::de($this->db,$u,$t)[$m][$acc]??false)===true;}
  public function can(string $key):bool{return $this->user!==null&&in_array($this->user['role'],self::POLICY[$key]??[],true);}
  public function permit(string $key):void{
   $role=$this->requireUser()['role'];if(in_array($role,['MASTER','SUPERADMIN'],true))return;

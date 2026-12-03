@@ -38,7 +38,7 @@ final class Personalizar {
  /* ---------- Productos y rubros ---------- */
  public function productos(string $m,array $b):array{
   $t=(int)$this->auth->tenant;
-  if($m==='GET')return $this->db->setting($t,'catalogo.productos',['rubros'=>[],'productos'=>[]])+['canEdit'=>in_array($this->auth->user['role'],['MASTER','SUPERADMIN','ADMIN'],true)];
+  if($m==='GET')return $this->db->setting($t,'catalogo.productos',['rubros'=>[],'productos'=>[]])+['canEdit'=>$this->auth->modulo('productos','editar')];
   $this->auth->manage();
   if(!array_key_exists('rubros',$b)||!array_key_exists('productos',$b))Http::fail('Faltan los rubros o los productos: no se cambió nada.',422); // 2.19.2: un guardado vacío borraba el catálogo
   $rub=$b['rubros'];$prod=$b['productos'];
