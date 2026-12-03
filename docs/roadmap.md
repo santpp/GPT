@@ -330,6 +330,7 @@ Sin webhooks, “tiempo real” significa consulta frecuente: el chat visible pu
 - **2.34.5 (3 de diciembre)**: «Editar» en la ficha del contacto de la Bandeja sigue el permiso de Contactos (antes lo escondía «Reasignar»).
 - **2.34.6 (3 de diciembre)**: revisión de permisos: crear contacto, mover oportunidades y la ficha siguen el permiso de su módulo (antes pedían además «Responder»); «Nuevo contacto» según Contactos → Crear.
 - **2.34.7 (3 de diciembre)**: revisión del resto de permisos: consulta y ejecutivos ya no pueden cambiar los indicadores; configurar embudos es de Personalizar; lo editable en Productos, Embudos, Indicadores y Migración sigue el permiso, no el rol.
+- **2.34.8 (3 de diciembre)**: solo los dueños eliminan contactos (las filas de contactos agregadas a mano; en la cuenta no se borran desde Ágora).
 - **2.31.0 (1 de diciembre)**: «Entrar como» para dueños: miran Ágora como cualquier persona de una subcuenta, solo para mirar y con auditoría.
 - **2.30.0 (1 de diciembre)**: el rol es solo una plantilla de permisos (como en la cuenta): a cada persona se le enciende o apaga cualquier módulo, acción y alcance; el servidor decide con los permisos de la persona.
 - **2.29.0 (1 de diciembre)**: permisos individuales por módulo, con «Ver» como permiso general y las acciones de cada módulo; exigidos por el servidor.

@@ -4693,7 +4693,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.34.7').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.34.8').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -10837,7 +10837,7 @@ async function teAgregarManual(ed, fila = null) {
   const s = openModal(modalHead(fila ? 'Editar fila' : 'Agregar manual · ' + esc(ed.nombre || mod), sub) + `<form class="bx-form te-form" novalidate>
       <div class="te-form-g">${cols.map(campo).join('')}</div>
       <p class="fld-err te-err" role="alert"></p>
-      <div class="bx-foot"><p class="bx-help">${ed.tipo === 'campos' ? 'También puedes cargar muchos a la vez con «Excel → Cargar desde Excel».' : 'Las columnas se cambian con «Columnas» en la tabla.'}</p><div class="acts">${fila ? '<button class="btn btn-danger" type="button" data-te-quitar>Quitar fila</button>' : ''}<button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${fila ? 'Guardar' : 'Agregar'}</button></div></div>
+      <div class="bx-foot"><p class="bx-help">${ed.tipo === 'campos' ? 'También puedes cargar muchos a la vez con «Excel → Cargar desde Excel».' : 'Las columnas se cambian con «Columnas» en la tabla.'}</p><div class="acts">${fila && (ed.modulo !== 'contactos' || esSuperAdmin()) /* 2.34.8: los contactos solo los quitan los dueños */ ? '<button class="btn btn-danger" type="button" data-te-quitar>Quitar fila</button>' : ''}<button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${fila ? 'Guardar' : 'Agregar'}</button></div></div>
     </form>`, {wide: cols.length > 4});
   const f = s.querySelector('form'), err = s.querySelector('.te-err');
   f.querySelector('input, select, textarea')?.focus();

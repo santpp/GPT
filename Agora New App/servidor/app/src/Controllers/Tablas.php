@@ -142,7 +142,9 @@ final class Tablas {
   return ['ok'=>true,'fila'=>['id'=>$r['uid'],'periodo'=>$r['period'],'datos'=>$datos,'creado'=>$d['creado']??'','por'=>$d['por']??'']];
  }
  private function quitar(string $clave,string $id):array{
-  $clave=self::clave($clave);$r=$this->propia($clave,$id);
+  $clave=self::clave($clave);
+  // 2.34.8 · Decisión del usuario: nadie elimina contactos, solo los dueños de Ágora.
+  if(explode('.',$clave)[0]==='contactos'&&!in_array($this->auth->user['role']??'',['MASTER','SUPERADMIN'],true))Http::fail('Solo los dueños de Ágora pueden eliminar contactos.',403);$r=$this->propia($clave,$id);
   $this->db->run('DELETE FROM agora_records WHERE seq=?',[$r['seq']]);
   $this->auth->audit('tabla.fila.eliminada','tablas',$clave,['id'=>$id]);
   return ['ok'=>true];

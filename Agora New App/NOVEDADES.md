@@ -1,5 +1,8 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.34.8 · Solo los dueños eliminan contactos (3 dic, decisión del usuario):**
+- En Ágora no hay forma de borrar contactos de la cuenta. Lo único que se podía quitar eran los contactos agregados a mano en la tabla de Contactos (por quien los agregó o por la administración). Ahora eso también es **solo de los dueños**: a los demás no les sale «Quitar» y el servidor lo rechaza. Las filas de las otras tablas siguen igual. Prueba: `tests/fixes-2348.py` (5).
+
 **Novedades 2.34.7 · Revisión del resto de permisos (3 dic, pedido del usuario):**
 - **Grave, arreglado:** una persona de **consulta** o una ejecutiva podía cambiar la configuración de los **indicadores** de Gestión comercial (metas y semáforos). Ahora solo quien tiene **Personalizar → Editar** (administración por plantilla). Verlos sigue igual para todos.
 - **Embudos:** configurarlos (etapas, nombres, colores) pasa a ser de **Personalizar → Editar**; antes bastaba Oportunidades → Editar, que tienen los ejecutivos. Mover oportunidades en el tablero no cambia.
