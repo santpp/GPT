@@ -35,7 +35,7 @@ final class Modulos {
   'workspace/opportunities'=>[['oportunidades'],null],'workspace/board'=>[['oportunidades'],null],'workspace/opportunity/new'=>[['oportunidades'],'crear'],
   'workspace/opportunity/edit'=>[['oportunidades'],'editar'],'workspace/opportunity/status'=>[['oportunidades'],'editar'],'workspace/won'=>[['oportunidades','ventas'],'ver'],
   'workspace/won-alert'=>[['oportunidades'],null],'workspace/embudos'=>[['oportunidades'],null],
-  'workspace/tareas'=>[['tareas'],null],'workspace/reminders'=>[['tareas','bandeja'],null],'workspace/activity/task'=>[['tareas'],'crear'],'workspace/activity/task-state'=>[['tareas'],'editar'],
+  'workspace/tareas'=>[['tareas'],null],'workspace/reminders'=>[['tareas','bandeja'],null],'workspace/activity/contact'=>[['contactos'],'editar'] /* 2.34.5 · guardar la ficha es de Contactos → Editar */,'workspace/activity/task'=>[['tareas'],'crear'],'workspace/activity/task-state'=>[['tareas'],'editar'],
   'workspace/dashboard'=>[['comercial'],'ver'],'workspace/dia'=>[['comercial'],'ver'],'workspace/indicadores'=>[['comercial'],'ver'],
   'workspace/ventas'=>[['ventas','facturacion'],null],'workspace/ventas/contexto'=>[['ventas','facturacion'],'ver'],'workspace/ventas/alumno'=>[['ventas'],'editar'],
   'workspace/ventas/cobro'=>[['facturacion'],'editar'],'workspace/ventas/pendiente'=>[['facturacion'],'editar'],

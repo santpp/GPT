@@ -1,5 +1,9 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.34.5 · «Editar» en la ficha del contacto de la Bandeja (3 dic, reporte del usuario):**
+- Quien tiene **Contactos → Editar** ya ve «Editar» en la ficha del contacto dentro de la Bandeja. Antes se escondía si la persona no tenía **Bandeja → Reasignar** (los ejecutivos no lo tienen por plantilla). Ahora cada botón de la ficha sigue el permiso de su módulo: «Editar» el de Contactos, «Asignar» el de la Bandeja, oportunidades y tareas los suyos.
+- Guardar la ficha exige en el servidor Contactos → Editar. Con «Entrar como» se ve igual que la persona, pero sigue siendo solo mirar: no se guarda. Prueba: `tests/fixes-2345.py` (10).
+
 **Novedades 2.34.4 · Conversación a pantalla completa en el teléfono (2 dic, pedido del usuario):**
 - En el teléfono (y la tableta), la conversación abierta es una pantalla de chat: arriba, fija, la cabecera con **‹ para volver**, el nombre y los botones; los mensajes se desplazan solos; abajo, fija, la respuesta con «Enviar». La página de atrás ya no se mueve ni se pierden la cabecera o la respuesta.
 - El **«atrás» del teléfono** (gesto o botón) cierra la conversación y vuelve a la lista, igual que la ‹. En el ordenador no cambia nada. Prueba: `tests/fixes-2344.py` (10).

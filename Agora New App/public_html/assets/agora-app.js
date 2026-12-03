@@ -2713,9 +2713,18 @@ function accionesAplicar() {
   if (esSuperAdmin() || !ESPACIO?.permisos?.modulos) return;
   const k = R?.mod; if (!k) return;
   const raices = [document.querySelector('main#app'), document.getElementById('layer')].filter(Boolean);
+  // 2.34.5 · Cada botón se juzga por el módulo al que pertenece su acción, no solo por la pantalla abierta: en la ficha del
+  // contacto dentro de la Bandeja, «Editar» es de Contactos (antes lo escondía «Reasignar» de la Bandeja, que los ejecutivos no tienen).
+  const modDe = b => {
+    if (!b.closest('.live-contact-panel, #contact-record, .live-contact-form')) return k;
+    const t = (b.textContent || '').trim();
+    if (/oportunidad/i.test(t)) return 'oportunidades';
+    if (/tarea/i.test(t)) return 'tareas';
+    if (/^(Asignar|Reasignar)\b/i.test(t)) return k === 'bandeja' ? 'bandeja' : 'contactos';
+    return 'contactos';
+  };
   for (const [acc, re] of Object.entries(ACC_TEXTO)) {
-    if (puedeMod(k, acc)) continue;
-    raices.forEach(r => r.querySelectorAll('button, a.btn').forEach(b => { if (!b.hidden && !b.closest('[data-pm-no]') /* 2.32.0: ventanas de la propia cuenta */ && re.test((b.textContent || '').trim())) { b.hidden = true; b.dataset.pmOculto = acc; } }));
+    raices.forEach(r => r.querySelectorAll('button, a.btn').forEach(b => { if (!b.hidden && !b.closest('[data-pm-no]') /* 2.32.0: ventanas de la propia cuenta */ && re.test((b.textContent || '').trim()) && !puedeMod(modDe(b), acc)) { b.hidden = true; b.dataset.pmOculto = acc; } }));
   }
   // La Bandeja: sin «Responder» no hay cuadro para escribir; sin editar oportunidades, no hay «ganada» ni «perdido».
   if (!puedeMod('bandeja', 'crear')) document.querySelectorAll('#live-composer').forEach(x => { x.hidden = true; });
@@ -4684,7 +4693,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.34.4').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.34.5').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
