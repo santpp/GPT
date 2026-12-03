@@ -4693,7 +4693,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.34.8').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.34.9').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -7857,7 +7857,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, alGuardar}) {
       const r = await agoraApi('workspace/ventas', {method: ventaId ? 'PUT' : 'POST', body});
       alGuardar(); delete VG.borrador[op.id]; vgInvalidar();
       closeModal();
-      toast(ventaId ? 'Venta actualizada en todo el sistema.' : `Venta registrada: ${vgMonto(r.venta.monto, r.venta.moneda)}. Ya está en el contacto, Tareas y Ventas.`);
+      toast(r.aviso ? r.aviso /* 2.34.9 */ : ventaId ? 'Venta actualizada en todo el sistema.' : `Venta registrada: ${vgMonto(r.venta.monto, r.venta.moneda)}. Ya está en el contacto, Tareas y Ventas.`);
       // Para los indicadores (KPI) y cualquier módulo que quiera refrescarse.
       window.dispatchEvent?.(new CustomEvent('agora:venta-ganada', {detail: r.venta}));
       window.dispatchEvent?.(new Event('agora:opportunity-edited'));

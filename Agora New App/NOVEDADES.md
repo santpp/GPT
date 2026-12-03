@@ -1,5 +1,10 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.34.9 · Reportar la venta daba error 400 (3 dic, reporte del usuario):**
+- Al registrar la venta de una oportunidad **que ya estaba ganada en la cuenta** (por ejemplo, desde «ventas por completar»), Ágora volvía a pedirle a la cuenta que la marcara ganada, la cuenta lo rechazaba («código 400») y no se guardaba nada. Ahora, si ya está ganada, no se vuelve a pedir y la venta se registra.
+- Si la cuenta acepta la oportunidad como ganada pero rechaza el **monto**, la venta se registra igual y te avisa para que corrijas el monto en la oportunidad.
+- Cuando la cuenta rechaza algo, el mensaje dice el motivo que da la cuenta, no solo el código. Prueba: `tests/fixes-2349.py` (7).
+
 **Novedades 2.34.8 · Solo los dueños eliminan contactos (3 dic, decisión del usuario):**
 - En Ágora no hay forma de borrar contactos de la cuenta. Lo único que se podía quitar eran los contactos agregados a mano en la tabla de Contactos (por quien los agregó o por la administración). Ahora eso también es **solo de los dueños**: a los demás no les sale «Quitar» y el servidor lo rechaza. Las filas de las otras tablas siguen igual. Prueba: `tests/fixes-2348.py` (5).
 

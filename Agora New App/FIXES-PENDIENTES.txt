@@ -47,7 +47,8 @@ SIN PROBAR (no se puede desde el entorno de desarrollo)
 - La pestaña Embudos de Personalizar pide esAdmin() en la pantalla (agora-app.js, «pide.has('emb')»); con Personalizar → Editar
   encendido a supervisión, el servidor la deja guardar pero la pantalla no la carga. Idea: puedeMod('personalizar','editar').
 - Pruebas locales que fallan por los datos de la base (también sin cambios): herramientas.py (filtro por vendedor), fixes-2121.py
-  (cifra vacía), fixes-2111.py (cifras en dos columnas en el teléfono). No es del producto; rehacer los datos de prueba.
+  (cifra vacía), fixes-2111.py (cifras en dos columnas en el teléfono).
+  venta-cuenta.py: «ventas por completar» busca las ganadas del mes y la de prueba (o2) es de noviembre en la cuenta simulada. No es del producto; rehacer los datos de prueba.
 
 == Limpieza UI (revisión de «AI slop» del 2 dic 2026; el usuario: «dejémoslo para post refactorización») ==
 Textos:

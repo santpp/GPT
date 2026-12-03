@@ -198,6 +198,9 @@ class H(BaseHTTPRequestHandler):
             if __import__('os').path.exists('/tmp/fake-ghl-sin-anuncios'):return self.out(200,{'adAccounts':[]})
             return self.out(200,{'adAccounts':[{'id':'act_1','name':'ASOCIM'}]})
         if p=='/__tasks':return self.out(200,{'tasks':TASKS})
+        if p=='/__rechaza-monto':
+            for o in OPPS:o['rechazaMonto']=o['id']==q.get('id')
+            return self.out(200,{'ok':True})
         # 2.13.0 · Correo por la cuenta: buscar por correo, crear el contacto interno, etiquetarlo y un buzón de prueba (/__sent).
         if p=='/__sent':return self.out(200,{'sent':SENT})
         # 2.33.0 · Pruebas: entra un lead nuevo a la cuenta (contacto con fecha de alta de ahora).
@@ -241,6 +244,7 @@ class H(BaseHTTPRequestHandler):
         if m5 and m=='PUT':
             o=next((x for x in OPPS if x['id']==m5.group(1)),None)
             if not o:return self.out(404,{'message':'not found'})
+            if o['status']=='won' and b.get('status')=='won':return self.out(400,{'message':'Opportunity is already in won status'})  # 2.34.9: como la cuenta real
             o['status']=b.get('status',o['status'])
             if o['status']=='won':o['lastStatusChangeAt']=__import__('datetime').datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ')
             return self.out(200,{'succeded':True})
@@ -248,6 +252,7 @@ class H(BaseHTTPRequestHandler):
         if m2:
             o=next((x for x in OPPS if x['id']==m2.group(1)),None)
             if not o:return self.out(404,{'message':'not found'})
+            if m=='PUT' and 'monetaryValue' in b and o.get('rechazaMonto'):return self.out(400,{'message':'monetaryValue is invalid'})
             if m=='PUT':o.update({k:v for k,v in b.items() if k in('pipelineStageId','monetaryValue','name','status','assignedTo')})
             return self.out(200,{'opportunity':o})
         if p.startswith('/locations/') or p.startswith('/custom-fields') or p.endswith('/customFields'):return self.out(200,{'customFields':[],'tags':[]})

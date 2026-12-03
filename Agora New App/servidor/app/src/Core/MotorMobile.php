@@ -325,7 +325,7 @@ final class MotorMobile {
  }
  private static function falla(\Throwable $e,string $que):never{
   if($e instanceof \GhlCooldown){header('Retry-After: '.$e->retryAfter);Http::fail('La cuenta pidió esperar un momento. '.$que.' todavía no se guardó: inténtalo otra vez.',429);}
-  if($e instanceof \GhlApiException){if($e->status===404)Http::fail('La cuenta no encuentra esa oportunidad. Puede que la hayan borrado.',404);Http::fail(in_array($e->status,[401,403],true)?'La cuenta rechazó la operación por permisos. Revisa el permiso de oportunidades en la conexión.':'La cuenta no aceptó la operación (código '.$e->status.').',424);}
+  if($e instanceof \GhlApiException){if($e->status===404)Http::fail('La cuenta no encuentra esa oportunidad. Puede que la hayan borrado.',404);Http::fail(in_array($e->status,[401,403],true)?'La cuenta rechazó la operación por permisos. Revisa el permiso de oportunidades en la conexión.':'La cuenta no aceptó la operación (código '.$e->status.')'.($e->detail!==''?': «'.$e->detail.'»':'').'. '.$que.' no se guardó.',424);} // 2.34.9: con el motivo que da la cuenta
   throw $e;
  }
  /** 2.33.0 · Contactos que entraron a la cuenta después de $desde (para avisar de leads nuevos). Nunca lanza: null si la cuenta falló. */
@@ -350,12 +350,14 @@ final class MotorMobile {
   return ['op'=>$op,'contacto'=>is_array($ct)?$ct:null];
  }
  /** Marca la oportunidad como ganada en la cuenta, con el monto de la venta. */
- public static function ganarEnCuenta(DB $erp,array $config,int $tenant,string $id,float $monto):array{
-  $c=self::conexion($erp,$config,$tenant);$g=new \GhlGateway();
-  try{
-   $g->execute($c,fn(\GhlClient $cl):array=>$cl->updateOpportunityStatus($id,['status'=>'won']),false);
-   $r=$g->execute($c,fn(\GhlClient $cl):array=>$cl->updateOpportunity($id,['monetaryValue'=>$monto]),false);
-  }catch(\Throwable $e){self::falla($e,'La venta');}
+ public static function ganarEnCuenta(DB $erp,array $config,int $tenant,string $id,float $monto,?array $actual=null):array{
+  $c=self::conexion($erp,$config,$tenant);$g=new \GhlGateway();$r=[];
+  // 2.34.9 · Si ya está ganada en la cuenta no se vuelve a pedir (la cuenta puede rechazar el cambio repetido).
+  if(($actual['status']??'')!=='won'){try{$g->execute($c,fn(\GhlClient $cl):array=>$cl->updateOpportunityStatus($id,['status'=>'won']),false);}catch(\Throwable $e){self::falla($e,'La venta');}}
+  // El monto ya no frena la venta: si la cuenta no lo acepta, la venta se registra igual y se avisa.
+  try{$r=$g->execute($c,fn(\GhlClient $cl):array=>$cl->updateOpportunity($id,['monetaryValue'=>$monto]),false);}
+  catch(\GhlApiException $e){$GLOBALS['agoraAvisoVenta']='La venta quedó registrada y la oportunidad ganada, pero la cuenta no aceptó el monto'.($e->detail!==''?' («'.$e->detail.'»)':'').'. Corrígelo en la oportunidad.';}
+  catch(\GhlCooldown){$GLOBALS['agoraAvisoVenta']='La venta quedó registrada; la cuenta pidió esperar y el monto de la oportunidad no se actualizó. Corrígelo en la oportunidad.';}
   $op=is_array($r['opportunity']??null)?$r['opportunity']:['id'=>$id];
   $op=['status'=>'won','monetaryValue'=>$monto,'wonAt'=>gmdate('c')]+$op;$op['status']='won';
   (new \Agora\Services\Espejo($erp,$tenant))->oportunidad($op);

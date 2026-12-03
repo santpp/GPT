@@ -189,7 +189,7 @@ final class Ventas {
   $catalogo=$this->db->setting($t,'catalogo.productos',['rubros'=>[],'productos'=>[]]);
   $v=$this->leer($b,$catalogo,$owner,null);
   // 1. En la cuenta: la oportunidad queda ganada con el monto de la venta. Si la cuenta no acepta, no se guarda nada.
-  \Agora\Core\MotorMobile::ganarEnCuenta($this->db,$this->auth->config,$t,$opId,(float)$v['datos']['monto']);
+  \Agora\Core\MotorMobile::ganarEnCuenta($this->db,$this->auth->config,$t,$opId,(float)$v['datos']['monto'],$o);
   // 2. En Ágora: la venta, unida a la oportunidad y al contacto de la cuenta por su identificador.
   $out=$this->db->transaction(function()use($b,$v,$o,$opId,$ctId,$catalogo,$t){
    if($this->ventaDeOportunidad($opId))Http::fail('Esta oportunidad ya tiene una venta registrada. Edítala desde Ventas.',409);
@@ -207,6 +207,7 @@ final class Ventas {
   });
   // 3. El contacto de la cuenta recibe el correo o el teléfono si no los tenía (no se reemplaza nada).
   if($ct)\Agora\Core\MotorMobile::completarContacto($this->db,$this->auth->config,$t,$ct,$v['datos']['cliente']);
+  if(!empty($GLOBALS['agoraAvisoVenta']))$out['aviso']=$GLOBALS['agoraAvisoVenta'];
   return $out;
  }
 
