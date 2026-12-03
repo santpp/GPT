@@ -4693,7 +4693,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.34.5').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.34.6').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -10638,7 +10638,7 @@ const TablaEd = {
         return ctx.cols.filter(c => !c.visible).map(c => c.titulo);
       },
       puedeEditar: () => teAdmin(),
-      manual: () => TE_MANUAL.includes(ctx.modulo) && tePuedeEscribir(),
+      manual: () => TE_MANUAL.includes(ctx.modulo) && tePuedeEscribir() && puedeMod(ctx.modulo, 'crear'),
       /** Columna (de la lista) que corresponde a una columna de la tabla, por su id. */
       colDeTh(th) { const id = th?.dataset?.teCol; return id ? ctx.cols.find(c => c.id === id) : null; },
     };
@@ -11172,7 +11172,7 @@ function contactoNuevoModal() {
   };
 }
 AgoraTabla.alPintar(root => {
-  if (typeof R === 'undefined' || R.mod !== 'contactos' || !conectada() || !tePuedeEscribir()) return;
+  if (typeof R === 'undefined' || R.mod !== 'contactos' || !conectada() || !puedeMod('contactos', 'crear')) return; // 2.34.6: según el permiso, no el rol
   if (root.querySelector('.cn-hbtn')) return;
   const h = root.querySelector('.mod-h'); if (!h) return;
   let acts = h.querySelector(':scope > .acts'); if (!acts) { acts = document.createElement('div'); acts.className = 'acts'; h.append(acts); }
@@ -11182,7 +11182,7 @@ AgoraTabla.alPintar(root => {
 
 /* ---------- «Agregar manual» en el encabezado de los módulos de registros (también sin tabla) ---------- */
 AgoraTabla.alPintar(root => {
-  if (typeof R === 'undefined' || !TE_MANUAL.includes(R.mod) || !tePuedeEscribir()) return;
+  if (typeof R === 'undefined' || !TE_MANUAL.includes(R.mod) || !tePuedeEscribir() || !puedeMod(R.mod, 'crear')) return;
   if (['tareas', 'productos'].includes(R.mod)) return; // 2.4.0 · ya tienen «Nueva tarea» y «Nuevo producto»: un solo botón
   if (conectada() && EN_VIVO.includes(R.mod)) return;
   const reg = teRegistro(null, R.mod); if (!reg || (reg === 'productos' && !teAdmin())) return;

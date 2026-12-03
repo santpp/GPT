@@ -140,7 +140,12 @@ final class MotorMobile {
    }
   }
   $puede=static function(string $k)use($a):bool{try{$a->permit($k);return true;}catch(HttpError){return false;}};
-  $escribe=$puede('conversaciones.atender');$reasigna=$puede('conversaciones.reasignar');
+  $reasigna=$puede('conversaciones.reasignar');
+  // 2.34.6 · Cada acción de la cuenta sigue el permiso de su propio módulo (antes las tres dependían de «Responder» o de «Contactos → Editar»):
+  // responder = Bandeja → Responder, editar el contacto = Contactos → Editar, mover o editar oportunidades = Oportunidades → Editar.
+  $ef=in_array($user['role'],['MASTER','SUPERADMIN'],true)?null:\Agora\Security\Modulos::de($erp,$user,(int)$tenant);
+  $escribe=['sendMessages'=>['bandeja','crear'],'editContacts'=>['contactos','editar'],'editOpportunities'=>['oportunidades','editar']];
+  foreach($escribe as $k=>[$modulo,$acc])$escribe[$k]=$ef===null||($ef[$modulo][$acc]??false);
   // 2.4.0 · una tarea creada o completada desde la ficha del contacto queda también en el módulo Tareas (misma tarea, mismo identificador).
   $alActuar=static function(string $accion,string $contactId,array $input,array $r,array $conv)use($erp,$a,$user,$tenant):void{
    $rec=new \Agora\Services\Records($erp,$a);
@@ -165,7 +170,7 @@ final class MotorMobile {
    $eu=$enlace?(\query('SELECT * FROM external_users WHERE connection_id=? AND active=TRUE AND external_user_id=? LIMIT 1',[$connection['id'],$enlace['id']])->fetch()?:null):null;
    if(!$restringido){$caps=$full;}
    else{$caps=$eu?\PermissionPolicy::capabilities($eu+['identity_type'=>'external']):array_map(fn($v)=>false,$full);$caps['assignedDataOnly']=true;}
-   foreach(['sendMessages','editContacts','editOpportunities'] as $k)$caps[$k]=($caps[$k]??false)&&$escribe;
+   foreach($escribe as $k=>$v)$caps[$k]=($caps[$k]??false)&&$v;
    return ['external_user_id'=>$eu['external_user_id']??null,'capabilities'=>$caps,'assigned_data_only'=>$caps['assignedDataOnly'],'can_assign'=>$reasigna, /* 2.29.1: «Reasignar» se puede dar por persona aunque el rol solo vea lo suyo */'role_name'=>$eu['role_name']??null,'role_type'=>$eu['role_type']??null];
   }];
   $u=['id'=>(int)$user['id'],'tenant_id'=>self::AGENCIA,'email'=>(string)$user['email'],'role'=>$restringido?'team':'administrator','identity_type'=>$restringido?'external':'native','ghl_user_id'=>null];

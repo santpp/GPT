@@ -1,5 +1,10 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.34.6 · Revisión de permisos: crear contacto, oportunidades y la ficha (3 dic, pregunta del usuario):**
+- **Cada acción sigue el permiso de su módulo.** Antes, todo lo que se guardaba (crear un contacto, mover una oportunidad…) pedía además «Responder» de la Bandeja o «Contactos → Editar». Ahora basta el permiso del módulo: **Contactos → Crear** para crear contactos, **Oportunidades → Editar** para moverlas o editarlas, **Contactos → Editar** para la ficha y **Bandeja → Responder** para escribir.
+- Quien tiene «Responder» pero no Oportunidades → Editar ya no puede mover oportunidades en el tablero (antes sí); quien tiene Oportunidades → Editar sin «Responder» ahora sí puede.
+- **«Nuevo contacto»** aparece según Contactos → Crear, no según el rol: si a una persona de consulta se le enciende, lo ve y puede crear. Prueba: `tests/fixes-2346.py` (12).
+
 **Novedades 2.34.5 · «Editar» en la ficha del contacto de la Bandeja (3 dic, reporte del usuario):**
 - Quien tiene **Contactos → Editar** ya ve «Editar» en la ficha del contacto dentro de la Bandeja. Antes se escondía si la persona no tenía **Bandeja → Reasignar** (los ejecutivos no lo tienen por plantilla). Ahora cada botón de la ficha sigue el permiso de su módulo: «Editar» el de Contactos, «Asignar» el de la Bandeja, oportunidades y tareas los suyos.
 - Guardar la ficha exige en el servidor Contactos → Editar. Con «Entrar como» se ve igual que la persona, pero sigue siendo solo mirar: no se guarda. Prueba: `tests/fixes-2345.py` (10).

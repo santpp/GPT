@@ -77,7 +77,8 @@ try{
  if($api->a->user&&\Agora\Core\MotorMobile::atiende($path,$method)){
   $tenantVivo=$api->a->workspace();
   if(\Agora\Core\MotorMobile::conectada($db,$tenantVivo)){
-   $api->a->permit($method==='GET'?'datos.consultar':($path==='workspace/assign'?'conversaciones.reasignar':'conversaciones.atender'));
+   // 2.34.6 · Si el permiso del módulo ya aprobó la ruta (Oportunidades → Editar, Contactos → Editar, Tareas…), no se pide además «Responder».
+   if(!\Agora\Security\Modulos::$ruta)$api->a->permit($method==='GET'?'datos.consultar':($path==='workspace/assign'?'conversaciones.reasignar':'conversaciones.atender'));
    if($method!=='GET')$api->a->rate('writes:'.$api->a->user['id'],120,60);
    \Agora\Core\MotorMobile::atender($db,$config,$api->a,$path,$method);
   }
