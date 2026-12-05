@@ -70,9 +70,7 @@ final class IesoPdf {
      $this->c->texto(self::L+342,$this->y+self::TAM,[['C.I.',true]],self::TAM);$this->c->texto(self::L+366,$this->y+self::TAM,[[(string)$ci,false]],self::TAM);$this->c->linea(self::L+364,$this->y+self::TAM+2.5,self::L+self::ANCHO,$this->y+self::TAM+2.5,[90,90,90],0.5);
      $this->y+=self::INTER+2;}
     $this->y+=2;break;
-   case 'falta':
-    $t='Falta el texto de la página 2 del contrato original (después de la cláusula 2.f). Completar en la plantilla antes de usar este contrato.';
-    $this->cabe(40);$this->c->rect(self::L,$this->y,self::ANCHO,34,[253,236,234],self::ROJO,0.8);$yy=$this->y;$this->y+=7;$this->parrafo([[$t,true]],8,false,9.4,12,self::L+8,self::ANCHO-16,false,self::ROJO);$this->y=$yy+34+9;break;
+   case 'falta':break; // 2.38.4 · IESO en uso tal cual (usuario): sin el recuadro rojo; la página 2 se completa cuando IESO la mande
    case 'lugar':$this->cabe(self::INTER);$this->parrafo([['San Joaquín de Turmero, '.($v['fecha_dia']??'____').' de '.($v['fecha_mes']??'__________').' del '.($v['fecha_anio']??'______').'.',false]]);$this->y+=10;break;
    case 'firmas':$this->firmas();break;
   }

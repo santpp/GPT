@@ -74,7 +74,7 @@ try:
     ok(st==200 and pdf[:5]==b'%PDF-','vista previa del contrato en PDF')
     for frase in ['CONTRATO DE AFILIACIÓN PARA EL PROGRAMA','Plan Familiar','MARÍA PÉREZ','JOSÉ PÉREZ','V-31222333','USD 130,00','12 cuotas mensuales de USD 10,00','diez dólares estadounidenses','EXCLUSIONES DEL PLAN','Por el afiliado','Por IESO']:
         ok(frase in t,f'el PDF dice «{frase}»')
-    ok('Falta el texto de la página 2' in t,'el PDF marca en rojo el texto que falta del original (página 2)')
+    ok('Falta el texto' not in t and '…practicarán sin costo adicional' in t,'2.38.4: el PDF de IESO va sin el recuadro rojo (en uso tal cual hasta recibir la página 2)')
     ok(' 200    80 ' in im or any(l.split()[3:5]==['200','80'] for l in im.splitlines()[2:]),'el PDF usa el logo de la subcuenta')
     st,r=a.call(f'contratos/{U}/editar','POST',{'plan':'individual','afiliados':[{'nombre':'X','cedula':'1'}],'cuota':'12.5','afiliacion':'10','inicio':'2027-02-05'})
     st,d=a.call(f'contratos/{U}')

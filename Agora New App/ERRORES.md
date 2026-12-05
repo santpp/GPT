@@ -1,5 +1,6 @@
 # Agora New App · lista de errores
 
+- **2.38.4 · (sin errores nuevos)** IESO sin el aviso rojo en el PDF.
 - **2.38.3 · (sin errores nuevos del producto)** La ventana comparte con «Nuevo convenio» la misma validación (`ctCuerpo`).
 - **2.38.2 · (sin errores nuevos del producto)** Prueba: con el Correo de Ágora configurado, el inicio de sesión pide código; la prueba lo configura con `codigoAlEntrar:false` y lo deja como estaba.
 - **2.38.0 · (sin errores nuevos del producto)** El número de contrato se calculaba leyendo y guardando el contador sin bloquearlo (dos contratos a la vez podían repetir número): ahora `Contracts::siguienteNumero` bloquea la fila del contador dentro de la transacción. Sin datos de registro, la plantilla se guardaba como `[]` en vez de `{}`: `Plantillas::limpiar/de` devuelven un objeto vacío.

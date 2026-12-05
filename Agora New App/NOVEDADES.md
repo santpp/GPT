@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.38.4 · Contrato de IESO en uso (5 dic, pedido del usuario):** el PDF del contrato de afiliación ya no muestra el recuadro rojo de «falta la página 2»; queda tal cual hasta que IESO mande esa página y su firma y sello.
+
 **Novedades 2.38.3 · Enviar el convenio o contrato desde la venta (5 dic, pedido del usuario):**
 - Al registrar una venta ganada o al «Completar venta», Ágora pregunta **«¿Enviar el convenio?»** (o «¿Enviar el contrato?» en IESO). Si dices que sí, el formulario se abre en una ventana con los datos del cliente y de la venta ya puestos, muestra el total y **«Crear y enviar»** lo crea y le manda al cliente el enlace para firmar, sin salir de donde estabas.
 - Solo se pregunta a quien puede crear contratos (Admin y Ejecutivo, según los permisos). Si el correo no sale, queda el enlace para copiarlo.
