@@ -107,8 +107,24 @@ final class Modulos {
   $out=[];foreach(self::PLANTILLA as $mod=>$accs)foreach($accs as $a=>$roles)$out[$mod][$a]=in_array($rol,self::DUENOS,true)||in_array($rol,$roles,true);
   return $out;
  }
+ /** 2.35.0 · Módulos que nunca se apagan por subcuenta: sin ellos no se administra ni se vuelve a encender nada. */
+ public const FIJOS=['centro','personalizar','usuarios','conexiones','ayuda'];
+ /** 2.35.0 · Contratos, por ahora, solo para ASOCIM (decisión del usuario): una subcuenta sin elección tiene Contratos apagado. */
+ public const APAGADOS_POR_DEFECTO=['convenios','conConvenio','registro'];
+ private static array $agencia=[];
+ /** 2.35.0 · Módulos que los dueños apagaron para la subcuenta (interruptor de Agencia). Aplican a todos, dueños incluidos. */
+ public static function deAgencia(DB $db,int $t):array{
+  if($t<=0)return [];if(isset(self::$agencia[$t]))return self::$agencia[$t];
+  $s=$db->setting($t,'agencia.modulos',null);$l=is_array($s)&&is_array($s['apagados']??null)?$s['apagados']:self::APAGADOS_POR_DEFECTO;
+  return self::$agencia[$t]=array_values(array_filter($l,fn($x)=>is_string($x)&&!in_array($x,self::FIJOS,true)));
+ }
+ public static function guardarAgencia(DB $db,int $t,mixed $l):array{
+  if(!is_array($l)||!array_is_list($l)||count($l)>80)Http::fail('Lista de módulos inválida.');
+  $out=[];foreach($l as $x){if(!is_string($x)||!preg_match('/^[a-zA-Z]{2,24}$/D',$x))Http::fail('Módulo inválido.');if(!in_array($x,self::FIJOS,true))$out[$x]=true;}
+  $out=array_keys($out);$db->saveSetting($t,'agencia.modulos',['apagados'=>$out]);unset(self::$agencia[$t]);return $out;
+ }
  private static function guardado(DB $db,int $t,int $uid):array{$k=$t.':'.$uid;return self::$cache[$k]??=(array)$db->setting($t,'permissions.user.'.$uid,[]);}
- public static function olvidar():void{self::$cache=[];}
+ public static function olvidar():void{self::$cache=[];self::$agencia=[];}
  /** Lo que tiene la persona: plantilla de su rol + lo que se le cambió (y lo que se guardó con el sistema anterior). Sin «ver», sin acciones. */
  public static function efectivos(string $rol,mixed $s):array{
   $e=self::plantilla($rol);if(in_array($rol,self::DUENOS,true))return $e;
@@ -123,7 +139,11 @@ final class Modulos {
   if(in_array($rol,self::DUENOS,true))return false;$a=is_array($s)?($s['alcance']??null):null;
   return $a==='propio'?true:($a==='todo'?false:in_array($rol,self::SOLO_PROPIO,true));
  }
- public static function de(DB $db,array $u,int $t):array{return self::efectivos($u['role'],$t>0?self::guardado($db,$t,(int)$u['id']):[]);}
+ public static function de(DB $db,array $u,int $t):array{
+  $e=self::efectivos($u['role'],$t>0?self::guardado($db,$t,(int)$u['id']):[]);
+  foreach(self::deAgencia($db,$t) as $m)if(isset($e[$m]))foreach($e[$m] as $a=>$_)$e[$m][$a]=false; // 2.35.0: apagado por la agencia
+  return $e;
+ }
  /** Un permiso de función (los de antes) según los módulos de la persona. null = no depende de módulos. */
  public static function clave(DB $db,array $u,int $t,string $key):?bool{
   if(!isset(self::CLAVES[$key]))return null;$e=self::de($db,$u,$t);
@@ -138,12 +158,15 @@ final class Modulos {
  }
  /** Decide la ruta con los permisos de la persona. Si la permite, las comprobaciones de rol de esa ruta se dan por cumplidas. */
  public static function exigir(Auth $a,DB $db,string $path,string $method):void{
-  self::$ruta=false;$u=$a->user;if(!$u||in_array($u['role'],self::DUENOS,true))return;
+  self::$ruta=false;$u=$a->user;if(!$u)return;
   if($path==='workspace/auditoria'&&$method!=='GET')return; // apuntar una descarga lo hace cualquier módulo
   $regla=self::RUTAS[$path]??null;
   if(!$regla){$mejor='';foreach(self::RUTAS as $r=>$x)if(str_ends_with($r,'/')&&str_starts_with($path,$r)&&strlen($r)>strlen($mejor)){$mejor=$r;$regla=$x;}}
   if(!$regla)return;
   $t=(int)($_SERVER['HTTP_X_WORKSPACE_ID']??0);if($t<=0)return;
+  // 2.35.0 · Interruptor de Agencia: si todos los módulos de la ruta están apagados para la subcuenta, nadie entra (dueños incluidos).
+  if(!array_diff($regla[0],self::deAgencia($db,$t)))Http::fail('Este módulo no está activo en esta subcuenta. Lo enciende la agencia.',403);
+  if(in_array($u['role'],self::DUENOS,true))return;
   [$mods,$accion]=$regla;
   if($accion===null)$accion=$method==='GET'?'ver':(self::POST_ES[$path]??($method==='DELETE'?'eliminar':(in_array($method,['PUT','PATCH'],true)?'editar':'crear')));
   if($method==='GET')$accion='ver';

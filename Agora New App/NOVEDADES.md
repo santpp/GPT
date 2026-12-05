@@ -1,5 +1,11 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.35.0 · Módulos por subcuenta desde Agencia (5 dic, pedido del usuario):**
+- En **Agencia → Subcuentas → (la subcuenta) → Módulos** los dueños eligen qué módulos tiene cada subcuenta: se puede apagar un **grupo completo** (Ventas, Facturación, Contratos…) o **módulos sueltos** dentro de cada grupo.
+- Lo apagado aquí **no lo ve nadie en la subcuenta, ni siquiera los dueños**: desaparece del menú, del Inicio y de la búsqueda, el servidor lo rechaza, y si alguien abre el enlace ve «no está activo en esta subcuenta». Tampoco aparece en Personalizar → Módulos (eso sigue siendo para que la subcuenta oculte lo que no usa).
+- Inicio, Personalizar, Usuarios, Ajustes y Ayuda siempre quedan encendidos. Cada cambio queda en el registro de actividad de la agencia.
+- **Contratos, por ahora, solo para ASOCIM:** las subcuentas que nunca se configuraron tienen Contratos apagado; ASOCIM lo tiene encendido. Prueba: `tests/fixes-2350.py` (22).
+
 **Novedades 2.34.9 · Reportar la venta daba error 400 (3 dic, reporte del usuario):**
 - Al registrar la venta de una oportunidad **que ya estaba ganada en la cuenta** (por ejemplo, desde «ventas por completar»), Ágora volvía a pedirle a la cuenta que la marcara ganada, la cuenta lo rechazaba («código 400») y no se guardaba nada. Ahora, si ya está ganada, no se vuelve a pedir y la venta se registra.
 - Si la cuenta acepta la oportunidad como ganada pero rechaza el **monto**, la venta se registra igual y te avisa para que corrijas el monto en la oportunidad.

@@ -241,7 +241,7 @@ const conectada = () => !!ESPACIO?.conectada;
 /** Módulos cuyos datos se leen y escriben en la cuenta cuando la subcuenta está conectada. */
 const EN_VIVO = ['contactos', 'oportunidades', 'tareas'];
 /* 2.8.6 · Los dueños de Ágora (Master y Superadmin) ven todos los módulos, sin importar permisos, reporte cargado ni módulos apagados. */
-const moduleAllowed = id => { if (MODS[id] && esSuperAdmin()) return true;
+const moduleAllowed = id => { if (agenciaApagado(id)) return false; if (MODS[id] && esSuperAdmin()) return true;
   /* 2.30.0 · con permisos por persona: «Ver» del módulo y que el módulo aplique a la subcuenta (datos, reporte, conexión), sin mirar el rol */
   const mods = ESPACIO?.permisos?.mods; if (mods && mods[id]) { if (!mods[id].ver) return false; SIN_ROL = true; try { return !!MODS[id]?.ok(); } catch { return false; } finally { SIN_ROL = false; } }
   if (!puedeMod(id)) return false; try { return !!MODS[id]?.ok(); } catch { return false; } };
@@ -357,6 +357,7 @@ function render(focus) {
   const gen = ++GEN;
   const v = V[R.view];
   if (!v) { paint(failed('Esta pantalla no existe.')); return; }
+  if (R.mod && agenciaApagado(R.mod)) { paint(moduloSinActivar()); return; }
   if (R.mod && !moduleAllowed(R.mod)) { paint(noAccess()); return; }
   if (R.mod && moduloOculto(R.mod) && !esSuperAdmin()) { paint(moduloApagado()); return; }
   try { paint(v.render(), true); } catch (err) { paint(failed('No se pudo mostrar el módulo. Vuelve a intentarlo.')); return; }
@@ -4693,7 +4694,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.34.9').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.35.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -6133,6 +6134,13 @@ function moduloOculto(id) {
   const o = ESPACIO?.personal?.modulos?.ocultos;
   return Array.isArray(o) && o.includes(id);
 }
+/* 2.35.0 · Interruptor de Agencia: módulos que los dueños apagaron para esta subcuenta. Nadie los ve (dueños tampoco); se encienden en Agencia → Subcuenta → Módulos. */
+function agenciaApagado(id) {
+  if (['centro', 'personalizar', 'usuarios', 'conexiones', 'ayuda'].includes(id)) return false;
+  const l = ESPACIO?.agenciaModulos;
+  return Array.isArray(l) && l.includes(id);
+}
+const moduloSinActivar = () => `<section class="panel"><p class="empty"><b>${esc(MODS[R.mod]?.name || 'Este módulo')} no está activo en esta subcuenta</b>${esSuperAdmin() ? 'Puedes encenderlo en Agencia → Subcuentas → Módulos.' : 'Si lo necesitas, pídelo a Ágora Digital.'}<br><a class="btn btn-cta" href="${href('/centro')}">${icon('home')}Volver al inicio</a></p></section>`;
 const moduloApagado = () => `<section class="panel"><p class="empty"><b>${esc(MODS[R.mod]?.name || 'Módulo')} está apagado</b>Quien administra esta subcuenta lo ocultó en Personalizar → Módulos.<br><a class="btn btn-cta" href="${href('/centro')}">${icon('home')}Volver al inicio</a>${esAdmin() ? `<a class="btn" href="${href('/personalizar')}">${icon('gear')}Ir a Personalizar</a>` : ''}</p></section>`;
 
 /* ---------- 2. Productos y servicios ---------- */
@@ -6562,7 +6570,7 @@ function pzArp() {
     <ol class="pz-list pz-arp">${orden.map(sec).join('')}</ol></section>`;
 }
 function pzModulos() {
-  const grupos = Object.keys(GRUPOS).map(g => [g, Object.keys(MODS).filter(k => MODS[k].g === g && !MODS[k].fijo)]).filter(([, ids]) => ids.length);
+  const grupos = Object.keys(GRUPOS).map(g => [g, Object.keys(MODS).filter(k => MODS[k].g === g && !MODS[k].fijo && !agenciaApagado(k))]).filter(([, ids]) => ids.length);
   return `<section class="panel pf-sec">${secH('sidebar', 'Módulos de la subcuenta', 'Apaga lo que tu negocio no usa: desaparece del menú, del Inicio y de la búsqueda. Personalizar, Usuarios, Ajustes y Ayuda siempre quedan encendidos.')}
     <div class="pz-mods">${grupos.map(([g, ids]) => `<div class="pz-mod-g"><p class="pz-l"><span class="mdm-ic" style="--c:${GRUPOS[g].c}">${icon(GRUPOS[g].icon)}</span>${esc(GRUPOS[g].name)}</p>
       ${ids.map(id => { const fijo = MODULOS_FIJOS.includes(id), on = fijo || !PZ.modulos.ocultos.includes(id); return `<label class="pz-mod ${on ? 'is-on' : ''}"><span><b>${esc(MODS[id].name)}</b><small>${esc(MODS[id].desc)}</small></span><span class="pz-sw"><input type="checkbox" role="switch" data-mod-on="${id}" ${on ? 'checked' : ''} ${fijo ? 'disabled' : ''}><i aria-hidden="true"></i></span></label>`; }).join('')}${g === 'administracion' ? `<div class="pz-mod is-soon" aria-disabled="true"><span><b>Estudio <em class="soon-chip">Próximamente</em></b><small>Textos del panel, importaciones y borradores con IA. Aún no se puede encender.</small></span><span class="pz-sw"><input type="checkbox" role="switch" disabled aria-label="Estudio, próximamente"><i aria-hidden="true"></i></span></div>` : ''}</div>`).join('')}</div></section>`;
@@ -11478,6 +11486,9 @@ V.agencyAccount = {
           ${seccion('briefcase', 'Datos de la empresa', 'Cómo se identifica la subcuenta en la agencia y en los informes.',
             `<dl class="acc-datos">${dato('Empresa', esc(a.nombre || '—'))}${dato('Subcuenta', esc(a.subcuenta || '—'))}${dato('Plan', esc(a.plan || 'Sin plan'))}${dato('Código', esc(a.codigo || '—'))}${dato('Rubro', esc(a.rubro || '—'))}${dato('Moneda', esc(a.moneda || 'USD'))}${a.notas ? `<div class="pf-wide"><dt>Notas</dt><dd>${esc(a.notas)}</dd></div>` : ''}</dl>`,
             `<button type="button" class="btn btn-sm" data-acc-editar>${icon('edit')}Editar datos</button>`)}
+          ${seccion('sidebar', 'Módulos', 'Qué módulos tiene esta subcuenta. Lo apagado aquí no lo ve nadie en ella, ni siquiera desde Personalizar.',
+            agenciaModulosResumen(a),
+            `<button type="button" class="btn btn-sm" data-acc-modulos>${icon('edit')}Elegir módulos</button>`)}
           ${seccion('team', 'Personas', 'Quién entra a esta subcuenta y con qué rol.',
             `<div class="acc-stats"><div><b>${NI.format(usuarios)}</b><small>${usuarios === 1 ? 'usuario' : 'usuarios'}</small></div><div><b>${NI.format(activos)}</b><small>con acceso</small></div><div><b>${NI.format(Math.max(0, usuarios - activos))}</b><small>sin acceso</small></div></div>`,
             `<button type="button" class="btn btn-sm" data-acc-personas>${icon('users')}Administrar usuarios</button>`)}
@@ -11499,11 +11510,44 @@ V.agencyAccount = {
     root.querySelector('[data-acc-editar]')?.addEventListener('click', () => agenciaCuentaEditar(a));
     root.querySelector('[data-acc-tipo]')?.addEventListener('click', () => perfilEditar(a));
     root.querySelector('[data-acc-personas]')?.addEventListener('click', () => agenciaUsuarios(a.id, AGENCY_ACCOUNTS || []));
+    root.querySelector('[data-acc-modulos]')?.addEventListener('click', () => agenciaModulosEditar(a));
     root.querySelector('[data-acc-estado]')?.addEventListener('click', () => agenciaCambiarEstado(a, agenciaEstado(a) === 'activa' ? 'inactiva' : 'activa'));
     root.querySelector('[data-acc-borrar]')?.addEventListener('click', () => agenciaBorrarSubcuenta(a));
     root.querySelectorAll('[data-log]').forEach(b => b.onclick = () => fichaForenseAuditoria(b.dataset.log));
   },
 };
+/* 2.35.0 · Interruptor maestro de módulos por subcuenta (Agencia). Grupos y submódulos; Inicio, Personalizar, Usuarios, Ajustes y Ayuda siempre quedan. */
+const AG_MOD_FIJOS = ['centro', 'personalizar', 'usuarios', 'conexiones', 'ayuda'];
+const agenciaModulosGrupos = () => Object.keys(GRUPOS).map(g => [g, Object.keys(MODS).filter(k => MODS[k].g === g && !MODS[k].dentro && !AG_MOD_FIJOS.includes(k))]).filter(([, ids]) => ids.length);
+function agenciaModulosResumen(a) {
+  const off = a.modulosApagados || [], grupos = agenciaModulosGrupos();
+  const total = grupos.reduce((n, [, ids]) => n + ids.length, 0), apagados = grupos.reduce((n, [, ids]) => n + ids.filter(k => off.includes(k)).length, 0);
+  const chips = grupos.map(([g, ids]) => { const on = ids.filter(k => !off.includes(k)).length; return `<li class="agm-chip ${on === 0 ? 'is-off' : on < ids.length ? 'is-part' : ''}"><span class="mdm-ic" style="--c:${GRUPOS[g].c}">${icon(GRUPOS[g].icon)}</span>${esc(GRUPOS[g].name)}<small>${on === ids.length ? 'Todo' : on === 0 ? 'Apagado' : on + ' de ' + ids.length}</small></li>`; }).join('');
+  return `<div class="acc-stats"><div><b>${NI.format(total - apagados)}</b><small>encendidos</small></div><div><b>${NI.format(apagados)}</b><small>apagados</small></div></div><ul class="agm-chips">${chips}</ul>`;
+}
+function agenciaModulosEditar(a) {
+  const off = new Set(a.modulosApagados || []);
+  const grupos = agenciaModulosGrupos();
+  const s = openModal(modalHead('Módulos de ' + esc(a.nombre || a.name), 'Enciende o apaga grupos completos o módulos sueltos. Lo apagado desaparece del menú, del Inicio, de la búsqueda y del servidor para todos en esta subcuenta.') +
+    `<div class="agm-mods">${grupos.map(([g, ids]) => `<fieldset class="agm-g" data-agm-g="${g}"><legend class="pz-mod agm-gh"><span><b><span class="mdm-ic" style="--c:${GRUPOS[g].c}">${icon(GRUPOS[g].icon)}</span>${esc(GRUPOS[g].name)}</b><small>Todo el grupo</small></span><span class="pz-sw"><input type="checkbox" role="switch" data-agm-grupo="${g}" aria-label="Grupo ${esc(GRUPOS[g].name)}"><i aria-hidden="true"></i></span></legend>
+      ${ids.map(id => `<label class="pz-mod agm-m"><span><b>${esc(MODS[id].name)}</b><small>${esc(MODS[id].desc)}</small></span><span class="pz-sw"><input type="checkbox" role="switch" data-agm="${id}" ${off.has(id) ? '' : 'checked'}><i aria-hidden="true"></i></span></label>`).join('')}</fieldset>`).join('')}
+      <p class="bx-help">Siempre encendidos: Inicio, Personalizar, Usuarios, Ajustes y Ayuda.</p></div>
+    <p class="fld-err" role="alert"></p><div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="button" data-agm-ok>Guardar módulos</button></div>`, {wide: true});
+  const sync = () => s.querySelectorAll('[data-agm-g]').forEach(f => { const hs = [...f.querySelectorAll('[data-agm]')], on = hs.filter(h => h.checked).length, gs = f.querySelector('[data-agm-grupo]'); gs.checked = on > 0; gs.indeterminate = on > 0 && on < hs.length; f.classList.toggle('is-off', on === 0); });
+  s.querySelectorAll('[data-agm-grupo]').forEach(gs => gs.onchange = () => { gs.closest('[data-agm-g]').querySelectorAll('[data-agm]').forEach(h => h.checked = gs.checked); sync(); });
+  s.querySelectorAll('[data-agm]').forEach(h => h.onchange = sync);
+  sync();
+  s.querySelector('[data-agm-ok]').onclick = async e => {
+    const b = e.currentTarget, apagados = [...s.querySelectorAll('[data-agm]')].filter(h => !h.checked).map(h => h.dataset.agm);
+    busy(b, true, 'Guardando…');
+    try {
+      const r = await agoraApi('agency/accounts/modulos', {method: 'PUT', body: {id: a.id, apagados}});
+      a.modulosApagados = r.apagados || apagados; busy(b, false); closeModal();
+      await Promise.all([cargarAgencia(), cargarActividadAgencia(), bootEspacio()]).catch(() => {});
+      repaint(); toast('Módulos de la subcuenta guardados.');
+    } catch (x) { busy(b, false); s.querySelector('.fld-err').textContent = x.message || 'No se pudo guardar.'; }
+  };
+}
 function agenciaDetalleModal(a) {
   const modal = openModal(modalHead('Administrar ' + esc(a.nombre || a.name), esc(a.subcuenta || a.name)) +
   `<div class="form"><p class="dialog-copy">Configura la identidad y los accesos de esta subcuenta.</p><p class="dialog-copy">Código: <strong style="font-family:monospace;letter-spacing:0.04em">${esc(a.codigo||'Sin asignar')}</strong> · Rubro: ${esc(a.rubro||'Otro')} · Moneda: ${esc(a.moneda||'USD')}${window.__DEMO__?' · Datos de demostración':''}</p>${agenciaCobrosResumenHtml(a)}<p class="dialog-copy">Plan: ${esc(a.plan || 'Sin configurar')} · ${esc(agenciaVenceTexto(a))} · ${Number(a.usuarios || 0)} usuarios · Último acceso: ${esc(a.ultimoAcceso || 'sin registros')}</p><div class="form-ft" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="btn" id="ag-editar">Editar empresa</button><button type="button" class="btn" id="ag-personas">Administrar usuarios</button>${esMaster() ? `<button type="button" class="btn" id="ag-cobros">${icon('coins')}Cobros y servicios</button>` : ''}${esMaster() || esSuperAdmin() ? `<button type="button" class="btn ${agenciaEstado(a) === 'activa' ? 'btn-danger' : ''}" id="ag-estado">${agenciaEstado(a) === 'activa' ? 'Desactivar' : 'Reactivar'}</button>` : ''}<button type="button" class="btn btn-cta" id="ag-abrir" ${agenciaEstado(a) === 'activa' ? '' : 'disabled'}>Entrar</button></div></div>`);

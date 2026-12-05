@@ -1530,3 +1530,17 @@ main#app #view.ag[data-view="inbox"] .live-toolbar{margin:0 0 8px!important}
   /* la animación de entrada deja un transform en #view, y con transform «fixed» se pega a #view y no a la pantalla */
   main#app #view.ag:has(.live-inbox-layout.chat-open:not(.contact-open)){transform:none!important;animation:none!important;filter:none!important}
 }
+/* 2.35.0 · Agencia → Subcuenta → Módulos (interruptor maestro) */
+.agm-chips{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.agm-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;font-weight:600}
+.agm-chip small{color:var(--muted);font-weight:500}
+.agm-chip .mdm-ic{width:22px;height:22px}
+.agm-chip.is-off{opacity:.55;text-decoration:line-through}
+.agm-chip.is-part small{color:var(--warn,#b26b00)}
+.agm-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px 22px;max-height:62vh;overflow:auto;padding-right:4px}
+.agm-g{border:0;margin:0;padding:0;min-width:0}
+.agm-gh{width:100%;border-bottom:2px solid var(--line)}
+.agm-gh b{display:inline-flex;align-items:center;gap:8px}
+.agm-g.is-off .agm-m{opacity:.55}
+.agm-m{padding-left:12px}
+@media (max-width:600px){.agm-mods{grid-template-columns:1fr;max-height:none}}

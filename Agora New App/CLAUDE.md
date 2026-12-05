@@ -182,7 +182,7 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 
 ## Decisiones vigentes del ERP
 
-- Ventas desde el 1/1/2026. «Nuevo convenio» lleva a contratos.agoradigital.app. Estudiantes solo en subcuentas de educación. No se fusionan ni esconden módulos.
+- Ventas desde el 1/1/2026. Contratos se hace dentro del ERP (2.36.0) y por ahora solo en ASOCIM. **Módulos por subcuenta (2.35.0):** Agencia → Subcuenta → Módulos (`agencia.modulos`, `Modulos::deAgencia`); lo apagado no existe para nadie en la subcuenta, dueños incluidos. Estudiantes solo en subcuentas de educación. No se fusionan ni esconden módulos.
 - **En espera:** módulo de agenda de citas (lo pidió el cliente; el usuario lo dejó para después).
 - **Futuro lejano:** inventario (estaba en Mobile; pasó al ERP el 2 dic 2026, cuando terminó el soporte de Mobile).
 - **En pausa:** publicar o borrar publicaciones, conexión directa con Meta. (Avisos push: hechos en 2.34.0.)
