@@ -1544,3 +1544,13 @@ main#app #view.ag[data-view="inbox"] .live-toolbar{margin:0 0 8px!important}
 .agm-g.is-off .agm-m{opacity:.55}
 .agm-m{padding-left:12px}
 @media (max-width:600px){.agm-mods{grid-template-columns:1fr;max-height:none}}
+/* 2.36.0 · Nuevo convenio: viernes del mes (4 cuotas) */
+.nv-viernes{border:0;margin:0;padding:0;min-width:0}
+.nv-viernes legend{font-weight:600;font-size:13.5px;margin-bottom:6px;padding:0}
+.nv-v{display:flex;flex-wrap:wrap;gap:8px}
+.nv-v label{position:relative;cursor:pointer}
+.nv-v input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.nv-v span{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-size:13.5px;font-weight:600;background:var(--bg,#fff)}
+.nv-v input:checked+span{background:var(--ag-1,#8a1538);border-color:var(--ag-1,#8a1538);color:#fff}
+.nv-v input:focus-visible+span{outline:2px solid var(--ag-2,#1a2a6c);outline-offset:2px}
+.nv-viernes .hint{display:block;margin-top:6px}

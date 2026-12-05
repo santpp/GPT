@@ -1,2 +1,41 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
-(async()=>{const token=location.hash.slice(1),status=document.querySelector('#status'),content=document.querySelector('#content'),form=document.querySelector('#sign');const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));try{const r=await fetch('/api/sign?token='+encodeURIComponent(token));const d=await r.json();if(!r.ok)throw Error(d.error);status.textContent=d.cliente+' · Referencia '+d.uid;content.innerHTML='<p>Total USD: <b>'+esc(d.calculo.total_a_pagar)+'</b></p><table><thead><tr><th>Cuota</th><th>Vencimiento</th><th>USD</th></tr></thead><tbody>'+d.calculo.cuotas.map(q=>'<tr><td>'+esc(q.numero)+'</td><td>'+esc(q.vencimiento)+'</td><td>'+esc(q.monto)+'</td></tr>').join('')+'</tbody></table><p>'+d.calculo.cargos.map(c=>esc(c.concepto)+': USD '+esc(c.monto)).join(' · ')+'</p>';form.hidden=false;form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('button');button.disabled=true;try{const rr=await fetch('/api/sign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,name:form.elements.name.value,accept:form.elements.accept.checked})}),res=await rr.json();if(!rr.ok)throw Error(res.error);form.hidden=true;status.textContent='Aceptación registrada. Referencia: '+res.uid;}catch(x){status.textContent=x.message;button.disabled=false;}};}catch(x){status.textContent=x.message;}})();
+/* 2.36.0 · Firma del convenio desde el enlace del cliente: resumen, PDF completo y firma dibujada (va en los tres lugares del convenio). */
+(async () => {
+  const token = location.hash.slice(1), $ = s => document.querySelector(s), estado = $('#estado');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const aviso = (t, cls = '') => { estado.textContent = t; estado.className = cls; };
+  let d;
+  try { const r = await fetch('/api/sign?token=' + encodeURIComponent(token)); d = await r.json(); if (!r.ok) throw Error(d.error || 'No se pudo abrir el convenio.'); }
+  catch (x) { $('#quien').textContent = ''; aviso(x.message, 'mal'); return; }
+  const c = d.convenio, k = d.calculo, dato = (t, v) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`;
+  $('#quien').textContent = (c ? c.empresa + ' · ' : '') + d.cliente;
+  $('#datos').innerHTML = c
+    ? dato('Nombre', c.nombre) + dato('Cédula', c.cedula) + dato('Duración', c.meses + (c.meses === 1 ? ' mes' : ' meses')) + dato('Cuota mensual', '$ ' + c.cuota) + dato('Modalidad de pago', c.modalidad) + dato('Precio del curso', '$ ' + c.precio) + (c.inscripcion !== '0' ? dato('Inscripción', '$ ' + c.inscripcion) : '')
+    : dato('Total a pagar', 'USD ' + k.total_a_pagar) + dato('Cuotas', k.cuotas.length);
+  $('#ver').href = '/api/sign/pdf?token=' + encodeURIComponent(token);
+  $('#resumen').hidden = false; $('#firmar').hidden = false;
+  const form = $('#firmar'), cv = $('#lienzo'), ph = $('#ph'), conFirma = !!(c && c.firma);
+  if (!conFirma) cv.closest('.pad').hidden = true, $('#borrar').hidden = true, form.querySelector('p').hidden = true;
+  const ctx = cv.getContext('2d'); let trazos = 0, dibujando = false, ult = null;
+  const medir = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = 2.4; ctx.strokeStyle = '#10153f'; trazos = 0; ph.hidden = false; };
+  medir(); let ancho = cv.getBoundingClientRect().width; addEventListener('resize', () => { const w = cv.getBoundingClientRect().width; if (Math.abs(w - ancho) > 2) { ancho = w; medir(); } });
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => { dibujando = true; ult = pos(e); cv.setPointerCapture(e.pointerId); ph.hidden = true; ctx.beginPath(); ctx.arc(ult[0], ult[1], 1.1, 0, 7); ctx.fillStyle = ctx.strokeStyle; ctx.fill(); trazos++; });
+  cv.addEventListener('pointermove', e => { if (!dibujando) return; const p = pos(e); ctx.beginPath(); ctx.moveTo(...ult); ctx.lineTo(...p); ctx.stroke(); ult = p; trazos++; });
+  const fin = () => { dibujando = false; }; cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+  $('#borrar').onclick = () => { ctx.clearRect(0, 0, cv.width, cv.height); medir(); };
+  form.onsubmit = async e => {
+    e.preventDefault(); const b = form.querySelector('[type=submit]');
+    if (!form.elements.name.value.trim()) return aviso('Escribe tu nombre completo.', 'mal');
+    if (conFirma && trazos < 8) return aviso('Dibuja tu firma en el recuadro.', 'mal');
+    if (!form.elements.accept.checked) return aviso('Para firmar, marca que leíste y aceptas el convenio.', 'mal');
+    b.disabled = true; aviso('Firmando…');
+    try {
+      const body = {token, name: form.elements.name.value.trim(), accept: true}; if (conFirma) body.firma = cv.toDataURL('image/png');
+      const t = await (await fetch('/api/session/csrf', {credentials: 'same-origin', cache: 'no-store'})).json();
+      const r = await fetch('/api/sign', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': t.csrf || ''}, body: JSON.stringify(body)}), res = await r.json();
+      if (!r.ok) throw Error(res.error || 'No se pudo firmar.');
+      form.hidden = true; $('#ver').hidden = true; aviso('Listo. Tu convenio quedó firmado. Puedes cerrar esta página.', 'ok');
+    } catch (x) { b.disabled = false; aviso(x.message, 'mal'); }
+  };
+})();

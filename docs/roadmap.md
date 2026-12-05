@@ -332,6 +332,7 @@ Sin webhooks, “tiempo real” significa consulta frecuente: el chat visible pu
 - **2.34.7 (3 de diciembre)**: revisión del resto de permisos: consulta y ejecutivos ya no pueden cambiar los indicadores; configurar embudos es de Personalizar; lo editable en Productos, Embudos, Indicadores y Migración sigue el permiso, no el rol.
 - **2.34.8 (3 de diciembre)**: solo los dueños eliminan contactos (las filas de contactos agregadas a mano; en la cuenta no se borran desde Ágora).
 - **2.34.9 (3 de diciembre)**: reportar la venta de una oportunidad ya ganada en la cuenta ya no da «código 400»; si la cuenta rechaza el monto, la venta se registra y avisa; los rechazos de la cuenta dicen su motivo.
+- **2.36.0 (5 de diciembre)**: Contratos dentro de Ágora con el motor de ASOCIM: «Nuevo convenio» en Ágora, reglas de cálculo del motor, PDF con el diseño del convenio, firma dibujada del cliente en los tres lugares y firma y sello del jefe de ventas; se ofrece el convenio al registrar una venta.
 - **2.35.0 (5 de diciembre)**: interruptor maestro de módulos por subcuenta en Agencia (grupos y submódulos; lo apagado no existe para nadie en la subcuenta). Contratos encendido solo en ASOCIM.
 - **2.31.0 (1 de diciembre)**: «Entrar como» para dueños: miran Ágora como cualquier persona de una subcuenta, solo para mirar y con auditoría.
 - **2.30.0 (1 de diciembre)**: el rol es solo una plantilla de permisos (como en la cuenta): a cada persona se le enciende o apaga cualquier módulo, acción y alcance; el servidor decide con los permisos de la persona.

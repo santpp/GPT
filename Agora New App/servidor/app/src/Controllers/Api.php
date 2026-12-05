@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.35.0'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.36.0'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -19,6 +19,7 @@ final class Api {
   // 2.32.0 · Entrar con huella o rostro (sin sesión): reto y comprobación de la firma del equipo.
   if($m==='POST'&&$p==='biometria/opciones-entrar')return (new \Agora\Security\Biometria($this->db,$this->a,$this->config))->opcionesEntrar();
   if($m==='POST'&&$p==='biometria/entrar')return (new \Agora\Security\Biometria($this->db,$this->a,$this->config))->entrar($b);
+  if($p==='sign/pdf'&&$m==='GET')$this->c->publicPdf(); // 2.36.0 · el PDF del convenio desde el enlace del cliente
   if($p==='sign'&&in_array($m,['GET','POST']))return $this->c->publicSign($m,$b);
   if($p==='factura-publica'&&$m==='GET'){$this->a->rate('factura-publica:'.Auth::ipCliente(),60,600);return (new Facturacion($this->db,$this->a,$this->config))->publica((string)($_GET['t']??''));} // 2.20.0
   $this->a->requireUser();
@@ -232,7 +233,7 @@ final class Api {
   if($p==='contratos'&&$m==='POST')return $this->c->create($b);
   if($p==='contratos/calculo'&&$m==='POST')return Contracts::calculate($b);
   if(preg_match('~^contratos/([a-f0-9]{24})(?:/(enviar|enlace|revocar|editar|cliente))?$~D',$p,$match)){if($m==='GET'&&!isset($match[2]))return $this->c->detail($match[1]);if($m==='DELETE'&&!isset($match[2]))return $this->c->mutate($match[1],'delete',$b);if($m==='POST'&&isset($match[2]))return $this->c->mutate($match[1],$match[2],$b);}
-  if(preg_match('~^contratos/([a-f0-9]{24})/pdf/(previa|enviado|firmado)$~D',$p,$match)&&$m==='GET'){$d=$this->c->detail($match[1]);if($match[2]==='firmado'&&$d['estado']!=='FIRMADO')Http::fail('No existe documento firmado.',404);header('Content-Type: application/pdf');header('Cache-Control: no-store');header('Content-Disposition: inline; filename="convenio-'.$match[1].'.pdf"');echo Contracts::document($d);exit;}
+  if(preg_match('~^contratos/([a-f0-9]{24})/pdf/(previa|enviado|firmado)$~D',$p,$match)&&$m==='GET')$this->c->pdfDe($match[1],$match[2]); // 2.36.0
   if($p==='ghl/contactos/buscar'&&$m==='POST'){$_GET['query']=$b['consulta']??$b['q']??$b['query']??$b['busqueda']??''/* 2.14.0 · M8: la pantalla manda «consulta» */;$page=$this->r->page('contact');return ['contactos'=>array_map(fn($c)=>['id'=>$c['id'],'nombre'=>$c['name']??trim(($c['firstName']??'').' '.($c['lastName']??'')),'correo'=>$c['email']??'','telefono'=>$c['phone']??'','cedula'=>$c['cedula']??''],$page['items'])];}
   if($p==='workspace/contacts'&&$m==='GET')return $this->r->page('contact');
   if($p==='workspace/record'&&in_array($m,['GET','POST']))return $this->w->contacts($m,$b);

@@ -4,7 +4,7 @@
 1 Con la subcuenta conectada, Tareas no ofrece plantilla ni «Cargar desde Excel» (antes abría Migración en Productos).
 2 Las ventas empiezan desde el 1/1/2026 (crear, editar e importar).
 3 Una mensualidad sin fin siempre tiene cobros por delante.  4 Editarla no pierde cobros pagados después del 12.
-5 «Nuevo convenio» solo lleva a contratos.agoradigital.app.  7-8 Tablero comercial sin contradicciones ni «null».
+5 «Nuevo convenio» se arma en Ágora (desde 2.36.0; antes llevaba a contratos.agoradigital.app).  7-8 Tablero comercial sin contradicciones ni «null».
 12 Excel: «0.750» es 0,75 y «2026» no es una fecha.
 Requiere la API local en :8090 con ASOCIM conectada (tests/motor-puente.py). No es repetible sin límite: crea ventas de prueba.
 Uso: python3 tests/fixes-296.py"""
@@ -96,7 +96,8 @@ with sync_playwright() as pw:
         pg.locator('.mod-h .mg-hbtn').click();pg.wait_for_timeout(400);ops=pg.locator('.mg-hpop [data-op]').evaluate_all('l=>l.map(x=>x.dataset.op)');pg.keyboard.press('Escape')
     ok('cargar' not in ops and 'plantilla' not in ops,f'Tareas con la subcuenta conectada: sin plantilla ni carga por Excel ({ops})')
     pg.goto(B+'/contratos/nuevo');pg.wait_for_timeout(2500)
-    ok(pg.locator('a[href="https://contratos.agoradigital.app"][target=_blank]').count()==1 and pg.locator('[data-form="buscar-nuevo"]').count()==0,'«Nuevo convenio» solo lleva a contratos.agoradigital.app')
+    # 2.36.0 · Decisión nueva del usuario: el convenio se arma en Ágora (ya no se manda a contratos.agoradigital.app).
+    ok(pg.locator('a[href^="https://contratos.agoradigital.app"]').count()==0 and pg.locator('[data-form="buscar-nuevo"]').count()==1,'«Nuevo convenio» se arma en Ágora (2.36.0)')
     pg.goto(B+'/comercial');pg.wait_for_timeout(7000);pg.mouse.wheel(0,6000);pg.wait_for_timeout(3000)
     t=pg.evaluate("document.querySelector('main').innerText")
     ok('null' not in t,'el Tablero no muestra «null»')

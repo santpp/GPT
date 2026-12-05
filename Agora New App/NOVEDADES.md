@@ -1,5 +1,13 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.36.0 · Contratos dentro de Ágora (5 dic, pedido del usuario):**
+- **«Nuevo convenio» se arma en Ágora**, ya no en contratos.agoradigital.app (puedes apagar esa página). Buscas al alumno entre los contactos de la cuenta (o escribes sus datos a mano), pones cuota, meses, inicio, cuotas por mes (1, 2 o 4), inscripción y descuento, y ves el total al instante. Por ahora Contratos solo está encendido en ASOCIM.
+- **Las reglas son las del motor de ASOCIM:** precio = cuota × meses; 1 cuota vence el 30, 2 cuotas el 15 y el 30, 4 cuotas los viernes que elijas del mes (si el mes no tiene día 30 o 5.º viernes, el último día); la última parte del mes se queda con el redondeo; hasta 20 meses.
+- **El PDF del convenio tiene el diseño del original:** logo, marca de agua, pie con los datos de ASOCIM, las 10 cláusulas, cierre en Maracay, el anexo con el cronograma mes a mes y los meses en español (el original decía «October»). Se genera en el servidor, sin instalar nada.
+- **Firmas:** en «POR ASOCIM C.A» va el nombre de quien envía el convenio con la firma y el sello del jefe de ventas. El cliente abre su enlace, lee el PDF completo y **dibuja su firma** con el dedo o el ratón; la firma queda en los tres lugares del convenio (página 2, cláusula 9 y cierre) con la fecha.
+- **Al registrar una venta** en una subcuenta con Contratos, Ágora pregunta si quieres crear el convenio y abre el formulario con los datos del alumno ya puestos.
+- Arreglado: la página de firma del cliente no podía enviar la firma (le faltaba la protección de la sesión). Prueba: `tests/fixes-2360.py` (32).
+
 **Novedades 2.35.0 · Módulos por subcuenta desde Agencia (5 dic, pedido del usuario):**
 - En **Agencia → Subcuentas → (la subcuenta) → Módulos** los dueños eligen qué módulos tiene cada subcuenta: se puede apagar un **grupo completo** (Ventas, Facturación, Contratos…) o **módulos sueltos** dentro de cada grupo.
 - Lo apagado aquí **no lo ve nadie en la subcuenta, ni siquiera los dueños**: desaparece del menú, del Inicio y de la búsqueda, el servidor lo rechaza, y si alguien abre el enlace ve «no está activo en esta subcuenta». Tampoco aparece en Personalizar → Módulos (eso sigue siendo para que la subcuenta oculte lo que no usa).

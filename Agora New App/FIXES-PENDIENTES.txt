@@ -50,6 +50,11 @@ SIN PROBAR (no se puede desde el entorno de desarrollo)
   (cifra vacía), fixes-2111.py (cifras en dos columnas en el teléfono).
   venta-cuenta.py: «ventas por completar» busca las ganadas del mes y la de prueba (o2) es de noviembre en la cuenta simulada. No es del producto; rehacer los datos de prueba.
 
+== Contratos 2.36.0: lo que queda ==
+- Copia del convenio firmado por correo. Qué pasa: el detalle dice que el cliente y el personal reciben la copia, pero al firmar solo se avisa en la campana (y push). Por qué importa: el cliente se queda sin su copia. Cómo verlo: firmar un convenio y revisar el buzón. Idea: al firmar, `correoCliente` con un enlace de descarga (como las facturas, `agora_doc_links`) o adjunto si el canal lo permite.
+- Probar con la cuenta real: que el correo del enlace llegue desde la subcuenta de ASOCIM y que el PDF se vea en el teléfono del cliente (aquí solo con la cuenta simulada).
+- Los convenios hechos en contratos.agoradigital.app no están en Ágora. Si se quieren aquí, hace falta un importador desde su base (esquema en el motor inicial: contratos, versiones, firmas).
+
 == Limpieza UI (revisión de «AI slop» del 2 dic 2026; el usuario: «dejémoslo para post refactorización») ==
 Textos:
 1. Frases de relleno: «en un solo lugar» (4), «de un vistazo» (2), «Búsqueda en tiempo real». Quitarlas o decir el dato.

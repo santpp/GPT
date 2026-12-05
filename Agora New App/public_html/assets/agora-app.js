@@ -500,7 +500,7 @@ V.contratos = {
     const page = rows.slice(st.p * PER, st.p * PER + PER);
     const acts = can('editar') ? `<a class="btn btn-cta" href="${href('/contratos/nuevo')}">${icon('plus')}Nuevo convenio</a>` : '';
     const lede = ME.rol === 'ADMIN' ? 'Todos los convenios de la subcuenta, del más reciente al más antiguo.' : 'Ves solo los convenios que tienes asignados.';
-    if (!all.length) return head('Convenios de pago', 'Contratos', lede, acts) + panel('Aún no hay contratos', '', `<p class="empty"><b>Todavía no hay convenios</b>${can('editar') ? 'Crea el primero con «Nuevo convenio» y elige un contacto de AGORA.' : 'Cuando te asignen uno, aparecerá aquí.'}${can('editar') ? `<br><a class="btn btn-cta" href="${href('/contratos/nuevo')}">${icon('plus')}Nuevo convenio</a>` : ''}</p>`);
+    if (!all.length) return head('Convenios de pago', 'Contratos', lede, acts) + panel('Aún no hay contratos', '', `<p class="empty"><b>Todavía no hay convenios</b>${can('editar') ? 'Crea el primero con «Nuevo convenio» y elige un contacto de la cuenta.' : 'Cuando te asignen uno, aparecerá aquí.'}${can('editar') ? `<br><a class="btn btn-cta" href="${href('/contratos/nuevo')}">${icon('plus')}Nuevo convenio</a>` : ''}</p>`);
     const cols = [
       {k: 'cliente', l: 'Cliente', sort: 1, f: (v, r) => `<span class="who-cell"><b>${esc(v)}</b><small>${esc(r.correo)}</small></span>`},
       {k: 'estado', l: 'Estado', sort: 1, f: v => chip(v)},
@@ -528,8 +528,8 @@ V.contactos = {
   render() {
     const st = state.contactos, puedeBuscar = can('editar');
     if (!puedeBuscar && st.tab === 'agora') st.tab = 'clientes';
-    const lede = 'Las personas con convenio y los contactos de AGORA. Desde aquí abres sus convenios o creas uno nuevo.';
-    const tabs = puedeBuscar ? `<div class="mb">${seg('ctab', [['clientes', 'Con convenio'], ['agora', 'Buscar en AGORA']], st.tab, 'Vista de contactos')}</div>` : '';
+    const lede = 'Las personas con convenio y los contactos de la cuenta. Desde aquí abres sus convenios o creas uno nuevo.';
+    const tabs = puedeBuscar ? `<div class="mb">${seg('ctab', [['clientes', 'Con convenio'], ['agora', 'Buscar en la cuenta']], st.tab, 'Vista de contactos')}</div>` : '';
     if (this.error) return head('Convenios', 'Personas con convenio', lede) + failed(this.error);
     if (!DATA.contratos) return loading('Directorio');
     return head('Convenios', 'Personas con convenio', lede) + tabs + (st.tab === 'agora' ? this.agora() : this.clientes());
@@ -549,7 +549,7 @@ V.contactos = {
       {k: 'ultimo', l: 'Último convenio', sort: 1, f: v => `<span title="${esc(fstamp(v))}">${esc(when(v))}</span>`},
       {k: 'k', l: '', cls: 'act', f: (v, r) => `<button class="btn btn-sm" type="button" data-ficha="${esc(r.k)}">${icon('user')}<span>Ficha</span></button>${can('editar') ? `<button class="btn btn-sm btn-tint" type="button" data-nuevo-correo="${esc(r.correo)}" data-nuevo-nombre="${esc(r.nombre)}">${icon('plus')}<span>Convenio</span></button>` : ''}`},
     ];
-    if (!list.length) return panel('Personas con convenio', '', `<p class="empty"><b>Todavía no hay personas con convenio</b>${can('editar') ? `Busca un contacto en AGORA y crea su primer convenio.<br><button class="btn btn-cta" type="button" data-tab="agora">${icon('search')}Buscar en AGORA</button>` : ''}</p>`);
+    if (!list.length) return panel('Personas con convenio', '', `<p class="empty"><b>Todavía no hay personas con convenio</b>${can('editar') ? `Busca un contacto en la cuenta y crea su primer convenio.<br><button class="btn btn-cta" type="button" data-tab="agora">${icon('search')}Buscar en la cuenta</button>` : ''}</p>`);
     return `<div class="grid g4">
         ${metric('Personas con convenio', int(list.length), `${int((DATA.contratos || []).length)} convenios en total`)}
         ${metric('Con convenio firmado', int(firm), pct(list.length ? firm / list.length : null) + ' de las personas')}
@@ -558,7 +558,7 @@ V.contactos = {
       </div>
       <section class="panel mt"><div class="tools">${searchFld(st.q, 'Nombre o correo')}${st.q ? '<button class="btn clear" type="button" data-clear>Quitar filtros</button>' : ''}</div>
       <div id="region">${table(cols, page, {sortKey: st.sk, sortDir: st.sd, empty: '<b>Nadie coincide con la búsqueda</b>Prueba con otro nombre o correo.<br><button class="btn btn-sm" type="button" data-clear>Quitar filtros</button>'})}${pager(st, rows.length, PER)}</div>
-      <p class="src">Sale de tus convenios${ME.rol === 'ADMIN' ? '' : ' asignados'}, agrupados por correo. Para ver a alguien sin convenio, búscalo en AGORA.</p></section>`;
+      <p class="src">Sale de tus convenios${ME.rol === 'ADMIN' ? '' : ' asignados'}, agrupados por correo. Para ver a alguien sin convenio, búscalo en la cuenta.</p></section>`;
   },
   agora() {
     const st = state.contactos, res = st.resultados;
@@ -572,9 +572,9 @@ V.contactos = {
     let body = '';
     if (st.error) body = `<div class="note-gold">${esc(st.error)}</div>`;
     else if (st.buscando) body = `<div style="margin-top:14px"><span class="sk w80"></span><span class="sk w60"></span><span class="sk w80"></span></div>`;
-    else if (res) body = (st.aviso ? `<div class="note-gold">${esc(st.aviso)}</div>` : '') + (res.length || !st.aviso ? `<div class="mt">${table(cols, res, {empty: '<b>No hay contactos con esa búsqueda</b>Revisa el nombre o agrégalo en AGORA y vuelve a buscar.'})}</div>` : '');
+    else if (res) body = (st.aviso ? `<div class="note-gold">${esc(st.aviso)}</div>` : '') + (res.length || !st.aviso ? `<div class="mt">${table(cols, res, {empty: '<b>No hay contactos con esa búsqueda</b>Revisa el nombre o escribe sus datos a mano en «Nuevo convenio».'})}</div>` : '');
     else body = '<p class="src">Escribe al menos dos letras del nombre, el correo o el teléfono.</p>';
-    return panel('Buscar en AGORA', ME.rol === 'ADMIN' ? 'Todos los contactos de la subcuenta.' : 'Solo los contactos que tienes asignados en AGORA.',
+    return panel('Buscar en la cuenta', ME.rol === 'ADMIN' ? 'Todos los contactos de la subcuenta.' : 'Solo los contactos que tienes asignados en la cuenta.',
       `<form class="search-row" data-form="buscar-agora" novalidate><label class="fld">Contacto<span class="search-in">${icon('search')}<input type="search" name="consulta" value="${esc(st.consulta)}" placeholder="Nombre, correo o teléfono" autocomplete="off" enterkeyhint="search" autofocus></span></label><button class="btn btn-cta" type="submit">Buscar</button></form>${body}`);
   },
 };
@@ -596,7 +596,7 @@ function fichaCliente(k) {
     <div class="form-ft"><button class="btn" type="button" data-close>Cerrar</button>${can('editar') ? `<button class="btn btn-cta" type="button" data-nuevo-correo="${esc(c.correo)}" data-nuevo-nombre="${esc(c.nombre)}">${icon('plus')}Nuevo convenio</button>` : ''}</div>`);
   s.querySelectorAll('a').forEach(a => a.addEventListener('click', () => closeModal(true)));
 }
-/* Abrir Nuevo convenio con el contacto ya elegido (desde AGORA) o con la búsqueda lista (desde un cliente con convenio) */
+/* Abrir Nuevo convenio con el contacto ya elegido (desde la cuenta) o con la búsqueda lista (desde un cliente con convenio) */
 function nuevoCon({contacto, buscar}) {
   state.nuevo = nuevoInicial();
   if (contacto) elegirContacto(contacto);
@@ -605,8 +605,18 @@ function nuevoCon({contacto, buscar}) {
 }
 
 /* ---------- Nuevo convenio ---------- */
-/* 2.9.6 · Decisión del usuario: los convenios nuevos se hacen en la página de contratos. Aquí solo se ofrece ir allí. */
-const CONTRATOS_URL = 'https://contratos.agoradigital.app';
+/** 2.36.0 · Al registrar una venta, ofrecer el convenio de pago con los datos del alumno (solo donde Contratos está encendido). */
+function convenioDesdeVenta(b, venta) {
+  if (!moduleAllowed('convenios') || !puedeMod('convenios', 'crear')) return;
+  const nombre = b?.cliente?.nombre || 'el cliente';
+  setTimeout(() => confirmModal('¿Crear el convenio de pago?', `La venta quedó registrada. Puedes preparar ahora el convenio de pago de <b>${esc(nombre)}</b> con sus datos ya puestos.`, 'Crear convenio', async () => {
+    const s = state.nuevo = nuevoInicial(), c = b.cliente || {};
+    elegirContacto({id: b.contactoId || null, nombre: c.nombre || '', correo: c.correo || '', telefono: c.telefono || '', cedula: c.documento || ''});
+    if (b.cobro === 'recurrente' && (!b.frecuencia || /mens/i.test(String(b.frecuencia)))) { s.f.cuota = String(b.monto ?? '').replace('.', ','); if (+b.cuotas >= 1 && +b.cuotas <= 20) s.f.meses = String(b.cuotas); }
+    s.venta = String(venta?.id || venta?.uid || '') || null;
+    closeModal(true); go('/contratos/nuevo'); setTimeout(calcular, 50);
+  }), 350);
+}
 /** 2.9.6 · Un monto escrito por una persona («40,50», «40.50», «1.200,50», «1,200.50») en texto con punto decimal («40.50»). */
 function montoTexto(x) {
   let t = String(x ?? '').trim().replace(/[\s$]/g, '');
@@ -619,45 +629,42 @@ function montoTexto(x) {
 function nuevoInicial() {
   const d = new Date(), next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
   return {consulta: '', resultados: null, aviso: '', buscando: false, error: '', elegido: null, autoBuscar: false,
-    f: {nombre: '', cedula: '', correo: '', cuota: '', meses: '12', anio: String(next.getFullYear()), mes: String(next.getMonth() + 1), cuotasPorMes: '1'},
+    f: {nombre: '', cedula: '', correo: '', telefono: '', cuota: '', meses: '12', anio: String(next.getFullYear()), mes: String(next.getMonth() + 1), cuotasPorMes: '1', viernes: [1, 2, 3, 4], inscripcion: '0', descuento: '0', observaciones: ''}, venta: null,
     calc: null, calcErr: '', guardando: false, errorForm: ''};
 }
 function elegirContacto(c) {
-  const s = state.nuevo; s.elegido = c; s.f.nombre = c.nombre || ''; s.f.cedula = c.cedula || ''; s.f.correo = c.correo || ''; s.errorForm = '';
+  const s = state.nuevo; s.elegido = c; s.f.nombre = c.nombre || ''; s.f.cedula = c.cedula || ''; s.f.correo = c.correo || ''; s.f.telefono = c.telefono || ''; s.errorForm = '';
 }
 const anios = () => { const y = new Date().getFullYear(); return [y, y + 1]; };
 V.nuevo = {
+  /* 2.36.0 · Contratos vuelve a Ágora (decisión del usuario): el convenio se arma aquí con las reglas de ASOCIM. */
   render() {
-    if (!can('editar')) return noAccess();
-    const back0 = `<a class="back" href="${href('/contratos')}">${icon('chevL')}Contratos</a>`;
-    return back0 + head('Contratos', 'Nuevo convenio', 'Los convenios nuevos se preparan en la página de contratos de tu empresa.')
-      + `<section class="panel pf-sec conv-ir">${secH('invoice', 'Crea el convenio en Contratos', 'Allí eliges al cliente, armas el plan de pago y lo envías para firmar. Se abre en una pestaña nueva.')}
-        <div class="form-ft" style="justify-content:flex-start"><a class="btn btn-cta" href="${CONTRATOS_URL}" target="_blank" rel="noopener">${icon('invoice')}Ir a contratos.agoradigital.app</a><a class="btn" href="${href('/contratos')}">Volver a Contratos</a></div></section>`;
-  },
-  /* Hasta 2.9.5 el convenio se armaba aquí (búsqueda de contacto y cálculo). Se conserva sin usar por si se retoma. */
-  renderAnterior() {
     if (!can('editar')) return noAccess();
     const s = state.nuevo ||= nuevoInicial(), c = s.elegido, f = s.f;
     const back = `<a class="back" href="${href('/contratos')}">${icon('chevL')}Contratos</a>`;
     const step1 = c
-      ? `<div class="chosen"><span class="ini">${esc(initials(c.nombre))}</span><span class="tx"><b>${esc(c.nombre || 'Sin nombre')}</b><small>${esc([c.correo, c.telefono, c.cedula].filter(Boolean).join(' · ') || 'Sin datos de contacto')}</small></span><button class="btn btn-sm" type="button" data-cambiar>Cambiar</button></div>`
-      : `<p class="src" style="margin:0 0 12px">Busca al alumno o representante entre los contactos de AGORA. Si no aparece, agrégalo en AGORA y vuelve a buscar.</p>
+      ? `<div class="chosen"><span class="ini">${esc(initials(c.nombre))}</span><span class="tx"><b>${esc(c.mano ? 'Datos escritos a mano' : c.nombre || 'Sin nombre')}</b><small>${esc(c.mano ? 'Sin contacto de la cuenta' : [c.correo, c.telefono, c.cedula].filter(Boolean).join(' · ') || 'Sin datos de contacto')}</small></span><button class="btn btn-sm" type="button" data-cambiar>Cambiar</button></div>`
+      : `<p class="src" style="margin:0 0 12px">Busca al alumno o representante entre los contactos de la cuenta. Si no aparece, escribe sus datos a mano.</p>
+        <p class="src" style="margin:0 0 10px"><button class="lnk-btn" type="button" data-nv-mano>Escribir los datos a mano</button></p>
         <form class="search-row" data-form="buscar-nuevo" novalidate><label class="fld">Contacto<span class="search-in">${icon('search')}<input type="search" name="consulta" value="${esc(s.consulta)}" placeholder="Nombre, correo o teléfono" autocomplete="off" enterkeyhint="search" autofocus></span></label><button class="btn btn-cta" type="submit">Buscar</button></form>
         ${s.error ? `<div class="note-gold">${esc(s.error)}</div>` : ''}${s.aviso ? `<div class="note-gold">${esc(s.aviso)}</div>` : ''}
-        ${s.buscando ? '<div style="margin-top:14px"><span class="sk w80"></span><span class="sk w60"></span></div>' : s.resultados ? (s.resultados.length ? `<div class="pick" role="list">${s.resultados.map((r, i) => `<button type="button" role="listitem" data-pick="${i}"><span class="ini">${esc(initials(r.nombre))}</span><span class="tx"><b>${esc(r.nombre || 'Sin nombre')}</b><small>${esc([r.correo, r.telefono, r.cedula].filter(Boolean).join(' · ') || 'Sin datos de contacto')}</small></span>${convPorCorreo(r.correo).length ? `<span class="sc sc-gray">${int(convPorCorreo(r.correo).length)} convenio${convPorCorreo(r.correo).length === 1 ? '' : 's'}</span>` : ''}${icon('chevR')}</button>`).join('')}</div>` : (s.aviso ? '' : '<p class="empty"><b>No hay contactos con esa búsqueda</b>Revisa el nombre o agrégalo en AGORA.</p>')) : ''}`;
+        ${s.buscando ? '<div style="margin-top:14px"><span class="sk w80"></span><span class="sk w60"></span></div>' : s.resultados ? (s.resultados.length ? `<div class="pick" role="list">${s.resultados.map((r, i) => `<button type="button" role="listitem" data-pick="${i}"><span class="ini">${esc(initials(r.nombre))}</span><span class="tx"><b>${esc(r.nombre || 'Sin nombre')}</b><small>${esc([r.correo, r.telefono, r.cedula].filter(Boolean).join(' · ') || 'Sin datos de contacto')}</small></span>${convPorCorreo(r.correo).length ? `<span class="sc sc-gray">${int(convPorCorreo(r.correo).length)} convenio${convPorCorreo(r.correo).length === 1 ? '' : 's'}</span>` : ''}${icon('chevR')}</button>`).join('')}</div>` : (s.aviso ? '' : '<p class="empty"><b>No hay contactos con esa búsqueda</b>Revisa el nombre o escribe los datos a mano.</p>')) : ''}`;
     const fld = (k, l, {type = 'text', hint = '', mode = '', ph = '', req} = {}) => `<label class="fld">${l}${req ? '' : ''}<input name="${k}" type="${type}" value="${esc(f[k])}" ${mode ? `inputmode="${mode}"` : ''} placeholder="${esc(ph)}" autocomplete="off">${hint ? `<small class="hint">${hint}</small>` : ''}</label>`;
     const sel = (k, l, opts) => `<label class="fld">${l}<select name="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(f[k]) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
     const step2 = `<form class="form" data-form="nuevo" novalidate>
         <div class="grid g2">${fld('nombre', 'Nombre completo')}${fld('cedula', 'Cédula', {ph: 'V-12345678'})}</div>
-        ${fld('correo', 'Correo', {type: 'email', hint: 'Si el contacto no tiene correo, escríbelo aquí. Se guarda también en AGORA.'})}
+        <div class="grid g2">${fld('correo', 'Correo', {type: 'email', hint: 'Por aquí le llega el enlace para firmar.'})}${fld('telefono', 'Teléfono', {type: 'tel', mode: 'tel', ph: '+58 414 0000000'})}</div>
         <p class="h4" style="margin:6px 0 0">Plan de pago</p>
         <div class="grid g2">${fld('cuota', 'Cuota mensual ($)', {mode: 'decimal', ph: '150,00'})}${fld('meses', 'Meses', {type: 'number', mode: 'numeric', ph: '12', hint: 'De 1 a 20 meses.'})}</div>
         <div class="grid g2">${sel('anio', 'Año de inicio', anios().map(y => [y, y]))}${sel('mes', 'Mes de inicio', MESES.map((m, i) => [i + 1, cap(m)]))}</div>
         <div class="seg-fld">Cuotas por mes${seg('cpm', [['1', '1 cuota'], ['2', '2 cuotas'], ['4', '4 cuotas']], f.cuotasPorMes, 'Cuotas por mes')}<small class="hint" style="font-weight:400">1 cuota vence el 30; 2 cuotas, el 15 y el 30; 4 cuotas, los viernes.</small></div>
+        ${f.cuotasPorMes === '4' ? `<fieldset class="nv-viernes"><legend>Viernes del mes</legend><div class="nv-v">${[1, 2, 3, 4, 5].map(n => `<label><input type="checkbox" name="viernes" value="${n}" ${f.viernes.includes(n) ? 'checked' : ''}><span>${['1.º', '2.º', '3.º', '4.º', '5.º'][n - 1]} viernes</span></label>`).join('')}</div><small class="hint">Elige cuatro. Si el mes no tiene 5.º viernes, esa cuota vence el último día del mes.</small></fieldset>` : ''}
+        <div class="grid g2">${fld('inscripcion', 'Valor de la inscripción ($)', {mode: 'decimal', ph: '0'})}${fld('descuento', 'Descuento 1.ª cuota (%)', {mode: 'decimal', ph: '0'})}</div>
+        <label class="fld">Observaciones<textarea name="observaciones" rows="2" maxlength="500" placeholder="Opcional. No va en el convenio.">${esc(f.observaciones)}</textarea></label>
         <p class="fld-err" role="alert">${esc(s.errorForm)}</p>
         <div class="form-ft"><a class="btn" href="${href('/contratos')}">Cancelar</a><button class="btn btn-cta" type="submit" ${s.guardando ? 'disabled' : ''}>${s.guardando ? '<span class="spin" aria-hidden="true"></span>Creando…' : 'Crear convenio'}</button></div>
       </form>`;
-    return back + head('Contratos', 'Nuevo convenio', 'Elige el contacto de AGORA, completa los datos y revisa el cálculo antes de crearlo. Queda como borrador: nada se envía al cliente todavía.')
+    return back + head('Contratos', 'Nuevo convenio', 'Elige el contacto, completa los datos y revisa el cálculo antes de crearlo. Queda como borrador: nada se envía al cliente todavía.')
       + `<div class="grid g-side"><div class="grid">
           ${panel(`<span class="step ${c ? 'done' : ''}">${c ? '✓' : '1'}</span>Busca el contacto`, '', step1)}
           ${panel('<span class="step">2</span>Datos del convenio', c ? '' : 'Primero elige el contacto.', step2, '', c ? '' : 'is-off')}
@@ -667,12 +674,11 @@ V.nuevo = {
     const s = state.nuevo, f = s.f, k = s.calc, cuotas = num(f.cuota), meses = parseInt(f.meses, 10) || 0;
     const ini = f.mes && f.anio ? `${cap(MESES[f.mes - 1])} ${f.anio}` : '—';
     return `<section class="hero"><div><p class="t-label">Total a pagar</p><p class="t-hero" style="margin:10px 0 0">${k ? esc(money(k.total_a_pagar)) : '—'}</p>
-        <p class="f">${k ? `${int(k.cuotas)} cuota${k.cuotas === 1 ? '' : 's'} desde ${esc(ini.toLowerCase())}` : s.calcErr ? esc(s.calcErr) : 'Escribe la cuota mensual y los meses para ver el cálculo.'}</p></div>
+        <p class="f">${k ? `${int(k.cuotas.length)} cuota${k.cuotas.length === 1 ? '' : 's'} desde ${esc(ini.toLowerCase())}` : s.calcErr ? esc(s.calcErr) : 'Escribe la cuota mensual y los meses para ver el cálculo.'}</p></div>
       <div class="goal">${kv([['Cuota mensual', cuotas ? esc(money(cuotas)) : '—'], ['Meses', meses ? int(meses) : '—'], ['Cuotas por mes', esc(f.cuotasPorMes)], ['Precio del curso', k ? esc(money(k.precio_curso)) : '—']])}
-      <p class="f" style="margin:0">El cálculo es el mismo del convenio: precio = cuota × meses. Los cargos como la inscripción se agregan después, en el detalle.</p></div></section>`;
+      <p class="f" style="margin:0">Precio = cuota × meses. El total suma la inscripción y resta el descuento de la primera cuota.</p></div></section>`;
   },
-  mounted() {}, // 2.9.6: el formulario ya no se usa (ver render)
-  mountedAnterior(app) {
+  mounted(app) {
     const s = state.nuevo;
     if (s?.autoBuscar) { s.autoBuscar = false; buscarNuevo(s.consulta); return; }
     if (s?.elegido && !s.calc && !s.calcErr) calcular();
@@ -687,6 +693,10 @@ async function buscarNuevo(consulta) {
   s.buscando = false; if (R.view === 'nuevo') { repaint(); $('[data-pick]')?.focus({preventScroll: true}); }
 }
 let calcT = 0, calcSeq = 0;
+/** 2.36.0 · Cuerpo del cálculo con inscripción, descuento y viernes (4 cuotas). */
+const nvCuerpo = (f, cuota, meses) => ({cuota, meses, anio: Number(f.anio), mes: Number(f.mes), cuotas_por_mes: Number(f.cuotasPorMes),
+  ...(f.cuotasPorMes === '4' && f.viernes.length === 4 ? {viernes: f.viernes} : {}), descuento: montoTexto(f.descuento) || '0',
+  cargos: (+montoTexto(f.inscripcion) > 0) ? [{concepto: 'Inscripción', monto: montoTexto(f.inscripcion)}] : []});
 function calcular() {
   clearTimeout(calcT);
   calcT = setTimeout(async () => {
@@ -694,7 +704,7 @@ function calcular() {
     const cuota = montoTexto(f.cuota), meses = parseInt(f.meses, 10);
     if (!cuota || !(num(cuota) > 0) || !meses) { s.calc = null; s.calcErr = ''; paintSum(); return; }
     try {
-      const k = await api('contratos/calculo', {method: 'POST', body: {cuota, meses, anio: Number(f.anio), mes: Number(f.mes), cuotas_por_mes: Number(f.cuotasPorMes), cargos: []}});
+      const k = await api('contratos/calculo', {method: 'POST', body: nvCuerpo(f, cuota, meses)});
       if (seq !== calcSeq) return; s.calc = k; s.calcErr = '';
     } catch (x) { if (seq !== calcSeq) return; s.calc = null; s.calcErr = x.message; }
     paintSum();
@@ -709,11 +719,16 @@ async function crearConvenio(btn) {
   const cuota = montoTexto(f.cuota);
   if (!/^\d+(\.\d{1,2})?$/.test(cuota) || !(num(cuota) > 0)) return err('La cuota mensual debe ser un monto mayor que cero, con hasta dos decimales.');
   const meses = parseInt(f.meses, 10); if (!(meses >= 1 && meses <= 20)) return err('Los meses deben estar entre 1 y 20.');
+  const ins = montoTexto(f.inscripcion) || '0', des = montoTexto(f.descuento) || '0';
+  if (!/^\d+(\.\d{1,2})?$/.test(ins)) return err('La inscripción debe ser un monto, o 0.');
+  if (!/^\d+(\.\d{1,2})?$/.test(des) || +des > 100) return err('El descuento va de 0 a 100 %.');
+  if (f.cuotasPorMes === '4' && f.viernes.length !== 4) return err('Con 4 cuotas, elige cuatro viernes del mes.');
   s.guardando = true; busy(btn, true, 'Creando…'); err('');
   try {
     const {uid} = await api('contratos', {method: 'POST', body: {
-      cliente: {contact_id: c.id, nombre: f.nombre.trim(), cedula: f.cedula.trim(), telefono: c.telefono || '', correo: f.correo.trim(), correo_agora: c.correo || ''},
-      curso: {cuota_mensual: cuota, meses, mes_inicio: `${f.anio}-${String(f.mes).padStart(2, '0')}`, cuotas_por_mes: Number(f.cuotasPorMes), cargos: []},
+      cliente: {...(c.id ? {contact_id: String(c.id)} : {}), nombre: f.nombre.trim(), cedula: f.cedula.trim(), telefono: f.telefono.trim(), correo: f.correo.trim()},
+      curso: {cuota_mensual: cuota, meses, mes_inicio: `${f.anio}-${String(f.mes).padStart(2, '0')}`, cuotas_por_mes: Number(f.cuotasPorMes), ...(f.cuotasPorMes === '4' ? {viernes: f.viernes} : {}), inscripcion: ins, descuento: des},
+      observaciones: f.observaciones.trim(), ...(s.venta ? {venta: s.venta} : {}),
       responsable: {nombre: ME.nombre || '', correo: ME.correo || ''},
     }});
     DATA.contratos = null; state.nuevo = null; toast('Convenio creado como borrador.');
@@ -724,6 +739,8 @@ async function crearConvenio(btn) {
 /* ---------- Detalle del convenio ---------- */
 /* Los términos no vienen en la respuesta: se reconstruyen desde las cuotas (precio = cuota × meses). */
 function terminosDe(d) {
+  const tg = d.calculo.terminos; // 2.36.0: el cálculo guarda sus términos
+  if (tg) { const ins = (d.calculo.cargos || []).find(c => /^inscripci/i.test(norm(c.concepto))); return {cuota: String(tg.cuota).replace('.', ','), meses: tg.meses, anio: tg.anio, mes: tg.mes, cuotas_por_mes: tg.cuotas_por_mes, inscripcion: ins ? String(ins.monto).replace('.', ',') : '0', descuento: String(tg.descuento ?? '0').replace(/\.00$/, '').replace('.', ',')}; }
   const q = d.calculo.cuotas || [], meses = q.length ? Math.max(...q.map(x => x.mes)) : 12;
   const [y, m] = q.length ? q[0].vencimiento.split('-').map(Number) : [new Date().getFullYear(), new Date().getMonth() + 1];
   const cuota = meses ? (num(d.calculo.precio_curso) / meses) : 0;
@@ -804,7 +821,7 @@ function editarCalculo(d) {
     const cpm = form.querySelector('[data-seg="cpm-e"] .is-on')?.dataset.v || '1';
     const b = form.querySelector('[type=submit]'); busy(b, true, 'Guardando…');
     try {
-      const r = await api(`contratos/${d.uid}/editar`, {method: 'POST', body: {cuota, meses: Number(fd.get('meses')), anio: Number(fd.get('anio')), mes: Number(fd.get('mes')), cuotas_por_mes: Number(cpm), cargos: [{concepto: 'Inscripción', monto: ins}, ...otros], descuento: m(fd.get('descuento')) || '0'}});
+      const r = await api(`contratos/${d.uid}/editar`, {method: 'POST', body: {cuota, meses: Number(fd.get('meses')), anio: Number(fd.get('anio')), mes: Number(fd.get('mes')), cuotas_por_mes: Number(cpm), ...(cpm === '4' && d.calculo.terminos?.viernes ? {viernes: d.calculo.terminos.viernes} : {}), cargos: [{concepto: 'Inscripción', monto: ins}, ...otros], descuento: m(fd.get('descuento')) || '0'}});
       closeModal(); DATA.contratos = null; await loadDetalle(d.uid, true); loadContratos(true).catch(() => {});
       toast(nueva ? `Versión ${r.version} creada como borrador.` : 'Cálculo guardado.'); repaint();
     } catch (x) { busy(b, false); err.textContent = x.message; }
@@ -812,7 +829,7 @@ function editarCalculo(d) {
 }
 function corregirCliente(d) {
   const c = d.cliente;
-  const s = openModal(modalHead('Corregir datos', 'Solo mientras el convenio es borrador. Si cambias el correo, se guarda también en AGORA.') + `<form class="form" data-form="cliente" novalidate>
+  const s = openModal(modalHead('Corregir datos', 'Solo mientras el convenio es borrador. El correo nuevo es el que recibe el enlace para firmar.') + `<form class="form" data-form="cliente" novalidate>
     <label class="fld">Nombre completo<input name="nombre" value="${esc(c.nombre)}" autofocus></label>
     <div class="grid g2"><label class="fld">Cédula<input name="cedula" value="${esc(c.cedula)}"></label><label class="fld">Teléfono<input name="telefono" value="${esc(c.telefono)}" inputmode="tel"></label></div>
     <label class="fld">Correo<input name="correo" type="email" value="${esc(c.correo)}"></label>
@@ -1257,8 +1274,9 @@ function openCmd(initial = '') {
 let qT = 0;
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.matches('[data-form="nuevo"] input, [data-form="nuevo"] select')) {
-    const s = state.nuevo; s.f[t.name] = t.value; if (['cuota', 'meses', 'anio', 'mes'].includes(t.name)) calcular(); return;
+  if (t.matches('[data-form="nuevo"] input, [data-form="nuevo"] select, [data-form="nuevo"] textarea')) {
+    const s = state.nuevo; if (t.name === 'viernes') { s.f.viernes = [...document.querySelectorAll('[data-form="nuevo"] [name=viernes]:checked')].map(x => +x.value); calcular(); return; }
+    s.f[t.name] = t.value; if (['cuota', 'meses', 'anio', 'mes', 'inscripcion', 'descuento'].includes(t.name)) calcular(); return;
   }
   if (t.matches('#app [data-f]')) {
     const st = state[R.view]; if (!st) return;
@@ -1286,7 +1304,7 @@ document.addEventListener('click', e => {
     if (key === 'rol-sys' || key === 'cpm-e') return;
     if (key === 'estado') { Object.assign(state.contratos, {estado: v, p: 0}); repaint(); return; }
     if (key === 'ctab') { state.contactos.tab = v; state.contactos.p = 0; setTimeout(repaint, 220); return; }
-    if (key === 'cpm') { state.nuevo.f.cuotasPorMes = v; calcular(); paintSum(); return; }
+    if (key === 'cpm') { state.nuevo.f.cuotasPorMes = v; calcular(); repaint(); return; }
     if (key === 'tema') { store.set('tema', v); applyTheme(); return; }
     if (key === 'menu') { store.set('menu', v); applyTheme(); topbar(); return; }
     return;
@@ -1315,6 +1333,7 @@ document.addEventListener('click', e => {
   if ((el = c('[data-crear]'))) { const r = state.contactos.resultados?.find(x => x.id === el.dataset.crear); if (r) nuevoCon({contacto: r}); return; }
   if ((el = c('[data-pick]'))) { elegirContacto(state.nuevo.resultados[+el.dataset.pick]); repaint(); calcular(); $('[data-form="nuevo"] [name="cedula"]')?.focus({preventScroll: true}); return; }
   if (c('[data-cambiar]')) { state.nuevo.elegido = null; state.nuevo.calc = null; repaint(); return; }
+  if (c('[data-nv-mano]')) { elegirContacto({id: null, nombre: '', correo: '', telefono: '', cedula: '', mano: true}); repaint(); $('[data-form="nuevo"] [name="nombre"]')?.focus({preventScroll: true}); return; }
   if (c('[data-pdf-toggle]')) { state.detalle.verPdf = !state.detalle.verPdf; repaint(); return; }
   if ((el = c('[data-act]'))) {
     const a = el.dataset.act;
@@ -4694,7 +4713,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.35.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.36.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -7868,6 +7887,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, alGuardar}) {
       toast(r.aviso ? r.aviso /* 2.34.9 */ : ventaId ? 'Venta actualizada en todo el sistema.' : `Venta registrada: ${vgMonto(r.venta.monto, r.venta.moneda)}. Ya está en el contacto, Tareas y Ventas.`);
       // Para los indicadores (KPI) y cualquier módulo que quiera refrescarse.
       window.dispatchEvent?.(new CustomEvent('agora:venta-ganada', {detail: r.venta}));
+      if (!ventaId) convenioDesdeVenta(body, r.venta); // 2.36.0
       window.dispatchEvent?.(new Event('agora:opportunity-edited'));
       vgRefrescar();
     } catch (x) { busy(b, false); err.textContent = x.message; }
