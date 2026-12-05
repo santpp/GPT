@@ -641,10 +641,10 @@ const plContrato = () => ESPACIO?.plantillaContrato || null;
 const esIeso = () => plContrato() === 'ieso';
 const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /** Campos propios del contrato de IESO (formulario nuevo y «Editar cálculo»). x = {plan, numero, af:[{n,c}], cuota, afiliacion, inicio}. */
-function iesoCampos(x, {numero = true} = {}) {
+function iesoCampos(x) { // 2.38.0 · el N.º de contrato lo pone el sistema (correlativo por subcuenta), no se escribe
   const af = x.af || [];
   return `<div class="grid g2"><label class="fld">Plan<select name="plan"><option value="individual" ${x.plan !== 'familiar' ? 'selected' : ''}>Plan individual</option><option value="familiar" ${x.plan === 'familiar' ? 'selected' : ''}>Plan familiar</option></select></label>
-    ${numero ? `<label class="fld">N.º de contrato<input name="numero" value="${esc(x.numero || '')}" maxlength="20" placeholder="Se asigna solo" autocomplete="off"></label>` : ''}</div>
+    ${x.numero ? `<div class="fld"><span>N.º de contrato</span><b>${esc(x.numero)}</b></div>` : '<p class="muted">El N.º de contrato se asigna solo al crearlo.</p>'}</div>
     <fieldset class="ie-af" data-ie-af ${x.plan === 'familiar' ? '' : 'hidden'}><legend>Afiliados además del titular (hasta 3)</legend>
     ${[0, 1, 2].map(i => `<div class="grid g2"><label class="fld">Afiliado ${i + 1}<input name="af${i}n" value="${esc(af[i]?.n || '')}" maxlength="120" autocomplete="off" placeholder="Nombre y apellido"></label><label class="fld">C.I.<input name="af${i}c" value="${esc(af[i]?.c || '')}" maxlength="40" autocomplete="off" placeholder="V-12345678"></label></div>`).join('')}</fieldset>
     <p class="h4" style="margin:6px 0 0">Pago</p>
@@ -660,7 +660,7 @@ function iesoLeer(form) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return {error: 'Escribe la fecha de la primera cuota.'};
   const afiliados = [];
   if (plan === 'familiar') for (const i of [0, 1, 2]) { const n = g(`af${i}n`), c = g(`af${i}c`); if (!n && !c) continue; if (!n || !c) return {error: `Al afiliado ${i + 1} le falta ${n ? 'la cédula' : 'el nombre'}.`}; afiliados.push({nombre: n, cedula: c}); }
-  return {ieso: {plan, afiliados, cuota, afiliacion: afil, inicio, ...(form.querySelector('[name="numero"]') ? {numero: g('numero')} : {})}};
+  return {ieso: {plan, afiliados, cuota, afiliacion: afil, inicio}};
 }
 const iesoTotal = (cuota, afil) => { const c = num(montoTexto(cuota)), a = num(montoTexto(afil)); return c > 0 ? c * 12 + (a > 0 ? a : 0) : 0; };
 V.nuevo = {
@@ -854,7 +854,7 @@ V.detalle = {
           ${metric('Estado', chip(e), esc(meta.l === 'Enviado' ? 'Esperando la firma' : meta.l === 'Firmado' ? 'Listo' : meta.l === 'Borrador' ? 'Sin enviar' : 'Necesita versión nueva'))}
           ${metric('Versión', int(d.version), d.version > 1 ? 'Las anteriores quedan en el registro' : 'Primera versión')}
           ${metric('Primera cuota', q[0] ? esc(money(q[0].monto)) : '—', q[0] ? 'Vence el ' + esc(fday(q[0].vencimiento)) : '')}
-          ${metric('Última cuota', q.length ? esc(fday(q[q.length - 1].vencimiento)) : '—', ie ? `Plan ${d.ieso?.plan === 'familiar' ? 'familiar' : 'individual'} · N.º ${esc(d.ieso?.numero || '—')}${d.ieso?.afiliados?.length ? ` · ${int(d.ieso.afiliados.length)} afiliado${d.ieso.afiliados.length === 1 ? '' : 's'}` : ''}` : `Descuento 1.ª cuota: ${esc(d.descuento || '0')} %`)}
+          ${metric('Última cuota', q.length ? esc(fday(q[q.length - 1].vencimiento)) : '—', ie ? `Plan ${d.ieso?.plan === 'familiar' ? 'familiar' : 'individual'} · N.º ${esc(d.numero || d.ieso?.numero || '—')}${d.ieso?.afiliados?.length ? ` · ${int(d.ieso.afiliados.length)} afiliado${d.ieso.afiliados.length === 1 ? '' : 's'}` : ''}` : `Descuento 1.ª cuota: ${esc(d.descuento || '0')} %`)}
         </div></div>
       <div class="grid g2 mt">
         ${panel('Cliente', e === 'BORRADOR' ? 'Puedes corregirlo mientras sea borrador.' : 'El PDF enviado no cambia.', kv([['Nombre', esc(d.cliente.nombre)], ['Cédula', esc(d.cliente.cedula || '—')], ['Teléfono', esc(d.cliente.telefono || '—')], ['Correo', esc(d.cliente.correo)]]) + (conv.length ? `<p class="f-note">${int(conv.length)} convenio${conv.length === 1 ? '' : 's'} más con este correo · <a href="${href('/con-convenio')}" data-ficha-correo="${esc(d.cliente.correo)}">Ver ficha</a></p>` : ''), e === 'BORRADOR' && can('editar') ? `<button class="btn btn-sm" type="button" data-act="cliente">${icon('edit')}Corregir datos</button>` : '')}
@@ -896,7 +896,7 @@ function editarCalculo(d) {
 function editarIeso(d) {
   const t = d.calculo.terminos || {}, x = d.ieso || {}, nueva = d.estado !== 'BORRADOR';
   const s = openModal(modalHead('Editar contrato', nueva ? 'Este contrato ya se envió: al guardar se crea una versión nueva y el enlace anterior deja de servir.' : 'Los cambios se guardan en este borrador.') + `<form class="form" data-form="editar" novalidate>
-    ${iesoCampos({plan: x.plan, numero: x.numero, af: (x.afiliados || []).map(a => ({n: a.nombre, c: a.cedula})), cuota: String(t.cuota || '').replace('.', ','), afiliacion: String(t.afiliacion ?? '10').replace('.', ','), inicio: t.inicio})}
+    ${iesoCampos({plan: x.plan, numero: d.numero || x.numero, af: (x.afiliados || []).map(a => ({n: a.nombre, c: a.cedula})), cuota: String(t.cuota || '').replace('.', ','), afiliacion: String(t.afiliacion ?? '10').replace('.', ','), inicio: t.inicio})}
     <p class="fld-err" role="alert"></p>
     <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${nueva ? 'Crear versión nueva' : 'Guardar cambios'}</button></div></form>`);
   const form = s.querySelector('form'), fs = form.querySelector('[data-ie-af]');
@@ -4827,7 +4827,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.37.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.38.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

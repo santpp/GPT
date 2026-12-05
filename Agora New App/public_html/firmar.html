@@ -1,45 +1,86 @@
 <!doctype html><!-- © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. -->
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#EFEFEF">
 <title>Firma del contrato</title>
+<link rel="preload" href="/assets/fonts/Author-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{--tinta:#14123a;--suave:#5b5f73;--linea:#dcdde6;--azul:#1a1070;--naranja:#e8552b;--fondo:#f4f5f9;--ok:#1d7a46;--mal:#b3261e}
-[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--tinta);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
-.caja{background:#fff;border:1px solid var(--linea);border-radius:16px;padding:20px 22px;margin-top:16px}
-h1{font-size:22px;margin:8px 0 2px}h2{font-size:17px;margin:0 0 10px}.sub{color:var(--suave);margin:0}
-dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin:0}dt{font-size:12.5px;color:var(--suave)}dd{margin:0;font-weight:650}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--linea);background:#fff;color:var(--tinta);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
-.btn-cta{background:var(--azul);border-color:var(--azul);color:#fff}.btn:disabled{opacity:.55;cursor:default}
-.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
-label.fld{display:block;font-weight:600;margin-top:14px}label.fld input{display:block;width:100%;margin-top:6px;min-height:44px;border:1px solid var(--linea);border-radius:12px;padding:0 12px;font:inherit}
-.pad{position:relative;margin-top:8px;border:1px dashed #9aa0b4;border-radius:12px;background:#fff;touch-action:none}
-.pad canvas{display:block;width:100%;height:190px;border-radius:12px;cursor:crosshair}
-.pad .guia{position:absolute;left:16px;right:16px;bottom:40px;border-bottom:1px solid var(--linea);pointer-events:none}
-.pad .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa0b4;pointer-events:none}
-.chk{display:flex;gap:10px;align-items:flex-start;margin-top:16px}.chk input{width:20px;height:20px;margin-top:2px}
-#estado{margin:14px 0 0}#estado.mal{color:var(--mal)}#estado.ok{color:var(--ok);font-weight:650}
-.franja{height:6px;border-radius:999px;background:var(--marca,var(--azul))}
-.marca{display:flex;align-items:center;justify-content:center;min-height:64px;margin:8px 0 14px}.marca img{max-height:64px;max-width:220px;object-fit:contain}.marca b{font-size:20px;letter-spacing:.01em}
-.lista{margin:4px 0 0;padding-left:18px}.lista li{font-weight:650}
-.powered{margin:28px 0 0;text-align:center;font-size:12.5px;color:var(--suave)}.powered b{color:var(--tinta);font-weight:650}
-small.nota{display:block;color:var(--suave);margin-top:6px}
-@media (max-width:480px){dl{grid-template-columns:1fr}.caja{padding:16px}}
+/* 2.38.0 · Pantalla de firma con la identidad de Ágora (Author, vino #AD103C, azul profundo #282E49, tarjetas blancas). */
+@font-face{font-family:Author;src:url("/assets/fonts/Author-Variable.woff2") format("woff2");font-weight:200 700;font-display:swap}
+:root{--vino:#AD103C;--vino-2:#7A0B2A;--azul:#282E49;--gris:#6B7090;--linea:#E3E4EA;--fondo:#EFEFEF;--suave:#F7F7FA;--ok:#1D7A46;--mal:#B3261E;--marca:var(--vino)}
+[hidden]{display:none!important}*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--azul);font:16px/1.5 Author,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.top{background:#fff;border-bottom:1px solid var(--linea)}
+.top-in{max-width:1080px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:76px}
+.marca{display:flex;align-items:center;min-width:0}.marca img{max-height:48px;max-width:200px;object-fit:contain;display:block}.marca b{font-size:19px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seguro{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;background:var(--suave);border:1px solid var(--linea);font-size:13px;font-weight:600;color:var(--azul);white-space:nowrap}
+.seguro svg{width:15px;height:15px;color:var(--vino)}
+main{max-width:1080px;margin:0 auto;padding:34px 20px 40px}
+.eyebrow{display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--vino)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:700;letter-spacing:-.025em;margin:8px 0 10px}
+.sub{color:var(--gris);margin:0;font-size:17px}.sub b{color:var(--azul);font-weight:650}
+.pasos{display:flex;gap:8px;margin:24px 0 0;padding:0;list-style:none;flex-wrap:wrap}
+.pasos li{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 7px;border-radius:999px;background:#fff;border:1px solid var(--linea);font-size:14px;font-weight:600;color:var(--gris)}
+.pasos li i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--suave);font-style:normal;font-size:12.5px;font-weight:700}
+.pasos li.on{color:var(--azul);border-color:var(--azul)}.pasos li.on i{background:var(--azul);color:#fff}
+.pasos li.hecho i{background:var(--vino);color:#fff}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px;margin-top:26px;align-items:start}
+.card{background:#fff;border-radius:28px;padding:28px;box-shadow:0 1px 2px rgba(40,46,73,.06),0 14px 40px -18px rgba(40,46,73,.22)}
+.card h2{font-size:22px;font-weight:700;letter-spacing:-.015em;margin:0 0 4px}.card .ayuda{color:var(--gris);margin:0 0 18px;font-size:15px}
+.total{background:var(--azul);color:#fff;border-radius:20px;padding:20px 22px;margin:0 0 20px;position:relative;overflow:hidden}
+.total::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:var(--marca);opacity:.55}
+.total span{display:block;font-size:13.5px;opacity:.78;position:relative;z-index:1}.total b{display:block;font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.15;position:relative;z-index:1}.total small{display:block;opacity:.78;font-size:14px;position:relative;z-index:1}
+dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}dl>div{padding:11px 0;border-top:1px solid var(--linea)}
+dt{font-size:13px;color:var(--gris)}dd{margin:2px 0 0;font-weight:650;overflow-wrap:anywhere}dl .ancho{grid-column:1/-1}
+.lista{margin:2px 0 0;padding:0;list-style:none}.lista li{padding:2px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 22px;border-radius:999px;border:1.5px solid var(--azul);background:#fff;color:var(--azul);font:inherit;font-weight:650;text-decoration:none;cursor:pointer;transition:background .15s,transform .15s}
+.btn:hover{background:var(--suave)}.btn svg{width:18px;height:18px}
+.btn-cta{background:var(--vino);border-color:var(--vino);color:#fff;padding:0 8px 0 26px;min-height:56px;font-size:17px;width:100%;justify-content:space-between}
+.btn-cta:hover{background:var(--vino-2)}.btn-cta .fl{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;color:var(--vino)}
+.btn:disabled{opacity:.55;cursor:default}.btn-full{width:100%;margin-top:20px}
+.btn-txt{border:0;background:none;color:var(--vino);font:inherit;font-weight:650;cursor:pointer;padding:6px 0}
+label.fld{display:block;font-weight:650;font-size:14.5px}label.fld input{display:block;width:100%;margin-top:7px;min-height:52px;border:1.5px solid var(--linea);border-radius:14px;padding:0 16px;font:inherit;color:var(--azul);background:var(--suave);outline:0;transition:border-color .15s,background .15s}
+label.fld input:focus{border-color:var(--azul);background:#fff}
+.pad-cab{display:flex;align-items:baseline;justify-content:space-between;margin:20px 0 7px;font-weight:650;font-size:14.5px}
+.pad{position:relative;border:1.5px dashed #B9BCC8;border-radius:18px;background:var(--suave);touch-action:none}
+.pad canvas{display:block;width:100%;height:200px;border-radius:18px;cursor:crosshair}
+.pad .guia{position:absolute;left:22px;right:22px;bottom:46px;border-bottom:1.5px solid #CFD1DA;pointer-events:none}
+.pad .x{position:absolute;left:24px;bottom:50px;color:#B9BCC8;font-weight:700;pointer-events:none}
+.pad .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--gris);pointer-events:none;font-size:15px}
+.chk{display:flex;gap:12px;align-items:flex-start;margin:20px 0;font-size:15px;cursor:pointer}.chk input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--vino);flex:none}
+.seg{display:flex;gap:10px;align-items:flex-start;margin:16px 0 0;color:var(--gris);font-size:13px}.seg svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--gris)}
+#estado:empty{display:none}#estado{margin:0 0 16px;padding:12px 16px;border-radius:14px;background:var(--suave);font-weight:600}
+#estado.mal{background:#FDECEA;color:var(--mal)}
+.fin{max-width:620px;margin:28px auto 0;text-align:center}.fin .ico{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 18px;border-radius:50%;background:#E9F5EE;color:var(--ok)}.fin .ico svg{width:38px;height:38px}
+.fin.mal .ico{background:#FDECEA;color:var(--mal)}.fin h2{font-size:28px}.fin p{color:var(--gris);margin:6px 0 0}.fin .btn{margin-top:22px}
+.carga{height:18px;border-radius:9px;background:linear-gradient(90deg,#e6e7ec 25%,#f2f2f5 50%,#e6e7ec 75%);background-size:200% 100%;animation:sk 1.2s infinite linear;margin:10px 0}
+@keyframes sk{to{background-position:-200% 0}}
+.pie{max-width:1080px;margin:0 auto;padding:8px 20px 34px;display:flex;align-items:center;justify-content:center;gap:9px;color:var(--gris);font-size:13px}
+.pie .powered{display:inline-flex;align-items:center;gap:9px;background:#fff;border-radius:999px;padding:7px 16px;box-shadow:0 1px 2px rgba(40,46,73,.06)}.pie img{height:22px;width:auto;display:block}
+@media (max-width:860px){.cols{grid-template-columns:1fr}main{padding-top:24px}}
+@media (max-width:480px){.card{padding:20px;border-radius:22px}.top-in{padding:12px 16px;min-height:64px}main{padding:20px 16px 32px}.seguro span{display:none}.seguro{padding:8px}.marca img{max-height:40px;max-width:170px}dl{grid-template-columns:1fr}.total b{font-size:30px}.pasos li{font-size:13px;padding-right:11px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head>
-<body><main>
-<header class="marca" id="marca"></header>
-<div class="franja" aria-hidden="true"></div>
-<h1 id="titulo">Contrato</h1><p class="sub" id="quien">Cargando…</p>
-<p id="estado" role="status"></p>
-<section class="caja" id="resumen" hidden><h2>Resumen</h2><dl id="datos"></dl>
- <div class="fila"><a class="btn" id="ver" target="_blank" rel="noopener">Leer el documento completo (PDF)</a></div>
- <small class="nota">Léelo antes de firmar. Tu firma se coloca en los lugares del documento que la piden.</small></section>
-<form class="caja" id="firmar" hidden novalidate><h2>Firma</h2>
- <label class="fld">Nombre completo<input name="name" maxlength="190" required autocomplete="name"></label>
- <p style="font-weight:600;margin:16px 0 0">Dibuja tu firma</p>
- <div class="pad"><canvas id="lienzo" aria-label="Recuadro para dibujar la firma"></canvas><div class="guia"></div><div class="ph" id="ph">Firma aquí con el dedo o el ratón</div></div>
- <div class="fila"><button class="btn" type="button" id="borrar">Borrar firma</button></div>
- <label class="chk"><input type="checkbox" name="accept" required><span id="acepto">Leí el documento, confirmo mis datos y acepto las condiciones y el calendario de pagos.</span></label>
- <div class="fila"><button class="btn btn-cta" type="submit" id="firmarBtn">Firmar</button></div>
-</form>
-<p class="powered">Powered by <b>Ágora Digital</b></p>
-</main><script src="/assets/sign.js?v=2.37.0"></script></body></html>
+<body>
+<header class="top"><div class="top-in"><div class="marca" id="marca"></div>
+ <span class="seguro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Firma segura</span></span></div></header>
+<main>
+ <div id="cabeza"><span class="eyebrow" id="eyebrow">Documento para firmar</span>
+ <h1 id="titulo">Cargando…</h1><p class="sub" id="quien"></p>
+ <ol class="pasos" id="pasos" hidden><li class="on" data-p="1"><i>1</i>Revisa</li><li data-p="2"><i>2</i>Firma</li><li data-p="3"><i>3</i>Listo</li></ol></div>
+ <div class="cols" id="cols">
+  <section class="card" id="resumen" aria-busy="true"><h2>Resumen</h2><p class="ayuda">Revisa tus datos y lee el documento completo antes de firmar.</p>
+   <div id="totalBox"></div><dl id="datos"><div class="carga"></div><div class="carga"></div><div class="carga"></div></dl>
+   <a class="btn btn-full" id="ver" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span id="verTxt">Leer el documento completo (PDF)</span></a></section>
+  <form class="card" id="firmar" hidden novalidate><h2>Tu firma</h2><p class="ayuda" id="firmaAyuda">Escribe tu nombre y dibuja tu firma. Se coloca en los lugares del documento que la piden.</p>
+   <p id="estado" role="status" aria-live="polite"></p>
+   <label class="fld">Nombre completo<input name="name" maxlength="190" required autocomplete="name" placeholder="Como aparece en tu cédula"></label>
+   <div class="pad-cab" id="padCab"><span>Dibuja tu firma</span><button class="btn-txt" type="button" id="borrar">Borrar</button></div>
+   <div class="pad"><canvas id="lienzo" aria-label="Recuadro para dibujar la firma"></canvas><div class="guia"></div><span class="x" aria-hidden="true">×</span><div class="ph" id="ph">Firma aquí con el dedo o el ratón</div></div>
+   <label class="chk"><input type="checkbox" name="accept" required><span id="acepto">Leí el documento, confirmo mis datos y acepto las condiciones y el calendario de pagos.</span></label>
+   <button class="btn btn-cta" type="submit" id="firmarBtn"><span id="firmarTxt">Firmar</span><span class="fl" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+   <p class="seg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.4-8 9-4.6-.6-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Guardamos la fecha, la hora y una huella digital del documento. Al firmar recibes una copia con el certificado de firma.</span></p>
+  </form>
+ </div>
+ <section class="card fin" id="fin" hidden><div class="ico" id="finIco"></div><h2 id="finTit"></h2><p id="finTxt"></p><a class="btn" id="finPdf" target="_blank" rel="noopener" hidden>Descargar mi copia firmada (PDF)</a></section>
+</main>
+<footer class="pie"><span class="powered">Powered by <img src="/assets/correo/agora-logo-correo.png" alt="Ágora Digital" width="53" height="22"></span></footer>
+<script src="/assets/sign.js?v=2.38.0"></script></body></html>

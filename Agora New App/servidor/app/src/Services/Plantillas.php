@@ -12,14 +12,13 @@ final class Plantillas {
  /** id → nombre que ve la agencia, datos fijos de la empresa que pide (se escriben una vez al elegirla). */
  public const LISTA=[
   'asocim'=>['nombre'=>'ASOCIM · Convenio de pago (educación)','titulo'=>'Convenio de pago','datos'=>[]],
-  'ieso'=>['nombre'=>'IESO · Contrato de afiliación odontológica','titulo'=>'Contrato de afiliación','datos'=>[
-   'registro_fecha'=>'Fecha del Registro Mercantil','registro_numero'=>'Número del Registro Mercantil','registro_tomo'=>'Tomo del Registro Mercantil']],
+  'ieso'=>['nombre'=>'IESO · Contrato de afiliación odontológica','titulo'=>'Contrato de afiliación','datos'=>[]], // 2.38.0: sin datos de registro (usuario)
  ];
  public static function opciones():array{$o=[];foreach(self::LISTA as $id=>$p)$o[]=['id'=>$id,'nombre'=>$p['nombre'],'datos'=>array_map(fn($k,$v)=>['clave'=>$k,'nombre'=>$v],array_keys($p['datos']),$p['datos'])];return $o;}
  /** Plantilla de la subcuenta, o null si la agencia no eligió ninguna. ASOCIM (subcuenta de origen) usa la suya. */
  public static function de(DB $db,int $t):?array{
   $p=$db->setting($t,'contratos.plantilla',null);
-  if(is_array($p)&&isset(self::LISTA[$p['id']??'']))return ['id'=>$p['id'],'datos'=>is_array($p['datos']??null)?$p['datos']:[]];
+  if(is_array($p)&&isset(self::LISTA[$p['id']??'']))return ['id'=>$p['id'],'datos'=>is_array($p['datos']??null)&&$p['datos']?$p['datos']:new \stdClass()];
   return null;
  }
  public static function id(DB $db,int $t):?string{return self::de($db,$t)['id']??null;}
@@ -29,7 +28,7 @@ final class Plantillas {
   if(!is_array($v)||!is_string($v['id']??null)||!isset(self::LISTA[$v['id']]))Http::fail('Elige una plantilla de contrato válida.',422);
   $datos=[];$pide=self::LISTA[$v['id']]['datos'];$in=is_array($v['datos']??null)?$v['datos']:[];
   foreach($pide as $k=>$n)$datos[$k]=Http::text($in,$k,80,false);
-  return ['id'=>$v['id'],'datos'=>$datos];
+  return ['id'=>$v['id'],'datos'=>$datos?:new \stdClass()]; // 2.38.0 · sin datos se guarda {} (no [])
  }
  public static function titulo(string $id):string{return self::LISTA[$id]['titulo']??'Convenio de pago';}
  /** Logo de la subcuenta en bytes PNG (null si no tiene). */

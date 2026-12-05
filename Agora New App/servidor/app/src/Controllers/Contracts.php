@@ -47,14 +47,14 @@ final class Contracts {
   $client=self::cliente($b['cliente']??null);$course=$b['curso']??[];if(!is_array($course))Http::fail('Datos del curso inválidos.');$start=Http::period($course['mes_inicio']??'');
   $cargos=is_array($course['cargos']??null)?$course['cargos']:[];if(isset($course['inscripcion'])&&(string)$course['inscripcion']!==''&&(string)$course['inscripcion']!=='0')$cargos=[['concepto'=>'Inscripción','monto'=>$course['inscripcion']],...array_filter($cargos,fn($c)=>is_array($c)&&!preg_match('/^inscripci/i',(string)($c['concepto']??'')))];
   $calc=self::calculate(['cuota'=>$course['cuota_mensual']??0,'meses'=>$course['meses']??0,'anio'=>substr($start,0,4),'mes'=>(int)substr($start,5,2),'cuotas_por_mes'=>$course['cuotas_por_mes']??1,'viernes'=>$course['viernes']??null,'descuento'=>$course['descuento']??'0','cargos'=>$cargos]);
-  $uid=bin2hex(random_bytes(12));$d=['uid'=>$uid,'contractVersion'=>1,'estado'=>'BORRADOR','formato'=>'asocim','cliente'=>$client,'calculo'=>$calc,'descuento'=>$calc['terminos']['descuento'],'observaciones'=>Http::text($b,'observaciones',500,false),'creado_en'=>gmdate('Y-m-d H:i:s'),'creadoPor'=>(string)($this->auth->user['name']??'')];
+  $uid=bin2hex(random_bytes(12));$d=['uid'=>$uid,'numero'=>$this->siguienteNumero(),'contractVersion'=>1,'estado'=>'BORRADOR','formato'=>'asocim','cliente'=>$client,'calculo'=>$calc,'descuento'=>$calc['terminos']['descuento'],'observaciones'=>Http::text($b,'observaciones',500,false),'creado_en'=>gmdate('Y-m-d H:i:s'),'creadoPor'=>(string)($this->auth->user['name']??'')];
   if(isset($b['venta'])&&is_string($b['venta'])&&preg_match('/^[A-Za-z0-9_-]{6,64}$/D',$b['venta']))$d['venta']=$b['venta'];
   $this->r->save('contract',$uid,$d,$client['nombre'].' '.$client['correo'],'BORRADOR');$this->auth->audit('convenio.crear','contrato',$uid,['venta'=>$d['venta']??null]);return ['uid'=>$uid];}
  public function mutate(string $id,string $action,array $b):array{
   $this->auth->write();$row=$this->r->get('contract',$id,true);$d=$this->r->payload($row);unset($d['version']);
   if($action==='cliente'){if($d['estado']!=='BORRADOR')Http::fail('Solo puedes editar un borrador.',409);$d['cliente']=self::cliente($b)+array_intersect_key($d['cliente'],['contact_id'=>1]);}
   elseif($action==='editar'){if($d['estado']==='FIRMADO')Http::fail('Un convenio firmado es inmutable; crea otro convenio.',409);if($d['estado']!=='BORRADOR')$d['contractVersion']++;
-   if(self::ieso($d)){$d['calculo']=self::calculoIeso($b);$d['ieso']=self::iesoDatos($b,$d['ieso']['numero']??'')+['empresa'=>$d['ieso']['empresa']??[]];}else $d['calculo']=self::calculate($b);$d['descuento']=$d['calculo']['terminos']['descuento'];if(array_key_exists('observaciones',$b))$d['observaciones']=Http::text($b,'observaciones',500,false);$d['estado']='BORRADOR';unset($d['envio']);$this->revoke($id);}
+   if(self::ieso($d)){$d['calculo']=self::calculoIeso($b);$d['ieso']=self::iesoDatos($b,(string)($d['numero']??$d['ieso']['numero']??''));}else $d['calculo']=self::calculate($b);$d['descuento']=$d['calculo']['terminos']['descuento'];if(array_key_exists('observaciones',$b))$d['observaciones']=Http::text($b,'observaciones',500,false);$d['estado']='BORRADOR';unset($d['envio']);$this->revoke($id);}
   elseif($action==='revocar'){if($d['estado']==='FIRMADO')Http::fail('El convenio ya fue firmado.',409);$this->revoke($id);$d['estado']='REVOCADA';}
   elseif($action==='delete'){if($d['estado']!=='BORRADOR')Http::fail('Solo puedes eliminar borradores.',409);$this->r->delete('contract',$id);return ['ok'=>true];}
   elseif(in_array($action,['enviar','enlace'],true)){
@@ -65,10 +65,10 @@ final class Contracts {
    $this->db->run('INSERT INTO agora_signatures(token_hash,tenant_id,contract_uid,contract_version,document_hash,expires_at) VALUES(?,?,?,?,?,?)',[hash('sha256',$token),$this->auth->tenant,$id,$d['contractVersion'],self::huella($d),$expires]);$this->r->save('contract',$id,$d,$d['cliente']['nombre'].' '.$d['cliente']['correo'],$d['estado']);
    // 2.20.0 · El enlace se envía por correo al cliente, desde la propia subcuenta (respaldo: Correo de Ágora). Si no sale, queda para compartirlo a mano.
    $enlace=$this->auth->config['app_url'].'/firmar.html#'.$token;
-   $empresa=(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[$this->auth->tenant])['name']??'Tu asesor');$cli=$d['cliente'];$vence=date('d/m/Y',strtotime($expires.' UTC'));
+   $empresa=(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[$this->auth->tenant])['name']??'Tu asesor');$cli=$d['cliente'];$vence=date('d/m/Y',strtotime($expires.' UTC'));$ob=self::ieso($d)?'contrato':'convenio'; // 2.38.0 · IESO es «contrato»
    $envio=\Agora\Core\MotorMobile::correoCliente($this->db,$this->auth->config,(int)$this->auth->tenant,(string)$cli['correo'],(string)$cli['nombre'],
-    "Tu convenio con $empresa para firmar","Tu convenio está listo",'Hola '.trim(explode(' ',(string)$cli['nombre'])[0]).". $empresa te envió el convenio para que lo revises y lo firmes en línea, desde el teléfono o la computadora.",
-    ['Revisar y firmar el convenio',$enlace],"El enlace es personal y vence el $vence. Si no esperabas este correo, ignóralo.","Hola. $empresa te envió el convenio para revisarlo y firmarlo: $enlace (vence el $vence).");
+    "Tu $ob con $empresa para firmar","Tu $ob está listo",'Hola '.trim(explode(' ',(string)$cli['nombre'])[0]).". $empresa te envió el $ob para que lo revises y lo firmes en línea, desde el teléfono o la computadora.",
+    ["Revisar y firmar el $ob",$enlace],"El enlace es personal y vence el $vence. Si no esperabas este correo, ignóralo.","Hola. $empresa te envió el $ob para revisarlo y firmarlo: $enlace (vence el $vence).");
    $d['ultimoEnvio']=['fecha'=>gmdate('c'),'correo'=>$cli['correo'],'enviado'=>$envio['enviado'],'via'=>$envio['via']??null,'motivo'=>$envio['motivo']??null];
    $this->r->save('contract',$id,$d,$d['cliente']['nombre'].' '.$d['cliente']['correo'],$d['estado']);
    $this->auth->audit($envio['enviado']?'convenio.correo':'convenio.correo_fallido','contrato',$id,['via'=>$envio['via']??null]);
@@ -97,23 +97,29 @@ final class Contracts {
   $plan=(string)($b['plan']??'');if(!in_array($plan,['familiar','individual'],true))Http::fail('Elige el plan: familiar o individual.');
   $af=[];if($plan==='familiar'){$l=$b['afiliados']??[];if(!is_array($l)||count($l)>3)Http::fail('El plan familiar admite hasta 3 afiliados además del titular.');
    foreach($l as $a){if(!is_array($a))Http::fail('Afiliado inválido.');$n=Http::text($a,'nombre',120,false);$c=Http::text($a,'cedula',40,false);if($n===''&&$c==='')continue;if($n===''||$c==='')Http::fail('Cada afiliado lleva nombre y cédula.');$af[]=['nombre'=>$n,'cedula'=>$c];}}
-  $num=array_key_exists('numero',$b)?Http::text($b,'numero',20,false):$numero;
-  return ['plan'=>$plan,'numero'=>$num,'afiliados'=>$af];
+  return ['plan'=>$plan,'numero'=>$numero,'afiliados'=>$af];
  }
  private function createIeso(array $b,array $pl):array{
   $client=self::cliente($b['cliente']??null);$calc=self::calculoIeso(is_array($b['ieso']??null)?$b['ieso']:[]);$x=self::iesoDatos(is_array($b['ieso']??null)?$b['ieso']:[]);
-  if($x['numero']===''){$n=(int)($this->db->setting((int)$this->auth->tenant,'contratos.numero',0)??0)+1;$this->db->saveSetting((int)$this->auth->tenant,'contratos.numero',$n);$x['numero']=str_pad((string)$n,4,'0',STR_PAD_LEFT);}
-  $x['empresa']=$pl['datos'];
-  $uid=bin2hex(random_bytes(12));$d=['uid'=>$uid,'contractVersion'=>1,'estado'=>'BORRADOR','formato'=>'ieso','cliente'=>$client,'calculo'=>$calc,'ieso'=>$x,'observaciones'=>Http::text($b,'observaciones',500,false),'creado_en'=>gmdate('Y-m-d H:i:s'),'creadoPor'=>(string)($this->auth->user['name']??'')];
+  $x['numero']=$this->siguienteNumero();
+  $uid=bin2hex(random_bytes(12));$d=['uid'=>$uid,'numero'=>$x['numero'],'contractVersion'=>1,'estado'=>'BORRADOR','formato'=>'ieso','cliente'=>$client,'calculo'=>$calc,'ieso'=>$x,'observaciones'=>Http::text($b,'observaciones',500,false),'creado_en'=>gmdate('Y-m-d H:i:s'),'creadoPor'=>(string)($this->auth->user['name']??'')];
   if(isset($b['venta'])&&is_string($b['venta'])&&preg_match('/^[A-Za-z0-9_-]{6,64}$/D',$b['venta']))$d['venta']=$b['venta'];
   $this->r->save('contract',$uid,$d,$client['nombre'].' '.$client['correo'],'BORRADOR');$this->auth->audit('convenio.crear','contrato',$uid,['venta'=>$d['venta']??null,'plantilla'=>'ieso']);return ['uid'=>$uid];
+ }
+ /** 2.38.0 · Número de contrato correlativo por subcuenta (cada una con su propia serie: 0001, 0002…). Va en la
+  * transacción de la petición: la fila del contador queda bloqueada hasta guardar. En ASOCIM se guarda pero no se muestra
+  * (su formato no lo lleva). */
+ private function siguienteNumero():string{
+  $t=(int)$this->auth->tenant;$this->db->run("INSERT IGNORE INTO agora_settings(tenant_id,setting_key,data) VALUES(?,'contratos.numero','0')",[$t]);
+  $r=$this->db->one("SELECT data FROM agora_settings WHERE tenant_id=? AND setting_key='contratos.numero' FOR UPDATE",[$t]);
+  $n=(int)json_decode((string)($r['data']??'0'),true)+1;$this->db->saveSetting($t,'contratos.numero',$n);return str_pad((string)$n,4,'0',STR_PAD_LEFT);
  }
  private static function usd(int $c):string{return 'USD '.number_format(intdiv($c,100),0,'','.').','.str_pad((string)($c%100),2,'0',STR_PAD_LEFT);}
  public static function variablesIeso(array $d):array{
   $k=$d['calculo'];$t=$k['terminos'];$x=$d['ieso']??[];$e=$x['empresa']??[];$af=self::cents($t['afiliacion']??'0');$cuota=self::cents($t['cuota']);
   $f=new \DateTimeImmutable($d['envio']['fecha']??'now',new \DateTimeZone('America/Caracas'));$raya=fn($v,$n)=>trim((string)$v)!==''?(string)$v:str_repeat('_',$n);
   $pal=$af%100===0&&$af<10000?self::palabras(intdiv($af,100)).' dólares estadounidenses ('.self::usd($af).')':self::usd($af);
-  return ['numero'=>(string)($x['numero']??''),'plan'=>(string)($x['plan']??''),'registro_fecha'=>$raya($e['registro_fecha']??'',12),'registro_numero'=>$raya($e['registro_numero']??'',10),'registro_tomo'=>$raya($e['registro_tomo']??'',7),
+  return ['numero'=>(string)($d['numero']??$x['numero']??''),'plan'=>(string)($x['plan']??''),'registro_fecha'=>$raya($e['registro_fecha']??'',12),'registro_numero'=>$raya($e['registro_numero']??'',10),'registro_tomo'=>$raya($e['registro_tomo']??'',7),
    'titular_nombre'=>mb_strtoupper((string)$d['cliente']['nombre']),'titular_cedula'=>(string)$d['cliente']['cedula'],'afiliados'=>array_map(fn($a)=>['nombre'=>mb_strtoupper($a['nombre']),'cedula'=>$a['cedula']],$x['afiliados']??[]),
    'monto_total'=>self::usd(self::cents($k['total_a_pagar'])).' (afiliación de '.self::usd($af).' y 12 cuotas mensuales de '.self::usd($cuota).')','afiliacion_texto'=>$pal,
    'fecha_dia'=>(string)(int)$f->format('j'),'fecha_mes'=>self::MESES[(int)$f->format('n')-1],'fecha_anio'=>$f->format('Y')];
@@ -143,12 +149,25 @@ final class Contracts {
    'fecha_dia'=>(string)(int)$f->format('j'),'fecha_mes'=>self::MESES[(int)$f->format('n')-1],'fecha_anio'=>$f->format('Y'),'cronograma'=>$cr];
  }
  /** PDF del convenio. Con $firmado y la firma guardada, lleva la firma del cliente en sus tres lugares. */
- public static function pdf(array $d,bool $firmado=false,string $staff='',?string $logo=null):string{
+ public static function pdf(array $d,bool $firmado=false,string $staff='',?string $logo=null,string $empresa=''):string{
   if(!self::conDiseno($d))return self::document($firmado?$d:array_diff_key($d,['signature'=>1]));
   $img=null;$el='';if($firmado&&isset($d['signature'])){$img=isset($d['signature']['imagen'])?base64_decode((string)$d['signature']['imagen'],true):null;
    $el='Firmado electrónicamente por '.$d['signature']['name'].' el '.(new \DateTimeImmutable($d['signature']['at']))->setTimezone(new \DateTimeZone('America/Caracas'))->format('d/m/Y H:i').' (hora de Caracas)';}
-  if(self::ieso($d))return IesoPdf::generar(self::variablesIeso($d),$img?:null,$el,$logo);
-  return ConvenioPdf::generar(self::variables($d,$staff),$img?:null,$el,$logo);
+  // 2.38.0 · El PDF firmado termina con el certificado de firma (y «Powered by Ágora Digital»).
+  $cert=$firmado&&isset($d['signature'])?self::certificado($d,$empresa):null;
+  if(self::ieso($d))return IesoPdf::generar(self::variablesIeso($d),$img?:null,$el,$logo,$cert);
+  return ConvenioPdf::generar(self::variables($d,$staff),$img?:null,$el,$logo,$cert);
+ }
+ /** Datos del certificado de firma: documento, firmante y recorrido (creado, enviado, firmado). Horas de Caracas. */
+ private static function certificado(array $d,string $empresa):array{
+  $h=fn(?string $t)=>$t?(new \DateTimeImmutable($t,new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('America/Caracas'))->format('d/m/Y H:i:s'):'—';
+  $s=$d['signature'];$ue=$d['ultimoEnvio']??[];
+  return ['titulo'=>self::ieso($d)?'Contrato de afiliación':'Convenio de pago','empresa'=>$empresa,'referencia'=>$d['uid'],'version'=>(string)($d['contractVersion']??1),
+   'numero'=>self::ieso($d)?(string)($d['numero']??$d['ieso']['numero']??''):'','huella'=>(string)($s['documentHash']??''),
+   'firmante'=>(string)$s['name'],'cedula'=>(string)($d['cliente']['cedula']??''),'correo'=>(string)($d['cliente']['correo']??''),'ip'=>(string)($s['ip']??''),'navegador'=>(string)($s['navegador']??''),'firma'=>isset($s['imagen'])?base64_decode((string)$s['imagen'],true):null,
+   'eventos'=>array_values(array_filter([['Creado',$h(isset($d['creado_en'])?str_replace(' ','T',$d['creado_en']).'Z':null),trim((string)($d['creadoPor']??''))],
+    isset($ue['fecha'])?['Enviado para firmar',$h($ue['fecha']),!empty($ue['enviado'])?'Por correo a '.($ue['correo']??''):'Enlace compartido a mano']:null,
+    ['Firmado',$h($s['at']),'Por '.$s['name'].($s['ip']??''?' desde '.$s['ip']:'')]]))];
  }
  /** Una firma dibujada (PNG en data URL): se valida y se vuelve a dibujar con GD para quitarle cualquier dato extra. */
  private static function firmaImagen(mixed $v):string{
@@ -172,11 +191,19 @@ final class Contracts {
  public function pdfDe(string $id,string $tipo):never{
   $d=$this->r->payload($this->r->get('contract',$id));if($tipo==='firmado'&&$d['estado']!=='FIRMADO')Http::fail('No existe documento firmado.',404);
   self::cabecerasPdf();header('Content-Disposition: inline; filename="convenio-'.$id.'.pdf"');
-  echo self::pdf($d,$tipo==='firmado',(string)($this->auth->user['name']??''),Plantillas::logoSubcuenta($this->db,(int)$this->auth->tenant));exit;
+  echo self::pdf($d,$tipo==='firmado',(string)($this->auth->user['name']??''),Plantillas::logoSubcuenta($this->db,(int)$this->auth->tenant),(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[(int)$this->auth->tenant])['name']??''));exit;
  }
  /** El PDF que el cliente va a firmar, desde su enlace (sin sesión). */
  public function publicPdf():never{
-  [$s, ,$d]=$this->firmaPendiente('GET',(string)($_GET['token']??''));
+  // 2.38.0 · Con el enlace ya usado (y vigente), el cliente descarga su copia firmada, con el certificado de firma al final.
+  $tok=(string)($_GET['token']??'');
+  if(preg_match('/^[a-f0-9]{64}$/D',$tok)&&($s=$this->db->one('SELECT * FROM agora_signatures WHERE token_hash=? AND expires_at>UTC_TIMESTAMP() AND revoked_at IS NULL AND used_at IS NOT NULL',[hash('sha256',$tok)]))){
+   $r=$this->db->one("SELECT data FROM agora_records WHERE tenant_id=? AND kind='contract' AND uid=?",[$s['tenant_id'],$s['contract_uid']]);$d=$r?json_decode($r['data'],true):null;
+   if(!$d||($d['estado']??'')!=='FIRMADO'||($d['signature']['documentHash']??'')!==$s['document_hash'])Http::fail('Documento no disponible.',404);
+   self::cabecerasPdf();header('X-Robots-Tag: noindex');header('Content-Disposition: inline; filename="'.(self::ieso($d)?'contrato':'convenio').'-firmado.pdf"');
+   echo self::pdf($d,true,'',Plantillas::logoSubcuenta($this->db,(int)$s['tenant_id']),(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[(int)$s['tenant_id']])['name']??''));exit;
+  }
+  [$s, ,$d]=$this->firmaPendiente('GET',$tok);
   self::cabecerasPdf();header('X-Robots-Tag: noindex');header('Content-Disposition: inline; filename="'.(self::ieso($d)?'contrato':'convenio').'.pdf"');echo self::pdf($d,false,'',Plantillas::logoSubcuenta($this->db,(int)$s['tenant_id']));exit;
  }
  public function publicSign(string $method,array $b):array{
@@ -188,7 +215,7 @@ final class Contracts {
    if(self::asocim($d)){$v=self::variables($d);$out['convenio']=['formato'=>'asocim','empresa'=>'ASOCIM','nombre'=>$d['cliente']['nombre'],'cedula'=>$d['cliente']['cedula'],'meses'=>(int)$v['meses'],'cuota'=>$v['cuota_mensual'],'modalidad'=>$v['modalidad'],'inscripcion'=>$v['inscripcion'],'precio'=>$v['precio_curso'],'firma'=>true];}
    return $out;}
   if(($b['accept']??false)!==true)Http::fail('Debes aceptar el calendario.');$name=Http::text($b,'name',190);
-  $d['signature']=['name'=>$name,'at'=>gmdate('c'),'documentHash'=>$s['document_hash'],'ip'=>$_SERVER['REMOTE_ADDR']??''];
+  $d['signature']=['name'=>$name,'at'=>gmdate('c'),'documentHash'=>$s['document_hash'],'ip'=>$_SERVER['REMOTE_ADDR']??'','navegador'=>mb_substr(preg_replace('/[^\x20-\x7e]/','',(string)($_SERVER['HTTP_USER_AGENT']??'')),0,200)];
   if(self::conDiseno($d))$d['signature']['imagen']=self::firmaImagen($b['firma']??null);
   $d['estado']='FIRMADO';$this->db->run("UPDATE agora_records SET data=?,status='FIRMADO',version=version+1,updated_at=UTC_TIMESTAMP() WHERE seq=?",[DB::json($d),$r['seq']]);$this->db->run('UPDATE agora_signatures SET used_at=UTC_TIMESTAMP() WHERE token_hash=?',[$s['token_hash']]);$this->auth->tenant=(int)$s['tenant_id'];$this->auth->audit('firmo','contract',$d['uid'],['documentHash'=>$s['document_hash']]);\Agora\Services\Notificaciones::aRoles($this->db,(int)$s['tenant_id'],['ADMIN','SUPERVISOR'],'convenio.firmado','Convenio firmado: '.$d['cliente']['nombre'],'Lo firmó '.$name.'.','/contratos/'.$d['uid'],'firma:'.$d['uid'].':'.($d['contractVersion']??1));if(!empty($r['owner_id']))\Agora\Services\Notificaciones::crear($this->db,(int)$r['owner_id'],(int)$s['tenant_id'],'convenio.firmado','Convenio firmado: '.$d['cliente']['nombre'],'Lo firmó '.$name.'.','/contratos/'.$d['uid'],'firma:'.$d['uid'].':'.($d['contractVersion']??1));return ['ok'=>true,'uid'=>$d['uid']];
  }

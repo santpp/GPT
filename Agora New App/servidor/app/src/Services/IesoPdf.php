@@ -14,14 +14,15 @@ final class IesoPdf {
  private const PIE=['Av. Intercomunal Santiago Mariño c/c Av. Universidad. Sector la Providencia. Zona Postal 2115.','Municipio Santiago Mariño, Turmero. Edo. Aragua. Venezuela.','Email- IESOturmero@gmail.com'];
  private PdfLienzo $c;private float $y=0;private array $logo;private ?string $firma=null;private array $medFirma=[1,1];private string $firmadoEl='';
  public static function dir():string{return dirname(__DIR__,2).'/recursos/contratos/ieso';}
- public static function generar(array $v,?string $firmaPng=null,string $firmadoEl='',?string $logo=null):string{$x=new self();return $x->armar($v,$firmaPng,$firmadoEl,$logo);}
- private function armar(array $v,?string $firmaPng,string $firmadoEl,?string $logo):string{
+ public static function generar(array $v,?string $firmaPng=null,string $firmadoEl='',?string $logo=null,?array $cert=null):string{$x=new self();return $x->armar($v,$firmaPng,$firmadoEl,$logo,$cert);}
+ private function armar(array $v,?string $firmaPng,string $firmadoEl,?string $logo,?array $cert=null):string{
   $this->c=new PdfLienzo();$this->firmadoEl=$firmadoEl;
   $this->logo=$this->c->png($logo!==null&&$logo!==''?$logo:(string)file_get_contents(self::dir().'/logo.png'));
   if($firmaPng!==null&&$firmaPng!==''){[$this->firma,$fw,$fh]=$this->c->png($firmaPng);$this->medFirma=[$fw,$fh];}
   $this->nueva();
   foreach($this->bloques($v) as $b)$this->bloque($b,$v);
   $n=$this->c->total();for($i=0;$i<$n;$i++){$this->c->irA($i);$this->pie($i+1,$n);}
+  if($cert!==null)CertificadoFirma::dibujar($this->c,$cert); // 2.38.0 · hoja final: certificado de firma
   return $this->c->salida(['Title'=>'Contrato de afiliación · '.($v['titular_nombre']??''),'Author'=>'IESO']);
  }
  /** Plantilla → bloques: [tipo, texto]. Párrafos separados por línea en blanco. */
