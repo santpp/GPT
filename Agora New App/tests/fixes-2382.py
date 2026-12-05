@@ -59,7 +59,7 @@ try:
         for w,h,nom in [(390,844,'firma-movil'),(1280,800,'firma-escritorio')]:
             m=br.new_context(viewport={'width':w,'height':h},has_touch=w<500,device_scale_factor=2,service_workers='block').new_page();m.on('pageerror',lambda e:errs.append(str(e)))
             m.goto(B+'/firmar.html#'+tok2);m.wait_for_timeout(1800)
-            ok(m.locator('.total').count()==0 and m.locator('.seguro svg').count()==0 and m.locator('.seguro').inner_text()=='Firma segura',f'{w}px: sin bloque de total ni candado')
+            ok(m.locator('.total').count()==0 and m.locator('.seguro').count()==0 and 'Firma segura' not in m.content(),f'{w}px: sin bloque de total ni candado')
             ok(m.locator('#datos').inner_text().startswith('Cuota mensual'),f'{w}px: la cuota va como un dato más del resumen')
             ok(m.evaluate('document.documentElement.scrollWidth')<=w,f'{w}px: sin desborde')
             m.screenshot(path=SP+nom+'.png',full_page=True)

@@ -1,5 +1,10 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.38.3 · Enviar el convenio o contrato desde la venta (5 dic, pedido del usuario):**
+- Al registrar una venta ganada o al «Completar venta», Ágora pregunta **«¿Enviar el convenio?»** (o «¿Enviar el contrato?» en IESO). Si dices que sí, el formulario se abre en una ventana con los datos del cliente y de la venta ya puestos, muestra el total y **«Crear y enviar»** lo crea y le manda al cliente el enlace para firmar, sin salir de donde estabas.
+- Solo se pregunta a quien puede crear contratos (Admin y Ejecutivo, según los permisos). Si el correo no sale, queda el enlace para copiarlo.
+- La página de firma ya no dice «Firma segura».
+
 **Novedades 2.38.2 · Estado «Visto», documento firmado por correo, lista con filtro por estado y confirmación animada (5 dic, pedido del usuario):**
 - **Estado del contrato para el ejecutivo y la subcuenta:** Borrador → Enviado → **Visto** (el cliente abrió el enlace) → Firmado (o Revocado). Al abrirlo y al firmarlo llega un aviso (campana y push) a quien creó el contrato y a Admin/Supervisor, una sola vez por versión.
 - **Estados sin píldoras:** en la lista van con una marca pequeña de color y el nombre; en el detalle, la tarjeta «Estado» muestra la palabra en grande y el recorrido Enviado · Visto · Firmado («Lo abrió el…»).

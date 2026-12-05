@@ -615,17 +615,91 @@ function nuevoCon({contacto, buscar}) {
 }
 
 /* ---------- Nuevo convenio ---------- */
-/** 2.36.0 · Al registrar una venta, ofrecer el convenio de pago con los datos del alumno (solo donde Contratos está encendido). */
+/** 2.36.0 · Al registrar una venta, ofrecer el convenio de pago con los datos del alumno (solo donde Contratos está encendido).
+    2.38.3 · Pregunta «¿Enviar el convenio/contrato?» y, si sí, el formulario va en una ventana que lo crea y lo envía de una vez. */
 function convenioDesdeVenta(b, venta) {
-  if (!moduleAllowed('convenios') || !puedeMod('convenios', 'crear')) return;
-  const nombre = b?.cliente?.nombre || 'el cliente';
-  setTimeout(() => confirmModal('¿Crear el convenio de pago?', `La venta quedó registrada. Puedes preparar ahora el convenio de pago de <b>${esc(nombre)}</b> con sus datos ya puestos.`, 'Crear convenio', async () => {
-    const s = state.nuevo = nuevoInicial(), c = b.cliente || {};
-    elegirContacto({id: b.contactoId || null, nombre: c.nombre || '', correo: c.correo || '', telefono: c.telefono || '', cedula: c.documento || ''});
-    if (b.cobro === 'recurrente' && (!b.frecuencia || /mens/i.test(String(b.frecuencia)))) { s.f.cuota = String(b.monto ?? '').replace('.', ','); if (+b.cuotas >= 1 && +b.cuotas <= 20) s.f.meses = String(b.cuotas); }
-    s.venta = String(venta?.id || venta?.uid || '') || null;
-    closeModal(true); go('/contratos/nuevo'); setTimeout(calcular, 50);
-  }), 350);
+  if (!moduleAllowed('convenios') || !puedeMod('convenios', 'crear') || !can('editar') || !plContrato()) return;
+  const obj = esIeso() ? 'contrato' : 'convenio', nombre = b?.cliente?.nombre || 'el cliente';
+  setTimeout(() => {
+    const m = openModal(modalHead(`¿Enviar el ${obj}?`) + `<p style="margin:0">La venta quedó registrada. ¿Le enviamos ahora el ${obj} a <b>${esc(nombre)}</b> para que lo firme? Sus datos ya van puestos.</p><div class="form-ft"><button class="btn" type="button" data-close>Ahora no</button><button class="btn btn-cta" type="button" data-ok>Sí, ${can('enviar') ? 'enviarlo' : 'prepararlo'}</button></div>`);
+    m.querySelector('[data-ok]').onclick = () => ctVentaModal(b, venta);
+  }, 350);
+}
+window.agoraConvenioVenta = convenioDesdeVenta; // 2.38.3 · la usan las pruebas y cualquier pantalla que registre una venta
+/** Cuerpo de «crear convenio/contrato» desde los datos f (mismo formato del formulario). Devuelve {body} o {error}. */
+function ctCuerpo(f, c, venta, form) {
+  if (!f.nombre.trim() || !f.cedula.trim()) return {error: 'El nombre y la cédula son obligatorios.'};
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.correo.trim())) return {error: 'Escribe un correo válido: por ahí le llega el enlace para firmar.'};
+  const cliente = {...(c?.id ? {contact_id: String(c.id)} : {}), nombre: f.nombre.trim(), cedula: f.cedula.trim(), telefono: f.telefono.trim(), correo: f.correo.trim()};
+  const extra = {observaciones: (f.observaciones || '').trim(), ...(venta ? {venta} : {})};
+  if (esIeso()) { const r = iesoLeer(form); if (r.error) return r; return {body: {cliente, ieso: r.ieso, ...extra}}; }
+  const cuota = montoTexto(f.cuota);
+  if (!/^\d+(\.\d{1,2})?$/.test(cuota) || !(num(cuota) > 0)) return {error: 'La cuota mensual debe ser un monto mayor que cero, con hasta dos decimales.'};
+  const meses = parseInt(f.meses, 10); if (!(meses >= 1 && meses <= 20)) return {error: 'Los meses deben estar entre 1 y 20.'};
+  const ins = montoTexto(f.inscripcion) || '0', des = montoTexto(f.descuento) || '0';
+  if (!/^\d+(\.\d{1,2})?$/.test(ins)) return {error: 'La inscripción debe ser un monto, o 0.'};
+  if (!/^\d+(\.\d{1,2})?$/.test(des) || +des > 100) return {error: 'El descuento va de 0 a 100 %.'};
+  if (f.cuotasPorMes === '4' && f.viernes.length !== 4) return {error: 'Con 4 cuotas, elige cuatro viernes del mes.'};
+  return {body: {cliente, curso: {cuota_mensual: cuota, meses, mes_inicio: `${f.anio}-${String(f.mes).padStart(2, '0')}`, cuotas_por_mes: Number(f.cuotasPorMes), ...(f.cuotasPorMes === '4' ? {viernes: f.viernes} : {}), inscripcion: ins, descuento: des},
+    ...extra, responsable: {nombre: ME.nombre || '', correo: ME.correo || ''}}};
+}
+/** 2.38.3 · Ventana con el formulario del convenio/contrato, ya llenado con la venta: «Crear y enviar». */
+function ctVentaModal(b, venta) {
+  const s = nuevoInicial(), f = s.f, c = b.cliente || {}, obj = esIeso() ? 'contrato' : 'convenio', envia = can('enviar');
+  const contacto = {id: b.contactoId || null, nombre: c.nombre || '', correo: c.correo || '', telefono: c.telefono || '', cedula: c.documento || ''};
+  Object.assign(f, {nombre: contacto.nombre, cedula: contacto.cedula, correo: contacto.correo, telefono: contacto.telefono});
+  if (b.cobro === 'recurrente' && (!b.frecuencia || /mens/i.test(String(b.frecuencia)))) { f.cuota = String(b.monto ?? '').replace('.', ','); if (+b.cuotas >= 1 && +b.cuotas <= 20) f.meses = String(b.cuotas); }
+  const ventaId = String(venta?.id || venta?.uid || '') || null;
+  const fld = (k, l, {type = 'text', hint = '', mode = '', ph = ''} = {}) => `<label class="fld">${l}<input name="${k}" type="${type}" value="${esc(f[k])}" ${mode ? `inputmode="${mode}"` : ''} placeholder="${esc(ph)}" autocomplete="off">${hint ? `<small class="hint">${hint}</small>` : ''}</label>`;
+  const sel = (k, l, opts) => `<label class="fld">${l}<select name="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(f[k]) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const viernes = () => `<fieldset class="nv-viernes" data-ctv-viernes ${f.cuotasPorMes === '4' ? '' : 'hidden'}><legend>Viernes del mes</legend><div class="nv-v">${[1, 2, 3, 4, 5].map(n => `<label><input type="checkbox" name="viernes" value="${n}" ${f.viernes.includes(n) ? 'checked' : ''}><span>${['1.º', '2.º', '3.º', '4.º', '5.º'][n - 1]} viernes</span></label>`).join('')}</div><small class="hint">Elige cuatro.</small></fieldset>`;
+  const plan = esIeso()
+    ? iesoCampos({plan: f.plan, af: [], cuota: f.cuota, afiliacion: f.afiliacion, inicio: f.inicio})
+    : `<p class="h4" style="margin:6px 0 0">Plan de pago</p>
+      <div class="grid g2">${fld('cuota', 'Cuota mensual ($)', {mode: 'decimal', ph: '150,00'})}${fld('meses', 'Meses', {type: 'number', mode: 'numeric', ph: '12', hint: 'De 1 a 20 meses.'})}</div>
+      <div class="grid g2">${sel('anio', 'Año de inicio', anios().map(y => [y, y]))}${sel('mes', 'Mes de inicio', MESES.map((m, i) => [i + 1, cap(m)]))}</div>
+      ${sel('cuotasPorMes', 'Cuotas por mes', [['1', '1 cuota (vence el 30)'], ['2', '2 cuotas (15 y 30)'], ['4', '4 cuotas (viernes)']])}${viernes()}
+      <div class="grid g2">${fld('inscripcion', 'Valor de la inscripción ($)', {mode: 'decimal', ph: '0'})}${fld('descuento', 'Descuento 1.ª cuota (%)', {mode: 'decimal', ph: '0'})}</div>`;
+  const m = openModal(modalHead(`${esIeso() ? 'Contrato de afiliación' : 'Convenio de pago'}`, envia ? `Revisa los datos: al terminar le llega al cliente por correo el enlace para firmar.` : 'Revisa los datos: queda como borrador para que alguien con permiso lo envíe.')
+    + `<form class="form ct-venta" data-ctv novalidate>
+      <div class="grid g2">${fld('nombre', esIeso() ? 'Nombre y apellido del titular' : 'Nombre completo')}${fld('cedula', esIeso() ? 'C.I.' : 'Cédula', {ph: 'V-12345678'})}</div>
+      <div class="grid g2">${fld('correo', 'Correo', {type: 'email', hint: 'Por aquí le llega el enlace para firmar.'})}${fld('telefono', 'Teléfono', {type: 'tel', mode: 'tel', ph: '+58 414 0000000'})}</div>
+      ${plan}
+      <p class="ct-total" data-ctv-total aria-live="polite"></p>
+      <p class="fld-err" role="alert"></p>
+      <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${envia ? `${icon('send')}Crear y enviar` : `Crear ${obj}`}</button></div>
+    </form>`, {wide: true});
+  const form = m.querySelector('form'), err = m.querySelector('.fld-err'), tot = m.querySelector('[data-ctv-total]');
+  let seq = 0, t = 0;
+  const total = () => { clearTimeout(t); t = setTimeout(async () => {
+    if (esIeso()) { const x = iesoTotal(f.cuota, f.afiliacion); tot.textContent = x ? `Total del año: ${money(x)} (afiliación + 12 cuotas).` : ''; return; }
+    const cuota = montoTexto(f.cuota), meses = parseInt(f.meses, 10), n = ++seq;
+    if (!cuota || !(num(cuota) > 0) || !meses) { tot.textContent = ''; return; }
+    try { const k = await api('contratos/calculo', {method: 'POST', body: nvCuerpo(f, cuota, meses)}); if (n === seq) tot.textContent = `Total a pagar: ${money(k.total_a_pagar)} en ${k.cuotas.length} cuota${k.cuotas.length === 1 ? '' : 's'}.`; }
+    catch (x) { if (n === seq) tot.textContent = x.message; }
+  }, 280); };
+  form.addEventListener('input', e => { const x = e.target; err.textContent = '';
+    if (x.name === 'viernes') f.viernes = [...form.querySelectorAll('[name=viernes]:checked')].map(v => +v.value);
+    else if (x.name) f[x.name] = x.value;
+    if (x.name === 'plan') { const fs = form.querySelector('[data-ie-af]'); if (fs) fs.hidden = x.value !== 'familiar'; }
+    if (x.name === 'cuotasPorMes') form.querySelector('[data-ctv-viernes]').hidden = x.value !== '4';
+    total(); });
+  total();
+  form.onsubmit = async e => {
+    e.preventDefault(); const btn = form.querySelector('[type=submit]');
+    const r = ctCuerpo(f, contacto, ventaId, form); if (r.error) { err.textContent = r.error; return; }
+    busy(btn, true, envia ? 'Enviando…' : 'Creando…'); err.textContent = '';
+    let uid;
+    try { uid = (await api('contratos', {method: 'POST', body: r.body})).uid; DATA.contratos = null; }
+    catch (x) { busy(btn, false); err.textContent = x.message; return; }
+    if (!envia) { closeModal(); toast(`${cap(obj)} creado como borrador.`); return; }
+    try {
+      const x = await api(`contratos/${uid}/enviar`, {method: 'POST'}); loadContratos(true).catch(() => {});
+      closeModal(true);
+      if (x.delivery === 'correo') toast(`${cap(obj)} enviado a ${x.correo}.`);
+      else enlaceModal(`${cap(obj)} listo, sin correo`, x.enlace, x.vence, x.message);
+    } catch (x) { closeModal(true); toast(`El ${obj} quedó como borrador: ${x.message}`); go('/contratos/' + uid); }
+  };
 }
 /** 2.9.6 · Un monto escrito por una persona («40,50», «40.50», «1.200,50», «1,200.50») en texto con punto decimal («40.50»). */
 function montoTexto(x) {
@@ -778,33 +852,11 @@ const paintSum = () => { const el = $('#nv-sum'); if (el && R.view === 'nuevo') 
 async function crearConvenio(btn) {
   const s = state.nuevo, f = s.f, c = s.elegido; if (!c || s.guardando) return;
   const err = m => { s.errorForm = m; const e = $('[data-form="nuevo"] .fld-err'); if (e) e.textContent = m; };
-  if (!f.nombre.trim() || !f.cedula.trim()) return err('El nombre y la cédula son obligatorios.');
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.correo.trim())) return err('Escribe un correo válido: por ahí le llega el enlace para firmar.');
-  if (esIeso()) {
-    const r = iesoLeer(document.querySelector('[data-form="nuevo"]')); if (r.error) return err(r.error);
-    s.guardando = true; busy(btn, true, 'Creando…'); err('');
-    try {
-      const {uid} = await api('contratos', {method: 'POST', body: {cliente: {...(c.id ? {contact_id: String(c.id)} : {}), nombre: f.nombre.trim(), cedula: f.cedula.trim(), telefono: f.telefono.trim(), correo: f.correo.trim()}, ieso: r.ieso, observaciones: f.observaciones.trim(), ...(s.venta ? {venta: s.venta} : {})}});
-      DATA.contratos = null; state.nuevo = null; toast('Contrato creado como borrador.'); go('/contratos/' + uid);
-    } catch (x) { s.guardando = false; busy(btn, false); err(x.message); }
-    return;
-  }
-  const cuota = montoTexto(f.cuota);
-  if (!/^\d+(\.\d{1,2})?$/.test(cuota) || !(num(cuota) > 0)) return err('La cuota mensual debe ser un monto mayor que cero, con hasta dos decimales.');
-  const meses = parseInt(f.meses, 10); if (!(meses >= 1 && meses <= 20)) return err('Los meses deben estar entre 1 y 20.');
-  const ins = montoTexto(f.inscripcion) || '0', des = montoTexto(f.descuento) || '0';
-  if (!/^\d+(\.\d{1,2})?$/.test(ins)) return err('La inscripción debe ser un monto, o 0.');
-  if (!/^\d+(\.\d{1,2})?$/.test(des) || +des > 100) return err('El descuento va de 0 a 100 %.');
-  if (f.cuotasPorMes === '4' && f.viernes.length !== 4) return err('Con 4 cuotas, elige cuatro viernes del mes.');
+  const r = ctCuerpo(f, c, s.venta, document.querySelector('[data-form="nuevo"]')); if (r.error) return err(r.error); // 2.38.3: el mismo cuerpo que la ventana de la venta
   s.guardando = true; busy(btn, true, 'Creando…'); err('');
   try {
-    const {uid} = await api('contratos', {method: 'POST', body: {
-      cliente: {...(c.id ? {contact_id: String(c.id)} : {}), nombre: f.nombre.trim(), cedula: f.cedula.trim(), telefono: f.telefono.trim(), correo: f.correo.trim()},
-      curso: {cuota_mensual: cuota, meses, mes_inicio: `${f.anio}-${String(f.mes).padStart(2, '0')}`, cuotas_por_mes: Number(f.cuotasPorMes), ...(f.cuotasPorMes === '4' ? {viernes: f.viernes} : {}), inscripcion: ins, descuento: des},
-      observaciones: f.observaciones.trim(), ...(s.venta ? {venta: s.venta} : {}),
-      responsable: {nombre: ME.nombre || '', correo: ME.correo || ''},
-    }});
-    DATA.contratos = null; state.nuevo = null; toast('Convenio creado como borrador.');
+    const {uid} = await api('contratos', {method: 'POST', body: r.body});
+    DATA.contratos = null; state.nuevo = null; toast(esIeso() ? 'Contrato creado como borrador.' : 'Convenio creado como borrador.');
     go('/contratos/' + uid);
   } catch (x) { s.guardando = false; busy(btn, false); err(x.message); }
 }
@@ -4837,7 +4889,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.38.2').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.38.3').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

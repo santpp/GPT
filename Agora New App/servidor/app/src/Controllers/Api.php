@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.38.2'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.38.3'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -19,7 +19,7 @@ final class Api {
   // 2.32.0 · Entrar con huella o rostro (sin sesión): reto y comprobación de la firma del equipo.
   if($m==='POST'&&$p==='biometria/opciones-entrar')return (new \Agora\Security\Biometria($this->db,$this->a,$this->config))->opcionesEntrar();
   if($m==='POST'&&$p==='biometria/entrar')return (new \Agora\Security\Biometria($this->db,$this->a,$this->config))->entrar($b);
-  if(($p==='sign/pdf'||preg_match('~^sign/pdf/[a-z0-9-]{1,60}\.pdf$~D',$p))&&$m==='GET')$this->c->publicPdf(); // 2.38.2 · también con nombre de archivo (adjuntos) // 2.36.0 · el PDF del convenio desde el enlace del cliente
+  if(($p==='sign/pdf'||preg_match('~^sign/pdf/[a-z0-9-]{1,60}\.pdf$~D',$p))&&$m==='GET')$this->c->publicPdf(); // 2.38.3 · también con nombre de archivo (adjuntos) // 2.36.0 · el PDF del convenio desde el enlace del cliente
   if($p==='sign'&&in_array($m,['GET','POST']))return $this->c->publicSign($m,$b);
   if($p==='factura-publica'&&$m==='GET'){$this->a->rate('factura-publica:'.Auth::ipCliente(),60,600);return (new Facturacion($this->db,$this->a,$this->config))->publica((string)($_GET['t']??''));} // 2.20.0
   $this->a->requireUser();

@@ -1,5 +1,6 @@
 # Agora New App · lista de errores
 
+- **2.38.3 · (sin errores nuevos del producto)** La ventana comparte con «Nuevo convenio» la misma validación (`ctCuerpo`).
 - **2.38.2 · (sin errores nuevos del producto)** Prueba: con el Correo de Ágora configurado, el inicio de sesión pide código; la prueba lo configura con `codigoAlEntrar:false` y lo deja como estaba.
 - **2.38.0 · (sin errores nuevos del producto)** El número de contrato se calculaba leyendo y guardando el contador sin bloquearlo (dos contratos a la vez podían repetir número): ahora `Contracts::siguienteNumero` bloquea la fila del contador dentro de la transacción. Sin datos de registro, la plantilla se guardaba como `[]` en vez de `{}`: `Plantillas::limpiar/de` devuelven un objeto vacío.
 - **2.37.0 · (sin errores nuevos del producto)** Al hacer el filtro por ejecutivo: una capa propia sobre `fetch` se perdía porque `installMaintenance()` del paquete cambia `window.fetch` al final del arranque. El cambio de dirección (`dashAsesorUrl`) va ahora dentro de la capa de `vgInterceptar`, que ya se vuelve a poner encima. En el PDF de IESO, «Firmado electrónicamente por…» salía justificado con espacios estirados: ahora va centrado.

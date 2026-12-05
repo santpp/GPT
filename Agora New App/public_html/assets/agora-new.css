@@ -1576,3 +1576,7 @@ main#app #view.ag[data-view="inbox"] .live-toolbar{margin:0 0 8px!important}
 .ct-track span i{display:none}
 .ct-track span.on{border-color:var(--ct-c,#282E49);color:var(--ink)}
 .ct-box{display:flex;flex-direction:column;align-items:center;width:100%}.ct-box .ct-track{width:100%}
+
+/* 2.38.3 · Convenio/contrato desde la venta (ventana) */
+.ct-venta .ct-total{margin:4px 0 0;font-weight:600;color:var(--ag-2,#282E49)}
+.ct-venta .ct-total:empty{display:none}
