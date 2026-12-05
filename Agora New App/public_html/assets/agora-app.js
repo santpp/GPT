@@ -629,13 +629,40 @@ function montoTexto(x) {
 function nuevoInicial() {
   const d = new Date(), next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
   return {consulta: '', resultados: null, aviso: '', buscando: false, error: '', elegido: null, autoBuscar: false,
-    f: {nombre: '', cedula: '', correo: '', telefono: '', cuota: '', meses: '12', anio: String(next.getFullYear()), mes: String(next.getMonth() + 1), cuotasPorMes: '1', viernes: [1, 2, 3, 4], inscripcion: '0', descuento: '0', observaciones: ''}, venta: null,
+    f: {nombre: '', cedula: '', correo: '', telefono: '', plan: 'individual', numero: '', afiliacion: '10', inicio: hoyISO(), af0n: '', af0c: '', af1n: '', af1c: '', af2n: '', af2c: '', cuota: '', meses: '12', anio: String(next.getFullYear()), mes: String(next.getMonth() + 1), cuotasPorMes: '1', viernes: [1, 2, 3, 4], inscripcion: '0', descuento: '0', observaciones: ''}, venta: null,
     calc: null, calcErr: '', guardando: false, errorForm: ''};
 }
 function elegirContacto(c) {
   const s = state.nuevo; s.elegido = c; s.f.nombre = c.nombre || ''; s.f.cedula = c.cedula || ''; s.f.correo = c.correo || ''; s.f.telefono = c.telefono || ''; s.errorForm = '';
 }
 const anios = () => { const y = new Date().getFullYear(); return [y, y + 1]; };
+/* ---------- 2.37.0 · Plantilla de contrato de la subcuenta (la elige la agencia): asocim | ieso | null ---------- */
+const plContrato = () => ESPACIO?.plantillaContrato || null;
+const esIeso = () => plContrato() === 'ieso';
+const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** Campos propios del contrato de IESO (formulario nuevo y «Editar cálculo»). x = {plan, numero, af:[{n,c}], cuota, afiliacion, inicio}. */
+function iesoCampos(x, {numero = true} = {}) {
+  const af = x.af || [];
+  return `<div class="grid g2"><label class="fld">Plan<select name="plan"><option value="individual" ${x.plan !== 'familiar' ? 'selected' : ''}>Plan individual</option><option value="familiar" ${x.plan === 'familiar' ? 'selected' : ''}>Plan familiar</option></select></label>
+    ${numero ? `<label class="fld">N.º de contrato<input name="numero" value="${esc(x.numero || '')}" maxlength="20" placeholder="Se asigna solo" autocomplete="off"></label>` : ''}</div>
+    <fieldset class="ie-af" data-ie-af ${x.plan === 'familiar' ? '' : 'hidden'}><legend>Afiliados además del titular (hasta 3)</legend>
+    ${[0, 1, 2].map(i => `<div class="grid g2"><label class="fld">Afiliado ${i + 1}<input name="af${i}n" value="${esc(af[i]?.n || '')}" maxlength="120" autocomplete="off" placeholder="Nombre y apellido"></label><label class="fld">C.I.<input name="af${i}c" value="${esc(af[i]?.c || '')}" maxlength="40" autocomplete="off" placeholder="V-12345678"></label></div>`).join('')}</fieldset>
+    <p class="h4" style="margin:6px 0 0">Pago</p>
+    <div class="grid g2"><label class="fld">Cuota mensual ($)<input name="cuota" inputmode="decimal" value="${esc(x.cuota || '')}" placeholder="10,00"><small class="hint">Son 12 cuotas mensuales.</small></label><label class="fld">Afiliación ($)<input name="afiliacion" inputmode="decimal" value="${esc(x.afiliacion ?? '10')}" placeholder="10,00"><small class="hint">Cuota única, no reembolsable.</small></label></div>
+    <label class="fld">Primera cuota<input name="inicio" type="date" value="${esc(x.inicio || hoyISO())}"><small class="hint">Las demás vencen el mismo día de cada mes.</small></label>`;
+}
+/** Lee los campos de IESO de un formulario y los valida. Devuelve {ieso} o {error}. */
+function iesoLeer(form) {
+  const g = n => (form.querySelector(`[name="${n}"]`)?.value || '').trim(), plan = g('plan') || 'individual';
+  const cuota = montoTexto(g('cuota')), afil = montoTexto(g('afiliacion')) || '0', inicio = g('inicio');
+  if (!/^\d+(\.\d{1,2})?$/.test(cuota) || !(num(cuota) > 0)) return {error: 'La cuota mensual debe ser un monto mayor que cero, con hasta dos decimales.'};
+  if (!/^\d+(\.\d{1,2})?$/.test(afil)) return {error: 'La afiliación debe ser un monto, o 0.'};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return {error: 'Escribe la fecha de la primera cuota.'};
+  const afiliados = [];
+  if (plan === 'familiar') for (const i of [0, 1, 2]) { const n = g(`af${i}n`), c = g(`af${i}c`); if (!n && !c) continue; if (!n || !c) return {error: `Al afiliado ${i + 1} le falta ${n ? 'la cédula' : 'el nombre'}.`}; afiliados.push({nombre: n, cedula: c}); }
+  return {ieso: {plan, afiliados, cuota, afiliacion: afil, inicio, ...(form.querySelector('[name="numero"]') ? {numero: g('numero')} : {})}};
+}
+const iesoTotal = (cuota, afil) => { const c = num(montoTexto(cuota)), a = num(montoTexto(afil)); return c > 0 ? c * 12 + (a > 0 ? a : 0) : 0; };
 V.nuevo = {
   /* 2.36.0 · Contratos vuelve a Ágora (decisión del usuario): el convenio se arma aquí con las reglas de ASOCIM. */
   render() {
@@ -651,6 +678,24 @@ V.nuevo = {
         ${s.buscando ? '<div style="margin-top:14px"><span class="sk w80"></span><span class="sk w60"></span></div>' : s.resultados ? (s.resultados.length ? `<div class="pick" role="list">${s.resultados.map((r, i) => `<button type="button" role="listitem" data-pick="${i}"><span class="ini">${esc(initials(r.nombre))}</span><span class="tx"><b>${esc(r.nombre || 'Sin nombre')}</b><small>${esc([r.correo, r.telefono, r.cedula].filter(Boolean).join(' · ') || 'Sin datos de contacto')}</small></span>${convPorCorreo(r.correo).length ? `<span class="sc sc-gray">${int(convPorCorreo(r.correo).length)} convenio${convPorCorreo(r.correo).length === 1 ? '' : 's'}</span>` : ''}${icon('chevR')}</button>`).join('')}</div>` : (s.aviso ? '' : '<p class="empty"><b>No hay contactos con esa búsqueda</b>Revisa el nombre o escribe los datos a mano.</p>')) : ''}`;
     const fld = (k, l, {type = 'text', hint = '', mode = '', ph = '', req} = {}) => `<label class="fld">${l}${req ? '' : ''}<input name="${k}" type="${type}" value="${esc(f[k])}" ${mode ? `inputmode="${mode}"` : ''} placeholder="${esc(ph)}" autocomplete="off">${hint ? `<small class="hint">${hint}</small>` : ''}</label>`;
     const sel = (k, l, opts) => `<label class="fld">${l}<select name="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(f[k]) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+    if (!plContrato()) return back + head('Contratos', 'Nuevo convenio') + panel('Falta la plantilla de contrato', '', '<p class="src" style="margin:0">Esta subcuenta todavía no tiene plantilla de contrato. La elige la agencia en Agencia → Subcuenta → Módulos.</p>');
+    if (esIeso()) {
+      const x = {plan: f.plan, numero: f.numero, af: [0, 1, 2].map(i => ({n: f[`af${i}n`], c: f[`af${i}c`]})), cuota: f.cuota, afiliacion: f.afiliacion, inicio: f.inicio};
+      const step2i = `<form class="form" data-form="nuevo" novalidate>
+        <p class="h4" style="margin:0">Titular</p>
+        <div class="grid g2">${fld('nombre', 'Nombre y apellido')}${fld('cedula', 'C.I.', {ph: 'V-12345678'})}</div>
+        <div class="grid g2">${fld('correo', 'Correo', {type: 'email', hint: 'Por aquí le llega el enlace para firmar.'})}${fld('telefono', 'Teléfono', {type: 'tel', mode: 'tel', ph: '+58 414 0000000'})}</div>
+        ${iesoCampos(x)}
+        <label class="fld">Observaciones<textarea name="observaciones" rows="2" maxlength="500" placeholder="Opcional. No va en el contrato.">${esc(f.observaciones)}</textarea></label>
+        <p class="fld-err" role="alert">${esc(s.errorForm)}</p>
+        <div class="form-ft"><a class="btn" href="${href('/contratos')}">Cancelar</a><button class="btn btn-cta" type="submit" ${s.guardando ? 'disabled' : ''}>${s.guardando ? '<span class="spin" aria-hidden="true"></span>Creando…' : 'Crear contrato'}</button></div>
+      </form>`;
+      return back + head('Contratos', 'Nuevo contrato de afiliación')
+        + `<div class="grid g-side"><div class="grid">
+          ${panel(`<span class="step ${c ? 'done' : ''}">${c ? '✓' : '1'}</span>Busca al titular`, '', step1)}
+          ${panel('<span class="step">2</span>Datos del contrato', c ? '' : 'Primero elige el contacto.', step2i, '', c ? '' : 'is-off')}
+        </div><aside class="sticky" id="nv-sum">${this.summary()}</aside></div>`;
+    }
     const step2 = `<form class="form" data-form="nuevo" novalidate>
         <div class="grid g2">${fld('nombre', 'Nombre completo')}${fld('cedula', 'Cédula', {ph: 'V-12345678'})}</div>
         <div class="grid g2">${fld('correo', 'Correo', {type: 'email', hint: 'Por aquí le llega el enlace para firmar.'})}${fld('telefono', 'Teléfono', {type: 'tel', mode: 'tel', ph: '+58 414 0000000'})}</div>
@@ -671,6 +716,14 @@ V.nuevo = {
         </div><aside class="sticky" id="nv-sum">${this.summary()}</aside></div>`;
   },
   summary() {
+    if (esIeso()) {
+      const f = state.nuevo.f, tot = iesoTotal(f.cuota, f.afiliacion), c = num(montoTexto(f.cuota)), a = num(montoTexto(f.afiliacion));
+      const afs = f.plan === 'familiar' ? [0, 1, 2].filter(i => (f[`af${i}n`] || '').trim()).length : 0;
+      return `<section class="hero"><div><p class="t-label">Total del año</p><p class="t-hero" style="margin:10px 0 0">${tot ? esc(money(tot)) : '—'}</p>
+        <p class="f">${tot ? `Afiliación y 12 cuotas desde el ${esc(fday(f.inicio || hoyISO()))}` : 'Escribe la cuota mensual para ver el total.'}</p></div>
+        <div class="goal">${kv([['Plan', f.plan === 'familiar' ? 'Familiar' : 'Individual'], ['Personas', int(1 + afs)], ['Cuota mensual', c > 0 ? esc(money(c)) : '—'], ['Afiliación', a > 0 ? esc(money(a)) : '—']])}
+        <p class="f" style="margin:0">Total = afiliación + 12 cuotas mensuales.</p></div></section>`;
+    }
     const s = state.nuevo, f = s.f, k = s.calc, cuotas = num(f.cuota), meses = parseInt(f.meses, 10) || 0;
     const ini = f.mes && f.anio ? `${cap(MESES[f.mes - 1])} ${f.anio}` : '—';
     return `<section class="hero"><div><p class="t-label">Total a pagar</p><p class="t-hero" style="margin:10px 0 0">${k ? esc(money(k.total_a_pagar)) : '—'}</p>
@@ -701,6 +754,7 @@ function calcular() {
   clearTimeout(calcT);
   calcT = setTimeout(async () => {
     const s = state.nuevo; if (!s) return; const f = s.f, seq = ++calcSeq;
+    if (esIeso()) { paintSum(); return; } // 2.37.0: el total de IESO se calcula aquí mismo
     const cuota = montoTexto(f.cuota), meses = parseInt(f.meses, 10);
     if (!cuota || !(num(cuota) > 0) || !meses) { s.calc = null; s.calcErr = ''; paintSum(); return; }
     try {
@@ -716,6 +770,15 @@ async function crearConvenio(btn) {
   const err = m => { s.errorForm = m; const e = $('[data-form="nuevo"] .fld-err'); if (e) e.textContent = m; };
   if (!f.nombre.trim() || !f.cedula.trim()) return err('El nombre y la cédula son obligatorios.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.correo.trim())) return err('Escribe un correo válido: por ahí le llega el enlace para firmar.');
+  if (esIeso()) {
+    const r = iesoLeer(document.querySelector('[data-form="nuevo"]')); if (r.error) return err(r.error);
+    s.guardando = true; busy(btn, true, 'Creando…'); err('');
+    try {
+      const {uid} = await api('contratos', {method: 'POST', body: {cliente: {...(c.id ? {contact_id: String(c.id)} : {}), nombre: f.nombre.trim(), cedula: f.cedula.trim(), telefono: f.telefono.trim(), correo: f.correo.trim()}, ieso: r.ieso, observaciones: f.observaciones.trim(), ...(s.venta ? {venta: s.venta} : {})}});
+      DATA.contratos = null; state.nuevo = null; toast('Contrato creado como borrador.'); go('/contratos/' + uid);
+    } catch (x) { s.guardando = false; busy(btn, false); err(x.message); }
+    return;
+  }
   const cuota = montoTexto(f.cuota);
   if (!/^\d+(\.\d{1,2})?$/.test(cuota) || !(num(cuota) > 0)) return err('La cuota mensual debe ser un monto mayor que cero, con hasta dos decimales.');
   const meses = parseInt(f.meses, 10); if (!(meses >= 1 && meses <= 20)) return err('Los meses deben estar entre 1 y 20.');
@@ -740,7 +803,7 @@ async function crearConvenio(btn) {
 /* Los términos no vienen en la respuesta: se reconstruyen desde las cuotas (precio = cuota × meses). */
 function terminosDe(d) {
   const tg = d.calculo.terminos; // 2.36.0: el cálculo guarda sus términos
-  if (tg) { const ins = (d.calculo.cargos || []).find(c => /^inscripci/i.test(norm(c.concepto))); return {cuota: String(tg.cuota).replace('.', ','), meses: tg.meses, anio: tg.anio, mes: tg.mes, cuotas_por_mes: tg.cuotas_por_mes, inscripcion: ins ? String(ins.monto).replace('.', ',') : '0', descuento: String(tg.descuento ?? '0').replace(/\.00$/, '').replace('.', ',')}; }
+  if (tg) { const ins = (d.calculo.cargos || []).find(c => /^inscripci/i.test(norm(c.concepto))); return {cuota: String(tg.cuota).replace('.', ','), meses: tg.meses, anio: tg.anio, mes: tg.mes, cuotas_por_mes: tg.cuotas_por_mes || 1, inscripcion: ins ? String(ins.monto).replace('.', ',') : '0', descuento: String(tg.descuento ?? '0').replace(/\.00$/, '').replace('.', ',')}; }
   const q = d.calculo.cuotas || [], meses = q.length ? Math.max(...q.map(x => x.mes)) : 12;
   const [y, m] = q.length ? q[0].vencimiento.split('-').map(Number) : [new Date().getFullYear(), new Date().getMonth() + 1];
   const cuota = meses ? (num(d.calculo.precio_curso) / meses) : 0;
@@ -781,16 +844,17 @@ V.detalle = {
     if (d.pdfs?.firmado) pdfBtns.push(`<a class="btn btn-sm btn-tint" href="/api/contratos/${d.uid}/pdf/firmado?workspace=${encodeURIComponent(ws.current())}" target="_blank" rel="noopener">${icon('download')}PDF firmado</a>`);
     const pdfSrc = e === 'BORRADOR' ? 'previa' : d.pdfs?.firmado ? 'firmado' : d.pdfs?.enviado ? 'enviado' : '';
     const conv = convPorCorreo(d.cliente.correo).filter(x => x.uid !== d.uid);
-    return back + head(`Convenio de pago · versión ${int(d.version)}`, esc(d.cliente.nombre), `${esc(d.cliente.correo)} · ${chip(e)}`, acts.join(''))
+    const ie = d.formato === 'ieso';
+    return back + head(`${ie ? 'Contrato de afiliación' : 'Convenio de pago'} · versión ${int(d.version)}`, esc(d.cliente.nombre), `${esc(d.cliente.correo)} · ${chip(e)}`, acts.join(''))
       + `<div class="grid g-hero">
         <section class="hero"><div><p class="t-label">Total a pagar</p><p class="t-hero" style="margin:10px 0 0">${esc(money(k.total_a_pagar))}</p>
           <p class="f">${int(q.length)} cuota${q.length === 1 ? '' : 's'} · ${esc(money(t.cuota.replace(',', '.')))} al mes durante ${int(t.meses)} mes${t.meses === 1 ? '' : 'es'}</p></div>
-          <div class="goal"><dl class="kv sum"><dt>Precio del curso</dt><dd>${esc(money(k.precio_curso))}</dd>${(k.cargos || []).map(c => `<dt>${esc(c.concepto)}</dt><dd>${esc(money(c.monto))}</dd>`).join('')}<dt class="tot">Total a pagar</dt><dd class="tot">${esc(money(k.total_a_pagar))}</dd></dl></div></section>
+          <div class="goal"><dl class="kv sum"><dt>${ie ? '12 cuotas' : 'Precio del curso'}</dt><dd>${esc(money(k.precio_curso))}</dd>${(k.cargos || []).map(c => `<dt>${esc(c.concepto)}</dt><dd>${esc(money(c.monto))}</dd>`).join('')}<dt class="tot">Total a pagar</dt><dd class="tot">${esc(money(k.total_a_pagar))}</dd></dl></div></section>
         <div class="grid g2">
           ${metric('Estado', chip(e), esc(meta.l === 'Enviado' ? 'Esperando la firma' : meta.l === 'Firmado' ? 'Listo' : meta.l === 'Borrador' ? 'Sin enviar' : 'Necesita versión nueva'))}
           ${metric('Versión', int(d.version), d.version > 1 ? 'Las anteriores quedan en el registro' : 'Primera versión')}
           ${metric('Primera cuota', q[0] ? esc(money(q[0].monto)) : '—', q[0] ? 'Vence el ' + esc(fday(q[0].vencimiento)) : '')}
-          ${metric('Última cuota', q.length ? esc(fday(q[q.length - 1].vencimiento)) : '—', `Descuento 1.ª cuota: ${esc(d.descuento || '0')} %`)}
+          ${metric('Última cuota', q.length ? esc(fday(q[q.length - 1].vencimiento)) : '—', ie ? `Plan ${d.ieso?.plan === 'familiar' ? 'familiar' : 'individual'} · N.º ${esc(d.ieso?.numero || '—')}${d.ieso?.afiliados?.length ? ` · ${int(d.ieso.afiliados.length)} afiliado${d.ieso.afiliados.length === 1 ? '' : 's'}` : ''}` : `Descuento 1.ª cuota: ${esc(d.descuento || '0')} %`)}
         </div></div>
       <div class="grid g2 mt">
         ${panel('Cliente', e === 'BORRADOR' ? 'Puedes corregirlo mientras sea borrador.' : 'El PDF enviado no cambia.', kv([['Nombre', esc(d.cliente.nombre)], ['Cédula', esc(d.cliente.cedula || '—')], ['Teléfono', esc(d.cliente.telefono || '—')], ['Correo', esc(d.cliente.correo)]]) + (conv.length ? `<p class="f-note">${int(conv.length)} convenio${conv.length === 1 ? '' : 's'} más con este correo · <a href="${href('/con-convenio')}" data-ficha-correo="${esc(d.cliente.correo)}">Ver ficha</a></p>` : ''), e === 'BORRADOR' && can('editar') ? `<button class="btn btn-sm" type="button" data-act="cliente">${icon('edit')}Corregir datos</button>` : '')}
@@ -801,6 +865,7 @@ V.detalle = {
   },
 };
 function editarCalculo(d) {
+  if (d.formato === 'ieso') return editarIeso(d);
   const t = terminosDe(d), nueva = d.estado !== 'BORRADOR';
   const s = openModal(modalHead('Editar cálculo', nueva ? 'Este convenio ya se envió: al guardar se crea una versión nueva y el enlace anterior deja de servir.' : 'Los cambios se guardan en este borrador.') + `<form class="form" data-form="editar" novalidate>
     <div class="grid g2"><label class="fld">Cuota mensual ($)<input name="cuota" inputmode="decimal" value="${esc(t.cuota)}" autofocus></label><label class="fld">Meses<input name="meses" type="number" inputmode="numeric" min="1" max="20" value="${t.meses}"></label></div>
@@ -824,6 +889,25 @@ function editarCalculo(d) {
       const r = await api(`contratos/${d.uid}/editar`, {method: 'POST', body: {cuota, meses: Number(fd.get('meses')), anio: Number(fd.get('anio')), mes: Number(fd.get('mes')), cuotas_por_mes: Number(cpm), ...(cpm === '4' && d.calculo.terminos?.viernes ? {viernes: d.calculo.terminos.viernes} : {}), cargos: [{concepto: 'Inscripción', monto: ins}, ...otros], descuento: m(fd.get('descuento')) || '0'}});
       closeModal(); DATA.contratos = null; await loadDetalle(d.uid, true); loadContratos(true).catch(() => {});
       toast(nueva ? `Versión ${r.version} creada como borrador.` : 'Cálculo guardado.'); repaint();
+    } catch (x) { busy(b, false); err.textContent = x.message; }
+  };
+}
+/** 2.37.0 · «Editar cálculo» de un contrato de IESO: plan, afiliados, cuota, afiliación y primera cuota. */
+function editarIeso(d) {
+  const t = d.calculo.terminos || {}, x = d.ieso || {}, nueva = d.estado !== 'BORRADOR';
+  const s = openModal(modalHead('Editar contrato', nueva ? 'Este contrato ya se envió: al guardar se crea una versión nueva y el enlace anterior deja de servir.' : 'Los cambios se guardan en este borrador.') + `<form class="form" data-form="editar" novalidate>
+    ${iesoCampos({plan: x.plan, numero: x.numero, af: (x.afiliados || []).map(a => ({n: a.nombre, c: a.cedula})), cuota: String(t.cuota || '').replace('.', ','), afiliacion: String(t.afiliacion ?? '10').replace('.', ','), inicio: t.inicio})}
+    <p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${nueva ? 'Crear versión nueva' : 'Guardar cambios'}</button></div></form>`);
+  const form = s.querySelector('form'), fs = form.querySelector('[data-ie-af]');
+  form.querySelector('[name="plan"]').onchange = e => { fs.hidden = e.target.value !== 'familiar'; };
+  form.onsubmit = async ev => {
+    ev.preventDefault(); const err = form.querySelector('.fld-err'), r = iesoLeer(form); if (r.error) { err.textContent = r.error; return; }
+    const b = form.querySelector('[type=submit]'); busy(b, true, 'Guardando…');
+    try {
+      const res = await api(`contratos/${d.uid}/editar`, {method: 'POST', body: r.ieso});
+      closeModal(); DATA.contratos = null; await loadDetalle(d.uid, true); loadContratos(true).catch(() => {});
+      toast(nueva ? `Versión ${res.version} creada como borrador.` : 'Contrato guardado.'); repaint();
     } catch (x) { busy(b, false); err.textContent = x.message; }
   };
 }
@@ -1276,7 +1360,8 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.matches('[data-form="nuevo"] input, [data-form="nuevo"] select, [data-form="nuevo"] textarea')) {
     const s = state.nuevo; if (t.name === 'viernes') { s.f.viernes = [...document.querySelectorAll('[data-form="nuevo"] [name=viernes]:checked')].map(x => +x.value); calcular(); return; }
-    s.f[t.name] = t.value; if (['cuota', 'meses', 'anio', 'mes', 'inscripcion', 'descuento'].includes(t.name)) calcular(); return;
+    s.f[t.name] = t.value; if (t.name === 'plan') { const fs = document.querySelector('[data-form="nuevo"] [data-ie-af]'); if (fs) fs.hidden = t.value !== 'familiar'; paintSum(); return; }
+    if (['cuota', 'meses', 'anio', 'mes', 'inscripcion', 'descuento', 'afiliacion', 'inicio'].includes(t.name) || /^af\dn$/.test(t.name)) calcular(); return;
   }
   if (t.matches('#app [data-f]')) {
     const st = state[R.view]; if (!st) return;
@@ -3484,8 +3569,37 @@ async function guardarIdentidad(form) {
    del dinero se les prestan por aquí. También guardan lo que leen, para que Athena pueda
    responder sobre ello sin volver a preguntarle al servidor.
    ===================================================================================== */
+/* ---------- 2.37.0 · Filtro general por ejecutivo del Dashboard (pedido del usuario) ----------
+   Quien ve a todo el equipo elige una persona y TODAS las cifras del Dashboard (del día, del mes, ruedas, eficacia)
+   se piden con ?asesor=<id en la cuenta>: el servidor las arma exactamente como las ve esa persona.
+   Se recuerda por subcuenta mientras dure la sesión del navegador. */
+const DASH_AS = {lista: null, tenant: null};
+const dashAsClave = () => 'agora.dash.asesor.' + (ws?.current?.() || '');
+function dashAsesor() { try { return sessionStorage.getItem(dashAsClave()) || ''; } catch { return ''; } }
+function dashAsesorNombre() { const id = dashAsesor(); return id ? (DASH_AS.lista || []).find(x => x.id === id)?.nombre || '' : ''; }
+async function dashAsesorBarra(nodo, recargar) {
+  if (!nodo || !window.AgoraUI.verDetalle()) return;
+  const t = ws?.current?.() || '';
+  if (DASH_AS.tenant !== t || !DASH_AS.lista) { DASH_AS.tenant = t; DASH_AS.lista = null; try { const r = await agoraApi('workspace/dashboard/asesores'); DASH_AS.lista = r.puede ? (r.asesores || []) : []; } catch { DASH_AS.lista = []; } }
+  if (!DASH_AS.lista.length || !nodo.isConnected) return;
+  const actual = dashAsesor(); if (actual && !DASH_AS.lista.some(x => x.id === actual)) { try { sessionStorage.removeItem(dashAsClave()); } catch { /* */ } }
+  nodo.innerHTML = `<label class="dash-as"><span class="sr-only">Ejecutivo</span><select data-dash-asesor aria-label="Ver las cifras de">${[['', 'Todo el equipo'], ...DASH_AS.lista.map(x => [x.id, x.nombre])].map(([v, n]) => `<option value="${esc(v)}" ${v === dashAsesor() ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+  nodo.hidden = false;
+  nodo.querySelector('select').onchange = e => { try { e.target.value ? sessionStorage.setItem(dashAsClave(), e.target.value) : sessionStorage.removeItem(dashAsClave()); } catch { /* */ } recargar?.(); };
+}
+/** Agrega ?asesor= a las lecturas del Dashboard mientras el Dashboard está abierto. Lo aplica la capa de fetch de vgInterceptar
+    (que se vuelve a poner encima cuando el paquete cambia fetch). */
+function dashAsesorUrl(input, init) {
+  try {
+    const id = typeof R === 'object' && R?.mod === 'comercial' ? dashAsesor() : '';
+    const metodo = String((init && init.method) || 'GET').toUpperCase();
+    if (id && metodo === 'GET' && typeof input === 'string' && /\/api\/workspace\/(dashboard|board-month|dia|ads|eficacia|pulse)(\?|$)/.test(input) && !/[?&]asesor=/.test(input)) return input + (input.includes('?') ? '&' : '?') + 'asesor=' + encodeURIComponent(id);
+  } catch { /* nunca rompe una petición */ }
+  return input;
+}
 window.AgoraUI = {
   donut, barras, lineaArea, usd, firmado, mesNombre, mesCorto,
+  asesorBarra: dashAsesorBarra, asesorNombre: dashAsesorNombre, // 2.37.0
   // 2.18.11: el detalle de las ruedas del Dashboard (quiénes y cuáles) solo para administración; el servidor tampoco lo manda a quien ve solo lo suyo.
   yo: () => String(AGORA_ME?.user?.name || ME?.nombre || ''), // 2.19.1: iniciales de quien envía desde Ágora
   verDetalle: () => !!ME && ['MASTER', 'SUPERADMIN', 'ADMIN', 'SUPERVISOR'].includes(ME.rol), // 2.19.0: también Supervisor (pedido del usuario)
@@ -4713,7 +4827,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.36.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.37.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -7519,7 +7633,8 @@ function vgInterceptar() {
   if (typeof window === 'undefined' || typeof window.fetch !== 'function' || window.fetch.__vg) return;
   const previo = window.fetch;
   const envuelto = function (input, init) {
-    const p = previo.apply(this, arguments);
+    input = dashAsesorUrl(input, init); // 2.37.0 · filtro por ejecutivo del Dashboard
+    const p = previo.call(this, input, init);
     try {
       const url = typeof input === 'string' ? input : (input && input.url) || '';
       const metodo = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
@@ -11555,13 +11670,34 @@ function agenciaModulosEditar(a) {
     <p class="fld-err" role="alert"></p><div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="button" data-agm-ok>Guardar módulos</button></div>`, {wide: true});
   const sync = () => s.querySelectorAll('[data-agm-g]').forEach(f => { const hs = [...f.querySelectorAll('[data-agm]')], on = hs.filter(h => h.checked).length, gs = f.querySelector('[data-agm-grupo]'); gs.checked = on > 0; gs.indeterminate = on > 0 && on < hs.length; f.classList.toggle('is-off', on === 0); });
   s.querySelectorAll('[data-agm-grupo]').forEach(gs => gs.onchange = () => { gs.closest('[data-agm-g]').querySelectorAll('[data-agm]').forEach(h => h.checked = gs.checked); sync(); });
-  s.querySelectorAll('[data-agm]').forEach(h => h.onchange = sync);
-  sync();
+  // 2.37.0 · Al encender Contratos se elige la plantilla de contrato de la subcuenta (y los datos fijos que pida).
+  const conv = s.querySelector('[data-agm="convenios"]'), pl = document.createElement('div');
+  pl.className = 'agm-pl'; pl.dataset.agmPl = ''; conv?.closest('label')?.after(pl);
+  let PL = {plantilla: null, plantillas: []};
+  const plPintar = () => {
+    const sel = PL.plantilla?.id || '', op = PL.plantillas.find(x => x.id === (pl.querySelector('select')?.value ?? sel)) || PL.plantillas.find(x => x.id === sel);
+    const datos = PL.plantilla?.datos || {};
+    pl.innerHTML = `<label class="fld">Plantilla de contrato<select data-agm-plantilla><option value="">Elige la plantilla…</option>${PL.plantillas.map(x => `<option value="${esc(x.id)}" ${x.id === (op?.id || '') ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label>
+      ${(op?.datos || []).map(dd => `<label class="fld">${esc(dd.nombre)}<input data-agm-dato="${esc(dd.clave)}" maxlength="80" value="${esc(datos[dd.clave] || '')}"></label>`).join('')}
+      <p class="bx-help">Cada subcuenta firma con su propio contrato. ${op?.datos?.length ? 'Estos datos van en todos sus contratos.' : ''}</p>`;
+    pl.querySelector('select').onchange = plPintar;
+  };
+  const plVer = () => { pl.hidden = !conv?.checked; };
+  agoraApi('agency/accounts/modulos?id=' + a.id).then(r => { PL = {plantilla: r.plantilla || null, plantillas: r.plantillas || []}; plPintar(); }).catch(() => { pl.innerHTML = '<p class="bx-help">No se pudo leer la plantilla de contrato.</p>'; });
+  s.querySelectorAll('[data-agm]').forEach(h => h.onchange = () => { sync(); plVer(); });
+  s.querySelectorAll('[data-agm-grupo]').forEach(gs => gs.addEventListener('change', plVer));
+  sync(); plVer();
   s.querySelector('[data-agm-ok]').onclick = async e => {
     const b = e.currentTarget, apagados = [...s.querySelectorAll('[data-agm]')].filter(h => !h.checked).map(h => h.dataset.agm);
+    const body = {id: a.id, apagados}, err = s.querySelector('.fld-err');
+    if (conv?.checked) {
+      const id = pl.querySelector('[data-agm-plantilla]')?.value || '';
+      if (!id) { err.textContent = 'Elige la plantilla de contrato que usará esta subcuenta.'; pl.querySelector('select')?.focus(); return; }
+      body.plantilla = {id, datos: Object.fromEntries([...pl.querySelectorAll('[data-agm-dato]')].map(i => [i.dataset.agmDato, i.value.trim()]))};
+    }
     busy(b, true, 'Guardando…');
     try {
-      const r = await agoraApi('agency/accounts/modulos', {method: 'PUT', body: {id: a.id, apagados}});
+      const r = await agoraApi('agency/accounts/modulos', {method: 'PUT', body});
       a.modulosApagados = r.apagados || apagados; busy(b, false); closeModal();
       await Promise.all([cargarAgencia(), cargarActividadAgencia(), bootEspacio()]).catch(() => {});
       repaint(); toast('Módulos de la subcuenta guardados.');

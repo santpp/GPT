@@ -125,6 +125,7 @@ final class MotorMobile {
   self::instalar($erp,$config);self::arrancar($config);
   if(!\query('SELECT 1 FROM ghl_connections WHERE id=? AND tenant_id=?',[$tenant,self::AGENCIA])->fetchColumn())self::sincronizar($erp,$config,$tenant);
   $restringido=$a->assignedOnly();
+  $asesor=(!$restringido&&$m==='GET'&&preg_match('~^workspace/(dashboard|board-month|dia|ads|eficacia|pulse)$~D',$p)&&is_string($_GET['asesor']??null)&&preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$_GET['asesor']))?$_GET['asesor']:null; // 2.37.0
   // 2.29.0 · Quien solo ve lo suyo necesita estar enlazado con su usuario de la cuenta. El enlace por correo ya es automático;
   // si no aparece, se relee el equipo de la cuenta (como mucho cada 10 minutos) por si su usuario se creó después, y si sigue
   // sin enlace se le dice claramente (en vez de «sin permiso») y se avisa una vez a la administración.
@@ -163,8 +164,16 @@ final class MotorMobile {
   };
   // 2.9.0 · espejo: cada respuesta de contactos u oportunidades queda guardada (sobrescribe por id de la cuenta).
   $espejo=new \Agora\Services\Espejo($erp,(int)$tenant);
-  $GLOBALS['motorPuente']=['autor'=>['nombre'=>(string)($user['name']??''),'id'=>(int)$user['id']],'connectionId'=>$tenant,'transformar'=>$transformar,'alActuar'=>$alActuar,'alResponder'=>static fn(array $body)=>$espejo->deRespuesta($p,$body),'membership'=>function(array $connection)use($erp,$user,$restringido,$escribe,$reasigna):array{
+  $GLOBALS['motorPuente']=['autor'=>['nombre'=>(string)($user['name']??''),'id'=>(int)$user['id']],'connectionId'=>$tenant,'transformar'=>$transformar,'alActuar'=>$alActuar,'alResponder'=>static fn(array $body)=>$espejo->deRespuesta($p,$body),'membership'=>function(array $connection)use($erp,$user,$restringido,$escribe,$reasigna,$asesor):array{
    $full=\PermissionPolicy::capabilities(['identity_type'=>'native','role'=>'administrator']);
+   // 2.37.0 · Filtro general por ejecutivo del Dashboard: quien ve a todo el equipo puede mirar las cifras de una persona
+   // exactamente como las ve ella (el motor filtra por «solo lo asignado» con su id en la cuenta). Solo lecturas del Dashboard.
+   if($asesor!==null){
+    $ex=\query('SELECT external_user_id FROM external_users WHERE connection_id=? AND active=TRUE AND external_user_id=? LIMIT 1',[$connection['id'],$asesor])->fetch();
+    if(!$ex)Http::fail('Esa persona no está en el equipo activo de la cuenta.',422);
+    $caps=$full;$caps['assignedDataOnly']=true;
+    return ['external_user_id'=>$asesor,'capabilities'=>$caps,'assigned_data_only'=>true,'can_assign'=>false,'role_name'=>null,'role_type'=>null];
+   }
    // 2.4.0 · primero el enlace que eligió quien administra; si no hay, el del mismo correo.
    $enlace=(new \Agora\Services\UserLinks($erp))->forUser((int)$connection['id'],['id'=>$user['id'],'email'=>$user['email']]);
    $eu=$enlace?(\query('SELECT * FROM external_users WHERE connection_id=? AND active=TRUE AND external_user_id=? LIMIT 1',[$connection['id'],$enlace['id']])->fetch()?:null):null;

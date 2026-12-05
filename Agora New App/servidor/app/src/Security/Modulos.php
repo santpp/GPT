@@ -36,7 +36,7 @@ final class Modulos {
   'workspace/opportunity/edit'=>[['oportunidades'],'editar'],'workspace/opportunity/status'=>[['oportunidades'],'editar'],'workspace/won'=>[['oportunidades','ventas'],'ver'],
   'workspace/won-alert'=>[['oportunidades'],null],'workspace/embudos'=>[['personalizar','oportunidades'],null] /* 2.34.7: configurar embudos es de Personalizar */,
   'workspace/tareas'=>[['tareas'],null],'workspace/reminders'=>[['tareas','bandeja'],null],'workspace/activity/contact'=>[['contactos'],'editar'] /* 2.34.5 · guardar la ficha es de Contactos → Editar */,'workspace/activity/task'=>[['tareas'],'crear'],'workspace/activity/task-state'=>[['tareas'],'editar'],
-  'workspace/dashboard'=>[['comercial'],'ver'],'workspace/dia'=>[['comercial'],'ver'],'workspace/indicadores'=>[['personalizar','comercial'],null] /* 2.34.7: leer, con Gestión comercial; cambiar, Personalizar → Editar */,
+  'workspace/dashboard'=>[['comercial'],'ver'],'workspace/dashboard/asesores'=>[['comercial'],'ver'],'workspace/dia'=>[['comercial'],'ver'],'workspace/indicadores'=>[['personalizar','comercial'],null] /* 2.34.7: leer, con Gestión comercial; cambiar, Personalizar → Editar */,
   'workspace/ventas'=>[['ventas','facturacion'],null],'workspace/ventas/contexto'=>[['ventas','facturacion'],'ver'],'workspace/ventas/alumno'=>[['ventas'],'editar'],
   'workspace/ventas/cobro'=>[['facturacion'],'editar'],'workspace/ventas/pendiente'=>[['facturacion'],'editar'],
   'workspace/productos'=>[['productos','ventas','facturas'],null],

@@ -1544,6 +1544,17 @@ main#app #view.ag[data-view="inbox"] .live-toolbar{margin:0 0 8px!important}
 .agm-g.is-off .agm-m{opacity:.55}
 .agm-m{padding-left:12px}
 @media (max-width:600px){.agm-mods{grid-template-columns:1fr;max-height:none}}
+/* 2.37.0 · Plantilla de contrato de la subcuenta (bajo el interruptor de Contratos) */
+.agm-pl{margin:4px 0 8px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2,#f7f7fa)}
+.agm-pl .fld{margin:0 0 8px}
+.agm-pl .bx-help{margin:0}
+/* 2.37.0 · Dashboard: filtro general por ejecutivo, en la línea del período */
+.dash-filtros{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+.dash-as select{min-height:36px;max-width:220px;border:1px solid var(--line);border-radius:999px;padding:0 32px 0 14px;background-color:var(--surface,#fff);font:inherit;font-size:13.5px;font-weight:600;color:inherit}
+@media (max-width:600px){.dash-filtros{justify-content:flex-start}.dash-as select{max-width:100%}}
+/* 2.37.0 · Contrato de IESO: afiliados del plan familiar */
+.ie-af{border:0;margin:0;padding:0;min-width:0}
+.ie-af legend{font-weight:600;font-size:13.5px;margin-bottom:6px;padding:0}
 /* 2.36.0 · Nuevo convenio: viernes del mes (4 cuotas) */
 .nv-viernes{border:0;margin:0;padding:0;min-width:0}
 .nv-viernes legend{font-weight:600;font-size:13.5px;margin-bottom:6px;padding:0}

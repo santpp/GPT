@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.36.0'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.37.0'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -60,11 +60,15 @@ final class Api {
   }
   // 2.35.0 · Interruptor de módulos por subcuenta (solo dueños). PUT {id, apagados:[ids]}.
   if($p==='agency/accounts/modulos'&&in_array($m,['GET','PUT'],true)){$this->a->agency();$id=Http::integer($b['id']??$_GET['id']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id,true);
-   if($m==='GET')return ['id'=>$id,'apagados'=>\Agora\Security\Modulos::deAgencia($this->db,$id),'fijos'=>\Agora\Security\Modulos::FIJOS];
+   if($m==='GET')return ['id'=>$id,'apagados'=>\Agora\Security\Modulos::deAgencia($this->db,$id),'fijos'=>\Agora\Security\Modulos::FIJOS,'plantilla'=>\Agora\Services\Plantillas::de($this->db,$id),'plantillas'=>\Agora\Services\Plantillas::opciones()];
+   // 2.37.0 · Con Contratos encendido, la subcuenta necesita su plantilla de contrato.
+   $pl=array_key_exists('plantilla',$b)?\Agora\Services\Plantillas::limpiar($b['plantilla']):\Agora\Services\Plantillas::de($this->db,$id);
+   if(is_array($b['apagados']??null)&&!in_array('convenios',$b['apagados'],true)&&!$pl)Http::fail('Elige la plantilla de contrato que usará esta subcuenta.',422);
    $antes=\Agora\Security\Modulos::deAgencia($this->db,$id);$l=\Agora\Security\Modulos::guardarAgencia($this->db,$id,$b['apagados']??null);
+   if(array_key_exists('plantilla',$b)){$this->db->saveSetting($id,'contratos.plantilla',$pl);}
    $this->db->run('UPDATE agora_tenants SET revision=revision+1 WHERE id=?',[$id]);$this->a->tenant=$id;
    $this->a->audit('agencia.modulos','agencia',(string)$id,['apagados'=>array_values(array_diff($l,$antes)),'encendidos'=>array_values(array_diff($antes,$l))]);
-   return ['ok'=>true,'id'=>$id,'apagados'=>$l];}
+   return ['ok'=>true,'id'=>$id,'apagados'=>$l,'plantilla'=>\Agora\Services\Plantillas::de($this->db,$id)];}
   if($p==='agency/accounts'&&in_array($m,['GET','POST','PUT']))return $this->ag->accounts($m,$b);
   if($p==='agency/billing'&&$m==='PUT')return $this->ag->billing($b);
   if($p==='agency/accounts/conexion/probar'&&$m==='POST')return $this->ag->ghlTest($b);
@@ -242,6 +246,9 @@ final class Api {
   if($p==='workspace/opportunities'&&$m==='GET')return $this->r->page('opportunity')+['pipelines'=>$this->r->page('pipeline')['items'],'assignees'=>$this->w->assignees()];
   if(preg_match('~^workspace/opportunity/(new|edit|status)$~D',$p,$match)&&$m==='POST')return $this->w->opportunity($b,$match[1]);
   if($p==='workspace/won'&&$m==='GET')return $this->metrics->won();
+  // 2.37.0 · Filtro general por ejecutivo del Dashboard: el equipo activo de la cuenta (solo para quien ve a todo el equipo).
+  if($p==='workspace/dashboard/asesores'&&$m==='GET'){if($this->a->assignedOnly())return ['puede'=>false,'asesores'=>[]];
+   return ['puede'=>true,'asesores'=>array_map(fn($r)=>['id'=>$r['external_user_id'],'nombre'=>$r['display_name']?:$r['email']],$this->db->all('SELECT external_user_id,display_name,email FROM external_users WHERE connection_id=? AND active=TRUE ORDER BY display_name LIMIT 300',[(int)$this->a->tenant]))];}
   if($p==='workspace/dashboard'&&$m==='GET')return $this->metrics->dashboard();
   if($p==='workspace/board-month'){if($m==='GET')return $this->metrics->month();if($m==='POST'){$this->a->manage();if(!array_diff(array_keys($b),['period','requestId']))Http::fail('No llegaron cifras para guardar: no se cambió nada.',422); /* 2.20.0: un guardado vacío borraba las metas y costos del mes */ $period=Http::period($_GET['period']??$b['period']??gmdate('Y-m'));if(strlen(DB::json($b))>10000)Http::fail('Configuración demasiado grande.');$b=self::costosMes($b);$this->db->saveSetting($this->a->tenant,'board.'.$period,$b);$this->a->audit('metas.actualizadas','ajuste',$period);return ['saved'=>true];}}
   if($p==='workspace/resumen'&&$m==='GET')return ['mrr'=>null,'mrrAnterior'=>null,'clientesActivos'=>null,'recaudado'=>null,'arr'=>null,'caja'=>null,'churn'=>null,'churnPct'=>null,'egresos'=>null,'inversion'=>null,'serie'=>[],'espacios'=>[$this->ag->branding('GET',[])],'superadmins'=>[],'porVencer'=>[]];

@@ -1,0 +1,70 @@
+// © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
+// Contrato de afiliación de IESO (texto del original CONTRATO_FINAL.pdf). Marcas: «# » título centrado, «## » subtítulo,
+// «**…**» negrita, {{variable}}, y bloques [numero] [plan] [partes] [falta] [lugar] [firmas]. Líneas que empiezan con «//» no salen.
+[numero]
+
+# CONTRATO DE AFILIACIÓN PARA EL PROGRAMA DE ATENCIÓN ODONTOLÓGICA
+
+[plan]
+
+Entre **IESO.** Instituto de Investigación y Especialidades en Servicios Odontológicos C.A., sociedad mercantil, domiciliada en San Joaquín de Turmero Estado Aragua, inscrita en el Registro Mercantil de la circunscripción judicial del Estado Aragua en fecha {{registro_fecha}} bajo el N° {{registro_numero}} Tomo {{registro_tomo}} quien a los efectos de este contrato se denominará **IESO**, por una parte y por la otra:
+
+[partes]
+
+quien para los efectos de este contrato se denominará **EL AFILIADO (A)**, se ha celebrado un contrato de afiliación para la prestación de servicios odontológicos asistenciales el cual se regirá por las siguientes clausulas:
+
+1. El **IESO,** a través de su producto **Sistema Terapéutico de Odontología Preventiva,** prestará a sus afiliados un servicio odontológico con las características, alcances y condiciones que se especificarán en este contrato y conforme a las normas legales y reglamentos vigentes para el desempeño de la prestación de servicios odontológicos, bajo el sistema o modalidad de afiliación pre-pagada.
+
+2. El **IESO,** a través de su producto **Sistema Terapéutico de Odontología Preventiva,** prestará a sus afiliados los siguientes servicios odontológicos:
+
+a. Servicios de emergencia.
+
+b. Atención de las consultas necesarias que haga el afiliado (examen clínico) tanto inicial como sucesivas.
+
+c. Toma de radiografías intraorales que por causa de una emergencia el afiliado requiera y hasta dos (2) radiografías al año para el control o diagnóstico por persona afiliada.
+
+d. Realización de tratamientos de prevención, tales como charlas de higiene bucal, técnicas de cepillado, control de placa bacteriana, índice de higiene oral y aplicaciones tópicas de flúor.
+
+e. Tratamiento de operatoria dental, tales como: restauraciones dentales por caries con material estético para los dientes anteriores y posteriores (molares).
+
+f. Los tratamientos periodontales tales como destrataje, curetaje gingival, raspaje y pulido coronario (limpieza y eliminación de cálculo dental) también están incluidos en este plan.
+
+[falta]
+
+racticarán sin costo adicional al costo convenido en la anualidad previamente cancelada (valor de la afiliación).
+
+## EXCLUSIONES DEL PLAN
+
+1. Los tratamientos con especialistas de: Cirugía de cordales, prótesis fija y removibles, radiografías extraorales, ortodoncia y ortopedia, y endodoncia, para aquellos afiliados que lo requieran, causarán honorarios adicionales a los estipulados en la anualidad (valor de afiliación) pero con un descuento de hasta un cincuenta por ciento (50%) de los honorarios promedio que para el momento rijan en el mercado.
+
+## CONDICIONES DE SERVICIOS
+
+1. Todos los servicios prestados por IESO a sus afiliados se realizarán de lunes a viernes de 8:00 a.m. a 5:00 p.m. inclusive las emergencias.
+
+2. Los afiliados podrán tener acceso a la atención clínica dentro de las instalaciones del IESO después de transcurridas 72 horas de la firma del presente convenio.
+
+3. El presente convenio tendrá una duración de un año contado a partir de la fecha de la firma.
+
+4. El afiliado se compromete a cancelar a IESO la cantidad de: **{{monto_total}}** que corresponde al monto de afiliación y 12 cuotas mensuales.
+
+5. El servicio de emergencias es exclusivo para el alivio del dolor, drenajes de abscesos, recolocación de aparatos y coronas y aquellas intervenciones necesarias para solucionar provisionalmente el motivo de la emergencia del afiliado.
+
+6. Quedan excluidos aquellos tratamientos que sean consecuencia o complementen la emergencia que serán ejecutados en citas posteriores, igualmente quedan excluidos aquellos accidentes con fracturas o lesiones maxilofaciales.
+
+## CLÁUSULA DE EXCLUSIVIDAD FAMILIAR Y POLÍTICA DE AFILIACIÓN
+
+Los beneficios y coberturas del presente plan odontológico son de carácter estrictamente personal e intransferible, limitándose su alcance de afiliación únicamente al titular y a sus familiares allegados directos (cónyuge, hijos, padres o hermanos debidamente acreditados).
+
+Asimismo, las partes acuerdan que el monto de {{afiliacion_texto}} abonado por concepto de cuota única de afiliación y gastos administrativos no es reembolsable bajo ninguna circunstancia, incluyendo, pero sin limitarse a, la renuncia voluntaria del afiliado, imposibilidad de continuar con el plan, falta de uso de los servicios o rescisión por cualquier otro motivo imputable o no al paciente.
+
+[pagina]
+
+En señal de conformidad y aceptación de los términos aquí establecidos, firma el titular:
+
+Nombre y Apellido del Titular: **{{titular_nombre}}**
+
+C.I. / Documento de Identidad: **{{titular_cedula}}**
+
+[lugar]
+
+[firmas]

@@ -51,6 +51,8 @@ SIN PROBAR (no se puede desde el entorno de desarrollo)
   venta-cuenta.py: «ventas por completar» busca las ganadas del mes y la de prueba (o2) es de noviembre en la cuenta simulada. No es del producto; rehacer los datos de prueba.
 
 == Contratos 2.36.0: lo que queda ==
+- IESO (2.37.0): falta el texto de la página 2 del contrato original (CONTRATO_FINAL.pdf vino con esa página en blanco: se corta en la cláusula 2.f y sigue en «…racticarán sin costo adicional…»). Mientras tanto el PDF muestra un recuadro rojo. Al recibirlo: reemplazar `[falta]` en `servidor/app/recursos/contratos/ieso/plantilla.txt` y corregir «racticarán».
+- IESO (2.37.0): firma y sello de IESO en «Por IESO» (el usuario: «eso para después»). Al recibirlos: `recursos/contratos/ieso/firma.png` y `sello.png` y dibujarlos en `IesoPdf::firmas()`.
 - Copia del convenio firmado por correo. Qué pasa: el detalle dice que el cliente y el personal reciben la copia, pero al firmar solo se avisa en la campana (y push). Por qué importa: el cliente se queda sin su copia. Cómo verlo: firmar un convenio y revisar el buzón. Idea: al firmar, `correoCliente` con un enlace de descarga (como las facturas, `agora_doc_links`) o adjunto si el canal lo permite.
 - Probar con la cuenta real: que el correo del enlace llegue desde la subcuenta de ASOCIM y que el PDF se vea en el teléfono del cliente (aquí solo con la cuenta simulada).
 - Los convenios hechos en contratos.agoradigital.app no están en Ágora. Si se quieren aquí, hace falta un importador desde su base (esquema en el motor inicial: contratos, versiones, firmas).

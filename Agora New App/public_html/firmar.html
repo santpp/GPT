@@ -1,6 +1,6 @@
 <!doctype html><!-- © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. -->
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
-<title>Convenio de pago · Firma</title>
+<title>Firma del contrato</title>
 <style>
 :root{--tinta:#14123a;--suave:#5b5f73;--linea:#dcdde6;--azul:#1a1070;--naranja:#e8552b;--fondo:#f4f5f9;--ok:#1d7a46;--mal:#b3261e}
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--tinta);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -18,23 +18,28 @@ label.fld{display:block;font-weight:600;margin-top:14px}label.fld input{display:
 .pad .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa0b4;pointer-events:none}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:16px}.chk input{width:20px;height:20px;margin-top:2px}
 #estado{margin:14px 0 0}#estado.mal{color:var(--mal)}#estado.ok{color:var(--ok);font-weight:650}
-.franja{height:6px;border-radius:999px;background:linear-gradient(90deg,var(--naranja) 70%,var(--azul) 70%)}
+.franja{height:6px;border-radius:999px;background:var(--marca,var(--azul))}
+.marca{display:flex;align-items:center;justify-content:center;min-height:64px;margin:8px 0 14px}.marca img{max-height:64px;max-width:220px;object-fit:contain}.marca b{font-size:20px;letter-spacing:.01em}
+.lista{margin:4px 0 0;padding-left:18px}.lista li{font-weight:650}
+.powered{margin:28px 0 0;text-align:center;font-size:12.5px;color:var(--suave)}.powered b{color:var(--tinta);font-weight:650}
 small.nota{display:block;color:var(--suave);margin-top:6px}
 @media (max-width:480px){dl{grid-template-columns:1fr}.caja{padding:16px}}
 </style></head>
 <body><main>
+<header class="marca" id="marca"></header>
 <div class="franja" aria-hidden="true"></div>
-<h1>Convenio de pago</h1><p class="sub" id="quien">Cargando…</p>
+<h1 id="titulo">Contrato</h1><p class="sub" id="quien">Cargando…</p>
 <p id="estado" role="status"></p>
 <section class="caja" id="resumen" hidden><h2>Resumen</h2><dl id="datos"></dl>
- <div class="fila"><a class="btn" id="ver" target="_blank" rel="noopener">Leer el convenio completo (PDF)</a></div>
- <small class="nota">Léelo antes de firmar. Tu firma se coloca en los lugares del convenio que la piden.</small></section>
+ <div class="fila"><a class="btn" id="ver" target="_blank" rel="noopener">Leer el documento completo (PDF)</a></div>
+ <small class="nota">Léelo antes de firmar. Tu firma se coloca en los lugares del documento que la piden.</small></section>
 <form class="caja" id="firmar" hidden novalidate><h2>Firma</h2>
  <label class="fld">Nombre completo<input name="name" maxlength="190" required autocomplete="name"></label>
  <p style="font-weight:600;margin:16px 0 0">Dibuja tu firma</p>
  <div class="pad"><canvas id="lienzo" aria-label="Recuadro para dibujar la firma"></canvas><div class="guia"></div><div class="ph" id="ph">Firma aquí con el dedo o el ratón</div></div>
  <div class="fila"><button class="btn" type="button" id="borrar">Borrar firma</button></div>
- <label class="chk"><input type="checkbox" name="accept" required><span>Leí el convenio, confirmo mis datos y acepto las condiciones y el calendario de pagos.</span></label>
- <div class="fila"><button class="btn btn-cta" type="submit">Firmar el convenio</button></div>
+ <label class="chk"><input type="checkbox" name="accept" required><span id="acepto">Leí el documento, confirmo mis datos y acepto las condiciones y el calendario de pagos.</span></label>
+ <div class="fila"><button class="btn btn-cta" type="submit" id="firmarBtn">Firmar</button></div>
 </form>
-</main><script src="/assets/sign.js?v=2.36.0"></script></body></html>
+<p class="powered">Powered by <b>Ágora Digital</b></p>
+</main><script src="/assets/sign.js?v=2.37.0"></script></body></html>

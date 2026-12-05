@@ -810,7 +810,7 @@
     } catch {
     }
     container.innerHTML = `<div class="tv3 enter">
-    <header class="mod-h"><div><p class="t-label">Dashboard</p><h1 class="t-module">Así va tu cuenta.</h1><p id="dashboard-feedback" class="lede" role="status" hidden></p></div><div id="period-bar" class="acts"></div></header>
+    <header class="mod-h"><div><p class="t-label">Dashboard</p><h1 class="t-module">Así va tu cuenta.</h1><p id="dashboard-feedback" class="lede" role="status" hidden></p></div><div class="acts dash-filtros"><div id="asesor-bar" hidden></div><div id="period-bar" class="acts"></div></div></header>
     <div id="dashboard-body">${skeleton("tiles", 4)}</div></div>`;
     const $ = (s) => container.querySelector(s);
     let csrf2 = "", month = null, period = periodOf(sel).month, range = periodOf(sel);
@@ -1015,6 +1015,7 @@
       tipEl.remove();
     };
     paintBar();
+    window.AgoraUI?.asesorBarra?.($("#asesor-bar"), () => { if (active()) { $("#dashboard-body").innerHTML = skeleton("tiles", 4); load(); } }); // Agora New App 2.37.0
     try {
       csrf2 = (await request("me")).csrf || "";
     } catch {
@@ -1053,7 +1054,8 @@
       const read = data.readAt ? new Date(data.readAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "";
       const feedback = $("#dashboard-feedback");
       feedback.hidden = false;
-      feedback.textContent = `${data.restricted ? "Tu día" : "Cifras de la cuenta"} · ${nowLabel()}${read ? ` · actualizado a las ${read}` : ""}`;
+      const deAsesor = window.AgoraUI?.asesorNombre?.() || ""; // Agora New App 2.37.0: filtro general por ejecutivo
+      feedback.textContent = `${deAsesor ? `Cifras de ${deAsesor}` : data.restricted ? "Tu día" : "Cifras de la cuenta"} · ${nowLabel()}${read ? ` · actualizado a las ${read}` : ""}`;
       const unread = data.conversations?.unread ?? 0;
       const unlinked = unlinkedNote();
       restricted = data.restricted === true;

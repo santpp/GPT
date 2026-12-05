@@ -16,10 +16,11 @@ final class ConvenioPdf {
  private PdfLienzo $c;private float $y=0;private array $img=[];private ?string $firma=null;private string $firmadoEl='';
  public static function dir():string{return dirname(__DIR__,2).'/recursos/convenio';}
  /** @param ?string $firmaPng imagen de la firma del cliente; $firmadoEl texto con la fecha de la firma. */
- public static function generar(array $v,?string $firmaPng=null,string $firmadoEl=''):string{$x=new self();return $x->armar($v,$firmaPng,$firmadoEl);}
- private function armar(array $v,?string $firmaPng,string $firmadoEl):string{
+ public static function generar(array $v,?string $firmaPng=null,string $firmadoEl='',?string $logo=null):string{$x=new self();return $x->armar($v,$firmaPng,$firmadoEl,$logo);}
+ private function armar(array $v,?string $firmaPng,string $firmadoEl,?string $logo=null):string{
   $this->c=new PdfLienzo();$this->firmadoEl=$firmadoEl;
   foreach(['logo','firma-jefe-ventas','sello-jefe-ventas'] as $k)$this->img[$k]=$this->c->png((string)file_get_contents(self::dir()."/$k.png"));
+  if($logo!==null&&$logo!=='')$this->img['logo']=$this->c->png($logo); // 2.37.0 · el logo de la subcuenta, si tiene
   if($firmaPng!==null&&$firmaPng!==''){[$this->firma,$fw,$fh]=$this->c->png($firmaPng);$this->medFirma=[$fw,$fh];}
   $this->nueva(true);
   foreach($this->bloques($v) as $b)$this->bloque($b,$v);
