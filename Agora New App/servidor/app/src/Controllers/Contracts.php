@@ -33,7 +33,7 @@ final class Contracts {
   return ['precio_curso'=>self::money($monthly*$months),'cargos'=>$clean,'total_a_pagar'=>self::money($sum+$totalCharges),'cuotas'=>$installments,'moneda'=>'USD',
    'terminos'=>['cuota'=>self::money($monthly),'meses'=>$months,'anio'=>$year,'mes'=>$month,'cuotas_por_mes'=>$per,'viernes'=>$per===4?$viernes:null,'descuento'=>self::money($discount)]];
  }
- public function listing():array{$p=$this->r->page('contract');$rows=array_map(fn($d)=>['uid'=>$d['uid'],'cliente'=>$d['cliente']['nombre'],'correo'=>$d['cliente']['correo'],'estado'=>$d['estado'],'version'=>$d['contractVersion'],'creado_en'=>$d['creado_en']],$p['items']);return ['contratos'=>$rows]+$p;}
+ public function listing():array{$p=$this->r->page('contract');$rows=array_map(fn($d)=>['uid'=>$d['uid'],'cliente'=>$d['cliente']['nombre'],'correo'=>$d['cliente']['correo'],'estado'=>$d['estado'],'version'=>$d['contractVersion'],'creado_en'=>$d['creado_en'],'visto'=>($d['visto']['version']??0)==$d['contractVersion']?$d['visto']['en']:null],$p['items']);return ['contratos'=>$rows]+$p;}
  public function detail(string $id):array{$d=$this->r->payload($this->r->get('contract',$id));$d['version']=$d['contractVersion'];$d['pdfs']=['enviado'=>$d['estado']!=='BORRADOR','firmado'=>$d['estado']==='FIRMADO'];$d['enlace']=null;$d['enlace_guardable']=true;
   if(isset($d['signature']['imagen'])){$d['signature']['conImagen']=true;unset($d['signature']['imagen']);} // la imagen solo va en el PDF
   return $d;}
@@ -114,6 +114,38 @@ final class Contracts {
   $r=$this->db->one("SELECT data FROM agora_settings WHERE tenant_id=? AND setting_key='contratos.numero' FOR UPDATE",[$t]);
   $n=(int)json_decode((string)($r['data']??'0'),true)+1;$this->db->saveSetting($t,'contratos.numero',$n);return str_pad((string)$n,4,'0',STR_PAD_LEFT);
  }
+ /** 2.38.2 · El cliente abrió el enlace: queda «Visto» (una vez por versión) y se avisa a quien lleva el contrato y a la administración. */
+ private function marcarVisto(array &$d,array $r,int $t):void{
+  if((int)($d['visto']['version']??0)===(int)$d['contractVersion'])return;
+  $d['visto']=['en'=>gmdate('c'),'version'=>(int)$d['contractVersion']];
+  $this->db->run('UPDATE agora_records SET data=? WHERE seq=?',[DB::json($d),$r['seq']]);
+  $this->avisar($d,$r,$t,'visto','El cliente abrió el enlace para revisarlo.');
+ }
+ /** Aviso en la campana (y push) para quien creó el contrato y para Admin/Supervisor de la subcuenta. */
+ private function avisar(array $d,array $r,int $t,string $que,string $texto):void{
+  $tit=(self::ieso($d)?'Contrato ':'Convenio ').($que==='visto'?'visto':'firmado').': '.$d['cliente']['nombre'];$clave=$que.':'.$d['uid'].':'.($d['contractVersion']??1);
+  \Agora\Services\Notificaciones::aRoles($this->db,$t,['ADMIN','SUPERVISOR'],'convenio.'.$que,$tit,$texto,'/contratos/'.$d['uid'],$clave);
+  if(!empty($r['owner_id']))\Agora\Services\Notificaciones::crear($this->db,(int)$r['owner_id'],$t,'convenio.'.$que,$tit,$texto,'/contratos/'.$d['uid'],$clave);
+ }
+ /** Manda el documento firmado y el mismo con el certificado de firma, como adjuntos. Nunca lanza. */
+ private function enviarCopias(array $d,array $r,int $t,string $token):array{
+  $base=rtrim((string)($this->auth->config['app_url']??''),'/');$ob=self::ieso($d)?'contrato':'convenio';$q='?token='.rawurlencode($token);
+  $sin=$base."/api/sign/pdf/$ob-firmado.pdf$q&copia=documento";$con=$base."/api/sign/pdf/$ob-firmado-con-certificado.pdf$q";$adj=[$sin,$con];
+  $empresa=(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[$t])['name']??'');$cli=$d['cliente'];$nom=trim(explode(' ',(string)$cli['nombre'])[0]);
+  $out=['cliente'=>['enviado'=>false],'ejecutivo'=>['enviado'=>false]];
+  try{$e=\Agora\Core\MotorMobile::correoCliente($this->db,$this->auth->config,$t,(string)$cli['correo'],(string)$cli['nombre'],"Tu $ob firmado con $empresa",ucfirst($ob).' firmado',
+    "Hola $nom. Firmaste tu $ob con $empresa. Te adjuntamos el $ob firmado y el certificado de firma.",["Descargar con certificado",$con],
+    'Los enlaces de descarga funcionan durante 30 días. Guarda los archivos adjuntos.',"Hola $nom. Firmaste tu $ob con $empresa. Documento firmado: $sin . Con el certificado de firma: $con",$adj);
+   $out['cliente']=['enviado'=>(bool)$e['enviado'],'via'=>$e['via']??null,'motivo'=>$e['motivo']??null];}catch(\Throwable){}
+  $u=!empty($r['owner_id'])?$this->db->one('SELECT name,email FROM agora_users WHERE id=?',[(int)$r['owner_id']]):null;
+  if($u&&filter_var($u['email']??'',FILTER_VALIDATE_EMAIL)){
+   try{$ok=\Agora\Core\MotorMobile::correo($this->db,$this->auth->config,(string)$u['email'],ucfirst($ob).' firmado: '.$cli['nombre'],ucfirst($ob).' firmado',
+     $cli['nombre']." firmó el $ob".($empresa!==''?" de $empresa":'').'. Van adjuntos el documento firmado y el certificado de firma.',null,
+     'Este correo es para el equipo de la subcuenta.',$cli['nombre']." firmó el $ob. Documento firmado: $sin . Con el certificado de firma: $con",['Ver en Ágora',$base.'/contratos/'.$d['uid']],$adj);
+    $out['ejecutivo']=['enviado'=>$ok,'correo'=>$u['email']];}catch(\Throwable){$out['ejecutivo']=['enviado'=>false,'correo'=>$u['email']];}
+  }
+  return $out;
+ }
  private static function usd(int $c):string{return 'USD '.number_format(intdiv($c,100),0,'','.').','.str_pad((string)($c%100),2,'0',STR_PAD_LEFT);}
  public static function variablesIeso(array $d):array{
   $k=$d['calculo'];$t=$k['terminos'];$x=$d['ieso']??[];$e=$x['empresa']??[];$af=self::cents($t['afiliacion']??'0');$cuota=self::cents($t['cuota']);
@@ -149,12 +181,12 @@ final class Contracts {
    'fecha_dia'=>(string)(int)$f->format('j'),'fecha_mes'=>self::MESES[(int)$f->format('n')-1],'fecha_anio'=>$f->format('Y'),'cronograma'=>$cr];
  }
  /** PDF del convenio. Con $firmado y la firma guardada, lleva la firma del cliente en sus tres lugares. */
- public static function pdf(array $d,bool $firmado=false,string $staff='',?string $logo=null,string $empresa=''):string{
+ public static function pdf(array $d,bool $firmado=false,string $staff='',?string $logo=null,string $empresa='',bool $conCertificado=true):string{
   if(!self::conDiseno($d))return self::document($firmado?$d:array_diff_key($d,['signature'=>1]));
   $img=null;$el='';if($firmado&&isset($d['signature'])){$img=isset($d['signature']['imagen'])?base64_decode((string)$d['signature']['imagen'],true):null;
    $el='Firmado electrónicamente por '.$d['signature']['name'].' el '.(new \DateTimeImmutable($d['signature']['at']))->setTimezone(new \DateTimeZone('America/Caracas'))->format('d/m/Y H:i').' (hora de Caracas)';}
   // 2.38.0 · El PDF firmado termina con el certificado de firma (y «Powered by Ágora Digital»).
-  $cert=$firmado&&isset($d['signature'])?self::certificado($d,$empresa):null;
+  $cert=$firmado&&$conCertificado&&isset($d['signature'])?self::certificado($d,$empresa):null;
   if(self::ieso($d))return IesoPdf::generar(self::variablesIeso($d),$img?:null,$el,$logo,$cert);
   return ConvenioPdf::generar(self::variables($d,$staff),$img?:null,$el,$logo,$cert);
  }
@@ -197,11 +229,13 @@ final class Contracts {
  public function publicPdf():never{
   // 2.38.0 · Con el enlace ya usado (y vigente), el cliente descarga su copia firmada, con el certificado de firma al final.
   $tok=(string)($_GET['token']??'');
-  if(preg_match('/^[a-f0-9]{64}$/D',$tok)&&($s=$this->db->one('SELECT * FROM agora_signatures WHERE token_hash=? AND expires_at>UTC_TIMESTAMP() AND revoked_at IS NULL AND used_at IS NOT NULL',[hash('sha256',$tok)]))){
+  if(preg_match('/^[a-f0-9]{64}$/D',$tok)&&($s=$this->db->one('SELECT * FROM agora_signatures WHERE token_hash=? AND revoked_at IS NULL AND used_at IS NOT NULL AND used_at>UTC_TIMESTAMP()-INTERVAL 30 DAY',[hash('sha256',$tok)]))){
    $r=$this->db->one("SELECT data FROM agora_records WHERE tenant_id=? AND kind='contract' AND uid=?",[$s['tenant_id'],$s['contract_uid']]);$d=$r?json_decode($r['data'],true):null;
    if(!$d||($d['estado']??'')!=='FIRMADO'||($d['signature']['documentHash']??'')!==$s['document_hash'])Http::fail('Documento no disponible.',404);
    self::cabecerasPdf();header('X-Robots-Tag: noindex');header('Content-Disposition: inline; filename="'.(self::ieso($d)?'contrato':'convenio').'-firmado.pdf"');
-   echo self::pdf($d,true,'',Plantillas::logoSubcuenta($this->db,(int)$s['tenant_id']),(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[(int)$s['tenant_id']])['name']??''));exit;
+   // 2.38.2 · ?copia=documento: el firmado sin la hoja del certificado (va adjunto junto al que la lleva).
+   $emp=($_GET['copia']??'')==='documento'?null:(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[(int)$s['tenant_id']])['name']??'');
+   echo self::pdf($d,true,'',Plantillas::logoSubcuenta($this->db,(int)$s['tenant_id']),$emp??'',$emp!==null);exit;
   }
   [$s, ,$d]=$this->firmaPendiente('GET',$tok);
   self::cabecerasPdf();header('X-Robots-Tag: noindex');header('Content-Disposition: inline; filename="'.(self::ieso($d)?'contrato':'convenio').'.pdf"');echo self::pdf($d,false,'',Plantillas::logoSubcuenta($this->db,(int)$s['tenant_id']));exit;
@@ -212,11 +246,16 @@ final class Contracts {
    $t=$this->db->one('SELECT name,logo FROM agora_tenants WHERE id=?',[(int)$s['tenant_id']]);$pal=$this->db->setting((int)$s['tenant_id'],'ui.paleta',null);
    $out['marca']=['nombre'=>(string)($t['name']??''),'logo'=>preg_match('~^data:image/png;base64,~',(string)($t['logo']??''))?$t['logo']:null,'color'=>is_array($pal)&&isset($pal['principal'])&&preg_match('/^#[0-9a-fA-F]{6}$/D',(string)$pal['principal'])?$pal['principal']:null];
    if(self::ieso($d)){$v=self::variablesIeso($d);$k=$d['calculo']['terminos'];$out['convenio']=['formato'=>'ieso','titulo'=>'Contrato de afiliación','empresa'=>(string)($t['name']??'IESO'),'nombre'=>$d['cliente']['nombre'],'cedula'=>$d['cliente']['cedula'],'plan'=>$v['plan']==='familiar'?'Familiar':'Individual','numero'=>$v['numero'],'afiliados'=>$v['afiliados'],'afiliacion'=>$k['afiliacion'],'cuota'=>$k['cuota'],'total'=>$d['calculo']['total_a_pagar'],'firma'=>true];}
+   $this->marcarVisto($d,$r,(int)$s['tenant_id']);
    if(self::asocim($d)){$v=self::variables($d);$out['convenio']=['formato'=>'asocim','empresa'=>'ASOCIM','nombre'=>$d['cliente']['nombre'],'cedula'=>$d['cliente']['cedula'],'meses'=>(int)$v['meses'],'cuota'=>$v['cuota_mensual'],'modalidad'=>$v['modalidad'],'inscripcion'=>$v['inscripcion'],'precio'=>$v['precio_curso'],'firma'=>true];}
    return $out;}
   if(($b['accept']??false)!==true)Http::fail('Debes aceptar el calendario.');$name=Http::text($b,'name',190);
   $d['signature']=['name'=>$name,'at'=>gmdate('c'),'documentHash'=>$s['document_hash'],'ip'=>$_SERVER['REMOTE_ADDR']??'','navegador'=>mb_substr(preg_replace('/[^\x20-\x7e]/','',(string)($_SERVER['HTTP_USER_AGENT']??'')),0,200)];
   if(self::conDiseno($d))$d['signature']['imagen']=self::firmaImagen($b['firma']??null);
-  $d['estado']='FIRMADO';$this->db->run("UPDATE agora_records SET data=?,status='FIRMADO',version=version+1,updated_at=UTC_TIMESTAMP() WHERE seq=?",[DB::json($d),$r['seq']]);$this->db->run('UPDATE agora_signatures SET used_at=UTC_TIMESTAMP() WHERE token_hash=?',[$s['token_hash']]);$this->auth->tenant=(int)$s['tenant_id'];$this->auth->audit('firmo','contract',$d['uid'],['documentHash'=>$s['document_hash']]);\Agora\Services\Notificaciones::aRoles($this->db,(int)$s['tenant_id'],['ADMIN','SUPERVISOR'],'convenio.firmado','Convenio firmado: '.$d['cliente']['nombre'],'Lo firmó '.$name.'.','/contratos/'.$d['uid'],'firma:'.$d['uid'].':'.($d['contractVersion']??1));if(!empty($r['owner_id']))\Agora\Services\Notificaciones::crear($this->db,(int)$r['owner_id'],(int)$s['tenant_id'],'convenio.firmado','Convenio firmado: '.$d['cliente']['nombre'],'Lo firmó '.$name.'.','/contratos/'.$d['uid'],'firma:'.$d['uid'].':'.($d['contractVersion']??1));return ['ok'=>true,'uid'=>$d['uid']];
+  $d['estado']='FIRMADO';$this->db->run("UPDATE agora_records SET data=?,status='FIRMADO',version=version+1,updated_at=UTC_TIMESTAMP() WHERE seq=?",[DB::json($d),$r['seq']]);$this->db->run('UPDATE agora_signatures SET used_at=UTC_TIMESTAMP() WHERE token_hash=?',[$s['token_hash']]);$this->auth->tenant=(int)$s['tenant_id'];$this->auth->audit('firmo','contract',$d['uid'],['documentHash'=>$s['document_hash']]);$this->avisar($d,$r,(int)$s['tenant_id'],'firmado','Lo firmó '.$name.'.');
+  // 2.38.2 · Copias firmadas (sin y con certificado) por correo al cliente y a quien lleva el contrato.
+  $d['copias']=$this->enviarCopias($d,$r,(int)$s['tenant_id'],(string)$b['token']);
+  $this->db->run('UPDATE agora_records SET data=? WHERE seq=?',[DB::json($d),$r['seq']]);
+  return ['ok'=>true,'uid'=>$d['uid'],'copias'=>['cliente'=>$d['copias']['cliente']['enviado']]];
  }
 }

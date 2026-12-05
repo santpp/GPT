@@ -1565,3 +1565,14 @@ main#app #view.ag[data-view="inbox"] .live-toolbar{margin:0 0 8px!important}
 .nv-v input:checked+span{background:var(--ag-1,#8a1538);border-color:var(--ag-1,#8a1538);color:#fff}
 .nv-v input:focus-visible+span{outline:2px solid var(--ag-2,#1a2a6c);outline-offset:2px}
 .nv-viernes .hint{display:block;margin-top:6px}
+/* 2.38.2 · Estado de los contratos: marca pequeña de color + nombre (sin píldora) y, en el detalle, el recorrido Enviado · Visto · Firmado */
+.ct-est{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+.ct-est i{width:8px;height:8px;border-radius:2px;background:var(--ct-c,#9A9EB2);flex:none}
+.ct-borrador{--ct-c:#9A9EB2}.ct-enviado{--ct-c:#282E49}.ct-visto{--ct-c:#E0A229}.ct-firmado{--ct-c:#1D7A46}.ct-revocada{--ct-c:#AD103C}
+:root[data-theme="dark"] .ct-enviado{--ct-c:#8C93B8}
+.ct-big{display:block;font-size:inherit;line-height:1.05}
+.ct-track{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:16px auto 0;max-width:260px;text-align:left}
+.ct-track span{border-top:3px solid var(--line,#DFE0E6);padding-top:6px;font:600 11.5px/1.2 var(--font-text,inherit);letter-spacing:0;color:var(--muted,#6B7090)}
+.ct-track span i{display:none}
+.ct-track span.on{border-color:var(--ct-c,#282E49);color:var(--ink)}
+.ct-box{display:flex;flex-direction:column;align-items:center;width:100%}.ct-box .ct-track{width:100%}

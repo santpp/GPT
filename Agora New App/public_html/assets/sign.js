@@ -2,20 +2,22 @@
 /* 2.36.0 · Firma del convenio desde el enlace del cliente: resumen, PDF completo y firma dibujada (va en los lugares del documento que la piden).
    2.37.0 · Con el logo (y el color) de la subcuenta y el título de su plantilla (ASOCIM, IESO…).
    2.38.0 · Rediseño con la identidad de Ágora: pasos, total destacado, estados de éxito y error, copia firmada con certificado.
-            El N.º de contrato solo se muestra en las plantillas que lo llevan (ASOCIM no). */
+            El N.º de contrato solo se muestra en las plantillas que lo llevan (ASOCIM no).
+   2.38.2 · Más sobria (sin bloque de total, candado ni «copias») y confirmación animada con las animaciones del ERP (lgPop, lnDraw, lgRise, grow). */
 (async () => {
   const token = location.hash.slice(1), $ = s => document.querySelector(s), estado = $('#estado');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const aviso = (t, cls = '') => { estado.textContent = t; estado.className = cls; };
   const ICO = {
-    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>',
     mal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>'
   };
-  const final = (tipo, titulo, texto, pdf) => {
+  const final = (tipo, titulo, texto, pdf, datos) => {
     $('#cols').hidden = true; $('#pasos').hidden = tipo !== 'ok';
-    const f = $('#fin'); f.hidden = false; f.className = 'card fin' + (tipo === 'mal' ? ' mal' : '');
+    const f = $('#fin'); f.hidden = false; f.className = 'card fin ' + tipo;
     $('#finIco').innerHTML = ICO[tipo]; $('#finTit').textContent = titulo; $('#finTxt').textContent = texto;
-    if (pdf) { $('#finPdf').href = pdf; $('#finPdf').hidden = false; }
+    if (datos) { $('#finDatos').innerHTML = datos; $('#finDatos').hidden = false; }
+    if (pdf) { $('#finPdf').href = pdf; $('#finDoc').href = pdf + '&copia=documento'; $('#finAcc').hidden = false; }
   };
   let d;
   try { const r = await fetch('/api/sign?token=' + encodeURIComponent(token)); d = await r.json().catch(() => ({})); if (!r.ok) throw Error(d.error || 'No se pudo abrir el documento.'); }
@@ -33,17 +35,13 @@
   $('#verTxt').textContent = `Leer el ${obj} completo (PDF)`;
   $('#quien').innerHTML = empresa ? `<b>${esc(empresa)}</b> te envió este ${obj}, ${esc(String(d.cliente || '').split(' ')[0])}.` : esc(d.cliente);
   const usd = v => '$ ' + String(v).replace('.', ',');
-  const total = (et, v, pie) => `<div class="total"><span>${esc(et)}</span><b>${esc(v)}</b>${pie ? `<small>${esc(pie)}</small>` : ''}</div>`;
   if (c?.formato === 'ieso') {
-    $('#totalBox').innerHTML = total('Total del año', usd(c.total), `Afiliación ${usd(c.afiliacion)} + 12 cuotas de ${usd(c.cuota)}`);
-    $('#datos').innerHTML = dato('Titular', c.nombre) + dato('C.I.', c.cedula) + dato('Plan', c.plan) + (c.numero ? dato('Contrato N.º', c.numero) : '')
+    $('#datos').innerHTML = dato('Total del año', usd(c.total)) + dato('Cuota mensual', usd(c.cuota) + ' × 12') + dato('Afiliación', usd(c.afiliacion)) + dato('Titular', c.nombre) + dato('C.I.', c.cedula) + dato('Plan', c.plan) + (c.numero ? dato('Contrato N.º', c.numero) : '')
       + (c.afiliados?.length ? `<div class="ancho"><dt>Afiliados</dt><dd><ul class="lista">${c.afiliados.map(a => `<li>${esc(a.nombre)} · C.I. ${esc(a.cedula)}</li>`).join('')}</ul></dd></div>` : '');
   } else if (c) {
-    $('#totalBox').innerHTML = total('Cuota mensual', '$ ' + c.cuota, `Durante ${c.meses} ${c.meses === 1 ? 'mes' : 'meses'}`);
-    $('#datos').innerHTML = dato('Nombre', c.nombre) + dato('Cédula', c.cedula) + dato('Precio del curso', '$ ' + c.precio) + (c.inscripcion !== '0' ? dato('Inscripción', '$ ' + c.inscripcion) : '') + dato('Modalidad de pago', c.modalidad, 'ancho');
+    $('#datos').innerHTML = dato('Cuota mensual', '$ ' + c.cuota) + dato('Duración', c.meses + (c.meses === 1 ? ' mes' : ' meses')) + dato('Nombre', c.nombre) + dato('Cédula', c.cedula) + dato('Precio del curso', '$ ' + c.precio) + (c.inscripcion !== '0' ? dato('Inscripción', '$ ' + c.inscripcion) : '') + dato('Modalidad de pago', c.modalidad, 'ancho');
   } else {
-    $('#totalBox').innerHTML = total('Total a pagar', 'USD ' + k.total_a_pagar, k.cuotas.length + ' cuotas');
-    $('#datos').innerHTML = dato('Nombre', d.cliente);
+    $('#datos').innerHTML = dato('Total a pagar', 'USD ' + k.total_a_pagar) + dato('Cuotas', k.cuotas.length) + dato('Nombre', d.cliente);
   }
   const pdf = '/api/sign/pdf?token=' + encodeURIComponent(token);
   $('#ver').href = pdf; $('#ver').hidden = false; $('#resumen').removeAttribute('aria-busy');
@@ -72,7 +70,9 @@
       const r = await fetch('/api/sign', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': t.csrf || ''}, body: JSON.stringify(body)}), res = await r.json().catch(() => ({}));
       if (!r.ok) throw Error(res.error || 'No se pudo firmar.');
       paso(4); $('#eyebrow').textContent = 'Firmado'; $('#quien').hidden = true;
-      final('ok', `Tu ${obj} quedó firmado`, `Gracias, ${body.name.split(' ')[0]}. ${empresa ? empresa + ' ya lo tiene.' : ''} Descarga tu copia: al final lleva el certificado de firma.`, pdf);
+      const cuando = new Date().toLocaleString('es-VE', {day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit'});
+      final('ok', `${obj[0].toUpperCase() + obj.slice(1)} firmado`, `Gracias, ${body.name.split(' ')[0]}. ${empresa ? empresa + ' ya recibió tu firma.' : 'Tu firma quedó registrada.'}`, pdf,
+        dato('Firmado por', body.name) + dato('Fecha', cuando, 'ancho'));
       scrollTo({top: 0, behavior: 'smooth'});
     } catch (x) { b.disabled = false; $('#firmarTxt').textContent = 'Firmar el ' + obj; aviso(x.message, 'mal'); }
   };

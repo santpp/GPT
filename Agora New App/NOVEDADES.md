@@ -1,5 +1,14 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.38.2 · Estado «Visto», documento firmado por correo, lista con filtro por estado y confirmación animada (5 dic, pedido del usuario):**
+- **Estado del contrato para el ejecutivo y la subcuenta:** Borrador → Enviado → **Visto** (el cliente abrió el enlace) → Firmado (o Revocado). Al abrirlo y al firmarlo llega un aviso (campana y push) a quien creó el contrato y a Admin/Supervisor, una sola vez por versión.
+- **Estados sin píldoras:** en la lista van con una marca pequeña de color y el nombre; en el detalle, la tarjeta «Estado» muestra la palabra en grande y el recorrido Enviado · Visto · Firmado («Lo abrió el…»).
+- **Lista de contratos con filtro por estado:** Todos, Borradores, Enviados, Vistos, Firmados y Revocados (con su número). «Por firmar» dice cuántos ya lo abrieron.
+- **Al firmar, por correo y adjuntos:** el documento firmado y el mismo con el certificado de firma, al cliente (por la subcuenta o el Correo de Ágora) y a quien lleva el contrato. El detalle dice si le llegó al cliente; si no, se descarga desde ahí. El cliente puede descargarlos durante 30 días.
+- **Pantalla de firma más limpia:** sin el bloque del monto (la cuota es un dato más del resumen), sin el candado y sin hablar de «copias».
+- **Confirmación nueva al firmar,** con animaciones que ya usa el ERP: la tarjeta entra con rebote suave (lgPop), la marca de verificación se dibuja (lnDraw), el texto sube (lgRise) y la barra de pasos se llena (grow). Dice quién firmó y cuándo, con «Descargar con certificado» y «Solo el documento firmado».
+- **App en el teléfono:** comprobado que el ERP ya se instala como app en Android e iPhone (desde 2.32.0) y manda avisos push nativos (desde 2.34.0).
+
 **Novedades 2.38.1 · Página de firma más sobria (5 dic, pedido del usuario: «se ve muy IA… los redondos»):** esquinas pequeñas, sin píldoras ni círculos: los pasos son una barra fina con «1. Revisa · 2. Firma · 3. Listo», el total va con una línea vino al lado (sin el adorno redondo), el botón «Firmar» es rectangular sin la flecha en círculo, «Firma segura» y «Powered by» van como texto simple y la pantalla de éxito ya no lleva el círculo grande.
 
 **Novedades 2.38.0 · Página de firma con la identidad de Ágora, certificado de firma y número de contrato por subcuenta (5 dic, pedido del usuario):**

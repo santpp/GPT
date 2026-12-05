@@ -276,13 +276,13 @@ final class MotorMobile {
   return null;
  }
  public static function canalCorreo(DB $erp):?int{$c=$erp->setting(0,'correo.canal',null);$id=is_array($c)?(int)($c['connectionId']??0):0;return $id>0?$id:null;}
- public static function correo(DB $erp,array $config,string $email,string $asunto,string $titulo,string $intro,?string $codigo,string $pie,string $texto,?array $boton=null):bool{
+ public static function correo(DB $erp,array $config,string $email,string $asunto,string $titulo,string $intro,?string $codigo,string $pie,string $texto,?array $boton=null,array $adjuntos=[]):bool{ // 2.38.2: $adjuntos (direcciones de PDF)
   $id=self::canalCorreo($erp);if(!$id)return false;
   self::conexion($erp,$config,$id);
   require_once dirname(__DIR__,3).'/motor/src/AccessChannel.php';
   \AccessChannel::select(self::AGENCIA,$id);
   $base=rtrim((string)($config['app_url']??''),'/');$logo=str_starts_with($base,'https://')?$base.'/assets/correo/agora-logo-correo.png':null; // 2.18.14: logo del correo (solo con dirección https pública)
-  try{(new \AccessChannel())->sendMail(self::AGENCIA,$email,$asunto,$titulo,$intro,$codigo,$pie,$texto,$logo,$boton);}
+  try{(new \AccessChannel())->sendMail(self::AGENCIA,$email,$asunto,$titulo,$intro,$codigo,$pie,$texto,$logo,$boton,$adjuntos);}
   catch(\AccessDeliveryProblem $e){throw new \RuntimeException($e->getMessage(),0,$e);}
   return true;
  }
@@ -290,7 +290,7 @@ final class MotorMobile {
   * 2.20.0 · Correo a un cliente (convenio para firmar, factura). Sale por la propia subcuenta si está conectada (el cliente recibe
   * el correo de la empresa con la que trata); si no, por el Correo de Ágora. Nunca lanza: devuelve enviado, por dónde o el motivo.
   */
- public static function correoCliente(DB $erp,array $config,int $tenant,string $email,string $nombre,string $asunto,string $titulo,string $intro,array $boton,string $pie,string $texto):array{
+ public static function correoCliente(DB $erp,array $config,int $tenant,string $email,string $nombre,string $asunto,string $titulo,string $intro,array $boton,string $pie,string $texto,array $adjuntos=[]):array{
   $motivos=['access_channel_unverified'=>'La subcuenta que envía no está comprobada.','contact_unresolvable'=>'No se pudo preparar el contacto del cliente en la cuenta.',
    'insufficient_permissions'=>'La conexión de la cuenta no tiene permiso para crear contactos o enviar correos.','email_channel_unavailable'=>'La cuenta no tiene el correo disponible para enviar en este momento.',
    'delivery_rejected'=>'La cuenta rechazó el envío del correo.','delivery_paused'=>'La cuenta pidió esperar unos segundos antes de enviar otro correo.','member_without_email'=>'El correo del cliente no es válido.'];
@@ -302,7 +302,7 @@ final class MotorMobile {
    if(!$c||$c['status']!=='connected'){$id=self::canalCorreo($erp);$c=$id?(\query('SELECT * FROM ghl_connections WHERE id=? AND tenant_id=?',[$id,self::AGENCIA])->fetch()?:null):null;$via='agora';}
    if(!$c||$c['status']!=='connected')return ['enviado'=>false,'motivo'=>'Ni esta subcuenta ni el Correo de Ágora están conectados para enviar correos.'];
    $base=rtrim((string)($config['app_url']??''),'/');$logo=str_starts_with($base,'https://')?$base.'/assets/correo/agora-logo-correo.png':null;
-   $mid=(new \AccessChannel())->enviarDocumento($c,$email,$nombre,$asunto,$titulo,$intro,$boton,$pie,$texto,$logo);
+   $mid=(new \AccessChannel())->enviarDocumento($c,$email,$nombre,$asunto,$titulo,$intro,$boton,$pie,$texto,$logo,$adjuntos);
    return ['enviado'=>true,'via'=>$via,'mensajeId'=>$mid];
   }catch(\AccessDeliveryProblem $e){return ['enviado'=>false,'motivo'=>$motivos[$e->reason]??'No se pudo enviar el correo.'];}
   catch(\Throwable $e){error_log('Agora correoCliente: '.get_class($e));return ['enviado'=>false,'motivo'=>'No se pudo enviar el correo.'];}

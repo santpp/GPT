@@ -86,7 +86,15 @@ const ESTADO = {
   FIRMADO: {l: 'Firmado', c: 'sc-ok', plural: 'Firmados'},
   REVOCADA: {l: 'Revocado', c: 'sc-bad', plural: 'Revocados'},
 };
-const chip = e => { const m = ESTADO[e] || {l: e, c: 'sc-gray'}; return `<span class="sc ${m.c}">${esc(m.l)}</span>`; };
+// 2.38.2 · Estado del contrato: Borrador → Enviado → Visto (el cliente abrió el enlace) → Firmado (o Revocado).
+// Se muestra con una marca pequeña de color y el nombre, sin píldora (pedido del usuario).
+const CT_EST = {BORRADOR: 'Borrador', ENVIADO: 'Enviado', VISTO: 'Visto', FIRMADO: 'Firmado', REVOCADA: 'Revocado'};
+const ctEstado = (e, visto) => e === 'ENVIADO' && visto ? 'VISTO' : e;
+const chip = (e, visto) => { const k = ctEstado(e, visto); return `<span class="ct-est ct-${k.toLowerCase()}"${k === 'VISTO' ? ` title="Lo abrió el ${esc(fstamp(visto))}"` : ''}><i aria-hidden="true"></i>${esc(CT_EST[k] || k)}</span>`; };
+const vistoDe = d => d.visto && +d.visto.version === +d.version ? d.visto.en : null;
+/** Recorrido del contrato para la tarjeta «Estado» del detalle: Enviado · Visto · Firmado. */
+const ctRecorrido = (e, visto) => { const k = ctEstado(e, visto), paso = {BORRADOR: 0, ENVIADO: 1, VISTO: 2, FIRMADO: 3}[k] ?? 0;
+  return `<span class="ct-box"><span class="ct-big ct-${k.toLowerCase()}">${esc(CT_EST[k] || k)}</span><span class="ct-track ct-${k.toLowerCase()}" aria-hidden="true">${['Enviado', 'Visto', 'Firmado'].map((t, i) => `<span class="${i < paso ? 'on' : ''}"><i></i>${t}</span>`).join('')}</span></span>`; };
 const EVENTOS = {CREADO: 'Convenio creado', ENVIADO: 'Convenio enviado', FIRMADO: 'Convenio firmado', REVOCADO: 'Enlace revocado', ENLACE_NUEVO: 'Enlace de firma nuevo', NUEVA_VERSION: 'Nueva versión', CLIENTE_EDITADO: 'Datos del cliente corregidos', ENLACES_REVOCADOS: 'Enlaces anteriores anulados'};
 
 /* =====================================================================================
@@ -495,7 +503,9 @@ V.contratos = {
     const mes = new Date().toISOString().slice(0, 7);
     const firmMes = all.filter(c => c.estado === 'FIRMADO' && String(c.creado_en).slice(0, 7) === mes).length;
     const q = norm(st.q);
-    let rows = all.filter(c => (!st.estado || c.estado === st.estado) && (!q || norm(c.cliente + ' ' + c.correo).includes(q)));
+    const nk = e => all.filter(c => ctEstado(c.estado, c.visto) === e).length; // 2.38.2 · Enviado (sin abrir) y Visto por separado
+    const pasa = c => !st.estado || (st.estado === 'PORFIRMAR' ? c.estado === 'ENVIADO' : ctEstado(c.estado, c.visto) === st.estado);
+    let rows = all.filter(c => pasa(c) && (!q || norm(c.cliente + ' ' + c.correo).includes(q)));
     rows = sortRows(rows, st);
     const page = rows.slice(st.p * PER, st.p * PER + PER);
     const acts = can('editar') ? `<a class="btn btn-cta" href="${href('/contratos/nuevo')}">${icon('plus')}Nuevo convenio</a>` : '';
@@ -503,7 +513,7 @@ V.contratos = {
     if (!all.length) return head('Convenios de pago', 'Contratos', lede, acts) + panel('Aún no hay contratos', '', `<p class="empty"><b>Todavía no hay convenios</b>${can('editar') ? 'Crea el primero con «Nuevo convenio» y elige un contacto de la cuenta.' : 'Cuando te asignen uno, aparecerá aquí.'}${can('editar') ? `<br><a class="btn btn-cta" href="${href('/contratos/nuevo')}">${icon('plus')}Nuevo convenio</a>` : ''}</p>`);
     const cols = [
       {k: 'cliente', l: 'Cliente', sort: 1, f: (v, r) => `<span class="who-cell"><b>${esc(v)}</b><small>${esc(r.correo)}</small></span>`},
-      {k: 'estado', l: 'Estado', sort: 1, f: v => chip(v)},
+      {k: 'estado', l: 'Estado', sort: 1, f: (v, r) => chip(v, r.visto)},
       {k: 'version', l: 'Versión', n: 1, sort: 1, f: v => int(v)},
       {k: 'creado_en', l: 'Creado', sort: 1, f: v => `<span title="${esc(fstamp(v))}">${esc(fdate(v))}</span>`},
       {k: 'uid', l: '', cls: 'act', f: () => icon('chevR')},
@@ -511,12 +521,12 @@ V.contratos = {
     return head('Convenios de pago', 'Contratos', lede, acts)
       + `<div class="grid g4">
         ${metric('Todos', int(all.length), `${int(clientes().length)} cliente${clientes().length === 1 ? '' : 's'}`, {filter: '', on: !st.estado})}
-        ${metric('Por firmar', int(n('ENVIADO')), 'Enviados, con el enlace del cliente', {filter: 'ENVIADO', on: st.estado === 'ENVIADO'})}
+        ${metric('Por firmar', int(n('ENVIADO')), nk('VISTO') ? `${int(nk('VISTO'))} ya lo abrieron` : 'Enviados, con el enlace del cliente', {filter: 'PORFIRMAR', on: st.estado === 'PORFIRMAR'})}
         ${metric('Firmados', int(n('FIRMADO')), `${pct(enviados ? n('FIRMADO') / enviados : null)} de lo enviado · ${int(firmMes)} de este mes`, {filter: 'FIRMADO', on: st.estado === 'FIRMADO'})}
         ${metric('Borradores', int(n('BORRADOR')), n('REVOCADA') ? `${int(n('REVOCADA'))} revocado${n('REVOCADA') === 1 ? '' : 's'}` : 'Sin enviar todavía', {filter: 'BORRADOR', on: st.estado === 'BORRADOR'})}
       </div>`
       + `<section class="panel mt"><div class="tools">${searchFld(st.q, 'Nombre o correo del cliente')}
-          ${seg('estado', [['', 'Todos', all.length], ...Object.keys(ESTADO).map(e => [e, ESTADO[e].plural, n(e)])], st.estado, 'Filtrar por estado')}
+          ${seg('estado', [['', 'Todos', all.length], ['BORRADOR', 'Borradores', nk('BORRADOR')], ['ENVIADO', 'Enviados', nk('ENVIADO')], ['VISTO', 'Vistos', nk('VISTO')], ['FIRMADO', 'Firmados', nk('FIRMADO')], ['REVOCADA', 'Revocados', nk('REVOCADA')]], st.estado, 'Filtrar por estado')}
           ${st.q || st.estado ? '<button class="btn clear" type="button" data-clear>Quitar filtros</button>' : ''}</div>
         <div id="region">${table(cols, page, {sortKey: st.sk, sortDir: st.sd, rowHref: r => '/contratos/' + r.uid, empty: '<b>Ningún contrato coincide con la búsqueda o el filtro</b>Prueba con otro nombre o quita los filtros.<br><button class="btn btn-sm" type="button" data-clear>Quitar filtros</button>'})}${pager(st, rows.length, PER)}</div></section>`;
   },
@@ -825,8 +835,8 @@ V.detalle = {
     if (e === 'BORRADOR' && d.version === 1 && can('editar')) acts.push(`<button class="btn btn-danger" type="button" data-act="eliminar">Eliminar borrador</button>`);
     const est = {
       BORRADOR: ['gray', 'edit', 'Revisa el cálculo y el convenio antes de enviar. Al enviar, se genera el enlace de firma para compartirlo con el cliente.'],
-      ENVIADO: ['info', 'clock', 'El enlace está activo y el cliente todavía no ha firmado.'],
-      FIRMADO: ['ok', 'check', 'El convenio está firmado. El cliente y el personal responsable reciben la copia por correo.'],
+      ENVIADO: vistoDe(d) ? ['warn', 'eye', `El cliente abrió el enlace el ${fstamp(vistoDe(d))} y todavía no ha firmado.`] : ['info', 'clock', 'El enlace está activo y el cliente todavía no lo ha abierto.'],
+      FIRMADO: ['ok', 'check', (() => { const cp = d.copias; if (!cp) return 'Está firmado.'; const c = cp.cliente?.enviado, x = cp.ejecutivo?.enviado; return `Está firmado. ${c ? 'El documento firmado y su certificado de firma le llegaron al cliente por correo.' : 'El correo con el documento firmado no le llegó al cliente: descárgalo aquí y compártelo.'}${cp.ejecutivo ? (x ? ' También le llegaron a quien lo lleva.' : ' A quien lo lleva no le salió el correo.') : ''}`; })()],
       REVOCADA: ['bad', 'warn', 'Este enlace fue revocado. Edita el cálculo para crear una versión nueva y enviarla otra vez.'],
     }[e] || ['gray', 'info', ''];
     let enlace = `<div class="state-line ${est[0]}">${icon(est[1])}<span>${esc(est[2])}</span></div>`;
@@ -845,13 +855,13 @@ V.detalle = {
     const pdfSrc = e === 'BORRADOR' ? 'previa' : d.pdfs?.firmado ? 'firmado' : d.pdfs?.enviado ? 'enviado' : '';
     const conv = convPorCorreo(d.cliente.correo).filter(x => x.uid !== d.uid);
     const ie = d.formato === 'ieso';
-    return back + head(`${ie ? 'Contrato de afiliación' : 'Convenio de pago'} · versión ${int(d.version)}`, esc(d.cliente.nombre), `${esc(d.cliente.correo)} · ${chip(e)}`, acts.join(''))
+    return back + head(`${ie ? 'Contrato de afiliación' : 'Convenio de pago'} · versión ${int(d.version)}`, esc(d.cliente.nombre), `${esc(d.cliente.correo)} · ${chip(e, vistoDe(d))}`, acts.join(''))
       + `<div class="grid g-hero">
         <section class="hero"><div><p class="t-label">Total a pagar</p><p class="t-hero" style="margin:10px 0 0">${esc(money(k.total_a_pagar))}</p>
           <p class="f">${int(q.length)} cuota${q.length === 1 ? '' : 's'} · ${esc(money(t.cuota.replace(',', '.')))} al mes durante ${int(t.meses)} mes${t.meses === 1 ? '' : 'es'}</p></div>
           <div class="goal"><dl class="kv sum"><dt>${ie ? '12 cuotas' : 'Precio del curso'}</dt><dd>${esc(money(k.precio_curso))}</dd>${(k.cargos || []).map(c => `<dt>${esc(c.concepto)}</dt><dd>${esc(money(c.monto))}</dd>`).join('')}<dt class="tot">Total a pagar</dt><dd class="tot">${esc(money(k.total_a_pagar))}</dd></dl></div></section>
         <div class="grid g2">
-          ${metric('Estado', chip(e), esc(meta.l === 'Enviado' ? 'Esperando la firma' : meta.l === 'Firmado' ? 'Listo' : meta.l === 'Borrador' ? 'Sin enviar' : 'Necesita versión nueva'))}
+          ${metric('Estado', ctRecorrido(e, vistoDe(d)), esc(meta.l === 'Enviado' ? (vistoDe(d) ? 'Lo abrió el ' + fstamp(vistoDe(d)) : 'Todavía no lo abre') : meta.l === 'Firmado' ? 'Listo' : meta.l === 'Borrador' ? 'Sin enviar' : 'Necesita versión nueva'))}
           ${metric('Versión', int(d.version), d.version > 1 ? 'Las anteriores quedan en el registro' : 'Primera versión')}
           ${metric('Primera cuota', q[0] ? esc(money(q[0].monto)) : '—', q[0] ? 'Vence el ' + esc(fday(q[0].vencimiento)) : '')}
           ${metric('Última cuota', q.length ? esc(fday(q[q.length - 1].vencimiento)) : '—', ie ? `Plan ${d.ieso?.plan === 'familiar' ? 'familiar' : 'individual'} · N.º ${esc(d.numero || d.ieso?.numero || '—')}${d.ieso?.afiliados?.length ? ` · ${int(d.ieso.afiliados.length)} afiliado${d.ieso.afiliados.length === 1 ? '' : 's'}` : ''}` : `Descuento 1.ª cuota: ${esc(d.descuento || '0')} %`)}
@@ -4827,7 +4837,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.38.1').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.38.2').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

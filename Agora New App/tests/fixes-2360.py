@@ -119,7 +119,7 @@ try:
         ok(m.evaluate('document.documentElement.scrollWidth')<=391,'sin desborde a 390 px')
         m.screenshot(path='/tmp/claude-0/-home-user-GPT/47d2de27-7ad9-51d6-885f-20e6833c2033/scratchpad/firmar-movil.png',full_page=True)
         m.click('[type=submit]');m.wait_for_timeout(2000)
-        ok('quedó firmado' in m.locator('#finTit').inner_text(),f'el cliente firma desde el teléfono ({m.locator("#estado").inner_text()})') # 2.38.0: pantalla de éxito
+        ok('firmado' in m.locator('#finTit').inner_text(),f'el cliente firma desde el teléfono ({m.locator("#estado").inner_text()})') # 2.38.0: pantalla de éxito
         ok(db(f"select status from agora_records where kind='contract' and uid='{creados[-1]}'")=='FIRMADO','el convenio queda firmado')
         br.close()
 finally:

@@ -74,9 +74,10 @@ final class AccessChannel {
      * Agora New App 2.13.0 · Correo general del ERP (código de acceso, cambio de clave y lo que venga):
      * siempre sale por la subcuenta que el dueño eligió en Agencia → Correo de Ágora, nunca por otra.
      */
-    public function sendMail(int $tenant,string $email,string $subject,string $title,string $intro,?string $code,string $foot,string $text,?string $logo=null,?array $boton=null):void {
+    public function sendMail(int $tenant,string $email,string $subject,string $title,string $intro,?string $code,string $foot,string $text,?string $logo=null,?array $boton=null,array $adjuntos=[]):void {
+        // Agora New App 2.38.2: $adjuntos = direcciones públicas de archivos (PDF) que la cuenta adjunta al correo.
         // Agora New App 2.22.0: $boton opcional ([texto, url]) para la invitación a Ágora.
-        $this->deliver($tenant,$email,$subject,self::template($title,$intro,$code,$foot,$logo,$boton),$text,true);
+        $this->deliver($tenant,$email,$subject,self::template($title,$intro,$code,$foot,$logo,$boton),$text,true,$adjuntos);
     }
 
     /**
@@ -85,12 +86,12 @@ final class AccessChannel {
      * Devuelve el identificador del mensaje. Los errores son AccessDeliveryProblem, como los códigos.
      */
     public const DOC_TAG='agora-documentos';
-    public function enviarDocumento(array $connection,string $email,string $nombre,string $subject,string $title,string $intro,array $boton,string $note,string $text,?string $logo=null):string {
+    public function enviarDocumento(array $connection,string $email,string $nombre,string $subject,string $title,string $intro,array $boton,string $note,string $text,?string $logo=null,array $adjuntos=[]):string {
         $email=self::email($email);
         if($connection['status']!=='connected')throw new AccessDeliveryProblem('access_channel_unverified');
         $html=self::template($title,$intro,null,$note,$logo,$boton);$mid='';
         try {
-            $this->gateway->execute($connection,function(GhlClient $client)use($connection,$email,$nombre,$subject,$html,$text,&$mid):array {
+            $this->gateway->execute($connection,function(GhlClient $client)use($connection,$email,$nombre,$subject,$html,$text,&$mid,$adjuntos):array {
                 $contact=null;
                 try {$found=$client->duplicateContact($connection['location_id'],$email);$contact=self::contactId($found['contact']??null,$connection);}
                 catch(GhlApiException $e){if(in_array($e->status,[401,403],true))throw new AccessDeliveryProblem('insufficient_permissions');if($e->status!==404&&$e->status!==400)throw $e;}
@@ -102,7 +103,7 @@ final class AccessChannel {
                     if($contact===null)throw new AccessDeliveryProblem('contact_unresolvable');
                     try{$client->addContactTags($contact,[self::DOC_TAG]);}catch(Throwable $e){}
                 }
-                try {$r=$client->sendMessage(['type'=>'Email','contactId'=>$contact,'subject'=>$subject,'html'=>$html,'message'=>$text]);}
+                try {$r=$client->sendMessage(['type'=>'Email','contactId'=>$contact,'subject'=>$subject,'html'=>$html,'message'=>$text]+($adjuntos?['attachments'=>array_values($adjuntos)]:[]));}
                 catch(GhlApiException $e){if(in_array($e->status,[401,403],true))throw new AccessDeliveryProblem('insufficient_permissions');if(in_array($e->status,[400,422],true))throw new AccessDeliveryProblem('email_channel_unavailable');throw new AccessDeliveryProblem('delivery_rejected',$e->status===429?max(30,$e->retryAfter):0);}
                 if(!is_string($r['messageId']??null))throw new AccessDeliveryProblem('delivery_rejected');
                 $mid=$r['messageId'];return [];
@@ -114,7 +115,7 @@ final class AccessChannel {
         return $mid;
     }
 
-    private function deliver(int $tenant,string $email,string $subject,string $html,string $text,bool $onlyChannel=false):void {
+    private function deliver(int $tenant,string $email,string $subject,string $html,string $text,bool $onlyChannel=false,array $adjuntos=[]):void {
         $email=self::email($email);
         // El código sale desde la subcuenta a la que pertenece la persona; la cuenta elegida como canal queda de respaldo.
         // Agora New App 2.13.0: con $onlyChannel sale siempre por la cuenta elegida como canal.
@@ -126,7 +127,7 @@ final class AccessChannel {
         try {
             // One gateway slot covers the whole delivery: the resolution calls and
             // the send share the connection lock and the per-second pause.
-            $this->gateway->execute($connection,function(GhlClient $client)use($id,$email,$known,$subject,$html,$text,$connection):array {
+            $this->gateway->execute($connection,function(GhlClient $client)use($id,$email,$known,$subject,$html,$text,$connection,$adjuntos):array {
                 $contact=$known?$known['contact_id']:null;
                 $tagged=$known?(bool)$known['tagged']:false;
                 if($contact===null) {
@@ -138,7 +139,7 @@ final class AccessChannel {
                     try {$client->addContactTags($contact,[self::INTERNAL_TAG]);query('UPDATE access_contacts SET tagged=TRUE WHERE connection_id=? AND email=?',[$id,$email]);}
                     catch(GhlApiException $e){if(in_array($e->status,[401,403],true))throw new AccessDeliveryProblem('insufficient_permissions');}
                 }
-                $this->post($client,$id,$email,$contact,$subject,$html,$text);
+                $this->post($client,$id,$email,$contact,$subject,$html,$text,$adjuntos);
                 return [];
             },false);
         } catch(GhlCooldown $e) {throw new AccessDeliveryProblem('delivery_paused',$e->retryAfter);}
@@ -168,10 +169,10 @@ final class AccessChannel {
         return [$contact,($created['new']??false)===true];
     }
 
-    private function post(GhlClient $client,int $id,string $email,string $contact,string $subject,string $html,string $text):void {
+    private function post(GhlClient $client,int $id,string $email,string $contact,string $subject,string $html,string $text,array $adjuntos=[]):void {
         try {
             // The recipient is the resolved contact of this account, never a raw address.
-            $response=$client->sendMessage(['type'=>'Email','contactId'=>$contact,'subject'=>$subject,'html'=>$html,'message'=>$text]);
+            $response=$client->sendMessage(['type'=>'Email','contactId'=>$contact,'subject'=>$subject,'html'=>$html,'message'=>$text]+($adjuntos?['attachments'=>array_values($adjuntos)]:[]));
         } catch(GhlApiException $e) {
             if(in_array($e->status,[401,403],true))throw new AccessDeliveryProblem('insufficient_permissions');
             if($e->status===404) {
