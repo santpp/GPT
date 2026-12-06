@@ -338,6 +338,7 @@ const kv = pairs => `<dl class="kv">${pairs.map(([k, v]) => `<dt>${k}</dt><dd>${
 let R = route(), GEN = 0;
 const V = {};
 function render(focus) {
+  try { aplicarNombres(); } catch { /* aún no hay módulos */ }
   closeTip?.();
   R = route();
   if (SWITCHING) { topbar(); paint(loading()); return; }
@@ -559,7 +560,7 @@ V.contactos = {
       {k: 'ultimo', l: 'Último convenio', sort: 1, f: v => `<span title="${esc(fstamp(v))}">${esc(when(v))}</span>`},
       {k: 'k', l: '', cls: 'act', f: (v, r) => `<button class="btn btn-sm" type="button" data-ficha="${esc(r.k)}">${icon('user')}<span>Ficha</span></button>${can('editar') ? `<button class="btn btn-sm btn-tint" type="button" data-nuevo-correo="${esc(r.correo)}" data-nuevo-nombre="${esc(r.nombre)}">${icon('plus')}<span>Convenio</span></button>` : ''}`},
     ];
-    if (!list.length) return panel('Personas con convenio', '', `<p class="empty"><b>Todavía no hay personas con convenio</b>${can('editar') ? `Busca un contacto en la cuenta y crea su primer convenio.<br><button class="btn btn-cta" type="button" data-tab="agora">${icon('search')}Buscar en la cuenta</button>` : ''}</p>`);
+    if (!list.length) return `<section class="panel">` + `<p class="empty"><b>Todavía no hay personas con convenio</b>${can('editar') ? `Busca un contacto en la cuenta y crea su primer convenio.<br><button class="btn btn-cta" type="button" data-tab="agora">${icon('search')}Buscar en la cuenta</button>` : ''}</p></section>`; /* 2.41.0 · sin repetir el título de la pantalla */
     return `<div class="grid g4">
         ${metric('Personas con convenio', int(list.length), `${int((DATA.contratos || []).length)} convenios en total`)}
         ${metric('Con convenio firmado', int(firm), pct(list.length ? firm / list.length : null) + ' de las personas')}
@@ -1294,7 +1295,7 @@ function applyTheme() {
   root.dataset.theme = dark ? 'dark' : 'light';
   const acento = store.get('acento', 'vino');
   root.dataset.accent = 'vino'; // 2.12.0: solo los colores de Ágora (el usuario quitó los colores a elegir)
-  root.classList.toggle('nav-side', store.get('menu', 'side') === 'side' && !!ME);
+  root.classList.toggle('nav-side', menuModo() === 'side' && !!ME);
   const b = $('#b-theme'); if (b) b.innerHTML = icon(dark ? 'sun' : 'moon');
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#000000' : '#F5F5F7');
   try { aplicarPaleta(); } catch { /* aún no hay sesión */ }
@@ -1351,11 +1352,11 @@ function openAccount() {
   };
 }
 function aparienciaHtml() {
-  const tema = store.get('tema', 'auto'), menu = store.get('menu', 'side'), acento = store.get('acento', 'vino');
+  const tema = store.get('tema', 'auto'), menu = menuModo(), acento = store.get('acento', 'vino');
   const vista = (v, rotulo, ico) => `<button type="button" class="ap-theme ${tema === v ? 'is-on' : ''}" data-tema="${v}" role="radio" aria-checked="${tema === v}"><span class="ap-prev ap-prev-${v}" aria-hidden="true"><i></i><b></b></span><span class="ap-l">${icon(ico)}${rotulo}</span></button>`;
   return `<section class="ap" aria-label="Apariencia"><h4>Apariencia</h4>
     <div class="ap-themes" role="radiogroup" aria-label="Tema">${vista('auto', 'Automático', 'auto')}${vista('light', 'Claro', 'sun')}${vista('dark', 'Oscuro', 'moon')}</div>
-    <h4>Menú de módulos</h4>${seg('menu', [['side', 'Barra lateral'], ['top', 'Arriba']], menu, 'Menú de módulos', 'ap-seg')}
+    <h4>Menú de módulos</h4>${seg('menu', [['top', 'Desplegable'], ['side', 'Lateral']], menu, 'Menú de módulos', 'ap-seg')}
 </section>`;
 }
 function aparienciaMounted(el) {
@@ -1467,7 +1468,7 @@ document.addEventListener('click', e => {
     if (key === 'ctab') { state.contactos.tab = v; state.contactos.p = 0; setTimeout(repaint, 220); return; }
     if (key === 'cpm') { state.nuevo.f.cuotasPorMes = v; calcular(); repaint(); return; }
     if (key === 'tema') { store.set('tema', v); applyTheme(); return; }
-    if (key === 'menu') { store.set('menu', v); applyTheme(); topbar(); return; }
+    if (key === 'menu') { store.set('menuModo', v); applyTheme(); topbar(); return; }
     return;
   }
   if ((el = c('[data-filter]'))) {
@@ -1712,6 +1713,7 @@ function rightCluster() {
 const quienSoy = () => ME ? ME.nombre : (AGORA_ME?.user?.email || '');
 
 function topbar() {
+  try { aplicarNombres(); } catch { /* aún no hay módulos */ }
   $('#tb').innerHTML = `<a class="brand" href="${href(homePath())}" title="Ir al inicio" aria-label="Agora Digital App, ir al inicio">${LOGO}<small>Digital App</small></a>
     <span class="crumb-sep" aria-hidden="true">/</span>
     ${crumb()}
@@ -1745,7 +1747,7 @@ function topbar() {
 let SIDE_ABIERTO = null;
 function sideNav() {
   const root = document.documentElement, side = $('#side');
-  root.classList.toggle('nav-side', store.get('menu', 'side') === 'side' && !!ME);
+  root.classList.toggle('nav-side', menuModo() === 'side' && !!ME);
   const visible = root.classList.contains('nav-side') && !!MODS[R.mod] && R.view !== 'agencia';
   root.classList.toggle('side-closed', !visible);
   if (!side) return;
@@ -1781,29 +1783,57 @@ function sideNav() {
   });
 }
 
-/* ---------- El menú de módulos ---------- */
+/* ---------- El menú de módulos ----------
+   2.41.0 · Pedido del usuario: en el ordenador el menú desplegable es el de siempre y se ve como el menú Inicio de
+   Windows 11 (panel centrado y translúcido, buscador arriba, cuadrícula de íconos por grupo, persona abajo). El menú
+   lateral sigue a elegir: Cuenta → Apariencia → Menú de módulos, o «Fijar menú lateral» al pie de este menú.
+   Clave nueva `menuModo` para que todos partan del desplegable (la vieja `menu` ponía el lateral por defecto). */
+function menuModo() { return store.get('menuModo', 'top') === 'side' ? 'side' : 'top'; }
 function moduleMenu() {
   if (SWITCHING) return;
   const available = ALL().filter(k => !MODS[k].fijo);
   const groups = Object.keys(GRUPOS).filter(g => available.some(k => MODS[k].g === g));
-  const html = groups.map(g => `<section class="module-section" aria-label="${esc(GRUPOS[g].name)}"><h2 class="mdm-gt">${esc(GRUPOS[g].name)}</h2><div class="module-row">${available.filter(k => MODS[k].g === g).map(id => {
-    const m = MODS[id], allowed = moduleAllowed(id), n = allowed ? m.n?.() : null;
-    return `<a class="mdm-i ${id === modMenu() ? 'is-on' : ''}" href="${href(m.path)}" data-mod="${id}" ${id === modMenu() ? 'aria-current="page"' : ''}><span class="mdm-ic" style="--c:${m.c}">${icon(m.icon)}</span><span class="tx"><b>${esc(m.name)}</b><small title="${esc(moduleCaption(id))}">${esc(moduleCaption(id))}</small>${!allowed ? '<span class="module-access">Acceso restringido</span>' : ''}</span>${n ? `<b class="nav-b">${int(n)}</b>` : ''}${id === modMenu() ? icon('tick', 'ok') : ''}</a>`;
-  }).join('')}</div></section>`).join('');
-  const c = MODS.centro, inicio = c && moduleAllowed('centro') ? `<a class="mdm-i mdm-home ${R.mod === 'centro' ? 'is-on' : ''}" href="${href(c.path)}" data-mod="centro" ${R.mod === 'centro' ? 'aria-current="page"' : ''}><span class="mdm-ic" style="--c:${c.c}">${icon(c.icon)}</span><span class="tx"><b>${esc(c.name)}</b><small>${esc(c.desc)}</small></span></a>` : '';
-  const el = openPop($('#b-crumb'), `<nav class="module-sections" aria-label="Menú principal">${inicio}${html}</nav><div class="mdm-ft"><span>Flechas para moverte · Enter para abrir</span><span><kbd>M</kbd> abre · <kbd>Esc</kbd> cierra</span></div>`, 'mdm grouped-menu');
+  const tile = id => {
+    const m = MODS[id], allowed = moduleAllowed(id), n = allowed ? m.n?.() : null, on = id === modMenu();
+    const buscar = norm([m.name, m.desc, GRUPOS[m.g]?.name].join(' '));
+    return `<a class="wm-t ${on ? 'is-on' : ''} ${allowed ? '' : 'is-lock'}" href="${href(m.path)}" data-mod="${id}" data-wm-q="${esc(buscar)}" title="${esc(allowed ? m.desc || '' : 'Acceso restringido')}" ${on ? 'aria-current="page"' : ''}><span class="mdm-ic" style="--c:${m.c}">${icon(m.icon)}</span><span class="wm-n">${esc(m.name)}</span>${n ? `<b class="nav-b">${int(n)}</b>` : ''}</a>`;
+  };
+  const html = groups.map(g => `<section class="wm-g" aria-label="${esc(GRUPOS[g].name)}"><h2 class="wm-gt"><i style="--c:${GRUPOS[g].c}" aria-hidden="true"></i>${esc(GRUPOS[g].name)}</h2><div class="module-row wm-grid">${available.filter(k => MODS[k].g === g).map(tile).join('')}</div></section>`).join('');
+  // Sin botón «Inicio» aquí: ya está siempre en la barra de arriba (2.41.0, sin redundancias).
+  const lateral = menuModo() === 'side';
+  const el = openPop($('#b-crumb'), `<div class="wm-top"><label class="wm-buscar">${icon('search')}<input type="search" data-wm-buscar placeholder="Busca un módulo" aria-label="Busca un módulo" autocomplete="off" spellcheck="false"></label></div>
+    <nav class="wm-cuerpo" aria-label="Menú principal">${html}<p class="wm-vacio" hidden>Ningún módulo coincide con la búsqueda.</p></nav>
+    <div class="wm-pie"><a class="wm-yo" href="${href('/perfil')}"><span class="wm-av">${personalAvatar()}</span><span>${esc(ME?.nombre || 'Mi perfil')}</span></a><button type="button" class="wm-modo" data-wm-modo aria-pressed="${lateral}">${icon('sidebar')}${lateral ? 'Quitar el menú lateral' : 'Fijar menú lateral'}</button></div>`, 'mdm wm');
   if (!el) return;
   $('#b-crumb').setAttribute('aria-haspopup', 'true');
-  el.style.top = Math.min($('#b-crumb').getBoundingClientRect().bottom + 8, innerHeight - 180) + 'px';
-  el.style.maxHeight = (innerHeight - parseFloat(el.style.top) - 12) + 'px';
-  const links = [...el.querySelectorAll('a[data-mod]')];
-  (el.querySelector('[aria-current="page"]') || links[0])?.focus({preventScroll: true});
+  const top = Math.min($('#b-crumb').getBoundingClientRect().bottom + 10, innerHeight - 200);
+  el.style.top = top + 'px';
+  el.style.left = Math.max(8, (innerWidth - el.offsetWidth) / 2) + 'px';
+  el.style.maxHeight = (innerHeight - top - 12) + 'px';
+  const q = el.querySelector('[data-wm-buscar]'), vacio = el.querySelector('.wm-vacio');
+  const visibles = () => [...el.querySelectorAll('a[data-mod]')].filter(a => !a.hidden && !a.closest('[hidden]'));
+  q.addEventListener('input', () => {
+    const t = norm(q.value.trim());
+    el.querySelectorAll('.wm-t').forEach(a => { a.hidden = !!t && !a.dataset.wmQ.includes(t); });
+    el.querySelectorAll('.wm-g').forEach(sec => { sec.hidden = !sec.querySelector('.wm-t:not([hidden])'); });
+    vacio.hidden = !t || !!el.querySelector('.wm-t:not([hidden])');
+  });
+  q.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); el.querySelector('.wm-t:not([hidden])')?.click(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); el.querySelector('.wm-t:not([hidden])')?.focus(); }
+  });
+  el.querySelector('[data-wm-modo]').onclick = () => { store.set('menuModo', lateral ? 'top' : 'side'); closePop(); applyTheme(); topbar(); try { sideNav(); } catch {} toast(lateral ? 'Menú desplegable.' : 'Menú lateral fijado.'); };
+  // Como en Windows: se abre listo para escribir (en el teléfono no, para no sacar el teclado).
+  if (!matchMedia('(hover: none)').matches) q.focus({preventScroll: true});
   el.addEventListener('keydown', e => {
-    if(e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(); $('#b-crumb')?.focus(); return; }
-    const index = links.indexOf(document.activeElement);
-    const cols = getComputedStyle(el.querySelector('.module-row')).gridTemplateColumns.split(' ').length;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(); $('#b-crumb')?.focus(); return; }
+    if (e.target === q) return;
+    const links = visibles().filter(a => a.classList.contains('wm-t')), index = links.indexOf(document.activeElement);
+    if (index < 0) return;
+    const cols = getComputedStyle(el.querySelector('.wm-grid')).gridTemplateColumns.split(' ').length;
     const delta = {ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols}[e.key];
-    if(delta !== undefined || e.key === 'Home' || e.key === 'End') {
+    if (e.key === 'ArrowUp' && index < cols) { e.preventDefault(); q.focus(); return; }
+    if (delta !== undefined || e.key === 'Home' || e.key === 'End') {
       e.preventDefault(); links[e.key === 'Home' ? 0 : e.key === 'End' ? links.length - 1 : Math.max(0, Math.min(links.length - 1, index + delta))]?.focus();
     }
   });
@@ -3725,6 +3755,8 @@ function dashAsesorUrl(input, init) {
   return input;
 }
 window.AgoraUI = {
+  // 2.41.0 · Solo lectura, para el motor de redundancias (tests/redundancias.py): pantallas que esta persona puede abrir.
+  rutas: () => Object.entries(MODS).filter(([k, m]) => m.path && !m.path.includes(':') && moduleAllowed(k)).map(([, m]) => m.path),
   donut, barras, lineaArea, usd, firmado, mesNombre, mesCorto,
   asesorBarra: dashAsesorBarra, asesorNombre: dashAsesorNombre, // 2.37.0
   // 2.18.11: el detalle de las ruedas del Dashboard (quiénes y cuáles) solo para administración; el servidor tampoco lo manda a quien ve solo lo suyo.
@@ -4475,7 +4507,6 @@ V.resumen = {render() {
       </header>
       <div class="hx-main">
         <div class="hx-txt" data-wl="Ventas del mes" data-what="Suma de la columna «Monto total vendido» de las hojas de cada asesora en el mes de corte, comparada con el mismo mes de ${DY - 1} y con la meta real del reporte de gestión.">
-          <p class="hx-label">Ventas de ${mes} de ${DY}</p>
           <p class="hx-big">${usd(cur.v26)}</p>
           <p class="hx-sent"><span class="${dif >= 0 ? 'up' : 'down'}">${dif >= 0 ? '+' : '−'}${usd(Math.abs(dif))}</span> respecto a ${mes} de ${DY - 1}. ${falta > 0 ? `Faltan <b>${usd(falta)}</b> para alcanzar la meta del mes.` : `Superamos la meta del mes por <b>${usd(-falta)}</b>.`}</p>
           <dl class="hx-cmp">
@@ -4624,7 +4655,7 @@ V.marketing = {render() {
     ${panel('Contactos por canal', 'Suma del equipo', bars(['Meta', 'CRM', 'Formulario', 'Presencial'].map((l, i) => ({l, v: Ad.eff.rows.at(-1)[i + 1], label: int(Ad.eff.rows.at(-1)[i + 1])})), {fmt: int, alt: 1}))}
   </div>`
   + (rent ? sec('Rentabilidad del mes') + `<div class="grid g2">
-    ${panel(esc(D.rent.title), 'Valores e indicadores tal como están en el archivo', table([{k: 0, l: 'Indicador'}, {k: 1, l: 'Valor', n: 1, f: (v, r) => /CPA|Ingresos|Inversi|Gastos|Margen/.test(r[0]) ? usd(Math.round(v * 100)) : f2.format(v) + ' veces'}, {k: 2, l: 'Indicador (%)', n: 1, f: v => typeof v === 'number' ? pct(v) : '—'}], D.rent.rows) + `<p class="note-gold">El margen como porcentaje divide entre las comisiones; sobre los ingresos sería <b>${pct(rent['Margen de Utilidad'][1] / rent['Ingresos Brutos'][1])}</b>. El retorno no incluye nómina ni herramientas.</p>` + src('GESTIÓN COMERCIAL · B37:J44'))}
+    ${panel(norm(D.rent.title) === norm('Rentabilidad del mes') ? 'Indicadores' : esc(D.rent.title), 'Valores e indicadores tal como están en el archivo', table([{k: 0, l: 'Indicador'}, {k: 1, l: 'Valor', n: 1, f: (v, r) => /CPA|Ingresos|Inversi|Gastos|Margen/.test(r[0]) ? usd(Math.round(v * 100)) : f2.format(v) + ' veces'}, {k: 2, l: 'Indicador (%)', n: 1, f: v => typeof v === 'number' ? pct(v) : '—'}], D.rent.rows) + `<p class="note-gold">El margen como porcentaje divide entre las comisiones; sobre los ingresos sería <b>${pct(rent['Margen de Utilidad'][1] / rent['Ingresos Brutos'][1])}</b>. El retorno no incluye nómina ni herramientas.</p>` + src('GESTIÓN COMERCIAL · B37:J44'))}
     ${ocupacion}</div>` : `<div class="mt">${ocupacion}</div>`);
 }};
 
@@ -4678,7 +4709,7 @@ V.facturas = {count: INV.length, per: 25, filtered() {
   const tj = (ic, t, v, d = '', cls = '') => `<div class="ag-resumen ${cls}"><span class="ag-resumen-ic" aria-hidden="true">${icon(ic)}</span><span class="ag-resumen-t">${t}</span><strong class="ag-resumen-v">${v}</strong><span class="ag-resumen-d">${d}</span></div>`;
   const conF = rows.filter(r => r.factura).length;
   return `<section class="ag-resumen-grid vg-kpis mb" aria-label="Resumen de facturación">${tj('receipt', 'Registros', int(rows.length), s.mes ? MES[+s.mes - 1] : 'Todo el año')}${tj('invoice', 'Monto facturado', usd(tot), 'Suma de la columna monto')}${tj('trend', 'Promedio por registro', usd(rows.length ? Math.round(tot / rows.length) : null), 'Monto entre registros')}${tj('check', 'Con número de factura', int(conF), pct(conF / (rows.length || 1)) + ' del total', rows.length && conF === rows.length ? 'is-ok' : '')}</section>
-  ${rows.length ? `<div class="grid g2 mb">${panel('Por familia de programa', 'Monto facturado', bars(top(fam, 10).map(g => ({l: g.l, v: g.v, tip: `<b>${esc(g.l)}</b><br>${usd(g.v)} · ${g.n} registros`}))))}${panel('Por asesor', 'Monto facturado', bars(top(adv, 10).map(g => ({l: titleCase(g.l), v: g.v, tip: `<b>${esc(g.l)}</b><br>${usd(g.v)} · ${g.n} registros`})), {alt: 1}))}</div>` : ''}`
+  ${rows.length ? `<div class="grid g2 mb">${panel('Por familia de programa', 'Las 10 con más monto facturado', bars(top(fam, 10).map(g => ({l: g.l, v: g.v, tip: `<b>${esc(g.l)}</b><br>${usd(g.v)} · ${g.n} registros`}))))}${panel('Por asesor', 'Los 10 con más monto facturado', bars(top(adv, 10).map(g => ({l: titleCase(g.l), v: g.v, tip: `<b>${esc(g.l)}</b><br>${usd(g.v)} · ${g.n} registros`})), {alt: 1}))}</div>` : ''}`
   + (() => { const lado = typeof window.agoraCobrosLado === 'function' ? window.agoraCobrosLado() : '';
     const sec = `<section class="panel pf-sec vg-tabla fa-tabla"><header class="pf-sec-h"><span class="pf-sec-ic" aria-hidden="true">${icon('invoice')}</span><div class="pf-sec-tx"><h2>Registros${s.mes ? ' de ' + MES[+s.mes - 1].toLowerCase() : ' del año'}</h2><p>${int(rows.length)} ${rows.length === 1 ? 'registro' : 'registros'} en la vista · ${usd(tot)}</p></div></header>`
       + table(INV_COLS, rows.slice(s.p * per, s.p * per + per), {foot: {fecha: 'Total filtrado', monto: usd(tot)}, sortable: 1, sortKey: s.sk, sortDir: s.sd, rowKey: r => 'inv:' + r._i, empty}) + pager(s, rows.length, per) + '</section>';
@@ -4704,11 +4735,10 @@ V.costos = {render() {
     ${panel(esc(C.nomina.title.replace('Nomina', 'Nómina')), `${C.nomina.rows.length} cargos`, t3(C.nomina, {foot: {0: esc(C.nomina.totalLabel), 2: usd(C.nomina.total)}}) + src('Estructura de Costo · B7:D17'))}
     ${panel(esc(C.herr.title), `${C.herr.rows.length} servicios · líneas telefónicas parciales`, t3(C.herr, {foot: {0: 'Total del archivo / suma real', 2: `${usd(C.herr.total)}<small>${usd(C.herr.totalReal)}</small>`}}) + `<p class="note-gold"><code>${esc(C.herr.formula)}</code> deja fuera las dos últimas líneas de Digitel (${usd(C.herr.totalReal - C.herr.total)}).</p>` + src('Estructura de Costo · B18:D31'))}
   </div>`
-  + sec(esc(C.varTitle)) + `<div class="grid g3">
-    ${panel(esc(C.inversion.title), 'Inversión del mes', t3(C.inversion) + src('Estructura de Costo · F7:H10'))}
+  + sec(esc(C.varTitle)) + `<div class="grid g2">
+    ${panel(esc(C.inversion.title), norm(C.inversion.title) === norm('Inversión del mes') ? 'Publicidad e interfaz de WhatsApp' : 'Inversión del mes', t3(C.inversion) + src('Estructura de Costo · F7:H10'))}
     ${panel(esc(C.comisiones.title), 'Cifra distinta al resumen de gestión', t3(C.comisiones) + `<p class="src" style="color:var(--muted)">Resumen de gestión: ${usd(GT.com10)}</p>` + src('Estructura de Costo · F11:H14'))}
-    ${panel(esc(C.resumen.title), 'Totales del archivo', `<dl class="kv">${C.resumen.items.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${usd(v)}</dd>`).join('')}</dl>` + src('Estructura de Costo · F16:H19'))}
-  </div>`
+  </div>`  /* 2.41.0 · sin «Resumen de costos»: repetía las tres cifras de las tarjetas de arriba (motor de redundancias) */
   + `<div class="mt">${panel(esc(C.proximos.title), 'Inversión prevista', t3(C.proximos, {foot: {0: esc(C.proximos.label) + ' / suma real', 2: `${usd(C.proximos.total)}<small>${usd(C.proximos.totalReal)}</small>`}}) + src('Estructura de Costo · F21:H27'))}</div>`;
 }};
 
@@ -4954,7 +4984,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.40.1').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.41.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -5056,6 +5086,9 @@ function rpPoner(el) {
   const txt = rpTexto(el); if (!txt || txt.length > 400) return;
   const e = rpError(txt); if (!e) return;
   const clave = e.referencia || e.codigo + '|' + e.hora, ya = RP_ENVIADOS.get(clave);
+  /* 2.41.0 · un solo botón por error en cada zona (el motor de redundancias encontró dos: el aviso y su contenedor) */
+  const zona = el.id === 'toast' ? el : (el.closest('#layer .modal, main, #layer') || document);
+  if ([...zona.querySelectorAll('[data-rp-clave], .rp-ok')].some(x => x.dataset.rpClave === clave || x.contains(el) || el.contains(x) || x.parentElement?.contains(el) || el.contains(x.parentElement))) return;
   el.insertAdjacentHTML('beforeend', ya ? ` <span class="rp-ok">Reporte enviado · ${esc(ya)}</span>` : ` <button type="button" class="rp-auto" data-rp-auto data-rp-clave="${esc(clave)}">${icon('send')}Enviar reporte</button>`);
   if (el.id === 'toast') { clearTimeout(toastT); el.classList.add('on'); toastT = setTimeout(() => el.classList.remove('on'), 8000); }
 }
@@ -6738,7 +6771,7 @@ const PZ_TABS = [['embudos', 'trend', 'Embudos'], ['indicadores', 'pie', 'Indica
 function pzBorrador() {
   const c = personalCfg() || {};
   const t = tbConfig();
-  return {tablero: {visible: t.visible, titulo: t.titulo, tarjetas: [...t.tarjetas]}, arp: {orden: [...(c.arp?.orden || [])], ocultas: [...(c.arp?.ocultas || [])], secciones: [...(c.arp?.secciones || [])]}, crm: {...(c.crm || {})}, modulos: {ocultos: [...(c.modulos?.ocultos || [])]}};
+  return {tablero: {visible: t.visible, titulo: t.titulo, tarjetas: [...t.tarjetas]}, arp: {orden: [...(c.arp?.orden || [])], ocultas: [...(c.arp?.ocultas || [])], secciones: [...(c.arp?.secciones || [])]}, crm: {...(c.crm || {})}, modulos: {ocultos: [...(c.modulos?.ocultos || [])], nombres: {...(c.modulos?.nombres || {})}, grupos: {...(c.modulos?.grupos || {})}}};
 }
 const pzSucio = () => PZ && JSON.stringify(PZ) !== JSON.stringify(pzBorrador());
 /** ¿Hay algo sin guardar en cualquier pestaña? */
@@ -6781,6 +6814,8 @@ V.personalizar = {
     root.querySelectorAll('[data-arp-mover]').forEach(b => b.onclick = () => { const [id, d] = b.dataset.arpMover.split('|'); if (!PZ.arp.orden.length) PZ.arp.orden = ARP_SECCIONES.map(s => s.id); pzMover(PZ.arp.orden, id, +d); repaint(); });
     root.querySelector('[data-arp-defecto]')?.addEventListener('click', () => { PZ.arp = {orden: [], ocultas: [], secciones: []}; repaint(); });
     // Módulos
+    root.querySelectorAll('[data-pz-nombre]').forEach(inp => inp.oninput = () => { const [tipo, id] = inp.dataset.pzNombre.split('|'), v = inp.value.replace(/[<>]/g, '').trim().slice(0, 40); PZ.modulos[tipo] ||= {}; if (v) PZ.modulos[tipo][id] = v; else delete PZ.modulos[tipo][id]; pzPieRefrescar(root); });
+    root.querySelector('[data-pz-nombres-defecto]')?.addEventListener('click', () => { PZ.modulos.nombres = {}; PZ.modulos.grupos = {}; repaint(); });
     root.querySelectorAll('[data-mod-on]').forEach(c => c.onchange = () => { const id = c.dataset.modOn; PZ.modulos.ocultos = c.checked ? PZ.modulos.ocultos.filter(x => x !== id) : [...PZ.modulos.ocultos, id]; repaint(); });
     // CRM, Embudos e Indicadores
     pzCrmConectar(root);
@@ -6831,9 +6866,20 @@ function pzArp() {
 }
 function pzModulos() {
   const grupos = Object.keys(GRUPOS).map(g => [g, Object.keys(MODS).filter(k => MODS[k].g === g && !MODS[k].fijo && !agenciaApagado(k))]).filter(([, ids]) => ids.length);
-  return `<section class="panel pf-sec">${secH('sidebar', 'Módulos de la subcuenta', 'Apaga lo que tu negocio no usa: desaparece del menú, del Inicio y de la búsqueda. Personalizar, Usuarios, Ajustes y Ayuda siempre quedan encendidos.')}
-    <div class="pz-mods">${grupos.map(([g, ids]) => `<div class="pz-mod-g"><p class="pz-l"><span class="mdm-ic" style="--c:${GRUPOS[g].c}">${icon(GRUPOS[g].icon)}</span>${esc(GRUPOS[g].name)}</p>
-      ${ids.map(id => { const fijo = MODULOS_FIJOS.includes(id), on = fijo || !PZ.modulos.ocultos.includes(id); return `<label class="pz-mod ${on ? 'is-on' : ''}"><span><b>${esc(MODS[id].name)}</b><small>${esc(MODS[id].desc)}</small></span><span class="pz-sw"><input type="checkbox" role="switch" data-mod-on="${id}" ${on ? 'checked' : ''} ${fijo ? 'disabled' : ''}><i aria-hidden="true"></i></span></label>`; }).join('')}${g === 'administracion' ? `<div class="pz-mod is-soon" aria-disabled="true"><span><b>Estudio <em class="soon-chip">Próximamente</em></b><small>Textos del panel, importaciones y borradores con IA. Aún no se puede encender.</small></span><span class="pz-sw"><input type="checkbox" role="switch" disabled aria-label="Estudio, próximamente"><i aria-hidden="true"></i></span></div>` : ''}</div>`).join('')}</div></section>`;
+  // 2.41.0 · Cada módulo y cada grupo puede llevar el nombre que use el negocio (vacío: el de Ágora). Pedido del usuario.
+  const nom = (tipo, id, original, etiqueta) => `<input class="pz-nom" data-pz-nombre="${tipo}|${id}" maxlength="40" value="${esc(PZ.modulos[tipo]?.[id] || '')}" placeholder="${esc(original)}" aria-label="${esc(etiqueta)}" autocomplete="off">`;
+  const hay = Object.keys(PZ.modulos.nombres || {}).length + Object.keys(PZ.modulos.grupos || {}).length;
+  return `<section class="panel pf-sec">${secH('sidebar', 'Módulos de la subcuenta', 'Ponle a cada módulo y a cada grupo el nombre que usa tu negocio, y apaga lo que no usa: desaparece del menú, del Inicio y de la búsqueda. Personalizar, Usuarios, Ajustes y Ayuda siempre quedan encendidos.', hay ? `<button type="button" class="btn btn-sm" data-pz-nombres-defecto>${icon('refresh')}Volver a los nombres de Ágora</button>` : '')}
+    <div class="pz-mods">${grupos.map(([g, ids]) => `<div class="pz-mod-g"><p class="pz-l pz-gnom"><span class="mdm-ic" style="--c:${GRUPOS[g].c}">${icon(GRUPOS[g].icon)}</span>${nom('grupos', g, nombreOriginal(GRUPOS[g]), 'Nombre del grupo ' + nombreOriginal(GRUPOS[g]))}</p>
+      ${ids.map(id => { const fijo = MODULOS_FIJOS.includes(id), on = fijo || !PZ.modulos.ocultos.includes(id), orig = nombreOriginal(MODS[id]); return `<div class="pz-mod ${on ? 'is-on' : ''}"><span>${nom('nombres', id, orig, 'Nombre del módulo ' + orig)}<small>${PZ.modulos.nombres?.[id] ? `En Ágora: ${esc(orig)} · ` : ''}${esc(MODS[id].desc)}</small></span><label class="pz-sw"><input type="checkbox" role="switch" data-mod-on="${id}" ${on ? 'checked' : ''} ${fijo ? 'disabled' : ''} aria-label="${on ? 'Apagar' : 'Encender'} ${esc(orig)}"><i aria-hidden="true"></i></label></div>`; }).join('')}</div>`).join('')}</div></section>`;
+}
+/** 2.41.0 · Nombre de Ágora (sin el nombre propio de la subcuenta). */
+function nombreOriginal(x) { return x?._nombre ?? x?.name ?? ''; }
+/** 2.41.0 · Aplica los nombres propios de la subcuenta a MODS y GRUPOS (menú, Inicio, búsqueda, cabecera). Sin subcuenta, vuelven los de Ágora. */
+function aplicarNombres() {
+  const m = ESPACIO?.personal?.modulos || {}, n = m.nombres || {}, g = m.grupos || {};
+  for (const [k, x] of Object.entries(MODS)) { x._nombre ??= x.name; x.name = typeof n[k] === 'string' && n[k].trim() ? n[k].trim().slice(0, 40) : x._nombre; }
+  for (const [k, x] of Object.entries(GRUPOS)) { x._nombre ??= x.name; x.name = typeof g[k] === 'string' && g[k].trim() ? g[k].trim().slice(0, 40) : x._nombre; }
 }
 function pzCrm() {
   if (!agoraReady()) return `<section class="panel"><p class="empty"><b>El CRM no está disponible</b>Esta subcuenta todavía no tiene la operación comercial activa.</p></section>`;
@@ -9586,7 +9632,8 @@ const GC_GRAFICOS = {
   graficaMes: {t: 'Ventas del mes', ic: 'trend', d: 'Gráfico: lo vendido en el mes frente al año anterior y a la meta.'},
   graficaAnio: {t: 'Tendencia del año', ic: 'pulse', d: 'Gráfico: el año mes a mes frente al anterior.'},
 };
-const gcGrafDefecto = () => (typeof TB !== 'undefined' && TB.estado === 'listo') ? ['graficaAnio'] : ['graficaMes', 'graficaAnio'];
+/* 2.41.0 · con reporte mensual la cabecera ya trae la gráfica del mes y la tendencia del año: por defecto no se repite ninguna (motor de redundancias). */
+const gcGrafDefecto = () => (typeof TB !== 'undefined' && TB.estado === 'listo') ? [] : ['graficaMes', 'graficaAnio'];
 function gcGraficosInyectar(root) {
   if (R?.view !== 'tc_resumen' || !vtPuede() || !root || root.querySelector('[data-gc-graf]')) return;
   const ancla = root.querySelector('[data-gc-graf-aqui]');
@@ -9595,7 +9642,7 @@ function gcGraficosInyectar(root) {
   const pintar = () => {
     const sel = tarjElegidas('gestiongraf', GC_GRAFICOS, gcGrafDefecto());
     sec.innerHTML = `<div class="t-sec-row"><div><h2 class="t-sec">Gráficos de ventas</h2><p>Los mismos del Dashboard: del reporte mensual cuando lo trae; si no, de las ventas registradas.</p></div><div class="acts"><button class="btn btn-sm" type="button" data-gc-graf-ed>${icon('edit')}Editar gráficos</button></div></div>`
-      + (sel.length ? `<div class="vt-cuerpo"><section class="panel"><span class="sk w80"></span><span class="sk w60"></span></section></div>` : '<p class="src gc-graf-vacio">No elegiste gráficos para esta vista.</p>');
+      + (sel.length ? `<div class="vt-cuerpo"><section class="panel"><span class="sk w80"></span><span class="sk w60"></span></section></div>` : `<p class="src gc-graf-vacio">${typeof TB !== 'undefined' && TB.estado === 'listo' ? 'El reporte de arriba ya trae la gráfica del mes y la tendencia del año. Con «Editar gráficos» puedes agregar más.' : 'No elegiste gráficos para esta vista.'}</p>`);
     sec.querySelector('[data-gc-graf-ed]').onclick = () => tarjEditar('gestiongraf', GC_GRAFICOS, gcGrafDefecto(), 'Gestión Comercial (gráficos)', pintar);
     if (!sel.length) return;
     vtCargar(typeof VG !== 'undefined' && VG.mes && TB.estado !== 'listo' ? VG.mes : PERIODO).then(d => { const c = sec.querySelector('.vt-cuerpo'); if (c && sec.isConnected) c.innerHTML = vtHtml(d, sel.map(id => id === 'graficaMes' ? 'mes' : 'anio')); })

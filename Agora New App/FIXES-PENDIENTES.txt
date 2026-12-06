@@ -14,6 +14,15 @@ se arregló en la 2.9.6. Lo de abajo sigue abierto.
 PRIORIDAD MEDIA
 ---------------
 
+P-2410 · Tres pruebas viejas fallan también en 2.40.1 (vistas en la regresión de 2.41.0; no son de esta versión)
+  - tests/tipografia.py: espera cifras de 26 px en las tarjetas, pero desde 2.18.4 la cifra llena la tarjeta (hasta 84 px).
+    Idea: que la prueba acepte el tamaño según el espacio (clamp 30-84 px) en `.micro .t-metric`.
+  - tests/atajos.py: «Equipo: Quien más vendió, Ganadas en la cuenta y Sin leer ahora llevan a su módulo con chevron» no
+    encuentra esas tarjetas con los datos locales actuales. Idea: revisar si cambiaron de nombre o si faltan datos de prueba.
+  - tests/herramientas.py: «Ventas registradas: filtro por vendedor» no encuentra opciones en `[data-vg-vend]`.
+    Idea: ver si el filtro pasó al filtro general por ejecutivo (2.37.x) y actualizar la prueba, o sembrar ventas con vendedor.
+  Por qué importa: una prueba que falla siempre esconde una falla nueva. Cómo verlo: correr cada una con la API local.
+
 (Ninguno: [9], [10], [11] y [13] se resolvieron en 2.12.15.)
 
 

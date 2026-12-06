@@ -52,7 +52,10 @@ with sync_playwright() as p:
             pg.goto(B+r);pg.wait_for_timeout(3000);ritmo+=[f'{r}: {x[:60]}' for x in pg.evaluate(RIT)]
         ok(not ritmo,f'{quien}: 2.12.4 · mismo radio, relleno y espacio entre cajas en todos los módulos {ritmo[:6]}')
         ok(not sinBoton,f'{quien}: todo módulo con cifras tiene «Editar Dashboard» {sinBoton}')
-        colores=pg.evaluate("[...new Set([...document.querySelectorAll('.side .mdm-ic, .acc-b .mdm-ic')].filter(e=>e.offsetParent).map(e=>getComputedStyle(e).backgroundColor))]")
+        # 2.41.0: el menú de módulos es el desplegable (el lateral es opcional): los colores se miran ahí
+        if not pg.locator('.side .mdm-ic').count():pg.click('#b-crumb');pg.wait_for_selector('.pop.wm .mdm-ic');pg.wait_for_timeout(400)
+        colores=pg.evaluate("[...new Set([...document.querySelectorAll('.side .mdm-ic, .acc-b .mdm-ic, .pop.wm .mdm-ic')].filter(e=>e.offsetParent).map(e=>getComputedStyle(e).backgroundColor))]")
+        pg.keyboard.press('Escape')
         ok(not any(c in colores for c in ['rgb(52, 199, 89)']) and 6<=len(colores)<=7,f'{quien}: 2.12.8 · cada categoría del menú con su color de la marca (oro incluido), sin verde {colores}')
         # 2.12.6 · estilo de las cifras: a la izquierda, ícono de trazado arriba a la derecha y sin huecos en la última fila
         est=[]

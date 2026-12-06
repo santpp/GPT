@@ -1,5 +1,15 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.41.0 · Menú tipo Windows 11, nombres propios y sin repeticiones (6 dic, pedido del usuario):**
+- **Menú de módulos desplegable por defecto en el ordenador.** Al tocar el nombre del módulo arriba se abre un menú centrado, como el de inicio de Windows 11: fondo translúcido, buscador arriba («Busca un módulo»), los módulos en cuadrícula por grupo con su ícono y, abajo, la persona y **«Fijar menú lateral»**.
+- **Se busca escribiendo:** filtra mientras escribes (también por la descripción y el grupo); Enter abre el primero; con las flechas se recorre la cuadrícula; Esc cierra. En el teléfono no abre el teclado solo.
+- **El lateral sigue a escoger:** «Fijar menú lateral» en el mismo menú o Cuenta → Apariencia → Menú de módulos («Desplegable» o «Lateral»). Se recuerda en ese equipo.
+- **Personalizar → Módulos: cada módulo y cada grupo con el nombre que quiera el cliente** (ej. «Ventas» → «Matrículas»). Se escribe sobre el nombre; debajo queda el nombre de Ágora. «Volver a los nombres de Ágora» los deja como estaban. El nombre propio sale en el menú, arriba y en el Inicio para toda la subcuenta. Hasta 40 caracteres; solo Administración lo cambia.
+- **Sin textos repetidos:** Gestión Comercial ya no muestra «Tendencia del año» dos veces ni repite «Ventas de diciembre» bajo la cabecera; Costos deja el «Resumen de costos» que repetía las tres tarjetas de arriba; Embudo y publicidad ya no dice «Rentabilidad del mes» dos veces seguidas; Cobros y Costos sin subtítulos iguales al título. «Con convenio» vacío ya no repite el título; cuando una pantalla muestra un error, **«Enviar reporte» sale una sola vez** (salía dos en Oportunidades sin enlazar). Se quitaron del menú el botón «Inicio» (ya está arriba) y el «Estudio · Próximamente» de Personalizar.
+- **Sin morado:** el anillo de foco de los botones y campos ahora es del color de la marca.
+- **Para pruebas (no va en el paquete):** `tests/redundancias.py` recorre todas las pantallas con cada rol, en ordenador y teléfono, y avisa de botones repetidos, botones iguales a los de arriba, títulos o frases repetidas y desbordes. Lo decidido se anota en `tests/redundancias-permitidas.json`.
+- **Refactorización preparada (no aplicada):** `tools/refactor/` lee `agora-app.js`, propone en qué módulo va cada sección, calcula imports, exports y el estado compartido, parte el archivo en orden comprobando que unido da el original, genera módulos de prueba y los verifica (nombres sin definir, imports sobrantes, escrituras sobre imports). `html-igual.py` compara el HTML de todas las pantallas antes y después.
+
 **Novedades 2.40.1 · Recorrido en ventana y sin morado (6 dic, pedido del usuario):**
 - El recorrido de la conversación ya **no va arriba del chat**: se abre en una **ventana** con el botón **«Recorrido»** de la **ficha** del contacto (junto a «Asignar» y «Editar»). El chat queda como antes.
 - En la ventana los pasos van uno debajo del otro, con el texto completo. Tocar un paso cierra la ventana y lleva a ese mensaje.

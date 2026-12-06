@@ -39,7 +39,7 @@
   --gold: #FABD4B; --gold-ink: #1D1D1F; --gold-text: #A86F0C;   /* oro: solo resaltes */
   --deep: #282E49;                                              /* azul profundo corporativo */
   --cream: #EFEFEF;                                             /* blanco de marca */
-  --focus: color-mix(in srgb, var(--brand) 70%, #0071E3);
+  --focus: var(--brand); /* 2.41.0 · sin morado (antes vino + azul) */
   --iso: var(--brand);                                          /* color del isotipo del logo */
 
   /* ---------- Estados ---------- */

@@ -75,11 +75,22 @@ final class Personalizar {
   $lista=function($v,int $max){if(!is_array($v))return [];$o=[];foreach(array_slice(array_values($v),0,$max) as $x)if(is_string($x)&&preg_match(self::CLAVE,$x))$o[]=$x;return array_values(array_unique($o));};
   $tb=is_array($c['tablero']??null)?$c['tablero']:[];$arp=is_array($c['arp']??null)?$c['arp']:[];$mod=is_array($c['modulos']??null)?$c['modulos']:[];$crm=is_array($c['crm']??null)?$c['crm']:[];
   $titulo=is_string($tb['titulo']??null)?mb_substr(trim($tb['titulo']),0,60):'';
+  // 2.41.0 · Nombres propios de los módulos y de los grupos del menú (lo que el cliente quiera). Vacío = el de Ágora.
+  $nombres=function($v,int $max):array{
+   if($v===null)return [];if(!is_array($v)||count($v)>$max)Http::fail('Demasiados nombres propios.',422);$o=[];
+   foreach($v as $k=>$x){
+    if(!is_string($k)||!preg_match(self::ID,$k))Http::fail('Módulo inválido en los nombres.',422);
+    if(!is_string($x))Http::fail('Cada nombre debe ser un texto.',422);
+    $x=trim(preg_replace('/[\x00-\x1F\x7F<>]/u','',$x)??'');
+    if($x==='')continue;if(mb_strlen($x)>40)Http::fail('Cada nombre puede tener hasta 40 caracteres.',422);$o[$k]=$x;
+   }
+   return $o;
+  };
   return [
    'tablero'=>['visible'=>($tb['visible']??true)!==false,'titulo'=>$titulo,'tarjetas'=>$lista($tb['tarjetas']??[],16)],
    'arp'=>['orden'=>$lista($arp['orden']??[],20),'ocultas'=>$lista($arp['ocultas']??[],80),'secciones'=>$lista($arp['secciones']??[],20)],
    'crm'=>['oportunidad'=>is_string($crm['oportunidad']??null)?mb_substr(trim($crm['oportunidad']),0,30):'','contacto'=>is_string($crm['contacto']??null)?mb_substr(trim($crm['contacto']),0,30):''],
-   'modulos'=>['ocultos'=>$lista($mod['ocultos']??[],40)],
+   'modulos'=>['ocultos'=>$lista($mod['ocultos']??[],40),'nombres'=>(object)$nombres($mod['nombres']??null,60),'grupos'=>(object)$nombres($mod['grupos']??null,12)],
   ];
  }
  public function personal(string $m,array $b):array{

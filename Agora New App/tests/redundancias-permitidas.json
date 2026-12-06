@@ -1,0 +1,8 @@
+[
+  "/costos|texto-repetido|gastos fijos",
+  "/costos|texto-repetido|gastos variables",
+  "*|texto-repetido|productos y servicios",
+  "*|titulo-repetido|productos y servicios",
+  "*|igual-arriba|con convenio",
+  "/con-convenio|boton-repetido|buscar en la cuenta"
+]

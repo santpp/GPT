@@ -1,0 +1,16 @@
+{
+  "_": "Agora New App · plan de la Etapa 1 (propuesta; se revisa con el usuario antes de aplicarla). Cada rótulo de sección del archivo va al módulo de la primera regla que lo nombra; si ninguna lo nombra, sigue en el módulo de la sección anterior. Todo lo que está antes de la primera regla va a «nucleo.js».",
+  "reglas": [
+    ["comunes/nucleo.js", "^Agora Digital App|utilidades|ayudas|rutas|router|estado|sesi[oó]n|cabecera|men[uú]|barra|ventanas|di[aá]logo|notificaciones|tema|apariencia|lateral|instal"],
+    ["modulos/contratos.js", "convenio|contrat|firma|documento"],
+    ["modulos/personas.js", "^personas|usuarios|equipo de la cuenta|revocar"],
+    ["modulos/cuenta.js", "cuenta, tema y clave|perfil|clave"],
+    ["modulos/tablero.js", "tablero|dashboard|arp comercial|tarjetas|cifras"],
+    ["modulos/gestion.js", "inicio redise|gesti[oó]n comercial|reporte|configuraci[oó]n del mes|tendencia|gr[aá]ficos de ventas"],
+    ["modulos/agencia.js", "agencia|subcuenta|seguridad|filtros|cobros de cada subcuenta"],
+    ["modulos/descargas.js", "descarga"],
+    ["modulos/estudio.js", "estudio|personaliz"],
+    ["modulos/ventas.js", "ventas|equipo sin reporte|facturaci|cobros|productos|cat[aá]logo|tasas"],
+    ["modulos/costos.js", "costos|inversi[oó]n en anuncios|publicidad|embudo"]
+  ]
+}

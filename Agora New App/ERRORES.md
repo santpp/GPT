@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.41.0 · Morado en el foco (motor de redundancias y revisión de color):** `--focus` en `sistema.css` mezclaba la marca con azul (`color-mix(... #0071E3)`) y daba un anillo morado en botones y campos; ahora es `var(--brand)`. Redundancias quitadas: `gcGrafDefecto` con reporte agregaba otra «Tendencia del año» al final de Gestión Comercial (ahora ninguna por defecto); `p.hx-label` repetía la cabecera; el panel «Resumen de costos» repetía las tarjetas; el panel de rentabilidad repetía el título de su sección; subtítulos iguales al título en Costos y Cobros. **«Enviar reporte» duplicado:** `rpPoner` solo miraba dentro del elemento; con el aviso y su contenedor vigilados a la vez, ponía dos botones. Ahora uno por error y por zona. Prueba: `tests/fixes-2410.py`.
+
 - **2.40.1 · (sin errores nuevos del producto)** Los nombres de las automatizaciones solo avisaban al primero que los pedía (`hiloNombres`); ahora avisan al chat y a la ventana. Prueba: `tests/fixes-2400.py` (64 comprobaciones).
 
 - **2.40.0 · (sin errores nuevos del producto)** Recorrido de la conversación en la Bandeja: `hiloMarkup` en `agora-modulos.js` lee los mensajes que ya llegan de la cuenta (`messageType`, `source`, `meta`, `userId`); ruta nueva `workspace/automatizaciones` (nombres de los flujos, copia de 15 min en `app_state`). Se quitó el aviso «Comentario en una publicación» que se repetía arriba del chat (queda «Este contacto también comentó…»). Prueba: `tests/fixes-2400.py`.
