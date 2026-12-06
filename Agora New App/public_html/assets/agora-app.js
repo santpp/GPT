@@ -4889,7 +4889,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.38.4').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.38.6').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -7660,6 +7660,14 @@ AgoraTabla.alPintar(root => {
    Evento para otros equipos (KPI): window 'agora:venta-ganada' con detail = registro venta.
    API pública: window.agoraVentaGanada(oportunidadId) abre el formulario a mano.
    ===================================================================================== */
+/** 2.38.6 · Contador de pasos (pedido del usuario): «Paso 2 de 5 · Faltan 3: …». */
+const VG_NOMBRES = ['elegir la oportunidad', 'cliente', 'producto y cobro', 'detalles', 'resumen'];
+function vgCuenta(actual, total) {
+  const resto = VG_NOMBRES.slice(VG_NOMBRES.length - (total - actual)), faltan = total - actual;
+  const lista = resto.length > 1 ? resto.slice(0, -1).join(', ') + ' y ' + resto.at(-1) : resto[0] || '';
+  return `<div class="vg-cuenta-b" aria-hidden="true">${Array.from({length: total}, (_, i) => `<span class="${i < actual ? 'on' : ''}"></span>`).join('')}</div>
+    <p><b>Paso ${actual} de ${total}</b> · ${faltan ? `${faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`}: ${esc(lista)}.` : 'Último paso.'}</p>`;
+}
 const VG = {datos: null, mes: '', carga: null, t: 0, filtro: {estado: '', q: ''}, abiertas: new Set(), borrador: {}, avisoOculto: false, obs: null, raf: 0, contacto: {}};
 const VG_ESTADO = {al_dia: ['Al día', 'sc-ok'], vencida: ['Cobro vencido', 'sc-warn'], pagada: ['Pagada', 'sc-info']};
 const VG_COBRO = {recurrente: ['Recurrente', 'sc-ok', 'Se cobra cada cierto tiempo.'], unico: ['Pago único', 'sc-info', 'Un solo pago, o repartido en cuotas.'], venta: ['Venta única', 'sc-warn', 'Se vende y se cobra en el momento.']};
@@ -7728,7 +7736,7 @@ window.agoraVentaGanada = (oportunidadId, opts = {}) => vgAbrir(oportunidadId, {
    guarda el monto en la oportunidad, la venta, las tareas y los cobros. Así no se escribe el valor dos veces. */
 window.agoraGanar = async function ({connection, conversationId, contactId, nombre = '', alTerminar} = {}) {
   const q = s => encodeURIComponent(s || '');
-  const s = openModal(modalHead('¿Venta ganada?', 'Elige la oportunidad que se ganó. Enseguida se abre el formulario de venta, el mismo de Ventas.') + `<div class="vgw"><p class="dialog-copy">Cargando las oportunidades de este contacto…</p></div>`);
+  const s = openModal(modalHead('¿Venta ganada?', 'Elige la oportunidad que se ganó. Enseguida se abre el formulario de venta, el mismo de Ventas.') + `<div class="vg-cuenta">${vgCuenta(1, 5)}</div><div class="vgw"><p class="dialog-copy">Cargando las oportunidades de este contacto…</p></div>`, {cls: 'modal vgw-modal'}); // 2.38.6: más alta y con contador
   const caja = s.querySelector('.vgw');
   let found, pipes;
   try {
@@ -7745,7 +7753,7 @@ window.agoraGanar = async function ({connection, conversationId, contactId, nomb
     <div class="vgw-nueva" ${elegida === 'new' ? '' : 'hidden'}><label class="fld"><span>Nombre</span><input name="nombre" maxlength="190" value="${esc('Venta · ' + nombre)}"></label>
       ${embudos.length > 1 ? `<label class="fld"><span>Embudo</span><select name="embudo">${embudos.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>` : ''}</div>
     <p class="fld-err" role="alert"></p>
-    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${icon('check')}Continuar con la venta</button></div></form>`;
+    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Continuar con la venta</button></div></form>`;
   const form = caja.querySelector('form'), err = form.querySelector('.fld-err');
   form.op.onchange = () => { form.querySelector('.vgw-nueva').hidden = form.op.value !== 'new'; };
   form.onsubmit = async e => {
@@ -7758,6 +7766,7 @@ window.agoraGanar = async function ({connection, conversationId, contactId, nomb
     const boton = form.querySelector('[type=submit]'); busy(boton, true, 'Guardando…'); err.textContent = '';
     try {
       const r = await agoraApi(ruta, {method: 'POST', body: {...cuerpo, requestId: (crypto.randomUUID?.() || String(Date.now())).replace(/-/g, '')}});
+      VG.desdeGanar = Date.now(); // 2.38.6: el formulario de venta sigue la cuenta (paso 2 de 5)
       closeModal();
       window.dispatchEvent(new Event('agora:opportunity-edited'));
       if (!vgPuede() || r?.opportunity?.ventaId) toast('Oportunidad marcada como ganada.');
@@ -7844,7 +7853,7 @@ function vgCampoHtml(c, valor) {
 }
 const VG_PASOS = [['user', 'Cliente'], ['wallet', 'Producto y cobro'], ['edit', 'Detalles'], ['check', 'Resumen']];
 
-async function vgAbrir(oportunidadId, {nueva = false, ventaId = null} = {}) {
+async function vgAbrir(oportunidadId, {nueva = false, ventaId = null, desdeGanar = false} = {}) {
   if (!oportunidadId && !ventaId) return;
   const titulo = ventaId ? 'Editar venta' : 'Venta ganada';
   const s = openModal(modalHead(titulo, ventaId ? 'Cambia lo que haga falta: la oportunidad, el contacto y los cobros se actualizan solos.' : 'Completa los datos una sola vez: se guardan en el contacto, la oportunidad, Ventas, Tareas y Cobros.') +
@@ -7868,10 +7877,10 @@ async function vgAbrir(oportunidadId, {nueva = false, ventaId = null} = {}) {
   }
   if (!s.isConnected) return;
   if (ctx.venta && !ventaId) { nueva = false; ventaId = ctx.venta.id; s.querySelector('.modal-h h2').textContent = 'Editar venta'; }
-  vgFormulario(s, ctx, campos, {ventaId, nueva, alGuardar: () => { guardada = true; }});
+  vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar, alGuardar: () => { guardada = true; }});
 }
 
-function vgFormulario(s, ctx, campos, {ventaId, nueva, alGuardar}) {
+function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGuardar}) {
   const op = ctx.oportunidad || {}, ct = ctx.contacto || {}, v = ctx.venta, perfil = ctx.perfil || ESPACIO?.perfil || {};
   const productos = (ctx.catalogo?.productos || []).filter(p => p.activo !== false || p.id === v?.productoId);
   const libre = !!(v && !v.productoId); // 2.8.14: venta cargada por Excel con el producto escrito (sin catálogo)
@@ -7891,6 +7900,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, alGuardar}) {
   const fld = (name, label, value, {req, type = 'text', ph = '', max = 190, modo = '', ayuda = ''} = {}) => `<label class="fld"><span class="fld-l">${label}${req ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span><input name="${name}" type="${type}" maxlength="${max}" ${modo ? `inputmode="${modo}"` : ''} value="${esc(value ?? '')}" placeholder="${esc(ph)}" ${req ? 'required' : ''} autocomplete="off">${ayuda ? `<small class="vg-ayuda">${ayuda}</small>` : ''}<small class="vg-err" data-err="${name}"></small></label>`;
 
   const html = `<form class="bx-form vg-form" novalidate>
+    <div class="vg-cuenta" data-vg-cuenta></div>
     <ol class="vg-pasos" role="list">${VG_PASOS.map(([ic, t], i) => `<li><button type="button" class="vg-paso ${i === 0 ? 'is-on' : ''}" data-ir="${i}" aria-current="${i === 0 ? 'step' : 'false'}"><span class="vg-paso-n">${icon(ic)}</span><span class="vg-paso-t">${t}</span></button></li>`).join('')}</ol>
     ${op.name ? `<p class="vg-op">${icon('trend')}<span>Oportunidad <b>${esc(op.name)}</b>${op.status === 'won' ? ' · <span class="sc sc-ok">Ganada</span>' : ''}${v ? ` · <span class="sc sc-info">Venta registrada el ${esc(vgFecha(v.fecha))}</span>` : ''}</span></p>` : ''}
     <section class="vg-paso-c" data-paso="0">
@@ -7949,6 +7959,8 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, alGuardar}) {
   const f = s.querySelector('form'), err = s.querySelector('.fld-err');
   if (borr) for (const [k, val] of Object.entries(borr)) { const el = f.elements.namedItem(k); if (!el) continue; if (el instanceof RadioNodeList) { [...el].forEach(r => { r.checked = r.value === val; }); } else if (el.type === 'checkbox') el.checked = !!val; else el.value = val; }
   let paso = 0;
+  const extra = nueva && (desdeGanar || (VG.desdeGanar && Date.now() - VG.desdeGanar < 20000)) ? 1 : 0; VG.desdeGanar = 0;
+  const cuenta = n => { const c = f.querySelector('[data-vg-cuenta]'); if (c) c.innerHTML = vgCuenta(n + 1 + extra, 4 + extra); };
   const val = n => String(f.elements.namedItem(n)?.value ?? '').trim();
   const cobro = () => f.querySelector('[name=cobro]:checked')?.value || 'recurrente';
   const prod = () => productos.find(p => p.id === val('productoId'));
@@ -8013,7 +8025,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, alGuardar}) {
     if (n > paso && !validar(PASO_CAMPOS[paso])) { err.textContent = 'Revisa los campos marcados antes de seguir.'; return; }
     if (n === 3) for (let i = 0; i < 3; i++) if (!validar(PASO_CAMPOS[i])) { paso = i; err.textContent = 'Falta revisar algo en este paso.'; return ir(i); }
     err.textContent = ''; paso = n;
-    f.querySelectorAll('[data-paso]').forEach(x => { x.hidden = +x.dataset.paso !== n; });
+    f.querySelectorAll('[data-paso]').forEach(x => { x.hidden = +x.dataset.paso !== n; }); cuenta(n);
     f.querySelectorAll('[data-ir]').forEach(b => { const i = +b.dataset.ir; b.classList.toggle('is-on', i === n); b.classList.toggle('is-done', i < n); b.setAttribute('aria-current', i === n ? 'step' : 'false'); });
     f.querySelector('[data-atras]').hidden = n === 0; f.querySelector('[data-siguiente]').hidden = n === 3; f.querySelector('[data-guardar]').hidden = n !== 3;
     if (n === 3) f.querySelector('[data-resumen]').innerHTML = resumen();
@@ -8034,6 +8046,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, alGuardar}) {
   });
   f.addEventListener('input', e => { if (e.target.name) tocados.add(e.target.name); sync(); validar([...tocados], false); });
   f.addEventListener('change', e => { if (e.target.name) tocados.add(e.target.name); sync(); validar([...tocados], false); });
+  cuenta(0); // 2.38.6
   f.addEventListener('focusout', e => { const n = e.target.name; if (n && REGLAS[n]) { tocados.add(n); validar([n]); } });
   // Enter no envía a mitad del formulario: avanza.
   f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && paso < 3) { e.preventDefault(); ir(paso + 1); } });

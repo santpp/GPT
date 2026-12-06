@@ -1580,3 +1580,13 @@ main#app #view.ag[data-view="inbox"] .live-toolbar{margin:0 0 8px!important}
 /* 2.38.3 · Convenio/contrato desde la venta (ventana) */
 .ct-venta .ct-total{margin:4px 0 0;font-weight:600;color:var(--ag-2,#282E49)}
 .ct-venta .ct-total:empty{display:none}
+/* 2.38.6 · «¿Venta ganada?» más alta y contador de pasos */
+.vgw-modal{min-height:min(600px,calc(100dvh - 40px));display:flex;flex-direction:column}
+.vgw-modal .vgw,.vgw-modal .vgw-form{flex:1;display:flex;flex-direction:column}
+.vgw-modal .vgw-form .form-ft{margin-top:auto;padding-top:16px}
+.vg-cuenta{margin:0 0 16px}
+.vg-cuenta-b{display:flex;gap:6px;margin-bottom:8px}
+.vg-cuenta-b span{flex:1;height:4px;border-radius:2px;background:var(--line-2,#E3E5EC)}
+.vg-cuenta-b span.on{background:var(--ag-1,#AD103C)}
+.vg-cuenta p{margin:0;font-size:12.5px;color:var(--muted,#5C6178)}
+.vg-cuenta p b{color:var(--ink,#282E49);font-weight:600}

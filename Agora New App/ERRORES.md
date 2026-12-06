@@ -1,5 +1,6 @@
 # Agora New App · lista de errores
 
+- **2.38.6 · «Nuevo convenio» no encontraba contactos** (reporte del usuario): `ghl/contactos/buscar` leía `agora_records` (copia local) aunque la subcuenta estuviera conectada. Ahora usa la búsqueda de contactos de la cuenta (`MotorMobile::capturar` sobre `workspace/contacts`). Prueba: `tests/fixes-2385.py`.
 - **2.38.4 · (sin errores nuevos)** IESO sin el aviso rojo en el PDF.
 - **2.38.3 · (sin errores nuevos del producto)** La ventana comparte con «Nuevo convenio» la misma validación (`ctCuerpo`).
 - **2.38.2 · (sin errores nuevos del producto)** Prueba: con el Correo de Ágora configurado, el inicio de sesión pide código; la prueba lo configura con `codigoAlEntrar:false` y lo deja como estaba.

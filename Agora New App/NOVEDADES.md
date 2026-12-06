@@ -1,5 +1,9 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.38.6 · «¿Venta ganada?» con contador de pasos y la búsqueda de «Nuevo convenio» arreglada (6 dic, pedidos del usuario):**
+- **«¿Venta ganada?»:** «Continuar con la venta» va sin ícono, la ventana es más alta y lleva un contador de pasos con su barra: «Paso 1 de 5 · Faltan 4: cliente, producto y cobro, detalles y resumen». El formulario de venta sigue la cuenta («Paso 2 de 5»…); abierto desde Ventas cuenta de 4.
+- **Búsqueda de «Nuevo convenio»:** con la subcuenta conectada, «Buscar» ahora busca en la cuenta. Antes buscaba en una copia local que en esas subcuentas está vacía y siempre decía «No hay contactos con esa búsqueda». El ejecutivo encuentra los suyos, igual que en Contactos.
+
 **Novedades 2.38.4 · Contrato de IESO en uso (5 dic, pedido del usuario):** el PDF del contrato de afiliación ya no muestra el recuadro rojo de «falta la página 2»; queda tal cual hasta que IESO mande esa página y su firma y sello.
 
 **Novedades 2.38.3 · Enviar el convenio o contrato desde la venta (5 dic, pedido del usuario):**
