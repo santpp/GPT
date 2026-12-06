@@ -42,6 +42,11 @@ class H(BaseHTTPRequestHandler):
         except Exception:return {}
     def route(self,m):
         u=urlparse(self.path);p=u.path;q={k:v[0] for k,v in parse_qs(u.query).items()}
+        if p=='/__post.png':
+            import zlib,struct
+            def ch(t,d):return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+            png=b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',4,4,8,2,0,0,0))+ch(b'IDAT',zlib.compress(b''.join(b'\x00'+b'\xe8\x55\x2b'*4 for _ in range(4))))+ch(b'IEND',b'')
+            self.send_response(200);self.send_header('Content-Type','image/png');self.send_header('Content-Length',str(len(png)));self.end_headers();self.wfile.write(png);return
         # 2.34.0 · Pruebas: hace de servicio de avisos push (recibe lo cifrado, tal cual). «gone» en la dirección = suscripción borrada (410).
         if p=='/__push' and m=='POST':
             raw=self.rfile.read(int(self.headers.get('Content-Length') or 0));H.pushes=getattr(H,'pushes',[])
@@ -98,6 +103,7 @@ class H(BaseHTTPRequestHandler):
             wf=[{'id':'wf-bienvenida','name':'Ágora · Bienvenida WhatsApp','status':'published','version':3,'locationId':LOC},
                 {'id':'wf-cita','name':'Ágora · Recordatorio de cita','status':'published','version':1,'locationId':LOC},
                 {'id':'wf-borrador','name':'Ágora · Promoción (borrador)','status':'draft','version':1,'locationId':LOC}]
+            if getattr(H,'hilo_flujo',False):wf.append({'id':'wf-ig-info','name':'Instagram · Comentario INFO → DM','status':'published','version':2,'locationId':LOC}) # 2.40.0
             wf+=[{'id':f'wf-relleno-{i:03d}','name':f'Seguimiento automático {i:03d}','status':'published','version':1,'locationId':LOC} for i in range(1,61)]
             return self.out(200,{'workflows':wf})
         m3=re.match(r'^/contacts/([\w-]+)/workflow/([\w-]+)$',p)
@@ -208,6 +214,27 @@ class H(BaseHTTPRequestHandler):
             k='L'+__import__('uuid').uuid4().hex[:18];n=b.get('name','Lead Prueba')
             CONTACTS[k]={'id':k,'locationId':LOC,'contactName':n,'firstName':n.split()[0],'lastName':(n.split()+[''])[1],'email':b.get('email'),'phone':b.get('phone',''),'assignedTo':b.get('assignedTo'),'tags':b.get('tags',[]),'source':b.get('source',''),'dateAdded':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'customFields':[]}
             return self.out(200,{'ok':True,'id':k})
+        # 2.40.0 · Pruebas: conversación con recorrido. tipo «comentario» (comenta en una publicación → la automatización
+        # le escribe por DM → responde), «dm» (escribe por DM directo), «auto» (empieza un envío automático) o «restaurar».
+        if p=='/__hilo' and m=='POST':
+            cv=next((c for c in CONVS if c['id']==b.get('conversationId')),None)
+            if not cv:return self.out(404,{'message':'no'})
+            H.hilo_orig=getattr(H,'hilo_orig',{})
+            if b.get('tipo')=='restaurar':
+                if cv['id'] in H.hilo_orig:MSGS[cv['id']],cv['lastMessageType'],cv['lastMessageBody']=H.hilo_orig.pop(cv['id'])
+                H.hilo_flujo=bool(H.hilo_orig);return self.out(200,{'ok':True})
+            H.hilo_orig.setdefault(cv['id'],(MSGS[cv['id']],cv['lastMessageType'],cv['lastMessageBody']));H.hilo_flujo=True
+            base=dict(conversationId=cv['id'],contactId=cv['contactId'],locationId=LOC,status='delivered')
+            def mm(j,t,d,tipo,**x):return {**base,'id':f"{cv['id']}-h{j}",'body':t,'direction':d,'dateAdded':f'2026-12-05T1{j}:0{j}:00.000Z','messageType':tipo,**x}
+            post={'id':'17900000000000001','permalink':'https://www.instagram.com/p/C0Ejemplo123/','caption':'Nuevo curso intensivo de inglés: inscripciones abiertas hasta el 15 de diciembre.','thumbnailUrl':'https://scontent.cdninstagram.test/v/post-ejemplo.jpg'}
+            if b.get('tipo')=='dm':L=[mm(1,'Hola, ¿tienen cursos de francés?','inbound','TYPE_INSTAGRAM'),mm(2,'¡Hola! Sí, te cuento.','outbound','TYPE_INSTAGRAM',userId='u-paola')]
+            elif b.get('tipo')=='auto':L=[mm(1,'Recordatorio: tu clase es mañana a las 9:00.','outbound','TYPE_WHATSAPP',source='workflow',meta={'workflowId':'wf-cita'}),mm(2,'Gracias, ahí estaré','inbound','TYPE_WHATSAPP')]
+            else:L=[mm(1,'Info por favor 🙌','inbound','TYPE_INSTAGRAM_COMMENT',meta={'post':post}),
+                    mm(2,'¡Hola! Gracias por comentar. Te dejo la información del curso intensivo: https://asocim.example/ingles','outbound','TYPE_INSTAGRAM',source='workflow',meta={'workflowId':'wf-ig-info'}),
+                    mm(3,'Sí, quiero saber el precio y los horarios','inbound','TYPE_INSTAGRAM'),
+                    mm(4,'Claro, el curso cuesta 105 $ al mes. ¿Te reservo un cupo?','outbound','TYPE_INSTAGRAM',userId='u-paola')]
+            MSGS[cv['id']]=L;cv['lastMessageType']=L[-1]['messageType'];cv['lastMessageBody']=L[-1]['body']
+            return self.out(200,{'ok':True})
         # 2.20.0 · Pruebas: llega un mensaje nuevo del cliente a una conversación (para las notificaciones del cron).
         if p=='/__entrante' and m=='POST':
             cv=next((c for c in CONVS if c['id']==b.get('conversationId')),None)

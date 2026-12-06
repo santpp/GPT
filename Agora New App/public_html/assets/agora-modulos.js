@@ -1722,6 +1722,141 @@
     if (auto) return `<span class="msg-who msg-auto" title="${auto}" aria-label="${auto}">${ICONO_AUTO}</span>`;
     return `<span class="msg-who msg-persona" title="Enviado por un usuario de la cuenta" aria-label="Enviado por un usuario de la cuenta">${ICONO_PERSONA}</span>`;
   }
+  // Agora New App 2.40.0 · Recorrido de la conversación (pedido del usuario): arriba del chat, en orden, en qué publicación
+  // comentó, su comentario exacto, qué automatización se activó (y la palabra clave), el DM automático y su respuesta.
+  // Se arma con los mensajes que trae la cuenta (tipo y origen de cada uno); los nombres de los flujos los da nuestro servidor.
+  var HILO = { nombres: /* @__PURE__ */ new Map(), pidiendo: /* @__PURE__ */ new Map() };
+  var HILO_COMENTARIO = { TYPE_INSTAGRAM_COMMENT: "Instagram", TYPE_FACEBOOK_COMMENT: "Facebook", TYPE_TIKTOK_COMMENT: "TikTok" };
+  var HILO_CANAL = { TYPE_INSTAGRAM: "Instagram", TYPE_FACEBOOK: "Messenger", TYPE_FB_MESSENGER: "Messenger", TYPE_WHATSAPP: "WhatsApp", TYPE_SMS: "SMS", TYPE_EMAIL: "correo", TYPE_LIVE_CHAT: "el chat web", TYPE_WEBCHAT: "el chat web", TYPE_TIKTOK: "TikTok", TYPE_GMB: "Google" };
+  var HILO_AUTO = { workflow: "Automatización", api: "Automatización", campaign: "Campaña", bulk_actions: "Envío masivo" };
+  function hiloNombres(connection, alLlegar) {
+    if (HILO.nombres.has(connection)) return HILO.nombres.get(connection);
+    if (!HILO.pidiendo.has(connection)) HILO.pidiendo.set(connection, request2(`workspace/automatizaciones?connectionId=${encodeURIComponent(connection)}`).then((r) => {
+      HILO.nombres.set(connection, r && typeof r.nombres === "object" && r.nombres ? r.nombres : {});
+      alLlegar?.();
+    }).catch(() => HILO.nombres.set(connection, {})).finally(() => HILO.pidiendo.delete(connection)));
+    return null;
+  }
+  function hiloBuscar(obj, claves, prueba, hondo = 0) {
+    if (!obj || typeof obj !== "object" || hondo > 3) return "";
+    for (const k of claves) {
+      const v = obj[k];
+      if (typeof v === "string" && v.trim() && (!prueba || prueba(v))) return v.trim();
+    }
+    for (const v of Object.values(obj)) {
+      if (v && typeof v === "object") {
+        const r = hiloBuscar(v, claves, prueba, hondo + 1);
+        if (r) return r;
+      }
+    }
+    return "";
+  }
+  var hiloUrl = (v) => /^https?:\/\/[^\s"'<>]+$/i.test(v);
+  function hiloFlujo(m) {
+    if (!m) return "";
+    const id = hiloBuscar({ a: m.workflowId, m: m.meta }, ["a", "workflowId", "workflow_id", "flowId"], (v) => /^[A-Za-z0-9_-]{1,80}$/.test(v));
+    return id || (typeof m.meta?.workflow?.id === "string" ? m.meta.workflow.id : "");
+  }
+  function hiloPost(m, red) {
+    const meta = m?.meta && typeof m.meta === "object" ? m.meta : {};
+    const url = hiloBuscar(meta, ["permalink", "permalinkUrl", "permalink_url", "postUrl", "post_url", "postLink", "link", "url"], hiloUrl);
+    const img = hiloBuscar(meta, ["thumbnailUrl", "thumbnail_url", "thumbnail", "mediaUrl", "media_url", "fullPicture", "full_picture", "picture", "imageUrl", "image"], hiloUrl);
+    const texto = hiloBuscar(meta, ["caption", "postText", "post_text", "message", "text", "title"]);
+    const id = hiloBuscar(meta, ["postId", "post_id", "mediaId", "media_id", "parentId", "objectId"]) || (typeof meta.post?.id === "string" ? meta.post.id : "");
+    const enlace = url || (red === "Facebook" && /^\d+_\d+$/.test(id) ? `https://www.facebook.com/${id}` : "");
+    return { url: enlace, img, texto: texto.slice(0, 220), id };
+  }
+  function hiloPalabra(comentario, flujo) {
+    const fold = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+    const nombre = " " + fold(flujo).replace(/[^a-z0-9ñ]+/g, " ") + " ";
+    if (!flujo) return "";
+    for (const w of String(comentario || "").split(/[^\p{L}\p{N}]+/u)) {
+      if (w.length >= 2 && nombre.includes(" " + fold(w) + " ")) return w.toUpperCase();
+    }
+    return "";
+  }
+  var HILO_ICON = {
+    persona: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>',
+    post: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg>',
+    abrir: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'
+  };
+  function hiloQuien(m, nombres) {
+    if (!m) return null;
+    if (m.direction !== "outbound") return { tipo: "contacto", txt: "Contacto" };
+    const persona = (m.autorLocal ? window.AgoraUI?.yo?.() : "") || QUIEN.autores.get(m.id) || (m.userId && QUIEN.equipo[m.userId]) || "";
+    if (persona) return { tipo: "persona", txt: persona };
+    if (HILO_AUTO[m.source]) {
+      const f = hiloFlujo(m), n = f && nombres ? nombres[f] : "";
+      return { tipo: "auto", txt: HILO_AUTO[m.source], flujo: n || "" };
+    }
+    return { tipo: "persona", txt: m.userId ? "Usuario de la cuenta" : "Equipo" };
+  }
+  function hiloChip(q) {
+    if (!q) return "";
+    const ic = q.tipo === "auto" ? ICONO_AUTO : HILO_ICON.persona;
+    return `<span class="hl-chip hl-${q.tipo}">${ic}<span>${esc6(q.txt)}</span></span>`;
+  }
+  function hiloMarkup(lista, { nombres = null, incompleto = false, plegado = false } = {}) {
+    const msgs = lista.filter((m) => m && !/^TYPE_ACTIVITY|^TYPE_INTERNAL/.test(m.messageType || ""));
+    if (!msgs.length) return "";
+    const hora = (m) => {
+      const d = new Date(m.dateAdded);
+      return isNaN(d) ? "" : d.toLocaleString("es-VE", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    };
+    const auto = (m) => m.direction === "outbound" && !!HILO_AUTO[m.source] && !(QUIEN.autores.get(m.id) || m.autorLocal);
+    const primero = msgs[0], red = HILO_COMENTARIO[primero.messageType];
+    let origen, pasos = [];
+    const paso = (clave, titulo, m, extra = {}) => pasos.push({ clave, titulo, m, ...extra });
+    if (red) {
+      origen = { tipo: "comentario", txt: `Inició por un comentario en ${red}` };
+      origen.post = hiloPost(primero, red);
+      origen.red = red;
+      paso("comentario", "Comentario", primero, { texto: primero.body });
+      const i = msgs.indexOf(primero), auto1 = msgs.slice(i + 1).find((m) => m.direction === "outbound" && !HILO_COMENTARIO[m.messageType]);
+      const esAuto = auto1 && auto(auto1);
+      const q = esAuto ? hiloQuien(auto1, nombres) : null;
+      paso("auto", "Automatización", esAuto ? auto1 : null, { flujo: q?.flujo || "", palabra: hiloPalabra(primero.body, q?.flujo), cargando: esAuto && hiloFlujo(auto1) && !nombres, vacio: auto1 ? "No se activó ninguna: le respondió una persona." : "Todavía no se activó ninguna." });
+      paso("dm", esAuto ? "DM automático" : "Primer DM", auto1, { texto: auto1?.body, vacio: "Todavía no se le escribió por DM." });
+      const resp = auto1 ? msgs.slice(msgs.indexOf(auto1) + 1).find((m) => m.direction !== "outbound" && !HILO_COMENTARIO[m.messageType]) : null;
+      paso("resp", "Su respuesta por DM", resp, { texto: resp?.body, vacio: "Todavía no responde." });
+    } else if (auto(primero)) {
+      const q = hiloQuien(primero, nombres);
+      origen = { tipo: "auto", txt: `Inició por ${q.txt === "Automatización" ? "una automatización" : q.txt === "Campaña" ? "una campaña" : "un envío masivo"}` };
+      paso("auto", q.txt, primero, { flujo: q.flujo, cargando: hiloFlujo(primero) && !nombres });
+      paso("dm", "Mensaje automático", primero, { texto: primero.body });
+      const resp = msgs.slice(1).find((m) => m.direction !== "outbound");
+      paso("resp", "Su respuesta", resp, { texto: resp?.body, vacio: "Todavía no responde." });
+    } else if (primero.direction !== "outbound") {
+      const canal = HILO_CANAL[primero.messageType];
+      origen = { tipo: "dm", txt: canal ? `Inició por DM directo en ${canal}` : "Inició por un mensaje del contacto" };
+      paso("dm", "Su primer mensaje", primero, { texto: primero.body });
+      const resp = msgs.slice(1).find((m) => m.direction === "outbound");
+      paso("resp", "Primera respuesta", resp, { texto: resp?.body, vacio: "Todavía no se le respondió." });
+    } else {
+      origen = { tipo: "equipo", txt: "Inició el equipo con un mensaje" };
+      paso("dm", "Primer mensaje", primero, { texto: primero.body });
+      const resp = msgs.slice(1).find((m) => m.direction !== "outbound");
+      paso("resp", "Su respuesta", resp, { texto: resp?.body, vacio: "Todavía no responde." });
+    }
+    const filas = pasos.map((p) => {
+      const m = p.m, q = hiloQuien(m, nombres);
+      let cuerpo;
+      if (!m) cuerpo = `<span class="hl-vacio">${esc6(p.vacio || "")}</span>`;
+      else if (p.clave === "auto") {
+        const nom = p.flujo ? `«${esc6(p.flujo)}»` : p.cargando ? "Buscando su nombre…" : "Automatización de la cuenta";
+        cuerpo = `<span class="hl-txt"><b>${nom}</b></span>${p.palabra ? `<span class="hl-clave">Palabra clave: <b>${esc6(p.palabra)}</b></span>` : ""}`;
+      } else cuerpo = `<span class="hl-txt">${p.texto ? `«${esc6(String(p.texto).slice(0, 400))}»` : "Mensaje sin texto"}</span>`;
+      const ir = m ? ` data-hl-ir="${esc6(m.id)}" role="button" tabindex="0" title="Ver este mensaje en el chat"` : "";
+      return `<li class="hl-paso hl-p-${p.clave}${m ? "" : " hl-falta"}"${ir}><span class="hl-punto" aria-hidden="true"></span><div class="hl-cab"><span class="hl-tit">${esc6(p.titulo)}</span>${m && p.clave !== "auto" ? hiloChip(q) : ""}${m ? `<time>${esc6(hora(m))}</time>` : ""}</div>${cuerpo}</li>`;
+    }).join("");
+    let postHtml = "";
+    if (origen.post) {
+      const po = origen.post;
+      const prev = `${po.img ? `<img class="hl-img" src="${esc6(po.img)}" alt="" loading="lazy" decoding="async" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'hl-img hl-img-vacia'}))">` : `<span class="hl-img hl-img-vacia">${HILO_ICON.post}</span>`}<span class="hl-post-t"><span class="hl-tit">Publicación</span>${po.texto ? `«${esc6(po.texto)}»` : `Publicación de ${esc6(origen.red)}`}</span>`;
+      postHtml = po.url ? `<a class="hl-post" href="${esc6(po.url)}" target="_blank" rel="noopener noreferrer">${prev}<span class="hl-ver">${HILO_ICON.abrir}Ver publicación</span></a>` : `<div class="hl-post">${prev}<span class="hl-ver hl-sin">La cuenta no envió el enlace a la publicación</span></div>`;
+    }
+    return `<div class="hl-barra"><span class="hl-origen hl-o-${origen.tipo}">${origen.tipo === "auto" ? ICONO_AUTO : origen.tipo === "comentario" ? HILO_ICON.post : HILO_ICON.persona}<b>${esc6(origen.txt)}</b></span>${incompleto ? '<span class="hl-nota">según los mensajes cargados</span>' : ""}<button type="button" class="hl-toggle" data-hl-toggle aria-expanded="${!plegado}">${plegado ? "Ver recorrido" : "Ocultar"}</button></div><div class="hl-cuerpo"${plegado ? " hidden" : ""}>${postHtml}<ol class="hl-pasos">${filas}</ol></div>`;
+  }
   function statusMarkup(message, time) {
     const info = statusInfo(message);
     if (message?.direction === "inbound" && info.tone !== "bad") info.label = "";
@@ -1879,7 +2014,9 @@
           const dm = { TYPE_INSTAGRAM_COMMENT: "IG", TYPE_FACEBOOK_COMMENT: "FB" }[m.messageType];
           const tag = commentTypes[m.messageType] ? `<span class="comment-tag">Comentario en una publicación de ${commentTypes[m.messageType]}</span>` : "";
           const dmButton = dm && m.direction !== "outbound" ? `<button type="button" class="reply-dm" data-dm="${dm}">Responder como DM</button>` : "";
-          return `<div class="bubble ${m.direction === "outbound" ? "out" : ""}${failed ? " failed" : ""}" data-mid="${esc7(m.id)}">${tag}${body}${dmButton}${files.length ? `<div class="live-attachments">${files.map(attachmentMarkup).join("")}</div>` : ""}${quienMarkup(m)}${statusMarkup(m, date(m.dateAdded))}</div>`;
+          const por = m.direction === "outbound" ? hiloQuien(m, HILO.nombres.get(select.value)) : null; // 2.40.0 · quién lo envió, escrito
+          const porTxt = por ? `<span class="msg-por msg-por-${por.tipo}">${por.tipo === "auto" ? ICONO_AUTO : ""}${esc7(por.txt)}${por.flujo ? ` · ${esc7(por.flujo)}` : ""}</span>` : "";
+          return `<div class="bubble ${m.direction === "outbound" ? "out" : ""}${failed ? " failed" : ""}" data-mid="${esc7(m.id)}">${porTxt}${tag}${body}${dmButton}${files.length ? `<div class="live-attachments">${files.map(attachmentMarkup).join("")}</div>` : ""}${quienMarkup(m)}${statusMarkup(m, date(m.dateAdded))}</div>`;
         }).join("") || '<p class="empty">No hay mensajes disponibles.</p>';
         bindAttachments(log);
         log.querySelectorAll("[data-dm]").forEach((button) => button.onclick = () => {
@@ -1901,11 +2038,42 @@
           log.dataset.painted = "1";
         }, 1200);
         const ordered = [...messages.values()].sort((a, b) => (Date.parse(a.dateAdded) || 0) - (Date.parse(b.dateAdded) || 0));
+        // Agora New App 2.40.0 · el recorrido (comentario → automatización → DM → respuesta) va arriba del chat.
+        const hilo = $("#live-hilo");
+        if (hilo) {
+          const conn = select.value, convId = selected?.id;
+          const nombres = hiloNombres(conn, () => { if (active() && selected?.id === convId) renderMessages(); });
+          let plegado = false;
+          try { plegado = localStorage.getItem("agora.hilo.plegado") === "1"; } catch {}
+          const html = ordered.length ? hiloMarkup(ordered, { nombres, incompleto: !!cursor, plegado }) : "";
+          hilo.innerHTML = html;
+          hilo.hidden = !html;
+          const tg = hilo.querySelector("[data-hl-toggle]");
+          if (tg) tg.onclick = () => {
+            const ol = hilo.querySelector(".hl-cuerpo"), ver = ol.hidden;
+            ol.hidden = !ver;
+            tg.textContent = ver ? "Ocultar" : "Ver recorrido";
+            tg.setAttribute("aria-expanded", String(ver));
+            try { localStorage.setItem("agora.hilo.plegado", ver ? "0" : "1"); } catch {}
+          };
+          const ir = (el) => {
+            const b = log.querySelector(`[data-mid="${CSS.escape(el.dataset.hlIr)}"]`);
+            if (!b) return;
+            b.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
+            b.classList.remove("hl-marca");
+            void b.offsetWidth;
+            b.classList.add("hl-marca");
+          };
+          hilo.querySelectorAll("[data-hl-ir]").forEach((el) => {
+            el.onclick = () => ir(el);
+            el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ir(el); } };
+          });
+        }
         const firstComment = ordered.length && commentTypes[ordered[0].messageType] ? ordered[0] : null;
-        const anyComment = firstComment || ordered.find((m) => commentTypes[m.messageType]);
+        const anyComment = firstComment ? null : ordered.find((m) => commentTypes[m.messageType]);
         if (anyComment && log.innerHTML.indexOf('class="empty"') < 0) {
           const net = commentTypes[anyComment.messageType];
-          log.insertAdjacentHTML("afterbegin", `<p class="origin-note">${firstComment ? `Su primera interacción fue un comentario en una publicación de ${net}.` : `Este contacto también comentó en una publicación de ${net}.`} Tu respuesta se envía como mensaje directo.</p>`);
+          log.insertAdjacentHTML("afterbegin", `<p class="origin-note">Este contacto también comentó en una publicación de ${net}. Tu respuesta se envía como mensaje directo.</p>`);
         }
         log.querySelectorAll("[data-retry]").forEach((button) => button.onclick = () => {
           const original = messages.get(button.dataset.retry);
@@ -2290,7 +2458,7 @@
         layout.classList.remove("contact-open");
         // Agora New App 2.34.4 · En el teléfono la conversación es una pantalla: «atrás» (gesto o botón del teléfono) vuelve a la lista.
         if (matchMedia("(max-width: 1000px)").matches && !location.hash.startsWith("#/") && !history.state?.agChat) history.pushState({ ...(history.state || {}), agChat: 1 }, "", location.href);
-        $("#live-messages").innerHTML = `<header class="live-chat-header"><button id="live-back" aria-label="Volver a conversaciones">${UI_ICONS.back}</button><span class="avatar">${esc7(initials(c))}</span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div>${canWin() ? '<button id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true">✓</span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span><span class="sr-only">¿Venta ganada?</span></button><button id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true">✕</span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>' : ""}<button id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/></svg></span><span class="rec-text">Recordar</span></button><button id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button><button id="live-contact-toggle" class="assign-button" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button></header><div id="live-rec" class="live-rec" role="status" hidden></div><div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div><div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"></div>${composer(c)}`;
+        $("#live-messages").innerHTML = `<header class="live-chat-header"><button id="live-back" aria-label="Volver a conversaciones">${UI_ICONS.back}</button><span class="avatar">${esc7(initials(c))}</span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div>${canWin() ? '<button id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true">✓</span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span><span class="sr-only">¿Venta ganada?</span></button><button id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true">✕</span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>' : ""}<button id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/></svg></span><span class="rec-text">Recordar</span></button><button id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button><button id="live-contact-toggle" class="assign-button" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button></header><div id="live-rec" class="live-rec" role="status" hidden></div><section id="live-hilo" class="hilo" aria-label="Recorrido de la conversación" hidden></section><div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div><div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"></div>${composer(c)}`;
         {
           const log = $("#live-log");
           let stick = true, lastHeight = log.clientHeight;

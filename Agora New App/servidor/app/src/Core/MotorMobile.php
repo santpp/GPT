@@ -20,7 +20,7 @@ final class MotorMobile {
  public const AGENCIA=1;
  /** Rutas en vivo (GET o el método indicado). */
  private const RUTAS=[
-  'workspace/inbox'=>['GET'],'workspace/messages'=>['GET'],'workspace/send'=>['POST'],'workspace/read'=>['POST'],'workspace/assign'=>['POST'],
+  'workspace/inbox'=>['GET'],'workspace/messages'=>['GET'],'workspace/automatizaciones'=>['GET'],'workspace/send'=>['POST'],'workspace/read'=>['POST'],'workspace/assign'=>['POST'],
   'workspace/conversation'=>['GET'],'workspace/contact'=>['GET'],'workspace/record'=>['GET','POST'],'workspace/contacts'=>['GET'],
   'workspace/contact-conversation'=>['POST'],'workspace/contact-fields'=>['GET'],'workspace/tags'=>['GET'],'workspace/templates'=>['GET'],
   'workspace/board'=>['GET'],'workspace/pipelines'=>['GET'],'workspace/opportunities'=>['GET'],'workspace/won'=>['GET'],'workspace/won-alert'=>['GET'],

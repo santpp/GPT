@@ -455,6 +455,25 @@ if($path==='/api/workspace/conversation'&&$method==='GET'){
     if(!$record||!Actor::filterConversations([$record],$membership))respond(['error'=>'Esa conversación ya no está disponible.','code'=>'conversation_unavailable'],404);
     respond(['conversation'=>$record]);
 }
+// Agora New App 2.40.0 · Nombres de las automatizaciones (flujos de trabajo) de la cuenta, para el recorrido de cada
+// conversación en la Bandeja (comentario → automatización → DM → respuesta). Solo id y nombre; se guardan 15 minutos.
+// Sin el permiso de lectura de flujos responde una lista vacía: la Bandeja dice «Automatización» sin nombre.
+if($path==='/api/workspace/automatizaciones'&&$method==='GET'){
+    require_once __DIR__.'/GhlGateway.php';
+    $clave='flujos:'.(int)$id;$hay=null;
+    try{$raw=query('SELECT value,UNIX_TIMESTAMP(updated_at) AS t FROM app_state WHERE name=?',[$clave])->fetch();if($raw&&time()-(int)$raw['t']<900)$hay=json_decode((string)$raw['value'],true);}catch(Throwable){$hay=null;}
+    if(!is_array($hay)){
+        $hay=[];
+        try{$data=(new GhlGateway())->execute($connection,fn(GhlClient $c)=>$c->workflows((string)$connection['location_id']),false,true);
+            foreach((is_array($data['workflows']??null)?$data['workflows']:[]) as $w){
+                if(!is_array($w))continue;$wid=(string)($w['id']??'');$nom=trim((string)($w['name']??''));
+                if(preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$wid)&&$nom!==''&&count($hay)<500)$hay[$wid]=mb_substr($nom,0,160);
+            }
+            try{query('INSERT INTO app_state(name,value) VALUES(?,?) ON DUPLICATE KEY UPDATE value=VALUES(value),updated_at=CURRENT_TIMESTAMP',[$clave,json_encode((object)$hay,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);}catch(Throwable){}
+        }catch(Throwable){$hay=[];}
+    }
+    respond(['nombres'=>(object)$hay]);
+}
 if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $method==='GET')||($path==='/api/workspace/send'&&$method==='POST')) {
     $conversation=$_GET['conversationId']??'';
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);

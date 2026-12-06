@@ -1,5 +1,12 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.40.0 · Bandeja: recorrido de cada conversación (6 dic, pedido del usuario):**
+- **Arriba del chat** (sin cambiar el resto de la Bandeja) una línea dice cómo empezó la conversación: **«Inició por un comentario en Instagram/Facebook/TikTok»**, **«Inició por DM directo»** o **«Inició por una automatización»**.
+- Debajo, en orden y con fecha y hora: la **publicación** donde comentó (miniatura, texto y «Ver publicación»), su **comentario exacto**, la **automatización** que se activó (con su nombre y la **palabra clave**), el **DM automático** que se le envió y **su respuesta por DM**. Si empezó por DM: su primer mensaje y quién respondió.
+- Cada paso dice **quién lo hizo**: «Contacto», el nombre de la persona del equipo o «Automatización». Tocar un paso lleva a ese mensaje en el chat.
+- **Cada mensaje enviado** lleva arriba «Automatización · nombre del flujo» o el nombre de quien lo envió.
+- «Ocultar» lo pliega y deja solo la línea de cómo empezó; se recuerda en ese equipo.
+
 **Novedades 2.39.1 · Convenio de ASOCIM: sello de Administración, sin líneas sueltas y vista previa en la app (6 dic, pedido del usuario):**
 - **Cronograma de pagos:** la columna «Firma/Sello Admón.» es ahora un solo cuadro con el **sello de Administración**, la **firma del Director de Finanzas** y su nombre (MSc. Carlos E. Morgado Ramírez), como en el convenio original. Con pocos meses las filas son más altas para que todo quepa.
 - **Saltos de página:** ningún párrafo deja una sola línea en la página siguiente (antes «fecha efectiva del pago.» quedaba sola arriba de la página 2) y los títulos de cláusula no se quedan solos al final de una página. El convenio sigue en 6 páginas.

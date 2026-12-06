@@ -1651,3 +1651,51 @@ agora-pdf canvas+canvas{margin-top:10px}
 .prod-rub.is-on b{background:#fff}
 .prod-rub-ed{align-self:flex-start;margin-top:5px}
 .prod-rub-list:has(.prod-rub-ed) li:not(:has(.prod-rub-ed))::after{content:"";flex:0 0 30px}
+
+/* 2.40.0 · Bandeja: recorrido de la conversación arriba del chat y «quién lo envió» en cada mensaje */
+#view.ag .hilo{margin:0 0 8px;padding:10px 14px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font:500 13px/1.4 var(--font-text)}
+#view.ag .hl-barra{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#view.ag .hl-origen{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:999px;font-size:12.5px;background:var(--fill-3);color:var(--ink)}
+#view.ag .hl-origen b{font-weight:650}
+#view.ag .hl-o-comentario{background:color-mix(in srgb,var(--violet) 13%,transparent);color:var(--violet)}
+#view.ag .hl-o-auto{background:color-mix(in srgb,var(--ag-2) 12%,transparent);color:var(--ag-2)}
+#view.ag .hl-o-dm{background:color-mix(in srgb,var(--ag-1) 10%,transparent);color:var(--ag-1)}
+#view.ag .hl-nota{color:var(--muted);font-size:11.5px}
+#view.ag .hl-toggle{margin-left:auto;border:0;background:var(--fill-3);color:var(--ink);border-radius:999px;padding:4px 12px;font:600 12px/1.4 var(--font-text);cursor:pointer}
+#view.ag .hl-toggle:hover,#view.ag .hl-toggle:focus-visible{background:var(--ag-1);color:#fff}
+#view.ag .hl-pasos{list-style:none;margin:6px 0 0;padding:0 0 2px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(128px,1fr);gap:8px;overflow-x:auto;scrollbar-width:thin}
+#view.ag .hl-paso{position:relative;min-width:0;padding:16px 10px 8px;border-radius:10px}
+#view.ag .hl-paso[data-hl-ir]{cursor:pointer}
+#view.ag .hl-paso[data-hl-ir]:hover,#view.ag .hl-paso[data-hl-ir]:focus-visible{background:var(--fill-3);outline:none}
+#view.ag .hl-punto{position:absolute;left:10px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--ag-1);box-shadow:0 0 0 3px var(--surface);z-index:1}
+#view.ag .hl-paso:not(:last-child)::before{content:"";position:absolute;left:14px;right:-12px;top:7px;height:1px;background:var(--line)}
+#view.ag .hl-p-auto .hl-punto,#view.ag .hl-p-dm:has(.hl-auto) .hl-punto{background:var(--violet)}
+#view.ag .hl-falta .hl-punto{background:var(--surface);border:1.5px solid var(--ag-7)}
+#view.ag .hl-cab{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+#view.ag .hl-tit{font-weight:650;color:var(--ink);font-size:12.5px}
+#view.ag .hl-cab time{flex-basis:100%;color:var(--muted);font-size:11px;white-space:nowrap}
+#view.ag .hl-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px 1px 6px;border-radius:999px;font:600 11px/1.6 var(--font-text)}
+#view.ag .hl-chip svg{width:12px;height:12px}
+#view.ag .hl-contacto{background:var(--fill-3);color:var(--muted)}
+#view.ag .hl-persona{background:color-mix(in srgb,var(--ag-2) 12%,transparent);color:var(--ag-2)}
+#view.ag .hl-auto{background:color-mix(in srgb,var(--violet) 14%,transparent);color:var(--violet)}
+#view.ag .hl-txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;color:var(--ink);overflow-wrap:anywhere}
+#view.ag .hl-clave{display:inline-flex;margin:4px 0 0;padding:0 7px;border-radius:6px;background:var(--fill-3);color:var(--muted);font-size:11.5px}
+#view.ag .hl-clave b{color:var(--ink);margin-left:3px}
+#view.ag .hl-vacio{display:block;margin-top:2px;color:var(--muted);font-style:italic}
+#view.ag .hl-post{display:flex;align-items:center;gap:10px;margin-top:10px;padding:6px 8px 6px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:inherit;text-decoration:none;min-width:0}
+#view.ag a.hl-post:hover{border-color:var(--ag-1)}
+#view.ag .hl-img{flex:none;width:36px;height:36px;border-radius:8px;object-fit:cover;background:var(--fill-3)}
+#view.ag .hl-img-vacia{display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+#view.ag .hl-post-t{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:var(--ink)}
+#view.ag .hl-post-t .hl-tit{margin-right:6px}
+#view.ag .hl-ver{flex:none;display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--fill-3);font:600 11.5px/1.3 var(--font-text);color:var(--ink);white-space:nowrap}
+#view.ag a.hl-post:hover .hl-ver{background:var(--ag-1);color:#fff}
+#view.ag .hl-ver.hl-sin{background:none;padding:0;color:var(--muted);font-weight:500;white-space:normal;max-width:150px;text-align:right}
+#view.ag .msg-por{display:flex;align-items:center;gap:4px;margin-bottom:4px;font:650 11px/1.4 var(--font-text);color:var(--ag-2)}
+#view.ag .msg-por svg{width:12px;height:12px}
+#view.ag .msg-por-auto{color:var(--violet)}
+#view.ag .bubble.hl-marca{animation:hlMarca 1.6s ease-out}
+@keyframes hlMarca{0%,40%{box-shadow:0 0 0 3px color-mix(in srgb,var(--ag-1) 45%,transparent)}100%{box-shadow:0 0 0 3px transparent}}
+@media (prefers-reduced-motion:reduce){#view.ag .bubble.hl-marca{animation:none;outline:2px solid var(--ag-1)}}
+@media (max-width:600px){#view.ag .hilo{padding:9px 10px 10px}#view.ag .hl-pasos{grid-auto-columns:minmax(150px,72%)}}
