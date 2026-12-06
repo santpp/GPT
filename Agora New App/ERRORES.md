@@ -1,5 +1,6 @@
 # Agora New App · lista de errores
 
+- **2.38.7 · (sin errores nuevos)** Las clases de «botón enlace» (`lnk-btn`, `link-btn`, `lnk`, `link-button`, `pz-link`, `acc-ipb`, `wg-det-btn`…) se ven como `.btn.btn-sm` desde un solo bloque de `agora-new.css`.
 - **2.38.6 · «Nuevo convenio» no encontraba contactos** (reporte del usuario): `ghl/contactos/buscar` leía `agora_records` (copia local) aunque la subcuenta estuviera conectada. Ahora usa la búsqueda de contactos de la cuenta (`MotorMobile::capturar` sobre `workspace/contacts`). Prueba: `tests/fixes-2385.py`.
 - **2.38.4 · (sin errores nuevos)** IESO sin el aviso rojo en el PDF.
 - **2.38.3 · (sin errores nuevos del producto)** La ventana comparte con «Nuevo convenio» la misma validación (`ctCuerpo`).

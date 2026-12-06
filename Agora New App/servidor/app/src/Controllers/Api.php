@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.38.6'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.38.7'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -19,7 +19,7 @@ final class Api {
   // 2.32.0 · Entrar con huella o rostro (sin sesión): reto y comprobación de la firma del equipo.
   if($m==='POST'&&$p==='biometria/opciones-entrar')return (new \Agora\Security\Biometria($this->db,$this->a,$this->config))->opcionesEntrar();
   if($m==='POST'&&$p==='biometria/entrar')return (new \Agora\Security\Biometria($this->db,$this->a,$this->config))->entrar($b);
-  if(($p==='sign/pdf'||preg_match('~^sign/pdf/[a-z0-9-]{1,60}\.pdf$~D',$p))&&$m==='GET')$this->c->publicPdf(); // 2.38.6 · también con nombre de archivo (adjuntos) // 2.36.0 · el PDF del convenio desde el enlace del cliente
+  if(($p==='sign/pdf'||preg_match('~^sign/pdf/[a-z0-9-]{1,60}\.pdf$~D',$p))&&$m==='GET')$this->c->publicPdf(); // 2.38.7 · también con nombre de archivo (adjuntos) // 2.36.0 · el PDF del convenio desde el enlace del cliente
   if($p==='sign'&&in_array($m,['GET','POST']))return $this->c->publicSign($m,$b);
   if($p==='factura-publica'&&$m==='GET'){$this->a->rate('factura-publica:'.Auth::ipCliente(),60,600);return (new Facturacion($this->db,$this->a,$this->config))->publica((string)($_GET['t']??''));} // 2.20.0
   $this->a->requireUser();
@@ -238,7 +238,7 @@ final class Api {
   if($p==='contratos/calculo'&&$m==='POST')return Contracts::calculate($b);
   if(preg_match('~^contratos/([a-f0-9]{24})(?:/(enviar|enlace|revocar|editar|cliente))?$~D',$p,$match)){if($m==='GET'&&!isset($match[2]))return $this->c->detail($match[1]);if($m==='DELETE'&&!isset($match[2]))return $this->c->mutate($match[1],'delete',$b);if($m==='POST'&&isset($match[2]))return $this->c->mutate($match[1],$match[2],$b);}
   if(preg_match('~^contratos/([a-f0-9]{24})/pdf/(previa|enviado|firmado)$~D',$p,$match)&&$m==='GET')$this->c->pdfDe($match[1],$match[2]); // 2.36.0
-  if($p==='ghl/contactos/buscar'&&$m==='POST'&&\Agora\Core\MotorMobile::conectada($this->db,(int)$this->a->tenant)){ // 2.38.6 · con la subcuenta conectada, se busca en la cuenta (antes buscaba en la copia local y no encontraba nada)
+  if($p==='ghl/contactos/buscar'&&$m==='POST'&&\Agora\Core\MotorMobile::conectada($this->db,(int)$this->a->tenant)){ // 2.38.7 · con la subcuenta conectada, se busca en la cuenta (antes buscaba en la copia local y no encontraba nada)
    $q=trim((string)($b['consulta']??$b['q']??$b['query']??''));if(mb_strlen($q)<2)Http::fail('Escribe al menos dos letras.',422);if(mb_strlen($q)>100)Http::fail('Búsqueda demasiado larga.',422);
    $r=\Agora\Core\MotorMobile::capturar($this->db,$this->config,$this->a,'workspace/contacts',['query'=>$q]);
    if(!$r)Http::fail('No se pudo buscar en la cuenta. Inténtalo de nuevo.',424);

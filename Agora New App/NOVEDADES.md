@@ -1,5 +1,9 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.38.7 · Búsqueda animada y nada de acciones con aspecto de enlace (6 dic, pedidos del usuario):**
+- **Búsqueda de «Nuevo convenio»:** mientras busca, una lupa recorre tres fichas de contacto y dice «Buscando «…» en la cuenta» (sin ruedas ni porcentajes). Dura 3 segundos como mínimo y termina solo cuando llegó la respuesta; los contactos entran uno tras otro.
+- **Acciones como botones en todo el ERP:** «Escribir los datos a mano», «Usar este valor», «Limpiar todos», «Usar plantilla», «Ver la lista», «Ver detalle y descargar», «Elegir quién soy» y las demás acciones que se veían como enlace subrayado ahora son botones (píldora gris, como «Cancelar»).
+
 **Novedades 2.38.6 · «¿Venta ganada?» con contador de pasos y la búsqueda de «Nuevo convenio» arreglada (6 dic, pedidos del usuario):**
 - **«¿Venta ganada?»:** «Continuar con la venta» va sin ícono, la ventana es más alta y lleva un contador de pasos con su barra: «Paso 1 de 5 · Faltan 4: cliente, producto y cobro, detalles y resumen». El formulario de venta sigue la cuenta («Paso 2 de 5»…); abierto desde Ventas cuenta de 4.
 - **Búsqueda de «Nuevo convenio»:** con la subcuenta conectada, «Buscar» ahora busca en la cuenta. Antes buscaba en una copia local que en esas subcuentas está vacía y siempre decía «No hay contactos con esa búsqueda». El ejecutivo encuentra los suyos, igual que en Contactos.

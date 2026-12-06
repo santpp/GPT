@@ -1590,3 +1590,30 @@ main#app #view.ag[data-view="inbox"] .live-toolbar{margin:0 0 8px!important}
 .vg-cuenta-b span.on{background:var(--ag-1,#AD103C)}
 .vg-cuenta p{margin:0;font-size:12.5px;color:var(--muted,#5C6178)}
 .vg-cuenta p b{color:var(--ink,#282E49);font-weight:600}
+/* 2.38.7 · Búsqueda de «Nuevo convenio»: una lupa recorre tres fichas (sin ruedas ni porcentajes) */
+.nv-busca{margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:8px 0 4px;animation:lgPop .42s var(--ease-spring,cubic-bezier(.2,.9,.3,1.2)) both}
+.nv-busca-e{position:relative;width:min(320px,100%);display:grid;gap:8px}
+.nv-busca-f{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line,#E3E5EC);border-radius:12px;background:var(--surface,#fff);animation:nvFicha 3s ease-in-out infinite;animation-delay:calc(var(--i) * .5s)}
+.nv-busca-a{width:30px;height:30px;border-radius:50%;background:var(--line,#E3E5EC);flex:none}
+.nv-busca-l{flex:1;display:grid;gap:6px}
+.nv-busca-l i{display:block;height:7px;border-radius:4px;background:var(--line,#E3E5EC)}
+.nv-busca-l i:first-child{width:62%}.nv-busca-l i:last-child{width:40%}
+.nv-busca-lupa{position:absolute;left:0;top:0;width:34px;height:34px;color:var(--ag-1,#AD103C);filter:drop-shadow(0 2px 4px rgba(40,46,73,.18));animation:nvLupa 3s ease-in-out infinite}
+.nv-busca-lupa svg{width:100%;height:100%}
+.nv-busca p{margin:0;font-size:13.5px;color:var(--muted,#5C6178);text-align:center;max-width:100%;overflow-wrap:anywhere}
+.nv-busca p b{color:var(--ink,#282E49);font-weight:600}
+@keyframes nvLupa{0%{transform:translate(18px,8px) rotate(-8deg)}22%{transform:translate(calc(min(320px,100%) * .62),12px) rotate(6deg)}36%{transform:translate(calc(min(320px,100%) * .5),58px) rotate(0)}58%{transform:translate(22px,62px) rotate(-6deg)}74%{transform:translate(calc(min(320px,100%) * .45),108px) rotate(6deg)}100%{transform:translate(18px,8px) rotate(-8deg)}}
+@keyframes nvFicha{0%,100%{border-color:var(--line,#E3E5EC);background:var(--surface,#fff)}18%{border-color:color-mix(in srgb,var(--ag-1,#AD103C) 40%,transparent);background:color-mix(in srgb,var(--ag-1,#AD103C) 5%,var(--surface,#fff))}36%{border-color:var(--line,#E3E5EC);background:var(--surface,#fff)}}
+.nv-llegan button{animation:lgRise .5s var(--ease-spring,cubic-bezier(.2,.9,.3,1.2)) both}
+.nv-llegan button:nth-child(2){animation-delay:.06s}.nv-llegan button:nth-child(3){animation-delay:.12s}.nv-llegan button:nth-child(4){animation-delay:.18s}.nv-llegan button:nth-child(n+5){animation-delay:.24s}
+@media (prefers-reduced-motion:reduce){.nv-busca,.nv-busca-f,.nv-busca-lupa,.nv-llegan button{animation:none}}
+/* 2.38.7 · Nada de acciones con aspecto de enlace (pedido del usuario: «esos hyperlink deben ser botones»).
+   Todas las clases de «botón enlace» del ERP y de las pantallas de Mobile se ven como .btn.btn-sm (píldora gris). */
+:is(.lnk-btn,.link-btn,.lnk,button.link-button,.pz-link,.mg-body .link,.acc-ipb,.wg-det-btn,.launch-summary-link){
+  display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:30px!important;padding:5px 12px!important;
+  border:0!important;border-radius:var(--r-pill,999px)!important;background:var(--fill,#EEF0F4)!important;color:var(--ink,#282E49)!important;
+  font:600 12.5px/1.2 var(--font-text,inherit)!important;text-decoration:none!important;cursor:pointer;white-space:nowrap;vertical-align:middle;
+  transition:background-color .15s ease,color .15s ease,transform .25s var(--ease-spring,ease)}
+:is(.lnk-btn,.link-btn,.lnk,button.link-button,.pz-link,.mg-body .link,.acc-ipb,.wg-det-btn,.launch-summary-link):hover{background:var(--fill-2,#E3E5EC)!important;text-decoration:none!important}
+:is(.lnk-btn,.link-btn,.lnk,button.link-button,.pz-link,.mg-body .link,.acc-ipb,.wg-det-btn,.launch-summary-link):active{transform:scale(.97)}
+:is(.lnk-btn,.link-btn,.lnk,button.link-button,.pz-link,.mg-body .link,.acc-ipb,.wg-det-btn,.launch-summary-link)[hidden]{display:none!important}

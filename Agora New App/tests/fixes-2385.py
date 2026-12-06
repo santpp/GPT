@@ -23,7 +23,7 @@ try:
         pg=br.new_context(viewport={'width':390,'height':844},has_touch=True,service_workers='block').new_page();pg.on('pageerror',lambda x:errs.append(str(x)))
         pg.goto(B+'/entrar');pg.wait_for_timeout(1200);pg.locator('input').first.fill(A);pg.locator('input[type=password]').fill(P);pg.keyboard.press('Enter');pg.wait_for_timeout(3500)
         pg.goto(B+'/contratos/nuevo');pg.wait_for_timeout(2500)
-        pg.locator('[data-form="buscar-nuevo"] input').fill('Marcos');pg.locator('[data-form="buscar-nuevo"] [type=submit]').click();pg.wait_for_timeout(2500)
+        pg.locator('[data-form="buscar-nuevo"] input').fill('Marcos');pg.locator('[data-form="buscar-nuevo"] [type=submit]').click();pg.wait_for_selector('[data-pick], .empty',timeout=15000)
         ok(pg.locator('[data-pick]').count()>0 and 'No hay contactos' not in pg.locator('main').inner_text(),f'en pantalla aparecen los contactos ({pg.locator("[data-pick]").count()})')
         pg.screenshot(path=SP+'nuevo-buscar.png')
         pg.locator('[data-pick]').filter(has_text='Marcos Ortega').first.click();pg.wait_for_timeout(800)

@@ -759,7 +759,7 @@ V.nuevo = {
         <p class="src" style="margin:0 0 10px"><button class="lnk-btn" type="button" data-nv-mano>Escribir los datos a mano</button></p>
         <form class="search-row" data-form="buscar-nuevo" novalidate><label class="fld">Contacto<span class="search-in">${icon('search')}<input type="search" name="consulta" value="${esc(s.consulta)}" placeholder="Nombre, correo o teléfono" autocomplete="off" enterkeyhint="search" autofocus></span></label><button class="btn btn-cta" type="submit">Buscar</button></form>
         ${s.error ? `<div class="note-gold">${esc(s.error)}</div>` : ''}${s.aviso ? `<div class="note-gold">${esc(s.aviso)}</div>` : ''}
-        ${s.buscando ? '<div style="margin-top:14px"><span class="sk w80"></span><span class="sk w60"></span></div>' : s.resultados ? (s.resultados.length ? `<div class="pick" role="list">${s.resultados.map((r, i) => `<button type="button" role="listitem" data-pick="${i}"><span class="ini">${esc(initials(r.nombre))}</span><span class="tx"><b>${esc(r.nombre || 'Sin nombre')}</b><small>${esc([r.correo, r.telefono, r.cedula].filter(Boolean).join(' · ') || 'Sin datos de contacto')}</small></span>${convPorCorreo(r.correo).length ? `<span class="sc sc-gray">${int(convPorCorreo(r.correo).length)} convenio${convPorCorreo(r.correo).length === 1 ? '' : 's'}</span>` : ''}${icon('chevR')}</button>`).join('')}</div>` : (s.aviso ? '' : '<p class="empty"><b>No hay contactos con esa búsqueda</b>Revisa el nombre o escribe los datos a mano.</p>')) : ''}`;
+        ${s.buscando ? nvBuscando(s.consulta) : s.resultados ? (s.resultados.length ? `<div class="pick nv-llegan" role="list">${s.resultados.map((r, i) => `<button type="button" role="listitem" data-pick="${i}"><span class="ini">${esc(initials(r.nombre))}</span><span class="tx"><b>${esc(r.nombre || 'Sin nombre')}</b><small>${esc([r.correo, r.telefono, r.cedula].filter(Boolean).join(' · ') || 'Sin datos de contacto')}</small></span>${convPorCorreo(r.correo).length ? `<span class="sc sc-gray">${int(convPorCorreo(r.correo).length)} convenio${convPorCorreo(r.correo).length === 1 ? '' : 's'}</span>` : ''}${icon('chevR')}</button>`).join('')}</div>` : (s.aviso ? '' : '<p class="empty"><b>No hay contactos con esa búsqueda</b>Revisa el nombre o escribe los datos a mano.</p>')) : ''}`;
     const fld = (k, l, {type = 'text', hint = '', mode = '', ph = '', req} = {}) => `<label class="fld">${l}${req ? '' : ''}<input name="${k}" type="${type}" value="${esc(f[k])}" ${mode ? `inputmode="${mode}"` : ''} placeholder="${esc(ph)}" autocomplete="off">${hint ? `<small class="hint">${hint}</small>` : ''}</label>`;
     const sel = (k, l, opts) => `<label class="fld">${l}<select name="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(f[k]) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
     if (!plContrato()) return back + head('Contratos', 'Nuevo convenio') + panel('Falta la plantilla de contrato', '', '<p class="src" style="margin:0">Esta subcuenta todavía no tiene plantilla de contrato. La elige la agencia en Agencia → Subcuenta → Módulos.</p>');
@@ -821,12 +821,20 @@ V.nuevo = {
     if (s?.elegido && !s.calc && !s.calcErr) calcular();
   },
 };
+/** 2.38.7 · Animación de la búsqueda (pedido del usuario: sin barras girando ni porcentajes): una lupa recorre tres fichas
+    de contacto y la frase dice qué se busca. Dura 3 s como mínimo y solo termina cuando llegó la respuesta. */
+const NV_BUSCA_MIN = 3000;
+const nvBuscando = q => `<div class="nv-busca" role="status" aria-live="polite">
+  <div class="nv-busca-e" aria-hidden="true">${[0, 1, 2].map(i => `<div class="nv-busca-f" style="--i:${i}"><span class="nv-busca-a"></span><span class="nv-busca-l"><i></i><i></i></span></div>`).join('')}
+    <span class="nv-busca-lupa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg></span></div>
+  <p>Buscando <b>«${esc(q)}»</b> en la cuenta</p></div>`;
 async function buscarNuevo(consulta) {
   const s = state.nuevo; s.consulta = consulta.trim();
   if (s.consulta.length < 2) { s.error = 'Escribe al menos dos letras.'; repaint(); return; }
   s.buscando = true; s.error = ''; s.aviso = ''; repaint();
-  try { const d = await api('ghl/contactos/buscar', {method: 'POST', body: {consulta: s.consulta}}); s.resultados = d.contactos || []; s.aviso = d.aviso || ''; }
-  catch (x) { s.error = x.message; s.resultados = null; }
+  const minimo = new Promise(r => setTimeout(r, NV_BUSCA_MIN)); // la animación dura al menos 3 s…
+  try { const d = await api('ghl/contactos/buscar', {method: 'POST', body: {consulta: s.consulta}}); await minimo; s.resultados = d.contactos || []; s.aviso = d.aviso || ''; } // …y termina cuando llegó la respuesta
+  catch (x) { await minimo; s.error = x.message; s.resultados = null; }
   s.buscando = false; if (R.view === 'nuevo') { repaint(); $('[data-pick]')?.focus({preventScroll: true}); }
 }
 let calcT = 0, calcSeq = 0;
@@ -4889,7 +4897,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.38.6').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.38.7').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
