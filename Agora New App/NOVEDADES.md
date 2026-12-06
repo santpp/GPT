@@ -1,5 +1,12 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.39.1 · Convenio de ASOCIM: sello de Administración, sin líneas sueltas y vista previa en la app (6 dic, pedido del usuario):**
+- **Cronograma de pagos:** la columna «Firma/Sello Admón.» es ahora un solo cuadro con el **sello de Administración**, la **firma del Director de Finanzas** y su nombre (MSc. Carlos E. Morgado Ramírez), como en el convenio original. Con pocos meses las filas son más altas para que todo quepa.
+- **Saltos de página:** ningún párrafo deja una sola línea en la página siguiente (antes «fecha efectiva del pago.» quedaba sola arriba de la página 2) y los títulos de cláusula no se quedan solos al final de una página. El convenio sigue en 6 páginas.
+- **Vista previa dentro de la app:** el convenio se ve página por página en el detalle (también en el iPhone, donde antes salía un recuadro con «Open»). Se abre sola; «Ocultar vista previa» la cierra.
+- **Botones:** «Descargar PDF» y «Ocultar vista previa» van alineados.
+- **Productos → Rubros:** un rubro con descripción larga ya no ensancha el panel ni desborda la página; la descripción ocupa hasta dos líneas, y el número de productos y el lápiz siempre se ven, alineados.
+
 **Novedades 2.39.0 · Clave temporal para dar acceso (6 dic, pedido del usuario):**
 - **Al invitar a una persona** (Usuarios y roles y Agencia) se elige **cómo entra**: «Invitación por correo» (como hasta ahora) o **«Clave temporal»**. Con clave temporal, Ágora la genera (ej. `Agora-pr7x-PkRV-WUr4`) y la muestra **una sola vez** con «Copiar clave» y «Copiar mensaje para enviar» (saludo, dirección, correo y clave, listo para WhatsApp o correo).
 - **A alguien que ya existe:** menú de la persona → «Generar clave temporal». Cambia su clave y cierra sus sesiones abiertas.

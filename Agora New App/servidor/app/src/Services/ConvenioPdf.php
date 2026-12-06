@@ -9,17 +9,19 @@ namespace Agora\Services;
  * Variables: estudiante_nombre, estudiante_cedula, estudiante_telefono, meses, meses_texto, precio_curso, cuota_mensual,
  * inscripcion, mora, mora_palabras, descuento_primera, modalidad, staff_nombre, fecha_dia, fecha_mes, fecha_anio, cronograma[].
  * Firmas: la del cliente (PNG) va en los tres lugares de la plantilla; la de ASOCIM es la firma y el sello del jefe de ventas.
+ * 2.39.1 · En el cronograma, la columna «Firma/Sello Admón.» es un solo cuadro por página con el sello de Administración,
+ * la firma del Director de Finanzas y su nombre (como en el motor inicial). Los párrafos no dejan una línea sola al cambiar de página.
  */
 final class ConvenioPdf {
  private const AZUL=[26,16,112],NARANJA=[232,85,43],GRIS=[242,242,242],TINTA=[17,17,17],BORDE=[34,34,34];
- private const L=44.6,ANCHO=522.8,ARRIBA=136.8,ABAJO=704.0,TAM=10.0,INTER=16.2;
+ private const L=44.6,ANCHO=522.8,ARRIBA=136.8,ABAJO=718.0,TAM=10.0,INTER=16.2;
  private PdfLienzo $c;private float $y=0;private array $img=[];private ?string $firma=null;private string $firmadoEl='';
  public static function dir():string{return dirname(__DIR__,2).'/recursos/convenio';}
  /** @param ?string $firmaPng imagen de la firma del cliente; $firmadoEl texto con la fecha de la firma. */
  public static function generar(array $v,?string $firmaPng=null,string $firmadoEl='',?string $logo=null,?array $cert=null):string{$x=new self();return $x->armar($v,$firmaPng,$firmadoEl,$logo,$cert);}
  private function armar(array $v,?string $firmaPng,string $firmadoEl,?string $logo=null,?array $cert=null):string{
   $this->c=new PdfLienzo();$this->firmadoEl=$firmadoEl;
-  foreach(['logo','firma-jefe-ventas','sello-jefe-ventas'] as $k)$this->img[$k]=$this->c->png((string)file_get_contents(self::dir()."/$k.png"));
+  foreach(['logo','firma-jefe-ventas','sello-jefe-ventas','sello-administracion','firma-director-finanzas'] as $k)$this->img[$k]=$this->c->png((string)file_get_contents(self::dir()."/$k.png"));
   if($logo!==null&&$logo!=='')$this->img['logo']=$this->c->png($logo); // 2.37.0 · el logo de la subcuenta, si tiene
   if($firmaPng!==null&&$firmaPng!==''){[$this->firma,$fw,$fh]=$this->c->png($firmaPng);$this->medFirma=[$fw,$fh];}
   $this->nueva(true);
@@ -85,7 +87,7 @@ final class ConvenioPdf {
    case 'p':
     $txt=implode('',array_map(fn($r)=>is_array($r)?$r[0]:'',$b[1]));
     if(str_starts_with(trim($txt),'ANEXO')){$this->nueva();}
-    if($b['titulo']){$this->y+=12;$this->cabe(self::INTER*3);}
+    if($b['titulo']){$this->y+=12;$this->cabe(self::INTER*4.5);} // 2.39.1 · el título va con al menos 3 líneas de su cláusula
     $this->y+=$b['arriba'];
     $runs=$b['negrita']||$b['titulo']?array_map(fn($r)=>is_array($r)?[$r[0],true]:$r,$b[1]):$b[1];
     $this->parrafo($runs,$b['lista']?14.4:0,$b['centro']);$this->y+=$b['titulo']?1:5.8;break;
@@ -113,8 +115,12 @@ final class ConvenioPdf {
    $w+=($lin?$esp:0)+$pw;$lin[]=$p;
   }
   if($lin)$lineas[]=[$lin,false];
-  foreach($lineas as [$l,$just]){
-   if($paginar)$this->cabe($inter);
+  // 2.39.1 · Sin líneas sueltas: si el párrafo no cabe entero, al menos dos líneas a cada lado del salto (o entero en la página nueva).
+  $corte=-1;$n=count($lineas);
+  if($paginar){$caben=(int)floor((self::ABAJO-$this->y)/$inter+1e-6);
+   if($caben<$n&&$caben>0){if($caben<2||$n<=3)$corte=0;elseif($n-$caben<2)$corte=$n-2;}}
+  foreach($lineas as $i=>[$l,$just]){
+   if($i===$corte)$this->nueva();elseif($paginar)$this->cabe($inter);
    $nat=0;foreach($l as $i=>$p)$nat+=self::anchoPal($p,$tam)+($i?$esp:0);
    $extra=$just&&!$centro&&count($l)>1?($ancho-$nat)/(count($l)-1):0;
    $tr=[];foreach($l as $i=>$p)foreach($p as $j=>[$t,$n])$tr[]=[($i&&!$j?' ':'').$t,$n];
@@ -171,15 +177,30 @@ final class ConvenioPdf {
   $this->y=$y+$h2+10;
  }
  private function cronograma(array $cab,array $filas):void{
-  $anchos=[0.12,0.30,0.18,0.25,0.15];$tam=9.4;$this->y+=10;
+  $anchos=[0.10,0.24,0.14,0.28,0.24];$tam=9.4;$this->y+=10;
   $enc=function()use($cab,$anchos,$tam){$x=self::L;$lins=[];$alto=0;foreach($cab as $i=>$c){$w=self::ANCHO*$anchos[$i];$l=$this->medirLineas($c['t'],true,$tam,$w-10);$lins[]=[$x,$w,$l];$alto=max($alto,count($l)*($tam+2.4)+10);$x+=$w;}
    foreach($lins as [$x,$w,$l]){$this->c->rect($x,$this->y,$w,$alto,self::GRIS,self::BORDE);$yy=$this->y+($alto-count($l)*($tam+2.4))/2+$tam;foreach($l as $t){$this->c->texto($x+($w-PdfLienzo::ancho($t,true,$tam))/2,$yy,[[$t,true]],$tam);$yy+=$tam+2.4;}}
    $this->y+=$alto;};
-  $this->cabe(60);$enc();
+  $xa=self::L+self::ANCHO*(1-$anchos[4]);$wa=self::ANCHO*$anchos[4];
+  $hf=$filas?max(22,160/count($filas)):22; // 2.39.1 · con pocos meses, filas más altas para que quepan sello, firma y nombre
+  $this->cabe(min(60+$hf*count($filas),self::ABAJO-self::ARRIBA));$enc();$ini=$this->y;
   foreach($filas as $f){
-   if($this->y+22>self::ABAJO){$this->nueva();$enc();}
-   $x=self::L;foreach([[$f['n'],false],[$f['mes'],false],[$f['anio'],false],[$f['modalidad_mes'],true],['',false]] as $i=>[$t,$n]){$w=self::ANCHO*$anchos[$i];$this->c->rect($x,$this->y,$w,22,null,self::BORDE);$t=(string)$t;$this->c->texto($x+($w-PdfLienzo::ancho($t,$n,$tam))/2,$this->y+14.6,[[$t,$n]],$tam);$x+=$w;}
-   $this->y+=22;
+   if($this->y+$hf>self::ABAJO){$this->admon($xa,$wa,$ini,$this->y);$this->nueva();$enc();$ini=$this->y;}
+   $x=self::L;foreach([[$f['n'],false],[$f['mes'],false],[$f['anio'],false],[$f['modalidad_mes'],true]] as $i=>[$t,$n]){$w=self::ANCHO*$anchos[$i];$this->c->rect($x,$this->y,$w,$hf,null,self::BORDE);$t=(string)$t;$this->c->texto($x+($w-PdfLienzo::ancho($t,$n,$tam))/2,$this->y+$hf/2+3.6,[[$t,$n]],$tam);$x+=$w;}
+   $this->y+=$hf;
   }
+  if($this->y>$ini)$this->admon($xa,$wa,$ini,$this->y);
+ }
+ /** 2.39.1 · Un solo cuadro «Firma/Sello Admón.» del alto de las filas de esta página: sello, firma y nombre, centrados. */
+ private const ADMON=['MSc. Carlos E. Morgado Ramírez','Director de Finanzas y Administración ASOCIM'];
+ private function admon(float $x,float $w,float $y0,float $y1):void{
+  $this->c->rect($x,$y0,$w,$y1-$y0,null,self::BORDE);
+  [$ks,$sw,$sh]=$this->img['sello-administracion'];[$kf,$fw,$fh]=$this->img['firma-director-finanzas'];
+  $tam=7;$lin=[];foreach(self::ADMON as $i=>$t)foreach($this->medirLineas($t,$i===0,$tam,$w-8) as $l)$lin[]=[$l,$i===0];
+  $hs=64;$hf=50;$ht=count($lin)*($tam+2)+4;$total=$hs+$hf+$ht;$k=min(1,($y1-$y0-12)/$total);
+  $yy=$y0+($y1-$y0-$total*$k)/2;$cx=$x+$w/2;
+  $a=$hs*$k;$this->c->imagen($ks,$cx-$a*$sw/$sh/2,$yy,$a*$sw/$sh,$a);$yy+=$a;
+  $a=$hf*$k;$this->c->imagen($kf,$cx-$a*$fw/$fh/2,$yy,$a*$fw/$fh,$a);$yy+=$a+4*$k;
+  $t=$tam*max(0.75,$k);foreach($lin as [$l,$neg]){$yy+=$t;$this->c->texto($cx-PdfLienzo::ancho($l,$neg,$t)/2,$yy,[[$l,$neg]],$t);$yy+=2*$k;}
  }
 }

@@ -481,7 +481,7 @@ const state = {
   contratos: {q: '', estado: '', p: 0, sk: 'creado_en', sd: -1},
   contactos: {tab: 'clientes', q: '', p: 0, sk: 'ultimo', sd: -1, consulta: '', resultados: null, aviso: '', buscando: false, error: ''},
   nuevo: null,
-  detalle: {verPdf: false},
+  detalle: {verPdf: true}, // 2.39.1 · la vista previa se ve abierta
   personas: {q: '', p: 0},
   registro: {q: '', tipo: '', p: 0},
   tareas: {q: '', estado: 'abiertas', resp: '', p: 0, sk: 'vence', sd: 1},
@@ -909,7 +909,7 @@ V.detalle = {
       enlace += `<div class="form-ft" style="justify-content:flex-start">${can('enviar') ? `<button class="btn btn-sm" type="button" data-act="enlace">${icon('refresh')}Enviar un enlace nuevo</button>` : ''}${can('revocar') ? `<button class="btn btn-sm btn-danger" type="button" data-act="revocar">Revocar enlace</button>` : ''}</div>`;
     }
     const pdfBtns = [];
-    if (e === 'BORRADOR') pdfBtns.push(`<a class="btn btn-sm btn-tint" href="/api/contratos/${d.uid}/pdf/previa?workspace=${encodeURIComponent(ws.current())}" target="_blank" rel="noopener">${icon('download')}Vista previa del PDF</a>`);
+    if (e === 'BORRADOR') pdfBtns.push(`<a class="btn btn-sm btn-tint" href="/api/contratos/${d.uid}/pdf/previa?workspace=${encodeURIComponent(ws.current())}" target="_blank" rel="noopener">${icon('download')}Descargar PDF</a>`); // 2.39.1 · la vista previa se ve abajo, en la app
     if (d.pdfs?.enviado) pdfBtns.push(`<a class="btn btn-sm" href="/api/contratos/${d.uid}/pdf/enviado?workspace=${encodeURIComponent(ws.current())}" target="_blank" rel="noopener">${icon('download')}PDF enviado</a>`);
     if (d.pdfs?.firmado) pdfBtns.push(`<a class="btn btn-sm btn-tint" href="/api/contratos/${d.uid}/pdf/firmado?workspace=${encodeURIComponent(ws.current())}" target="_blank" rel="noopener">${icon('download')}PDF firmado</a>`);
     const pdfSrc = e === 'BORRADOR' ? 'previa' : d.pdfs?.firmado ? 'firmado' : d.pdfs?.enviado ? 'enviado' : '';
@@ -930,10 +930,16 @@ V.detalle = {
         ${panel('Cliente', e === 'BORRADOR' ? 'Puedes corregirlo mientras sea borrador.' : 'El PDF enviado no cambia.', kv([['Nombre', esc(d.cliente.nombre)], ['Cédula', esc(d.cliente.cedula || '—')], ['Teléfono', esc(d.cliente.telefono || '—')], ['Correo', esc(d.cliente.correo)]]) + (conv.length ? `<p class="f-note">${int(conv.length)} convenio${conv.length === 1 ? '' : 's'} más con este correo · <a href="${href('/con-convenio')}" data-ficha-correo="${esc(d.cliente.correo)}">Ver ficha</a></p>` : ''), e === 'BORRADOR' && can('editar') ? `<button class="btn btn-sm" type="button" data-act="cliente">${icon('edit')}Corregir datos</button>` : '')}
         ${panel('Enlace de firma', '', enlace)}
       </div>
-      <div class="mt">${panel('Convenio', e === 'BORRADOR' ? 'Así quedará el convenio con los datos de este borrador. Se conserva la versión al preparar su enlace.' : 'El documento de esta versión.', (pdfBtns.length ? `<div class="acts">${pdfBtns.join('')}${pdfSrc ? `<button class="btn btn-sm" type="button" data-pdf-toggle>${state.detalle.verPdf ? 'Ocultar' : 'Verlo aquí'}</button>` : ''}</div>` : '<p class="muted" style="margin:0">Todavía no hay un PDF para este convenio.</p>') + (state.detalle.verPdf && pdfSrc ? `<iframe class="pdf-frame" title="Convenio en PDF" src="/api/contratos/${d.uid}/pdf/${pdfSrc}?workspace=${encodeURIComponent(ws.current())}"></iframe>` : ''))}</div>
+      <div class="mt">${panel('Convenio', e === 'BORRADOR' ? 'Así quedará el convenio con los datos de este borrador. Se conserva la versión al preparar su enlace.' : 'El documento de esta versión.', (pdfBtns.length ? `<div class="acts pdf-acts">${pdfBtns.join('')}${pdfSrc ? `<button class="btn btn-sm" type="button" data-pdf-toggle aria-expanded="${state.detalle.verPdf}">${icon(state.detalle.verPdf ? 'eyeOff' : 'eye')}${state.detalle.verPdf ? 'Ocultar vista previa' : 'Ver vista previa'}</button>` : ''}</div>` : '<p class="muted" style="margin:0">Todavía no hay un PDF para este convenio.</p>') + (state.detalle.verPdf && pdfSrc ? `<agora-pdf class="pdf-vista" src="/api/contratos/${d.uid}/pdf/${pdfSrc}?workspace=${encodeURIComponent(ws.current())}&h=${pdfHuella(d)}"></agora-pdf>` : ''))}</div>
       <div class="mt">${panel('Cuotas', `${int(q.length)} pago${q.length === 1 ? '' : 's'} · ${t.cuotas_por_mes === 1 ? 'una al mes' : t.cuotas_por_mes + ' al mes'}`, table([{k: 'numero', l: 'Cuota', n: 1, f: int}, {k: 'vencimiento', l: 'Vence', f: v => esc(fday(v))}, {k: 'mes', l: 'Mes del curso', n: 1, f: int}, {k: 'monto', l: 'Monto', n: 1, f: v => esc(money(v))}], q, {empty: 'Sin cuotas.'}))}</div>`;
   },
 };
+/** 2.39.1 · Huella de los datos del convenio: cambia si se edita el borrador, para no mostrar una vista previa vieja. */
+function pdfHuella(d) {
+  const t = JSON.stringify([d.estado, d.version, d.contractVersion, d.calculo, d.cliente, d.observaciones, d.descuento, d.pdfs]);
+  let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
 function editarCalculo(d) {
   if (d.formato === 'ieso') return editarIeso(d);
   const t = terminosDe(d), nueva = d.estado !== 'BORRADOR';
@@ -4948,7 +4954,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.39.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.39.1').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -11916,4 +11922,51 @@ Object.values(MODS).forEach(m => { if (m && GRUPOS[m.g] && m.g !== 'general') m.
     marcar(app); return true;
   };
   if (!arrancar()) document.addEventListener('DOMContentLoaded', arrancar, {once: true});
+})();
+
+/** 2.39.1 · Vista previa del PDF dentro de la app (pedido del usuario: en el iPhone el marco decía «Open»).
+ * <agora-pdf src="/api/...pdf"> dibuja cada página con pdf.js (en /assets/pdfjs, servido por nuestro servidor, sin CDN).
+ * El documento queda en memoria por dirección: al repintar la pantalla no se vuelve a descargar. */
+(() => {
+  if (!window.customElements || customElements.get('agora-pdf')) return;
+  const docs = new Map(); let lib = null;
+  const cargarLib = () => lib || (lib = import('/assets/pdfjs/pdf.min.js?v=4.10.38').then(m => { m.GlobalWorkerOptions.workerSrc = '/assets/pdfjs/pdf.worker.min.js?v=4.10.38'; return m; }).catch(e => { lib = null; throw e; }));
+  const abrir = src => {
+    if (docs.has(src)) return docs.get(src);
+    if (docs.size > 6) docs.clear();
+    const p = (async () => {
+      const [m, r] = await Promise.all([cargarLib(), fetch(src, {credentials: 'same-origin'})]);
+      if (!r.ok) throw new Error('http ' + r.status);
+      return m.getDocument({data: new Uint8Array(await r.arrayBuffer()), isEvalSupported: false, standardFontDataUrl: '/assets/pdfjs/standard_fonts/'}).promise;
+    })();
+    docs.set(src, p); p.catch(() => docs.delete(src)); return p;
+  };
+  class AgoraPdf extends HTMLElement {
+    connectedCallback() {
+      const src = this.getAttribute('src'); if (!src) return;
+      const vez = this._vez = (this._vez || 0) + 1;
+      this.setAttribute('aria-busy', 'true');
+      this.innerHTML = '<div class="apdf-cargando" role="status"><span class="apdf-hoja" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Preparando el documento…</span></div>';
+      abrir(src).then(async doc => {
+        const ancho = Math.max(240, this.clientWidth - 20), dpr = Math.min(2, window.devicePixelRatio || 1), hojas = [];
+        for (let n = 1; n <= doc.numPages; n++) {
+          if (vez !== this._vez || !this.isConnected) return;
+          const pg = await doc.getPage(n), v0 = pg.getViewport({scale: 1}), vp = pg.getViewport({scale: ancho / v0.width * dpr});
+          const cv = document.createElement('canvas'); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+          cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Página ${n} de ${doc.numPages}`);
+          await pg.render({canvasContext: cv.getContext('2d'), viewport: vp}).promise;
+          hojas.push(cv);
+          if (n === 1) { this.innerHTML = ''; }
+          this.appendChild(cv);
+        }
+        this.removeAttribute('aria-busy');
+      }).catch(() => {
+        if (vez !== this._vez) return;
+        this.removeAttribute('aria-busy');
+        this.innerHTML = '<p class="apdf-error">No se pudo mostrar el documento aquí. Usa «Descargar PDF» para abrirlo.</p>';
+      });
+    }
+    disconnectedCallback() { this._vez = (this._vez || 0) + 1; }
+  }
+  customElements.define('agora-pdf', AgoraPdf);
 })();

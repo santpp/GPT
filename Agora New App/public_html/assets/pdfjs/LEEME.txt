@@ -1,0 +1,3 @@
+pdf.js 4.10.38 (Mozilla, licencia Apache 2.0, ver LICENSE.txt), compilación «legacy» para teléfonos más antiguos.
+Agora New App 2.39.1: muestra el PDF del convenio dentro de la app (iPhone no muestra PDF en un marco).
+Se sirve desde nuestro servidor, sin CDN.

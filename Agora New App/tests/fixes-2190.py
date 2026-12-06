@@ -46,7 +46,7 @@ def cabecera(c,path):
 # ---- código fuente
 falta=[]
 for dp,dn,fn in os.walk(RAIZ):
-    if '/.git' in dp or '/fonts' in dp or '/storage' in dp:continue
+    if '/.git' in dp or '/fonts' in dp or '/storage' in dp or '/pdfjs' in dp:continue  # 2.39.1 · pdf.js es de Mozilla (Apache 2.0), lleva su licencia
     for f in fn:
         if f.rsplit('.',1)[-1] in('php','js','css','html','py') and f!='config.php':
             if '© 2026-2027 Santiago Rafael Pérez Pérez' not in open(os.path.join(dp,f),encoding='utf-8').read()[:700]:falta.append(f)
