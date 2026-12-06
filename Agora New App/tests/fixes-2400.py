@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
-"""Agora New App 2.40.0 · Bandeja: recorrido de la conversación (pedido del usuario).
-Arriba del chat, en orden: publicación comentada (enlace y miniatura), comentario exacto, automatización y palabra
+"""Agora New App 2.40.0 / 2.40.1 · Bandeja: recorrido de la conversación (pedido del usuario).
+2.40.1: se abre en una ventana con el botón «Recorrido» de la ficha (no va arriba del chat) y sin morado. En orden: publicación comentada (enlace y miniatura), comentario exacto, automatización y palabra
 clave, DM automático y la respuesta por DM. Se ve de un vistazo si empezó por comentario, por DM directo o por una
 automatización. Cada burbuja saliente dice si fue una persona o una automatización.
 Usa la cuenta simulada (/__hilo) y deja las conversaciones como estaban.
@@ -45,51 +45,57 @@ try:
         for w,h,nom in ((1280,800,'escritorio'),(390,844,'teléfono')):
             pg=entrar(br,A,w,h)
             pg.route('https://scontent.cdninstagram.test/**',lambda r:r.fulfill(body=IMG,content_type='image/png'))
-            pg.evaluate("localStorage.removeItem('agora.hilo.plegado')")
             pg.goto(B+'/bandeja');pg.wait_for_selector('[data-live-id="c0"]',timeout=20000)
             def abrir(cv):
-                pg.locator(f'[data-live-id="{cv}"]').click();pg.wait_for_selector('#live-hilo:not([hidden]) .hl-barra',timeout=20000);pg.wait_for_timeout(1200)
-                return pg.locator('#live-hilo').inner_text()
-            def atras():
+                pg.locator(f'[data-live-id="{cv}"]').click();pg.wait_for_selector('#live-log .bubble',timeout=20000);pg.wait_for_timeout(1200)
+                ok(pg.locator('#live-hilo, #live-messages .hl-barra').count()==0,f'{nom} {cv}: nada nuevo arriba del chat (no invade la conversación)')
+                pg.click('#live-contact-toggle');pg.wait_for_selector('.live-profile-controls #live-hilo-abrir',timeout=15000)
+                ok(pg.locator('#live-hilo-abrir').inner_text().strip()=='Recorrido' and pg.locator('#live-hilo-abrir').is_visible(),f'{nom} {cv}: botón «Recorrido» en la ficha')
+                pg.click('#live-hilo-abrir');pg.wait_for_selector('#action-dialog[open] .hl-pasos',timeout=10000);pg.wait_for_timeout(900)
+                ok('Recorrido de la conversación' in pg.locator('#dialog-content h2').inner_text(),f'{nom} {cv}: se abre en ventana')
+                return pg.locator('#action-dialog').inner_text()
+            def cerrar():
+                if pg.locator('#action-dialog[open]').count():pg.keyboard.press('Escape');pg.wait_for_timeout(300)
+                if pg.locator('#live-profile-close').is_visible():pg.click('#live-profile-close');pg.wait_for_timeout(300)
                 if w<500:pg.evaluate('window.agoraChatAtras&&window.agoraChatAtras()');pg.wait_for_timeout(700)
+            def sin_morado(sel):
+                return pg.evaluate("""(sel)=>{const out=[];for(const el of document.querySelectorAll(sel)){for(const p of ['color','backgroundColor','borderLeftColor']){const m=getComputedStyle(el)[p].match(/\\d+(\\.\\d+)?/g);if(!m)continue;const [r,g,b,a]=m.map(Number);if(a===0)continue;if(b>=100&&r>=100&&r>g+40&&b>g+40)out.push(el.className+' '+p+' '+getComputedStyle(el)[p])}}return out}""",sel)
             # Comentario
             t=abrir('c0')
             ok('Inició por un comentario en Instagram' in t,f'{nom}: comentario · se ve cómo empezó')
-            post=pg.locator('#live-hilo a.hl-post')
+            post=pg.locator('#action-dialog a.hl-post')
             ok(post.count()==1 and post.get_attribute('href')=='https://www.instagram.com/p/C0Ejemplo123/' and post.get_attribute('target')=='_blank' and 'noopener' in (post.get_attribute('rel') or ''),f'{nom}: enlace a la publicación (pestaña nueva)')
-            ok(pg.evaluate("(()=>{const i=document.querySelector('#live-hilo .hl-post img');return !!i&&i.complete&&i.naturalWidth>0})()") and 'Nuevo curso intensivo de inglés' in t,f'{nom}: miniatura y texto de la publicación')
-            pasos=[x.inner_text() for x in pg.locator('#live-hilo .hl-paso').all()]
+            ok(pg.evaluate("(()=>{const i=document.querySelector('#action-dialog .hl-post img');return !!i&&i.complete&&i.naturalWidth>0})()") and 'Nuevo curso intensivo de inglés' in t,f'{nom}: miniatura y texto de la publicación')
+            pasos=[x.inner_text() for x in pg.locator('#action-dialog .hl-paso').all()]
             ok(len(pasos)==4 and pasos[0].startswith('Comentario') and pasos[1].startswith('Automatización') and pasos[2].startswith('DM automático') and 'respuesta' in pasos[3].lower(),f'{nom}: los 4 pasos en orden {[x.split(chr(10))[0] for x in pasos]}')
             ok('«Info por favor 🙌»' in pasos[0] and 'Contacto' in pasos[0],f'{nom}: el comentario exacto, marcado como del contacto')
             ok('Instagram · Comentario INFO → DM' in pasos[1] and 'Palabra clave' in pasos[1] and 'INFO' in pasos[1],f'{nom}: la automatización con su nombre y la palabra clave')
             ok('Automatización' in pasos[2] and 'Gracias por comentar' in pasos[2],f'{nom}: el DM automático marcado como automatización')
             ok('precio y los horarios' in pasos[3] and 'Contacto' in pasos[3],f'{nom}: su respuesta por DM')
-            ok(pg.locator('#live-hilo .hl-paso:nth-child(2) .hl-clave').is_visible(),f'{nom}: la palabra clave se ve (no queda cortada)')
+            ok(pg.evaluate("(()=>{const d=document.querySelector('#action-dialog');return d.scrollWidth<=d.clientWidth+1})()") and pg.evaluate('document.documentElement.scrollWidth')<=w,f'{nom}: la ventana no se desborda')
+            m=sin_morado('#action-dialog .hilo, #action-dialog .hilo *');ok(not m,f'{nom}: la ventana no usa morado {m[:3]}')
+            # tocar un paso cierra la ventana y lleva al mensaje
+            pg.locator('#action-dialog .hl-paso').nth(3).click();pg.wait_for_timeout(600)
+            ok(pg.locator('#action-dialog[open]').count()==0 and pg.locator('.bubble.hl-marca').count()==1,f'{nom}: tocar un paso cierra la ventana y marca su mensaje')
             por=[x.inner_text() for x in pg.locator('.msg-por').all()]
             ok(any(x.startswith('Automatización') and 'INFO' in x for x in por) and 'Paola Rojas' in por,f'{nom}: cada burbuja saliente dice quién la envió {por}')
             ok(pg.locator('.msg-por-auto').count()>=1 and pg.locator('.msg-por-persona').count()>=1,f'{nom}: automatización y persona se distinguen')
+            m=sin_morado('#live-log .msg-por, #live-log .msg-por *, #live-log .comment-tag, #live-log .origin-note');ok(not m,f'{nom}: el chat no usa morado {m[:3]}')
             ok(pg.evaluate('document.documentElement.scrollWidth')<=w,f'{nom}: sin desborde')
-            ok(pg.locator('.origin-note').count()==0,f'{nom}: sin el aviso viejo repetido')
-            # tocar un paso lleva al mensaje
-            pg.locator('#live-hilo .hl-paso').nth(3).click();pg.wait_for_timeout(500)
-            ok(pg.locator('.bubble.hl-marca').count()==1,f'{nom}: tocar un paso marca su mensaje en el chat')
-            # ocultar y recordar
-            pg.locator('[data-hl-toggle]').click();pg.wait_for_timeout(300)
-            ok(not pg.locator('#live-hilo .hl-cuerpo').is_visible() and 'Ver recorrido' in pg.locator('[data-hl-toggle]').inner_text(),f'{nom}: «Ocultar» lo pliega y deja la línea de origen')
-            atras();t=abrir('c1')
-            ok(not pg.locator('#live-hilo .hl-cuerpo').is_visible(),f'{nom}: queda plegado al abrir otra conversación')
-            pg.locator('[data-hl-toggle]').click();pg.wait_for_timeout(300)
-            ok(pg.locator('#live-hilo .hl-cuerpo').is_visible(),f'{nom}: «Ver recorrido» lo vuelve a abrir')
+            cerrar()
             # DM directo
-            ok('Inició por DM directo en Instagram' in t and pg.locator('#live-hilo .hl-post').count()==0,f'{nom}: DM directo · sin publicación')
-            pasos=[x.inner_text() for x in pg.locator('#live-hilo .hl-paso').all()]
+            t=abrir('c1')
+            ok('Inició por DM directo en Instagram' in t and pg.locator('#action-dialog .hl-post').count()==0,f'{nom}: DM directo · sin publicación')
+            pasos=[x.inner_text() for x in pg.locator('#action-dialog .hl-paso').all()]
             ok(len(pasos)==2 and 'tienen cursos de francés' in pasos[0] and 'Paola Rojas' in pasos[1],f'{nom}: DM directo · primer mensaje y quién respondió')
+            cerrar()
             # Automatización
-            atras();t=abrir('c2')
+            t=abrir('c2')
             ok('Inició por una automatización' in t,f'{nom}: automatización · se ve cómo empezó')
-            pasos=[x.inner_text() for x in pg.locator('#live-hilo .hl-paso').all()]
+            pasos=[x.inner_text() for x in pg.locator('#action-dialog .hl-paso').all()]
             ok(len(pasos)==3 and 'Recordatorio de cita' in pasos[0] and 'Automatización' in pasos[1] and 'ahí estaré' in pasos[2],f'{nom}: automatización · flujo, mensaje y respuesta')
             ok(pg.evaluate('document.documentElement.scrollWidth')<=w,f'{nom}: sin desborde (automatización)')
+            cerrar()
             ok(not pg.errs,f'{nom}: sin errores en la página {pg.errs[:2]}')
             pg.context.close()
         br.close()

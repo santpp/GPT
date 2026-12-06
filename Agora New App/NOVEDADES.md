@@ -1,5 +1,10 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.40.1 · Recorrido en ventana y sin morado (6 dic, pedido del usuario):**
+- El recorrido de la conversación ya **no va arriba del chat**: se abre en una **ventana** con el botón **«Recorrido»** de la **ficha** del contacto (junto a «Asignar» y «Editar»). El chat queda como antes.
+- En la ventana los pasos van uno debajo del otro, con el texto completo. Tocar un paso cierra la ventana y lleva a ese mensaje.
+- **Sin morado** en la Bandeja: vino para el contacto y las personas del equipo; azul para las automatizaciones (también «Comentario en una publicación…» y las etiquetas de quién envió cada mensaje).
+
 **Novedades 2.40.0 · Bandeja: recorrido de cada conversación (6 dic, pedido del usuario):**
 - **Arriba del chat** (sin cambiar el resto de la Bandeja) una línea dice cómo empezó la conversación: **«Inició por un comentario en Instagram/Facebook/TikTok»**, **«Inició por DM directo»** o **«Inició por una automatización»**.
 - Debajo, en orden y con fecha y hora: la **publicación** donde comentó (miniatura, texto y «Ver publicación»), su **comentario exacto**, la **automatización** que se activó (con su nombre y la **palabra clave**), el **DM automático** que se le envió y **su respuesta por DM**. Si empezó por DM: su primer mensaje y quién respondió.
