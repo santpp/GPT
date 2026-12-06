@@ -7,6 +7,7 @@ use Agora\Core\{DB,Http};use Agora\Security\Auth;
  * 2.1.17 · Gestión unificada de usuarios para MASTER y SUPERADMIN (agency/usuarios).
  *  GET  agency/usuarios            Todos los usuarios a su alcance: agencia + subcuentas (MASTER: todas; SUPERADMIN: las asignadas).
  *  PUT  agency/usuarios            Edita nombre, correo, rol (campo rolNuevo), estado y subcuentas de cualquier usuario a su alcance.
+ *  POST agency/usuarios/clave-temporal  2.39.0 · Crea una clave temporal para copiar y enviar (se muestra una vez).
  *  POST agency/usuarios/clave      Manda el enlace para crear una clave nueva (o reenvía la invitación). Ágora no pone ni genera claves (2.24.0).
  * Reglas: nadie edita al MASTER salvo el MASTER; nadie asigna el rol MASTER; solo el MASTER cruza la frontera
  * agencia ↔ subcuenta (crear o quitar un Superadmin); nadie se desactiva ni se cambia el rol a sí mismo.
@@ -19,6 +20,7 @@ final class UsuariosAgencia {
   if($p==='agency/usuarios'&&$m==='GET')return $this->listar();
   if($p==='agency/usuarios'&&$m==='PUT')return $this->guardar($b);
   if($p==='agency/usuarios/clave'&&$m==='POST')return $this->clave($b);
+  if($p==='agency/usuarios/clave-temporal'&&$m==='POST')return $this->claveTemporal($b); // 2.39.0
   Http::fail('Ruta no disponible.',404);
  }
  private function esMaster():bool{return $this->auth->user['role']==='MASTER';}
@@ -96,6 +98,16 @@ final class UsuariosAgencia {
    $nombres=[];foreach($this->db->all('SELECT id,subaccount FROM agora_tenants LIMIT 1000') as $t)$nombres[(int)$t['id']]=$t['subaccount'];
    return ['ok'=>true,'usuario'=>$this->publico($this->db->one('SELECT * FROM agora_users WHERE id=?',[$id]),$nombres)];
   });
+ }
+ /** 2.39.0 · Clave temporal para copiar y enviar (pedido del usuario). Mismas reglas que el enlace: nunca a dueños ni a uno mismo. */
+ public function claveTemporal(array $b):array{
+  $id=Http::integer($b['id']??0,1,PHP_INT_MAX);
+  $u=$this->db->one('SELECT * FROM agora_users WHERE id=?',[$id]);if(!$u)Http::fail('Usuario no encontrado.',404);
+  if($e=$this->editable($u))Http::fail($e,403);
+  if((int)$u['id']===(int)$this->auth->user['id'])Http::fail('Para tu propia contraseña usa Mi perfil.',403);
+  $this->auth->rate('clave-temporal:'.$this->auth->user['id'],20,3600);
+  $c=\Agora\Services\ClaveTemporal::poner($this->db,$u);$this->auth->audit('usuario.clave_temporal','usuario',(string)$u['id']);
+  return ['ok'=>true,'clave'=>$c];
  }
  public function clave(array $b):array{
   $id=Http::integer($b['id']??0,1,PHP_INT_MAX);

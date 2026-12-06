@@ -58,6 +58,8 @@ try{
  // 2.29.0 · Permisos individuales por módulo: una persona sin «ver» (o sin la acción) en un módulo no usa sus rutas.
  // 2.31.0 · «Entrar como»: mientras un dueño mira como otra persona, nada se escribe (salir y cerrar sesión sí).
  if($api->a->viewer&&$method!=='GET'&&!in_array($path,['entrar-como/salir','logout','reportes'],true))\Agora\Core\Http::fail('Estás viendo Ágora como '.$api->a->user['name'].': solo se puede mirar. Toca «Salir» para volver a tu cuenta.',403);
+ // 2.39.0 · Con una clave temporal, primero se crea la clave propia: nada más se guarda hasta entonces.
+ if($api->a->user&&!$api->a->viewer&&(int)($api->a->user['clave_temporal']??0)&&$method!=='GET'&&!in_array($path,['clave/temporal','logout','reportes','session/csrf','push','biometria'],true))\Agora\Core\Http::fail('Antes de seguir, crea tu propia clave.',403);
  if($api->a->user)\Agora\Security\Modulos::exigir($api->a,$db,$path,$method);
  if($api->a->user&&$method!=='GET'){$tw=(int)($_SERVER['HTTP_X_WORKSPACE_ID']??0);if($tw>0&&is_dir($vivoDir))@file_put_contents("$vivoDir/gen-$tw",bin2hex(random_bytes(6)));}
  if($api->a->user&&$method==='GET'&&in_array($path,['workspace/dashboard','workspace/board-month','workspace/dia','workspace/ads','workspace/eficacia','workspace/campanas','workspace/indicadores'],true)){

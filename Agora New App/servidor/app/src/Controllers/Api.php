@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.38.7'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.39.0'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -42,6 +42,7 @@ final class Api {
   if($m==='GET'&&$p==='yo')return ['usuario'=>$this->a->publicUser($this->a->user)];
   if($m==='GET'&&$p==='me')return $this->a->me();
   if($m==='POST'&&$p==='clave')return $this->u->password($b);
+  if($m==='POST'&&$p==='clave/temporal')return $this->u->claveTemporal($b); // 2.39.0 · crear la clave propia al entrar con una temporal
   if($p==='profile'&&in_array($m,['GET','PUT']))return $this->u->profile($m,$b);
   if($p==='ui/texts'&&in_array($m,['GET','PUT','DELETE']))return $this->ag->texts($m,$b);
   if($p==='workspace/connections'&&$m==='GET')return ['items'=>array_map(fn($t)=>['id'=>(int)$t['id'],'name'=>$t['subaccount'],'currency'=>$t['currency']],$this->a->tenants()),'reason'=>null];
@@ -176,6 +177,13 @@ final class Api {
   // 2.22.0 · Invitar a una persona (pedido del usuario): se crea sin clave, le llega una invitación por correo y crea su clave al entrar
   // la primera vez con un código. Si la subcuenta está conectada y se pide, también se crea en la cuenta con los permisos de su rol.
   if($p==='workspace/usuarios/invitar'&&$m==='POST'){$this->a->manage();return $this->invitarPersona($b);}
+  if($p==='workspace/usuarios/clave-temporal'&&$m==='POST'){ // 2.39.0
+   $this->a->manage();$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=?',[Http::integer($b['id']??0,1,PHP_INT_MAX),(int)$this->a->tenant]);
+   if(!$u)Http::fail('Usuario no encontrado en esta subcuenta.',404);
+   if((int)$u['id']===(int)$this->a->user['id'])Http::fail('Tu propia clave se cambia en Mi perfil.',403);
+   if($this->a->user['role']==='ADMIN'&&$u['role']==='ADMIN')Http::fail('Solo los dueños pueden crear una clave temporal para alguien de Administración.',403);
+   $this->a->rate('clave-temporal:'.$this->a->user['id'],20,3600);
+   $c=\Agora\Services\ClaveTemporal::poner($this->db,$u);$this->a->audit('usuario.clave_temporal','usuario',(string)$u['id']);return ['ok'=>true,'clave'=>$c];}
   if($p==='workspace/usuarios/invitacion'&&$m==='POST'){
    $this->a->manage();$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=?',[Http::integer($b['id']??0,1,PHP_INT_MAX),(int)$this->a->tenant]);
    if(!$u)Http::fail('Usuario no encontrado en esta subcuenta.',404);
@@ -323,6 +331,9 @@ final class Api {
    if(($b['enCuenta']??false)===true)$cuenta=(new \Agora\Services\UsuariosCuenta($this->db,$this->config))->crear($t,$u,$externo!==''?$externo:null);
    elseif($externo!=='')(new \Agora\Services\UserLinks($this->db))->set($t,$id,$externo);
    if($cuenta&&$cuenta['ok'])$this->a->audit('usuario.cuenta','usuario',(string)$id,['accion'=>$cuenta['accion']]);
+   if(($b['acceso']??'invitacion')==='clave'){ // 2.39.0 · clave temporal para copiar y enviar (sin correo)
+    $clave=\Agora\Services\ClaveTemporal::poner($this->db,$u);$this->a->audit('usuario.clave_temporal','usuario',(string)$id);
+    return ['ok'=>true,'id'=>$id,'clave'=>$clave,'invitacion'=>null,'cuenta'=>$cuenta];}
    return ['ok'=>true,'id'=>$id,'invitacion'=>$this->invitar($u),'cuenta'=>$cuenta];
  }
  /** Manda (o reenvía) la invitación o el enlace para una clave nueva (Services/Invitaciones). Nunca lanza. */

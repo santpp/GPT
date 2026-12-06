@@ -1617,3 +1617,10 @@ main#app #view.ag[data-view="inbox"] .live-toolbar{margin:0 0 8px!important}
 :is(.lnk-btn,.link-btn,.lnk,button.link-button,.pz-link,.mg-body .link,.acc-ipb,.wg-det-btn,.launch-summary-link):hover{background:var(--fill-2,#E3E5EC)!important;text-decoration:none!important}
 :is(.lnk-btn,.link-btn,.lnk,button.link-button,.pz-link,.mg-body .link,.acc-ipb,.wg-det-btn,.launch-summary-link):active{transform:scale(.97)}
 :is(.lnk-btn,.link-btn,.lnk,button.link-button,.pz-link,.mg-body .link,.acc-ipb,.wg-det-btn,.launch-summary-link)[hidden]{display:none!important}
+/* 2.39.0 · Clave temporal */
+.acc-modo{border:0;margin:0;padding:0;min-width:0}
+.acc-modo legend{font-weight:600;font-size:13.5px;margin-bottom:6px;padding:0}
+.secret.ct-clave{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.ct-clave code{display:block;font-size:20px;letter-spacing:.04em;user-select:all;white-space:nowrap;overflow-x:auto;text-align:center;padding:6px 0}
+.ct-clave .row{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:600px){.acc-modo .pfl-ops.pfl-2{grid-template-columns:1fr}}

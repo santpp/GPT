@@ -64,7 +64,7 @@ final class Modulos {
   'fiscal.configurar'=>[['datosFiscales','editar']],'libro.ventas'=>[['libroVentas','ver']],
  ];
  /** Acciones de rutas concretas que no siguen la regla del método. */
- private const POST_ES=['workspace/usuarios/permisos'=>'editar','workspace/usuarios/invitacion'=>'crear','workspace/usuarios/cuenta'=>'editar','workspace/usuarios/enlace'=>'editar','workspace/usuarios/equipo'=>'ver',
+ private const POST_ES=['workspace/usuarios/permisos'=>'editar','workspace/usuarios/invitacion'=>'crear','workspace/usuarios/clave-temporal'=>'editar','workspace/usuarios/cuenta'=>'editar','workspace/usuarios/enlace'=>'editar','workspace/usuarios/equipo'=>'ver',
   'workspace/usuarios/borrar/desafio'=>'eliminar','workspace/migracion/exportar'=>'descargar','workspace/migracion/plantilla'=>'descargar','workspace/contact'=>'editar','workspace/contacts'=>'editar',
   'workspace/won-alert'=>'editar','workspace/embudos'=>'editar','workspace/config-mensual'=>'editar','workspace/personalizar'=>'editar','workspace/fiscal/perfil'=>'editar','workspace/fiscal/rangos'=>'crear',
   'workspace/fiscal/clientes'=>'editar','workspace/fiscal/tasas'=>'editar','contratos/calculo'=>'ver','workspace/reminders'=>'editar','workspace/campos'=>'crear'];

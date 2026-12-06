@@ -97,5 +97,13 @@ final class Users {
   }$this->auth->audit('permisos.actualizados','usuario',(string)($b['id']??'roles'));return ['ok'=>true];
  }
  private function validateRules(string $role,array $rules):void{foreach($rules as $key=>$value)if(!isset(Auth::POLICY[$key])||$key==='subcuentas.cambiar'||!is_bool($value)||($value&&!in_array($role,Auth::POLICY[$key],true)))Http::fail('Los permisos solo pueden restringir el alcance del rol.');}
- public function password(array $b):array{$u=$this->auth->requireUser();if(in_array($u['role'],['MASTER','SUPERADMIN'],true))Http::fail('La clave de una cuenta de dueño se cambia solo desde la terminal del servidor: php servidor/bin/cambiar-clave.php correo',403);if(!password_verify((string)($b['actual']??$b['clave_actual']??''),$u['password_hash']))Http::fail('Contraseña actual incorrecta.',403);$new=Http::password($b['clave_nueva']??$b['nueva']??$b['clave']??'');$this->db->run('UPDATE agora_users SET password_hash=?,auth_version=auth_version+1 WHERE id=?',[password_hash($new,PASSWORD_DEFAULT),$u['id']]);$this->db->run('DELETE FROM agora_sessions WHERE user_id=?',[$u['id']]);$this->auth->audit('clave.cambiada','usuario',(string)$u['id']);$this->auth->cookie('agora_session','',time()-3600);return ['ok'=>true,'reauthenticate'=>true];}
+ /** 2.39.0 · Quien entró con una clave temporal crea la suya (no se pide la actual: acaba de escribirla). La sesión sigue abierta. */
+ public function claveTemporal(array $b):array{
+  $u=$this->auth->requireUser();if(!(int)($u['clave_temporal']??0))Http::fail('Tu clave ya es tuya. Para cambiarla usa Mi perfil.',409);
+  $new=Http::password($b['clave']??'');if(password_verify($new,$u['password_hash']))Http::fail('Escribe una clave distinta a la temporal.',422);
+  $this->db->run('UPDATE agora_users SET password_hash=?,clave_temporal=0 WHERE id=?',[password_hash($new,PASSWORD_DEFAULT),$u['id']]);
+  $this->db->run('DELETE FROM agora_sessions WHERE user_id=? AND token_hash<>?',[$u['id'],(string)($this->auth->session['token_hash']??'')]);
+  $this->auth->audit('clave.creada','usuario',(string)$u['id']);return ['ok'=>true];
+ }
+ public function password(array $b):array{$u=$this->auth->requireUser();if(in_array($u['role'],['MASTER','SUPERADMIN'],true))Http::fail('La clave de una cuenta de dueño se cambia solo desde la terminal del servidor: php servidor/bin/cambiar-clave.php correo',403);if(!password_verify((string)($b['actual']??$b['clave_actual']??''),$u['password_hash']))Http::fail('Contraseña actual incorrecta.',403);$new=Http::password($b['clave_nueva']??$b['nueva']??$b['clave']??'');$this->db->run('UPDATE agora_users SET password_hash=?,clave_temporal=0,auth_version=auth_version+1 WHERE id=?',[password_hash($new,PASSWORD_DEFAULT),$u['id']]);$this->db->run('DELETE FROM agora_sessions WHERE user_id=?',[$u['id']]);$this->auth->audit('clave.cambiada','usuario',(string)$u['id']);$this->auth->cookie('agora_session','',time()-3600);return ['ok'=>true,'reauthenticate'=>true];}
 }

@@ -1449,7 +1449,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('click', e => {
   const t = e.target, c = s => t.closest(s);
   if (c('[data-close]')) { closeModal(); return; }
-  if (t.classList?.contains('scrim')) { closeModal(); return; }
+  if (t.classList?.contains('scrim')) { if (!modal?.querySelector('[data-fijo]')) closeModal(); return; } // 2.39.0: la ventana «Crea tu clave» no se cierra
   let el;
   if ((el = c('[data-copy]'))) { copy(el.dataset.copy, 'Enlace copiado'); return; }
   if ((el = c('.seg-b')) && el.closest('.seg')) { // 2.12.0: el Tablero usa .seg-b dentro de la barra .per (sin .seg): ese clic lo maneja el Tablero
@@ -1504,7 +1504,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches?.('tr[data-href]')) { go(e.target.dataset.href); return; }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { if (!ME && !AGORA_ME) return; e.preventDefault(); if (modal?.querySelector('.cmdk')) closeModal(); else openCmd(); return; }
-  if (e.key === 'Escape') { if (pop) closePop(); else if (modal) closeModal(); return; }
+  if (e.key === 'Escape') { if (pop) closePop(); else if (modal && !modal.querySelector('[data-fijo]')) closeModal(); return; }
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
   if (typing || e.metaKey || e.ctrlKey || e.altKey || (!ME && !AGORA_ME) || modal) return;
   const k = e.key.toLowerCase(), mods = ALL();
@@ -2425,6 +2425,7 @@ async function bootAgora() {
   if (!AG_READY) return;
   try { AGORA_ME = await agoraApi('me'); } catch { AGORA_ME = null; }
   try { vcFranja(); } catch {}
+  if (AGORA_ME?.claveTemporal && !AGORA_ME.viendoComo) setTimeout(claveCrearModal, 600); // 2.39.0 · entró con una clave temporal
   setTimeout(() => { avisosTelefono().catch(() => {}); }, 4000); // 2.32.0
   if (!AGORA_ME) { AGORA_CONN = []; ws?.reset(); return; }
   ws.setProfile(AGORA_ME);
@@ -3473,21 +3474,23 @@ async function waSubcuenta(f, id) {
 function agenciaUsuarioNuevo(accounts, selected = '') {
   if (!esSuperAdmin()) return;
   const roles = Object.keys(ROLES_SISTEMA).filter(r => r !== 'SUPERADMIN');
-  const s = openModal(modalHead('Invitar persona', 'Le llega una invitación por correo y crea su clave la primera vez que entra, con un código.') + `<form class="form" novalidate>
+  const s = openModal(modalHead('Invitar persona', 'Elige cómo entra: con una invitación por correo o con una clave temporal que tú le envías.') + `<form class="form" novalidate>
     <label class="fld">Subcuenta<select name="accountId" required>${accounts.map(a => `<option value="${esc(a.id)}" ${String(selected) === String(a.id) ? 'selected' : ''}>${esc(a.subcuenta || a.name || a.nombre)}</option>`).join('')}</select></label>
     <label class="fld">Nombre y apellido<input name="nombre" required maxlength="120"></label>
     <label class="fld">Correo<input name="correo" type="email" required></label>
     <label class="fld">Rol<select name="rol">${roles.map(r => `<option value="${r}" ${r === 'EJECUTIVO' ? 'selected' : ''}>${esc(ROLES_SISTEMA[r].l)}</option>`).join('')}</select></label>
+    ${ACC_MODO}
     <label class="fld-chk"><input type="checkbox" name="enCuenta" checked> <span><b>Crearla también en la cuenta</b> con los permisos de su rol, si la subcuenta está conectada. Si su correo ya está en la cuenta, solo se enlaza.</span></label>
     <p class="fld-err" role="alert"></p><div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Invitar persona</button></div></form>`);
+  accModoVigilar(s.querySelector('form')); // 2.39.0
   s.querySelector('form').onsubmit = async e => {
     e.preventDefault(); const f = e.currentTarget, err = f.querySelector('.fld-err'), fd = Object.fromEntries(new FormData(f));
     if (!String(fd.nombre || '').trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(fd.correo || '').trim())) { err.textContent = 'Escribe el nombre y un correo válido.'; return; }
     if (fd.enCuenta && String(fd.nombre).trim().split(/\s+/).length < 2) { err.textContent = 'Para crearla en la cuenta escribe nombre y apellido.'; return; }
     const b = f.querySelector('[type=submit]'); busy(b, true, 'Invitando…');
     try {
-      const r = await agoraApi('agency/users', {method: 'POST', body: {accountId: fd.accountId, nombre: fd.nombre.trim(), correo: fd.correo.trim(), rol: fd.rol, enCuenta: !!fd.enCuenta}});
-      closeModal(); await cargarAgencia(); if (R.view === 'agencyTeam') { try { USR = await agoraApi('agency/usuarios'); } catch {} } repaint(); invitadoModal(fd, r);
+      const r = await agoraApi('agency/users', {method: 'POST', body: {accountId: fd.accountId, nombre: fd.nombre.trim(), correo: fd.correo.trim(), rol: fd.rol, enCuenta: !!fd.enCuenta, acceso: fd.acceso || 'invitacion'}});
+      closeModal(); await cargarAgencia(); if (R.view === 'agencyTeam') { try { USR = await agoraApi('agency/usuarios'); } catch {} } repaint(); if (r?.clave) claveTemporalModal(fd.nombre, fd.correo, r.clave, r.cuenta); else invitadoModal(fd, r);
     } catch (x) { busy(b, false); err.textContent = x.message; }
   };
 }
@@ -3530,10 +3533,11 @@ async function usuarioEnlaceModal(u) {
 }
 function usuarioModal(previo) {
   const roles = Object.keys(ROLES_SISTEMA).filter(r => r !== 'SUPERADMIN');
-  const s = openModal(modalHead(previo ? 'Cambiar rol' : 'Invitar persona', previo ? esc(previo.nombre) : 'Le llega una invitación por correo y crea su clave la primera vez que entra, con un código.')
+  const s = openModal(modalHead(previo ? 'Cambiar rol' : 'Invitar persona', previo ? esc(previo.nombre) : 'Elige cómo entra: con una invitación por correo o con una clave temporal que tú le envías.')
     + `<form class="form" novalidate>
       ${previo || !equipoLibre().length ? '' : `<label class="fld">Traer del equipo de la cuenta <small>(opcional)</small><select name="enlace"><option value="">Persona nueva, sin enlazar</option>${equipoOpciones(equipoLibre(), '')}</select><span class="fld-hint">Rellena su nombre y correo, y la deja enlazada.</span></label>`}
       ${previo ? '' : `<label class="fld">Nombre completo<input name="nombre" autofocus></label><label class="fld">Correo<input name="correo" type="email"></label>
+      ${ACC_MODO}
       ${conectada() ? `<label class="fld-chk"><input type="checkbox" name="enCuenta" checked> <span><b>Crearla también en la cuenta</b> con los permisos de su rol y dejarla enlazada. Si su correo ya está en la cuenta, solo se enlaza y se le ajustan los permisos.</span></label>` : ''}`}
       <div class="seg-fld">Rol${seg('rol-sys', roles.map(r => [r, ROLES_SISTEMA[r].l]), previo?.rol || 'EJECUTIVO', 'Rol')}</div>
       <ul class="role-help">${roles.map(r => `<li><span class="rol-punto" style="--c:${ROLES_SISTEMA[r].c}"></span><span><b class="strong">${esc(ROLES_SISTEMA[r].l)}:</b> ${esc(ROLES_SISTEMA[r].d)}</span></li>`).join('')}</ul>
@@ -3541,6 +3545,7 @@ function usuarioModal(previo) {
       <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${previo ? 'Guardar rol' : 'Invitar persona'}</button></div></form>`);
   const f = s.querySelector('form');
   s.querySelector('[data-regen]')?.addEventListener('click', () => { f.clave.value = claveAzar(); });
+  if (!previo) accModoVigilar(f);
   f.enlace?.addEventListener('change', () => { const t = (EQUIPO_CUENTA?.items || []).find(x => x.id === f.enlace.value); if (t) { f.nombre.value = t.nombre; f.correo.value = t.correo; } });
   f.onsubmit = async ev => {
     ev.preventDefault();
@@ -3555,9 +3560,10 @@ function usuarioModal(previo) {
     try {
       let r;
       if (previo) r = await agoraApi('workspace/usuarios/rol', {method: 'POST', body: {id: previo.id, rol: fd.rol}});
-      else r = await agoraApi('workspace/usuarios/invitar', {method: 'POST', body: {nombre: fd.nombre, correo: fd.correo, rol: fd.rol, enlace: fd.enlace || '', enCuenta: !!fd.enCuenta}});
+      else r = await agoraApi('workspace/usuarios/invitar', {method: 'POST', body: {nombre: fd.nombre, correo: fd.correo, rol: fd.rol, enlace: fd.enlace || '', enCuenta: !!fd.enCuenta, acceso: fd.acceso || 'invitacion'}});
       closeModal(); await cargarUsuarios(true); repaint();
       if (previo) { cuentaAviso(r?.cuenta, 'Rol actualizado.'); return; }
+      if (r?.clave) return claveTemporalModal(fd.nombre, fd.correo, r.clave, r.cuenta);
       return invitadoModal(fd, r);
     } catch (x) { busy(b, false); err.textContent = x.message; }
   };
@@ -3567,6 +3573,50 @@ function cuentaAviso(c, base) {
   if (!c) { toast(base); return; }
   if (c.ok) { toast(`${base} ${c.mensaje || ''}`.trim()); return; }
   openModal(modalHead(base, 'En Ágora quedó hecho. En la cuenta, no:') + `<div class="form"><p class="dialog-copy">${esc(c.mensaje || 'La cuenta no respondió.')}</p><div class="form-ft"><button class="btn btn-cta" type="button" data-close>Entendido</button></div></div>`);
+}
+/* 2.39.0 · Clave temporal (pedido del usuario): además de la invitación por correo, la administración puede crear una clave
+   para copiarla y enviarla. Se muestra una sola vez; al entrar, la persona crea la suya (claveCrearModal). Nunca para dueños. */
+const ACC_MODO = `<fieldset class="acc-modo"><legend>Cómo entra</legend><div class="pfl-ops pfl-2">
+  <label class="pfl-op"><input type="radio" name="acceso" value="invitacion" checked><span><b>Invitación por correo</b><small>Le llega un correo y crea su clave con un código.</small></span></label>
+  <label class="pfl-op"><input type="radio" name="acceso" value="clave"><span><b>Clave temporal</b><small>Ágora crea una clave para que la copies y se la envíes. Al entrar, crea la suya.</small></span></label></div></fieldset>`;
+function accModoVigilar(f, base = 'Invitar persona') {
+  const b = f.querySelector('[type=submit]'), fijar = () => { b.textContent = f.querySelector('[name=acceso]:checked')?.value === 'clave' ? 'Crear con clave temporal' : base; };
+  f.querySelectorAll('[name=acceso]').forEach(x => x.addEventListener('change', fijar)); fijar();
+}
+function claveTemporalModal(nombre, correo, clave, cuenta) {
+  const dir = location.origin, msg = `Hola, ${String(nombre || '').split(' ')[0]}. Ya tienes acceso a Ágora.\nEntra en ${dir} con tu correo ${correo} y esta clave temporal: ${clave}\nAl entrar, Ágora te pide crear tu propia clave.`;
+  const s = openModal(modalHead('Clave temporal', esc(nombre) + ' · ' + esc(correo)) + `<div class="form">
+    <div class="secret ct-clave"><small>Cópiala y envíasela. Por seguridad no se vuelve a mostrar.</small><code data-clave>${esc(clave)}</code>
+      <div class="row"><button class="btn btn-sm btn-cta" type="button" data-cc="clave">Copiar clave</button><button class="btn btn-sm" type="button" data-cc="msg">Copiar mensaje para enviar</button></div></div>
+    <p class="src">Entra en <b>${esc(location.host)}</b> con su correo y esta clave. Al entrar, Ágora le pide crear su propia clave; hasta entonces no puede guardar nada.</p>
+    ${cuenta ? `<ul class="inv-res"><li class="inv-l ${cuenta.ok ? 'ok' : 'no'}"><span class="lt ${cuenta.ok ? 'lt-ok' : 'lt-warn'}"><i aria-hidden="true"></i></span><span>${esc(cuenta.mensaje || '')}</span></li></ul>` : ''}
+    <div class="form-ft"><button class="btn btn-cta" type="button" data-close>Listo</button></div></div>`);
+  s.querySelectorAll('[data-cc]').forEach(b => b.onclick = () => copy(b.dataset.cc === 'clave' ? clave : msg, b.dataset.cc === 'clave' ? 'Clave copiada' : 'Mensaje copiado'));
+}
+async function claveTemporalGenerar(u, alTerminar, ruta = 'workspace/usuarios/clave-temporal') {
+  confirmModal('Generar clave temporal', `Ágora crea una clave nueva para <b>${esc(u.nombre)}</b> para que la copies y se la envíes. Su clave actual deja de servir y se cierran sus sesiones. Al entrar, crea la suya.`, 'Generar clave', async () => {
+    const r = await agoraApi(ruta, {method: 'POST', body: {id: u.id}}); try { await alTerminar?.(); } catch {}
+    setTimeout(() => claveTemporalModal(u.nombre, u.correo, r.clave), 220);
+  });
+}
+/** Al entrar con una clave temporal: crear la clave propia. No se cierra hasta crearla (o salir). */
+function claveCrearModal() {
+  const s = openModal(`<div class="modal-h" data-fijo><div><h2>Crea tu clave</h2><p>Entraste con una clave temporal. Crea la tuya para seguir: mínimo 12 caracteres.</p></div></div>
+    <form class="form" novalidate autocomplete="on"><input type="email" name="usuario" value="${esc(AGORA_ME?.correo || ME?.correo || '')}" autocomplete="username" hidden>
+    <label class="fld">Clave nueva<input name="clave" type="password" autocomplete="new-password" minlength="12" maxlength="72" autofocus></label>
+    <label class="fld">Repite la clave<input name="otra" type="password" autocomplete="new-password" maxlength="72"></label>
+    <p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button class="btn" type="button" data-salir>Salir</button><button class="btn btn-cta" type="submit">Guardar mi clave</button></div></form>`);
+  const f = s.querySelector('form'), err = f.querySelector('.fld-err');
+  f.querySelector('[data-salir]').onclick = async () => { try { await agoraApi('logout', {method: 'POST', body: {}}); } catch {} location.href = '/entrar'; };
+  f.onsubmit = async e => {
+    e.preventDefault(); const c = f.clave.value;
+    if (c.length < 12) { err.textContent = 'La clave debe tener al menos 12 caracteres.'; return; }
+    if (c !== f.otra.value) { err.textContent = 'Las dos claves no coinciden.'; return; }
+    const b = f.querySelector('[type=submit]'); busy(b, true, 'Guardando…'); err.textContent = '';
+    try { await agoraApi('clave/temporal', {method: 'POST', body: {clave: c}}); if (AGORA_ME) AGORA_ME.claveTemporal = false; if (typeof ME === 'object' && ME) ME.claveTemporal = false; closeModal(true); toast('Listo: ya tienes tu propia clave.'); }
+    catch (x) { busy(b, false); err.textContent = x.message; }
+  };
 }
 function invitadoModal(fd, r) {
   const inv = r?.invitacion || {}, c = r?.cuenta;
@@ -3580,7 +3630,7 @@ function invitadoModal(fd, r) {
 function usuarioMenu(id, ancla) {
   const u = (DATOS.usuarios || []).find(x => String(x.id) === String(id));
   if (!u) return;
-  const el = openPop(ancla, `${u.invitacion ? `<button type="button" data-u="invitar">${icon('mail')}Reenviar invitación</button>` : u.estado !== 'inactivo' && !u.yo ? `<button type="button" data-u="invitar">${icon('mail')}Enviar enlace para crear una clave nueva</button>` : ''}${conectada() && !u.enlace ? `<button type="button" data-u="cuenta">${icon('plus')}Crear en la cuenta</button>` : ''}<button type="button" data-u="nombre">${icon('edit')}Cambiar nombre</button><button type="button" data-u="rol">${icon('shield')}Cambiar rol</button><button type="button" data-u="permisos">${icon('check')}Permisos individuales</button>${esSuperAdmin() && !u.yo && !['MASTER', 'SUPERADMIN'].includes(u.rol) && u.estado !== 'inactivo' && !u.invitacion ? `<button type="button" data-u="entrar">${icon('eye')}Entrar como</button>` : ''}${conectada() ? `<button type="button" data-u="enlace">${icon('sync')}Enlazar con la cuenta</button>` : ''}${u.estado === 'inactivo' ? `<button type="button" data-u="on">${icon('check')}Reactivar</button>` : `<button type="button" data-u="off">${icon('pause')}Suspender</button>`}${String(u.id) !== String(ME?.id ?? AGORA_ME?.id) ? `<button type="button" class="is-danger" data-u="borrar">${icon('warn')}Eliminar</button>` : ''}`, 'ctx', {align: 'right'});
+  const el = openPop(ancla, `${u.invitacion ? `<button type="button" data-u="invitar">${icon('mail')}Reenviar invitación</button>` : u.estado !== 'inactivo' && !u.yo ? `<button type="button" data-u="invitar">${icon('mail')}Enviar enlace para crear una clave nueva</button>` : ''}${u.estado !== 'inactivo' && !u.yo && !['MASTER', 'SUPERADMIN'].includes(u.rol) ? `<button type="button" data-u="temporal">${icon('lock')}Generar clave temporal</button>` : ''}${conectada() && !u.enlace ? `<button type="button" data-u="cuenta">${icon('plus')}Crear en la cuenta</button>` : ''}<button type="button" data-u="nombre">${icon('edit')}Cambiar nombre</button><button type="button" data-u="rol">${icon('shield')}Cambiar rol</button><button type="button" data-u="permisos">${icon('check')}Permisos individuales</button>${esSuperAdmin() && !u.yo && !['MASTER', 'SUPERADMIN'].includes(u.rol) && u.estado !== 'inactivo' && !u.invitacion ? `<button type="button" data-u="entrar">${icon('eye')}Entrar como</button>` : ''}${conectada() ? `<button type="button" data-u="enlace">${icon('sync')}Enlazar con la cuenta</button>` : ''}${u.estado === 'inactivo' ? `<button type="button" data-u="on">${icon('check')}Reactivar</button>` : `<button type="button" data-u="off">${icon('pause')}Suspender</button>`}${String(u.id) !== String(ME?.id ?? AGORA_ME?.id) ? `<button type="button" class="is-danger" data-u="borrar">${icon('warn')}Eliminar</button>` : ''}`, 'ctx', {align: 'right'});
   if (!el) return;
   el.setAttribute('role', 'menu');
   el.onclick = async e => {
@@ -3590,6 +3640,7 @@ function usuarioMenu(id, ancla) {
     if (a === 'permisos') return permisosUsuarioModal(u);
     if (a === 'entrar') return entrarComo(u);
     if (a === 'enlace') return usuarioEnlaceModal(u);
+    if (a === 'temporal') return claveTemporalGenerar(u, async () => { await cargarUsuarios(true); repaint(); });
     if (a === 'invitar') { try { const r = await agoraApi('workspace/usuarios/invitacion', {method: 'POST', body: {id: u.id}}); toast(r.invitacion?.mensaje || 'Enviado.'); } catch (x) { toast(x.message); } return; }
     if (a === 'cuenta') { try { const r = await agoraApi('workspace/usuarios/cuenta', {method: 'POST', body: {id: u.id}}); await cargarUsuarios(true); repaint(); toast(r.mensaje || 'Creada en la cuenta.'); } catch (x) { toast(x.message); } return; }
     if (a === 'borrar') return usuarioBorrar(u, {alTerminar: async () => { await cargarUsuarios(true); repaint(); }});
@@ -4897,7 +4948,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.38.7').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.39.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -10375,7 +10426,7 @@ function usrEditar(u) {
         ${esMasterU ? '<p class="bx-help">El Master entra a todas las subcuentas y no cambia de rol.</p>' : ''}
       </fieldset>
       <fieldset class="bx bx-wide"><legend>${icon('lock')}Contraseña</legend>
-        ${['MASTER','SUPERADMIN'].includes(u.rol) ? '<p class="bx-help">La clave de un dueño se cambia solo desde la terminal del servidor.</p>' : u.yo ? '<p class="bx-help">Tu propia contraseña se cambia en Mi perfil.</p>' : `<div class="usr-clave"><button type="button" class="btn btn-sm" data-usr-enlace>${icon('mail')}${u.invitacion ? 'Reenviar invitación' : 'Enviar enlace para crear una clave nueva'}</button></div><p class="usr-temporal" data-usr-temporal hidden></p><p class="bx-help">Ágora no pone ni genera claves: la persona crea la suya con un código por correo. ${u.invitacion ? 'Todavía no creó su clave.' : 'Su clave actual sigue sirviendo hasta que cree la nueva.'}</p>`}
+        ${['MASTER','SUPERADMIN'].includes(u.rol) ? '<p class="bx-help">La clave de un dueño se cambia solo desde la terminal del servidor.</p>' : u.yo ? '<p class="bx-help">Tu propia contraseña se cambia en Mi perfil.</p>' : `<div class="usr-clave"><button type="button" class="btn btn-sm" data-usr-enlace>${icon('mail')}${u.invitacion ? 'Reenviar invitación' : 'Enviar enlace para crear una clave nueva'}</button>${u.activo ? `<button type="button" class="btn btn-sm" data-usr-tmp>${icon('lock')}Generar clave temporal</button>` : ''}</div><p class="usr-temporal" data-usr-temporal hidden></p><p class="bx-help">Ágora no pone ni genera claves: la persona crea la suya con un código por correo. ${u.invitacion ? 'Todavía no creó su clave.' : 'Su clave actual sigue sirviendo hasta que cree la nueva.'}</p>`}
       </fieldset>
     </div>
     <p class="fld-err" role="alert"></p>
@@ -10383,6 +10434,7 @@ function usrEditar(u) {
   const f = s.querySelector('form'), err = f.querySelector('.fld-err');
   const ver = () => { const ag = ['MASTER', 'SUPERADMIN'].includes(f.rol.value); f.querySelector('.usr-local').hidden = ag; f.querySelector('.usr-ag').hidden = !ag || f.rol.value === 'MASTER'; };
   f.rol.onchange = ver; ver();
+  f.querySelector('[data-usr-tmp]')?.addEventListener('click', () => claveTemporalGenerar(u, async () => { try { USR = await agoraApi('agency/usuarios'); } catch {} repaint(); }, 'agency/usuarios/clave-temporal')); // 2.39.0
   f.querySelector('[data-usr-enlace]')?.addEventListener('click', async e => {
     const b = e.currentTarget; busy(b, true, 'Enviando…'); err.textContent = '';
     try { const d = await agoraApi('agency/usuarios/clave', {method: 'POST', body: {id: u.id}}); const out = f.querySelector('[data-usr-temporal]'); out.hidden = false; out.textContent = d.invitacion?.mensaje || 'Enviado.'; if (!d.invitacion?.enviada) out.classList.add('is-bad'); }

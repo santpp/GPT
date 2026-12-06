@@ -1,5 +1,11 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.39.0 · Clave temporal para dar acceso (6 dic, pedido del usuario):**
+- **Al invitar a una persona** (Usuarios y roles y Agencia) se elige **cómo entra**: «Invitación por correo» (como hasta ahora) o **«Clave temporal»**. Con clave temporal, Ágora la genera (ej. `Agora-pr7x-PkRV-WUr4`) y la muestra **una sola vez** con «Copiar clave» y «Copiar mensaje para enviar» (saludo, dirección, correo y clave, listo para WhatsApp o correo).
+- **A alguien que ya existe:** menú de la persona → «Generar clave temporal». Cambia su clave y cierra sus sesiones abiertas.
+- **Al entrar con la clave temporal** sale «Crea tu clave» (mínimo 12 caracteres, distinta de la temporal); no se puede cerrar ni guardar nada hasta crearla. Puede ver, pero no escribir.
+- Solo Administración (y los dueños) generan claves temporales; nunca para los dueños ni para uno mismo. Queda en la auditoría.
+
 **Novedades 2.38.7 · Búsqueda animada y nada de acciones con aspecto de enlace (6 dic, pedidos del usuario):**
 - **Búsqueda de «Nuevo convenio»:** mientras busca, una lupa recorre tres fichas de contacto y dice «Buscando «…» en la cuenta» (sin ruedas ni porcentajes). Dura 3 segundos como mínimo y termina solo cuando llegó la respuesta; los contactos entran uno tras otro.
 - **Acciones como botones en todo el ERP:** «Escribir los datos a mano», «Usar este valor», «Limpiar todos», «Usar plantilla», «Ver la lista», «Ver detalle y descargar», «Elegir quién soy» y las demás acciones que se veían como enlace subrayado ahora son botones (píldora gris, como «Cancelar»).

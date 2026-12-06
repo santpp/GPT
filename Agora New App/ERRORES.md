@@ -1,5 +1,6 @@
 # Agora New App · lista de errores
 
+- **2.39.0 · (sin errores nuevos del producto)** Columna `agora_users.clave_temporal` (migración 023). Mientras está en 1, `api/index.php` responde 403 a todo lo que no sea GET salvo `clave/temporal`, `logout`, `session/csrf`, `push`, `biometria` y `reportes`. Restablecer por correo y «Cambiar clave» la ponen en 0. Prueba: `tests/fixes-2390.py`.
 - **2.38.7 · (sin errores nuevos)** Las clases de «botón enlace» (`lnk-btn`, `link-btn`, `lnk`, `link-button`, `pz-link`, `acc-ipb`, `wg-det-btn`…) se ven como `.btn.btn-sm` desde un solo bloque de `agora-new.css`.
 - **2.38.6 · «Nuevo convenio» no encontraba contactos** (reporte del usuario): `ghl/contactos/buscar` leía `agora_records` (copia local) aunque la subcuenta estuviera conectada. Ahora usa la búsqueda de contactos de la cuenta (`MotorMobile::capturar` sobre `workspace/contacts`). Prueba: `tests/fixes-2385.py`.
 - **2.38.4 · (sin errores nuevos)** IESO sin el aviso rojo en el PDF.

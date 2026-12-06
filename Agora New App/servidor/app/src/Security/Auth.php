@@ -98,7 +98,7 @@ final class Auth {
  public static function ultimaSesion(array $u):?string{$a=$u['last_seen_at']??null;$b=$u['last_login_at']??null;return ($a&&$b)?max((string)$a,(string)$b):(($a?:$b)?:null);}
  public function publicUser(array $u,?array $permissions=null):array{
   $ids=$u['role']==='SUPERADMIN'?array_column($this->db->all('SELECT tenant_id FROM agora_assignments WHERE user_id=?',[$u['id']]),'tenant_id'):($u['local_tenant_id']?[$u['local_tenant_id']]:[]);
-  return ['id'=>(int)$u['id'],'nombre'=>$u['name'],'correo'=>$u['email'],'telefono'=>$u['phone'],'foto'=>$u['avatar'],'rol'=>$u['role'],'activo'=>(bool)$u['active'],'estado'=>$u['active']?'activo':'inactivo','tenants'=>array_map('intval',$ids),'permisos'=>$perm=($permissions??($u['local_tenant_id']?$this->db->setting((int)$u['local_tenant_id'],'permissions.user.'.$u['id'],[]):[])),'efectivos'=>Modulos::efectivos($u['role'],$perm),'plantilla'=>Modulos::plantilla($u['role']),'soloPropio'=>Modulos::soloPropio($u['role'],$perm),'soloPropioPlantilla'=>Modulos::soloPropio($u['role'],[]),'invitacion'=>($u['password_hash']??'')==='!invitacion','origen'=>'sistema','yo'=>(int)$u['id']===(int)($this->user['id']??0)];
+  return ['id'=>(int)$u['id'],'nombre'=>$u['name'],'correo'=>$u['email'],'telefono'=>$u['phone'],'foto'=>$u['avatar'],'rol'=>$u['role'],'claveTemporal'=>(bool)($u['clave_temporal']??false),'activo'=>(bool)$u['active'],'estado'=>$u['active']?'activo':'inactivo','tenants'=>array_map('intval',$ids),'permisos'=>$perm=($permissions??($u['local_tenant_id']?$this->db->setting((int)$u['local_tenant_id'],'permissions.user.'.$u['id'],[]):[])),'efectivos'=>Modulos::efectivos($u['role'],$perm),'plantilla'=>Modulos::plantilla($u['role']),'soloPropio'=>Modulos::soloPropio($u['role'],$perm),'soloPropioPlantilla'=>Modulos::soloPropio($u['role'],[]),'invitacion'=>($u['password_hash']??'')==='!invitacion','origen'=>'sistema','yo'=>(int)$u['id']===(int)($this->user['id']??0)];
  }
  public function me():array{$u=$this->requireUser();$p=$this->publicUser($u);return $p+['viendoComo'=>$this->viendoComo(),'csrf'=>$this->csrf(),'activeTenantId'=>$u['local_tenant_id']?(int)$u['local_tenant_id']:null,'user'=>['id'=>(int)$u['id'],'name'=>$u['name'],'email'=>$u['email'],'role'=>in_array($u['role'],['MASTER','SUPERADMIN','ADMIN'])?'administrator':'member','capabilities'=>['viewConversations'=>true,'sendMessages'=>!in_array($u['role'],['USUARIO','CONSULTA','VISOR']),'assignedDataOnly'=>$this->assignedOnly()]]];}
  public function viendoComo():?array{
@@ -245,7 +245,7 @@ final class Auth {
   $desafio=$this->desafioReset($u,$email);
   $this->codigoValido($desafio,trim((string)($b['codigo']??'')),'reset',(int)$u['id']);
   $this->db->transaction(function()use($u,$nueva){
-   $this->db->run('UPDATE agora_users SET password_hash=?,auth_version=auth_version+1 WHERE id=?',[password_hash($nueva,PASSWORD_DEFAULT),$u['id']]);
+   $this->db->run('UPDATE agora_users SET password_hash=?,clave_temporal=0,auth_version=auth_version+1 WHERE id=?',[password_hash($nueva,PASSWORD_DEFAULT),$u['id']]);
    $this->db->run('DELETE FROM agora_sessions WHERE user_id=?',[$u['id']]);$this->db->run('DELETE FROM agora_trusted_devices WHERE user_id=?',[$u['id']]);});
   $this->user=$u;$this->audit('clave.restablecida','sesion',(string)$u['id']);$this->user=null;
   return ['ok'=>true];
