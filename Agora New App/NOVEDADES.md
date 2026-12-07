@@ -1,5 +1,13 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.44.0 · Contactos visibles, alta sin correo de la cuenta, ventana para instalar y revisión de Contratos (7 dic, pedido del usuario):**
+- **Arreglo: personas con sus permisos bien puestos no veían sus contactos.** Quien ve solo lo suyo (ejecutivos) dependía también de los permisos que su usuario tenía *en la cuenta*. La cuenta guarda los de «solo lo asignado» aparte y no siempre incluye la lectura de contactos, así que Ágora respondía «Tu usuario no tiene permiso para consultar contactos». Ahora **deciden solo los permisos de Ágora** (Usuarios y roles); la cuenta solo dice cuáles contactos, conversaciones y oportunidades son de esa persona. Sigue viendo solo lo suyo y, si en Usuarios y roles le quitan «Contactos · ver», no los ve.
+- Si el usuario de la cuenta de esa persona está inactivo o ya no existe, el mensaje lo dice y pide a la administración que la enlace de nuevo.
+- **Crear en la cuenta sin su correo de bienvenida.** La cuenta manda un correo de bienvenida a la dirección con que se crea el usuario, y no tiene ninguna opción para apagarlo. Ahora, al «Invitar persona» o al pulsar «Crear en la cuenta», **por defecto se crea con una dirección interna que no recibe correo** y queda enlazada con su persona de Ágora. La persona solo recibe la invitación de Ágora y entra por Ágora. La opción «Sin el correo de bienvenida de la cuenta» viene marcada; desmarcada, se crea con su correo como antes.
+- **Ventana «Instala Ágora»** al entrar, en el ordenador y en el teléfono, si Ágora no está instalada y el navegador puede instalarla: «Instalar» abre el aviso del sistema (en iPhone, los pasos de Safari). «Ahora no» vale hasta la próxima vez que se entre; «No volver a preguntar», para siempre en ese equipo. Sale después de los avisos de acceso biométrico y de notificaciones, nunca encima de un tutorial.
+- **Contratos (revisión):** editar, cambiar el cliente o revocar un convenio ahora exige el permiso «editar» de Contratos (antes bastaba «crear»). Todas las pruebas del módulo pasan.
+- Manual: «Instalar Ágora» y la opción del correo de bienvenida en «Invitar personas».
+
 **Novedades 2.43.0 · Observaciones (notas) en la ficha de Contactos (7 dic, pedido del usuario):**
 - **Contactos → ficha: nueva sección «Observaciones»** al final, con el campo para escribir siempre a la vista (varias líneas, hasta 5.000 caracteres) y **«Guardar observación»**, que se activa cuando hay texto.
 - La observación se guarda en la cuenta y aparece arriba de las anteriores, con su fecha. Son las mismas de la ficha de la Bandeja.

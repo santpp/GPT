@@ -71,9 +71,12 @@ final class UsuariosCuenta{
  private function releer(int $tenant):array{return \query('SELECT * FROM ghl_connections WHERE id=? AND tenant_id=?',[$tenant,MotorMobile::AGENCIA])->fetch()?:[];}
  /**
   * Crea (o enlaza si su correo ya está) a una persona de Ágora en la cuenta. $externo: la persona de la cuenta elegida a mano.
+  * $sinCorreo (2.44.0, por defecto): la cuenta manda su correo de bienvenida a la dirección con que se crea el usuario y su API no
+  * tiene forma de apagarlo (revisado en la documentación: el alta no lleva ningún campo para eso). Por eso se crea con una
+  * dirección interna que no recibe correo (correoInterno) y se enlaza por id: la persona entra solo por Ágora.
   * Devuelve ['ok','accion'=>'creada'|'enlazada','mensaje'].
   */
- public function crear(int $tenant,array $u,?string $externo=null):array{
+ public function crear(int $tenant,array $u,?string $externo=null,bool $sinCorreo=true):array{
   $c=$this->conexion($tenant);if(!$c)return ['ok'=>false,'accion'=>null,'mensaje'=>'Esta subcuenta no está conectada con su cuenta: la persona se creó solo en Ágora.'];
   $links=new UserLinks($this->db);
   $buscar=function()use($links,$tenant,$u):?string{foreach($links->team($tenant) as $t)if($t['correo']!==''&&mb_strtolower($t['correo'])===mb_strtolower((string)$u['email']))return $t['id'];return null;};
@@ -89,7 +92,7 @@ final class UsuariosCuenta{
    if($apellido==='')return ['ok'=>false,'accion'=>null,'mensaje'=>'La cuenta pide nombre y apellido. Cambia el nombre (por ejemplo «Ana Pérez») y usa «Crear en la cuenta».'];
    $empresa=$this->empresa($c,$tenant);if($empresa==='')return ['ok'=>false,'accion'=>null,'mensaje'=>'No se pudo saber a qué agencia pertenece la subcuenta. Revisa la conexión en Ajustes.'];
    $clave=self::claveAzar();
-   try{$r=$this->llamar($c,fn(\GhlClient $cl):array=>$cl->createUser(['companyId'=>$empresa,'firstName'=>$nombre,'lastName'=>$apellido,'email'=>(string)$u['email'],'password'=>$clave,
+   try{$r=$this->llamar($c,fn(\GhlClient $cl):array=>$cl->createUser(['companyId'=>$empresa,'firstName'=>$nombre,'lastName'=>$apellido,'email'=>$sinCorreo?$this->correoInterno($tenant,$u):(string)$u['email'],'password'=>$clave,
     'type'=>'account','role'=>$rol,'locationIds'=>[(string)$c['location_id']],'permissions'=>$permisos,'platformLanguage'=>'es']+(!empty($u['phone'])?['phone'=>(string)$u['phone']]:[])));}
    catch(\GhlApiException $e){
     // La cuenta dice que el correo ya existe (otra subcuenta de la agencia o el equipo aún no se leyó): se enlaza en vez de fallar.
@@ -101,7 +104,7 @@ final class UsuariosCuenta{
    $id=(string)($r['id']??($r['user']['id']??''));
    if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$id))return ['ok'=>false,'accion'=>null,'mensaje'=>'La cuenta no confirmó la persona. Pulsa «Actualizar equipo» antes de repetirlo.'];
    $this->equipoAlDia($tenant);$this->enlazar($tenant,(int)$u['id'],$id);
-   return ['ok'=>true,'accion'=>'creada','mensaje'=>'Creada en la cuenta con los permisos de su rol y enlazada.'];
+   return ['ok'=>true,'accion'=>'creada','sinCorreo'=>$sinCorreo,'mensaje'=>$sinCorreo?'Creada en la cuenta con los permisos de su rol y enlazada, sin correo de bienvenida de la cuenta.':'Creada en la cuenta con los permisos de su rol y enlazada.'];
   }catch(\Throwable $e){return ['ok'=>false,'accion'=>null,'mensaje'=>$this->motivo($e,'El alta')];}
  }
  /** Ajusta en la cuenta los permisos de alguien ya enlazado (cambio de rol, suspensión, reactivación o baja). Sin enlace, no hace nada. */
@@ -112,6 +115,16 @@ final class UsuariosCuenta{
   try{$this->llamar($c,fn(\GhlClient $cl):array=>$cl->updateUser((string)$e['id'],['role'=>$rol,'type'=>'account','permissions'=>$permisos]));
    return ['ok'=>true,'mensaje'=>($activo??(bool)$u['active'])?'Permisos actualizados también en la cuenta.':'En la cuenta se le quitaron los permisos (sigue creada).'];}
   catch(\Throwable $x){return ['ok'=>false,'mensaje'=>$this->motivo($x,$que)];}
+ }
+ /**
+  * 2.44.0 · Dirección con la que se crea a la persona en la cuenta para que no le llegue su correo de bienvenida.
+  * Dominio: config['cuenta_correo_dominio'] (un dominio o subdominio SIN buzón; por defecto sin-correo.agoradigital.app).
+  * Única por subcuenta y persona, y estable (repetir el alta da la misma).
+  */
+ public function correoInterno(int $tenant,array $u):string{
+  $d=mb_strtolower(trim((string)($this->config['cuenta_correo_dominio']??'')));
+  if(!preg_match('/^(?=.{3,120}$)([a-z0-9-]+\.)+[a-z]{2,}$/D',$d))$d='sin-correo.agoradigital.app';
+  return 'agora-t'.$tenant.'-u'.(int)$u['id'].'@'.$d;
  }
  /** Clave fuerte al azar para la cuenta (nunca se guarda ni se muestra). */
  private static function claveAzar():string{$a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';$s='';for($i=0;$i<20;$i++)$s.=$a[random_int(0,strlen($a)-1)];return $s.'#'.random_int(10,99).'Aa';}

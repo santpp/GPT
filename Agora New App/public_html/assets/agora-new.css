@@ -1796,3 +1796,11 @@ agora-pdf canvas+canvas{margin-top:10px}
 #view.ag #record-notas .live-note{padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff)}
 #view.ag #record-notas .live-note p{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
 #view.ag #record-notas .live-note small{color:var(--muted);font-size:12.5px}
+
+/* 2.44.0 · Opción que depende de la de arriba (crear en la cuenta → sin su correo de bienvenida) */
+.fld-chk.fld-sub { margin: -6px 0 14px 28px; font-size: 13.5px; }
+.fld-chk[hidden] { display: none; }
+/* 2.44.0 · Ventana para instalar */
+.inst-ventajas { margin: 0 0 18px; padding-left: 20px; display: grid; gap: 6px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2, var(--ink)); }
+.inst-prompt .form-ft { flex-wrap: wrap; gap: 8px; }
+.inst-prompt .btn-link { background: none; border-color: transparent; color: var(--muted, #667); text-decoration: underline; padding-inline: 6px; }

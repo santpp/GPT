@@ -2263,8 +2263,9 @@ function accountSwitch() { return ''; }
 let INST_EVT = null;
 const instalada = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
 const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST_EVT = e; setTimeout(instAviso, 1500); });
-addEventListener('appinstalled', () => { INST_EVT = null; document.getElementById('inst-bar')?.remove(); try { localStorage.setItem('agora.instalar.no', '1'); } catch {} });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST_EVT = e; setTimeout(() => { if (AVISOS_LISTOS && !modal) instVentana(); }, 1500); });
+let AVISOS_LISTOS = false; // 2.44.0 · ya pasó la ronda de avisos al entrar (si el navegador ofrece instalar después, se pregunta entonces)
+addEventListener('appinstalled', () => { INST_EVT = null; document.getElementById('inst-bar')?.remove(); document.querySelector('.inst-prompt') && closeModal(); try { localStorage.setItem('agora.instalar.no', '1'); } catch {} });
 async function instalar() {
   document.getElementById('inst-bar')?.remove();
   if (INST_EVT) { const ev = INST_EVT; INST_EVT = null; ev.prompt(); try { const r = await ev.userChoice; if (r?.outcome === 'accepted') toast('Ágora quedó instalada.'); } catch {} return; }
@@ -2282,6 +2283,27 @@ function instAviso() {
   document.body.appendChild(b);
   b.querySelector('[data-inst-si]').onclick = instalar;
   b.querySelector('[data-inst-no]').onclick = () => { b.remove(); try { localStorage.setItem('agora.instalar.no', '1'); } catch {} };
+}
+/* 2.44.0 · Ventana para instalar (pedido del usuario: «el prompt modal de instalar la app si no la tienen instalada ya»).
+   Al entrar, en el ordenador y en el teléfono, si Ágora no está abierta como app y este navegador puede instalarla (ofrece el
+   aviso del sistema, o es un iPhone/iPad). Si ya está instalada el navegador no lo ofrece, así que no se pregunta.
+   «Ahora no» vale hasta la próxima vez que se entre (sessionStorage); «No volver a preguntar», para siempre en ese equipo. */
+function instPuede() {
+  try { if (instalada() || !(ME || AGORA_ME) || AGORA_ME?.viendoComo || localStorage.getItem('agora.instalar.no') || sessionStorage.getItem('agora.instalar.preguntado')) return false; } catch { return false; }
+  if (navigator.webdriver) { try { if (localStorage.getItem('agora.instalar.auto') !== '1') return false; } catch { return false; } } // pruebas: no tapa las demás
+  return !!INST_EVT || esIOS();
+}
+function instVentana() {
+  if (!instPuede() || modal || document.getElementById('vc-bar') || window.AgoraTutorial?.activo()) return false;
+  try { sessionStorage.setItem('agora.instalar.preguntado', '1'); } catch {}
+  document.getElementById('inst-bar')?.remove();
+  const tel = matchMedia('(max-width: 760px)').matches;
+  const m = openModal(modalHead('Instala Ágora', tel ? 'Queda en tu pantalla de inicio y se abre como una app, sin tienda.' : 'Queda en tu escritorio y en el menú de inicio, y se abre en su propia ventana.') + `<div class="form" data-pm-no>
+    <ul class="inst-ventajas"><li>Se abre con un toque, sin buscar la dirección.</li><li>A pantalla completa, sin la barra del navegador.</li><li>Los avisos llegan aunque la tengas cerrada${esIOS() ? ' (en iPhone, solo instalada)' : ''}.</li><li>Se actualiza sola.</li></ul>
+    <div class="form-ft"><button type="button" class="btn" data-close>Ahora no</button><button type="button" class="btn btn-link" data-inst-nunca>No volver a preguntar</button><span class="grow"></span><button type="button" class="btn btn-cta" data-inst-si autofocus>${icon('download')}Instalar</button></div></div>`, {cls: 'modal bio-prompt inst-prompt'});
+  m.querySelector('[data-inst-si]').onclick = () => { closeModal(); instalar(); };
+  m.querySelector('[data-inst-nunca]').onclick = () => { try { localStorage.setItem('agora.instalar.no', '1'); } catch {} closeModal(); };
+  return true;
 }
 /* 2.32.0 · Acceso biométrico (llave del equipo). Los datos biométricos nunca salen del teléfono: el equipo firma un reto
    del servidor y Ágora comprueba la firma con la llave pública que guardó al activarla. Se activa con la sesión abierta
@@ -2354,14 +2376,17 @@ async function bioAviso() {
     try { await bioActivar(); closeModal(); toast('Listo: acceso biométrico activado.'); } catch (x) { busy(bt, false); err.textContent = x.message; } };
   return true;
 }
-/* En el teléfono, un aviso a la vez: primero el acceso biométrico; si no aplica, instalar. Espera a que termine un tutorial abierto. */
+/* Un aviso a la vez: en el teléfono primero el acceso biométrico, luego los avisos push y, si no aplica, instalar (ventana). Espera a que termine un tutorial abierto. */
 async function avisosTelefono() {
   for (let i = 0; i < 40 && (window.AgoraTutorial?.activo() || modal); i++) await new Promise(r => setTimeout(r, 1500));
   // 2.34.0 · y los avisos push (teléfono y escritorio). En el ordenador solo se pregunta por los avisos.
-  if (!matchMedia('(max-width: 760px)').matches) { await pushAviso(); return; }
-  if (await bioAviso()) return;
-  if (await pushAviso()) return;
-  instAviso();
+  // 2.44.0 · Si no se preguntó nada, la ventana para instalar (ordenador y teléfono); la franja de abajo queda de respaldo en el teléfono.
+  try {
+    if (!matchMedia('(max-width: 760px)').matches) { if (!await pushAviso()) instVentana(); return; }
+    if (await bioAviso()) return;
+    if (await pushAviso()) return;
+    if (!instVentana()) instAviso();
+  } finally { AVISOS_LISTOS = true; }
 }
 /* 2.34.0 · Avisos push (pedido del usuario: «tienen que ser push al móvil y al escritorio también»). Web Push estándar, sin tiendas:
    el navegador entrega una suscripción, el servidor la guarda (push) y manda ahí cada notificación de la campana de esa persona
@@ -3520,15 +3545,17 @@ function agenciaUsuarioNuevo(accounts, selected = '') {
     <label class="fld">Rol<select name="rol">${roles.map(r => `<option value="${r}" ${r === 'EJECUTIVO' ? 'selected' : ''}>${esc(ROLES_SISTEMA[r].l)}</option>`).join('')}</select></label>
     ${ACC_MODO}
     <label class="fld-chk"><input type="checkbox" name="enCuenta" checked> <span><b>Crearla también en la cuenta</b> con los permisos de su rol, si la subcuenta está conectada. Si su correo ya está en la cuenta, solo se enlaza.</span></label>
+    <label class="fld-chk fld-sub" data-sin-correo><input type="checkbox" name="sinCorreo" checked> <span><b>Sin el correo de bienvenida de la cuenta</b>: entrará solo por Ágora (con la invitación de Ágora).</span></label>
     <p class="fld-err" role="alert"></p><div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Invitar persona</button></div></form>`);
   accModoVigilar(s.querySelector('form')); // 2.39.0
+  sinCorreoVigilar(s.querySelector('form')); // 2.44.0
   s.querySelector('form').onsubmit = async e => {
     e.preventDefault(); const f = e.currentTarget, err = f.querySelector('.fld-err'), fd = Object.fromEntries(new FormData(f));
     if (!String(fd.nombre || '').trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(fd.correo || '').trim())) { err.textContent = 'Escribe el nombre y un correo válido.'; return; }
     if (fd.enCuenta && String(fd.nombre).trim().split(/\s+/).length < 2) { err.textContent = 'Para crearla en la cuenta escribe nombre y apellido.'; return; }
     const b = f.querySelector('[type=submit]'); busy(b, true, 'Invitando…');
     try {
-      const r = await agoraApi('agency/users', {method: 'POST', body: {accountId: fd.accountId, nombre: fd.nombre.trim(), correo: fd.correo.trim(), rol: fd.rol, enCuenta: !!fd.enCuenta, acceso: fd.acceso || 'invitacion'}});
+      const r = await agoraApi('agency/users', {method: 'POST', body: {accountId: fd.accountId, nombre: fd.nombre.trim(), correo: fd.correo.trim(), rol: fd.rol, enCuenta: !!fd.enCuenta, sinCorreo: !!fd.sinCorreo, acceso: fd.acceso || 'invitacion'}});
       closeModal(); await cargarAgencia(); if (R.view === 'agencyTeam') { try { USR = await agoraApi('agency/usuarios'); } catch {} } repaint(); if (r?.clave) claveTemporalModal(fd.nombre, fd.correo, r.clave, r.cuenta); else invitadoModal(fd, r);
     } catch (x) { busy(b, false); err.textContent = x.message; }
   };
@@ -3577,7 +3604,7 @@ function usuarioModal(previo) {
       ${previo || !equipoLibre().length ? '' : `<label class="fld">Traer del equipo de la cuenta <small>(opcional)</small><select name="enlace"><option value="">Persona nueva, sin enlazar</option>${equipoOpciones(equipoLibre(), '')}</select><span class="fld-hint">Rellena su nombre y correo, y la deja enlazada.</span></label>`}
       ${previo ? '' : `<label class="fld">Nombre completo<input name="nombre" autofocus></label><label class="fld">Correo<input name="correo" type="email"></label>
       ${ACC_MODO}
-      ${conectada() ? `<label class="fld-chk"><input type="checkbox" name="enCuenta" checked> <span><b>Crearla también en la cuenta</b> con los permisos de su rol y dejarla enlazada. Si su correo ya está en la cuenta, solo se enlaza y se le ajustan los permisos.</span></label>` : ''}`}
+      ${conectada() ? `<label class="fld-chk"><input type="checkbox" name="enCuenta" checked> <span><b>Crearla también en la cuenta</b> con los permisos de su rol y dejarla enlazada. Si su correo ya está en la cuenta, solo se enlaza y se le ajustan los permisos.</span></label><label class="fld-chk fld-sub" data-sin-correo><input type="checkbox" name="sinCorreo" checked> <span><b>Sin el correo de bienvenida de la cuenta</b>: entrará solo por Ágora (con la invitación de Ágora).</span></label>` : ''}`}
       <div class="seg-fld">Rol${seg('rol-sys', roles.map(r => [r, ROLES_SISTEMA[r].l]), previo?.rol || 'EJECUTIVO', 'Rol')}</div>
       <ul class="role-help">${roles.map(r => `<li><span class="rol-punto" style="--c:${ROLES_SISTEMA[r].c}"></span><span><b class="strong">${esc(ROLES_SISTEMA[r].l)}:</b> ${esc(ROLES_SISTEMA[r].d)}</span></li>`).join('')}</ul>
       <p class="fld-err" role="alert"></p>
@@ -3585,6 +3612,7 @@ function usuarioModal(previo) {
   const f = s.querySelector('form');
   s.querySelector('[data-regen]')?.addEventListener('click', () => { f.clave.value = claveAzar(); });
   if (!previo) accModoVigilar(f);
+  if (!previo) sinCorreoVigilar(f); // 2.44.0
   f.enlace?.addEventListener('change', () => { const t = (EQUIPO_CUENTA?.items || []).find(x => x.id === f.enlace.value); if (t) { f.nombre.value = t.nombre; f.correo.value = t.correo; } });
   f.onsubmit = async ev => {
     ev.preventDefault();
@@ -3599,7 +3627,7 @@ function usuarioModal(previo) {
     try {
       let r;
       if (previo) r = await agoraApi('workspace/usuarios/rol', {method: 'POST', body: {id: previo.id, rol: fd.rol}});
-      else r = await agoraApi('workspace/usuarios/invitar', {method: 'POST', body: {nombre: fd.nombre, correo: fd.correo, rol: fd.rol, enlace: fd.enlace || '', enCuenta: !!fd.enCuenta, acceso: fd.acceso || 'invitacion'}});
+      else r = await agoraApi('workspace/usuarios/invitar', {method: 'POST', body: {nombre: fd.nombre, correo: fd.correo, rol: fd.rol, enlace: fd.enlace || '', enCuenta: !!fd.enCuenta, sinCorreo: !!fd.sinCorreo, acceso: fd.acceso || 'invitacion'}});
       closeModal(); await cargarUsuarios(true); repaint();
       if (previo) { cuentaAviso(r?.cuenta, 'Rol actualizado.'); return; }
       if (r?.clave) return claveTemporalModal(fd.nombre, fd.correo, r.clave, r.cuenta);
@@ -3618,6 +3646,13 @@ function cuentaAviso(c, base) {
 const ACC_MODO = `<fieldset class="acc-modo"><legend>Cómo entra</legend><div class="pfl-ops pfl-2">
   <label class="pfl-op"><input type="radio" name="acceso" value="invitacion" checked><span><b>Invitación por correo</b><small>Le llega un correo y crea su clave con un código.</small></span></label>
   <label class="pfl-op"><input type="radio" name="acceso" value="clave"><span><b>Clave temporal</b><small>Ágora crea una clave para que la copies y se la envíes. Al entrar, crea la suya.</small></span></label></div></fieldset>`;
+// 2.44.0 · «Sin el correo de bienvenida de la cuenta» solo tiene sentido si se crea en la cuenta.
+function sinCorreoVigilar(f) {
+  const en = f?.querySelector('[name=enCuenta]'), sc = f?.querySelector('[data-sin-correo]');
+  if (!en || !sc) return;
+  const ver = () => { sc.hidden = !en.checked; };
+  en.addEventListener('change', ver); ver();
+}
 function accModoVigilar(f, base = 'Invitar persona') {
   const b = f.querySelector('[type=submit]'), fijar = () => { b.textContent = f.querySelector('[name=acceso]:checked')?.value === 'clave' ? 'Crear con clave temporal' : base; };
   f.querySelectorAll('[name=acceso]').forEach(x => x.addEventListener('change', fijar)); fijar();
@@ -4987,7 +5022,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.43.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.44.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

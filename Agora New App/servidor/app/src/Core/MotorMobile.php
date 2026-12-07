@@ -177,8 +177,14 @@ final class MotorMobile {
    // 2.4.0 · primero el enlace que eligió quien administra; si no hay, el del mismo correo.
    $enlace=(new \Agora\Services\UserLinks($erp))->forUser((int)$connection['id'],['id'=>$user['id'],'email'=>$user['email']]);
    $eu=$enlace?(\query('SELECT * FROM external_users WHERE connection_id=? AND active=TRUE AND external_user_id=? LIMIT 1',[$connection['id'],$enlace['id']])->fetch()?:null):null;
+   // 2.44.0 · Quién ve qué lo deciden los permisos de Ágora (Usuarios y roles, ya exigidos antes de llegar aquí). El usuario de
+   // la cuenta solo dice cuáles son «los suyos». Antes se leían también sus permisos en la cuenta y, como la cuenta lista los de
+   // «solo lo asignado» aparte (y nunca «contacts.readonly»), personas con permisos correctos no veían sus contactos.
    if(!$restringido){$caps=$full;}
-   else{$caps=$eu?\PermissionPolicy::capabilities($eu+['identity_type'=>'external']):array_map(fn($v)=>false,$full);$caps['assignedDataOnly']=true;}
+   else{
+    if(!$eu)Http::fail('Tu usuario de la cuenta está inactivo o ya no existe, por eso no ves tus contactos ni conversaciones. Pide a la administración que te enlace de nuevo en Usuarios y roles.',403);
+    $caps=$full;$caps['configureConnections']=false;$caps['assignedDataOnly']=true;
+   }
    foreach($escribe as $k=>$v)$caps[$k]=($caps[$k]??false)&&$v;
    return ['external_user_id'=>$eu['external_user_id']??null,'capabilities'=>$caps,'assigned_data_only'=>$caps['assignedDataOnly'],'can_assign'=>$reasigna, /* 2.29.1: «Reasignar» se puede dar por persona aunque el rol solo vea lo suyo */'role_name'=>$eu['role_name']??null,'role_type'=>$eu['role_type']??null];
   }];

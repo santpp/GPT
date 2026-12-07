@@ -169,6 +169,8 @@ final class Modulos {
   if(in_array($u['role'],self::DUENOS,true))return;
   [$mods,$accion]=$regla;
   if($accion===null)$accion=$method==='GET'?'ver':(self::POST_ES[$path]??($method==='DELETE'?'eliminar':(in_array($method,['PUT','PATCH'],true)?'editar':'crear')));
+  // 2.44.0 · Contratos: editar, cambiar el cliente o revocar un convenio es «editar» (antes contaba como «crear»).
+  if($method==='POST'&&preg_match('~^contratos/[a-f0-9]{24}/(editar|cliente|revocar)$~D',$path))$accion='editar';
   if($method==='GET')$accion='ver';
   if($accion!=='ver')$mods=[$mods[0]]; // una escritura la decide el módulo dueño de la ruta; una lectura compartida, cualquiera de ellos
   $e=self::de($db,$u,$t);$ok=false;foreach($mods as $m)if(($e[$m][$accion]??$e[$m]['ver']??false)===true){$ok=true;break;}

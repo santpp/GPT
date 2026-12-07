@@ -39,7 +39,7 @@ SHOT=os.environ.get('SHOT','/tmp')
 try:
     limpiar();adm=C('admin.asocim@agora.test')
     # ---------- invitar y crear en la cuenta ----------
-    st,r=adm.call('workspace/usuarios/invitar','POST',{'nombre':'Lucas Prueba','correo':'lucas.inv1@agora.test','rol':'EJECUTIVO','enCuenta':True})
+    st,r=adm.call('workspace/usuarios/invitar','POST',{'nombre':'Lucas Prueba','correo':'lucas.inv1@agora.test','rol':'EJECUTIVO','enCuenta':True,'sinCorreo':False})
     ok(st==200 and r['invitacion']['enviada'] is True,'la invitación sale por correo')
     ok(r['cuenta']['ok'] and r['cuenta']['accion']=='creada',f'la persona se crea también en la cuenta {r["cuenta"]}')
     ult=buzon()[-1];msg=ult.get('message','')+ult.get('html','')
@@ -62,21 +62,21 @@ try:
     st,x=adm.call('workspace/usuarios/estado','POST',{'id':lid,'estado':'inactivo'});u=en_cuenta('lucas.inv1@agora.test')
     ok(st==200 and u and encendidos(u)==['assignedDataOnly'] and 'sigue creada' in x['cuenta']['mensaje'],'suspender le quita los permisos en la cuenta, sin borrarla (opción B)')
     adm.call('workspace/usuarios/estado','POST',{'id':lid,'estado':'activo'});ok(len(encendidos(en_cuenta('lucas.inv1@agora.test')))>20,'reactivar le devuelve los permisos de su rol')
-    st,r2=adm.call('workspace/usuarios/invitar','POST',{'nombre':'Carla Consulta','correo':'carla.inv2@agora.test','rol':'CONSULTA','enCuenta':True});p=en_cuenta('carla.inv2@agora.test')['permissions']
+    st,r2=adm.call('workspace/usuarios/invitar','POST',{'nombre':'Carla Consulta','correo':'carla.inv2@agora.test','rol':'CONSULTA','enCuenta':True,'sinCorreo':False});p=en_cuenta('carla.inv2@agora.test')['permissions']
     ok(r2['cuenta']['ok'] and p['assignedDataOnly'] and p['contactsEnabled'] and p['opportunitiesEnabled'] and not p['conversationsEnabled'],'Consulta = solo lo asignado, contactos y oportunidades, sin conversaciones')
     # ---------- ya estaba en la cuenta ----------
     fake('/users/','POST',{'companyId':'comp-asocim','firstName':'Rosa','lastName':'Externa','email':'rosa.inv3@agora.test','password':'x','type':'account','role':'user','locationIds':['LOCasocim000000001'],'permissions':{}})
     adm.call('workspace/usuarios/equipo','POST',{})
     antes=len(fake('/__usuarios')['users'])
-    st,r3=adm.call('workspace/usuarios/invitar','POST',{'nombre':'Rosa Externa','correo':'rosa.inv3@agora.test','rol':'EJECUTIVO','enCuenta':True})
+    st,r3=adm.call('workspace/usuarios/invitar','POST',{'nombre':'Rosa Externa','correo':'rosa.inv3@agora.test','rol':'EJECUTIVO','enCuenta':True,'sinCorreo':False})
     ok(r3['cuenta']['accion']=='enlazada' and len(fake('/__usuarios')['users'])==antes,'si el correo ya está en la cuenta, no se duplica: se enlaza')
     ok(en_cuenta('rosa.inv3@agora.test')['permissions'].get('conversationsEnabled') is True,'y se le ajustan los permisos de su rol')
     # ---------- sin apellido, sin cuenta, sin permiso ----------
-    st,r4=adm.call('workspace/usuarios/invitar','POST',{'nombre':'Solonombre','correo':'solo.inv4@agora.test','rol':'EJECUTIVO','enCuenta':True})
+    st,r4=adm.call('workspace/usuarios/invitar','POST',{'nombre':'Solonombre','correo':'solo.inv4@agora.test','rol':'EJECUTIVO','enCuenta':True,'sinCorreo':False})
     ok(st==200 and r4['cuenta']['ok'] is False and 'apellido' in r4['cuenta']['mensaje'] and not en_cuenta('solo.inv4@agora.test'),'sin apellido: queda en Ágora y la pantalla explica que la cuenta pide nombre y apellido')
     st,r5=adm.call('workspace/usuarios/invitar','POST',{'nombre':'Sin Cuenta','correo':'sin.inv5@agora.test','rol':'EJECUTIVO','enCuenta':False})
     ok(st==200 and r5['cuenta'] is None and not en_cuenta('sin.inv5@agora.test'),'sin marcar la casilla no toca la cuenta')
-    st,r6=adm.call('workspace/usuarios/cuenta','POST',{'id':r5['id']});ok(st==200 and r6.get('accion')=='creada' and en_cuenta('sin.inv5@agora.test'),f'«Crear en la cuenta» la crea después {st} {r6}')
+    st,r6=adm.call('workspace/usuarios/cuenta','POST',{'id':r5['id'],'sinCorreo':False});ok(st==200 and r6.get('accion')=='creada' and en_cuenta('sin.inv5@agora.test'),f'«Crear en la cuenta» la crea después {st} {r6}')
     limpiar();eje=C('ejecutivo1.asocim@agora.test')
     ok(eje.call('workspace/usuarios/invitar','POST',{'nombre':'No Debe','correo':'no.inv6@agora.test','rol':'ADMIN'})[0]==403,'un ejecutivo no puede invitar')
     ok(adm.call('workspace/usuarios/invitar','POST',{'nombre':'Rol Raro','correo':'raro.inv7@agora.test','rol':'MASTER'})[0]==403,'no se puede invitar como dueño')

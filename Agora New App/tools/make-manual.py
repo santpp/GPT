@@ -50,6 +50,12 @@ with sync_playwright() as pw:
     pg.evaluate("()=>{try{localStorage.removeItem('agora_menuModo')}catch{}}")
     ir(pg,'/ventas','.tw');pg.mouse.move(5,795);pg.click('#b-crumb');pg.wait_for_selector('.pop.wm');pg.mouse.move(5,795);foto(pg,'02b-menu.png');pg.keyboard.press('Escape')
     pg.click('#b-acct');pg.wait_for_selector('.ap-fijar');foto(pg,'02c-usuario.png');pg.keyboard.press('Escape')
+    # 2.44.0 · Ventana «Instala Ágora» (se simula el aviso del navegador: en una sesión automática solo sale con agora.instalar.auto)
+    pg.evaluate("()=>{try{localStorage.removeItem('agora.instalar.no');localStorage.setItem('agora.instalar.auto','1');sessionStorage.removeItem('agora.instalar.preguntado')}catch{}}")
+    pg.goto(B+'/centro');pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000)
+    pg.evaluate("()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=()=>{};e.userChoice=Promise.resolve({});dispatchEvent(e)}")
+    pg.wait_for_selector('.inst-prompt',timeout=20000);foto(pg,'02d-instalar.png',900,pg.locator('.inst-prompt'));pg.keyboard.press('Escape')
+    pg.evaluate("()=>{try{localStorage.setItem('agora.instalar.no','1');localStorage.removeItem('agora.instalar.auto')}catch{}}")
     # 2.41.1 · Personalizar → Módulos con un nombre propio (se guarda para la foto y se quita después)
     def pz_nombre(v):
         ir(pg,'/personalizar','.pz-tabs');pg.click('.pz-tabs [data-pz-tab="modulos"]');pg.wait_for_selector('[data-pz-nombre="nombres|ventas"]')

@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.43.0 (7 dic 2026): ver las secciones 4 bis y 4 ter.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.44.0 (7 dic 2026): ver las secciones 4 bis y 4 ter.
 
 ---
 
@@ -166,6 +166,8 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 **Etapa en la ficha (2.42.0):** en la tarjeta de una oportunidad abierta (Bandeja y Contactos), la fila «Etapa» lleva una lista a la derecha (borde gris, radio 10, 13 px seminegrita, borde vino al pasar) en lugar del texto: la etapa nunca sale dos veces. Al guardar, «Etapa cambiada.» en gris bajo la ficha; un error en rojo bajo la tarjeta. En Contactos, la sección «Oportunidades» va debajo de los datos, con cada oportunidad en su caja (borde, radio 14).
 
 **Observaciones en Contactos (2.43.0):** al final de la ficha, título «Observaciones», campo de texto a lo ancho (3 líneas, radio 12, borde vino al enfocar) y «Guardar observación» (botón principal, a la derecha, apagado sin texto). Debajo, cada observación en su caja (borde, radio 14) con el texto respetando los saltos de línea y la fecha en gris de 12,5 px; la más nueva arriba.
+
+**Ventana «Instala Ágora» (2.44.0):** la misma forma que las de acceso biométrico y avisos (`.bio-prompt`): título, bajada de una línea, lista corta de ventajas (`.inst-ventajas`, 14,5 px) y pie con «Ahora no», «No volver a preguntar» (enlace gris subrayado, `.btn-link`) y «Instalar» (botón principal con ícono de descarga). En el teléfono el pie se parte en dos líneas si no cabe. **Opción dependiente** en formularios: `.fld-chk.fld-sub` (sangría de 28 px bajo la casilla de la que depende, 13,5 px; se esconde si la de arriba está desmarcada).
 
 **Tutoriales (2.41.1):** Personalizar tiene el suyo. Todos terminan con «Tu cuenta», «Fijar menú lateral», «Acceso biométrico» y «Avisos en este equipo» (los que no aplican se saltan). El aspecto de la tarjeta es el de 2.21.0 (sección 4 bis).
 

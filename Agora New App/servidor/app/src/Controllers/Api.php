@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.43.0'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.44.0'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -197,7 +197,7 @@ final class Api {
    $this->a->manage();$t=(int)$this->a->tenant;$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=?',[Http::integer($b['id']??0,1,PHP_INT_MAX),$t]);
    if(!$u)Http::fail('Usuario no encontrado en esta subcuenta.',404);
    if(!\Agora\Core\MotorMobile::conectada($this->db,$t))Http::fail('Esta subcuenta todavía no está conectada con su cuenta.',409);
-   $r=(new \Agora\Services\UsuariosCuenta($this->db,$this->config))->crear($t,$u);
+   $r=(new \Agora\Services\UsuariosCuenta($this->db,$this->config))->crear($t,$u,null,($b['sinCorreo']??true)!==false);
    if(!$r['ok'])Http::fail($r['mensaje'],422);
    $this->a->audit('usuario.cuenta','usuario',(string)$u['id'],['accion'=>$r['accion']]);return $r;
   }
@@ -329,7 +329,7 @@ final class Api {
    $id=(int)$this->db->pdo->lastInsertId();$u=$this->db->one('SELECT * FROM agora_users WHERE id=?',[$id]);
    $this->a->audit('usuario.invitado','usuario',(string)$id,['rol'=>$rol]);
    $cuenta=null;
-   if(($b['enCuenta']??false)===true)$cuenta=(new \Agora\Services\UsuariosCuenta($this->db,$this->config))->crear($t,$u,$externo!==''?$externo:null);
+   if(($b['enCuenta']??false)===true)$cuenta=(new \Agora\Services\UsuariosCuenta($this->db,$this->config))->crear($t,$u,$externo!==''?$externo:null,($b['sinCorreo']??true)!==false);
    elseif($externo!=='')(new \Agora\Services\UserLinks($this->db))->set($t,$id,$externo);
    if($cuenta&&$cuenta['ok'])$this->a->audit('usuario.cuenta','usuario',(string)$id,['accion'=>$cuenta['accion']]);
    if(($b['acceso']??'invitacion')==='clave'){ // 2.39.0 · clave temporal para copiar y enviar (sin correo)
