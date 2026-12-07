@@ -2,8 +2,8 @@
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
 """Agora New App 2.11.5 · Una sola fuente y una sola escala en todos los módulos.
 Fuente: Author en todo el texto (solo los códigos usan letra de ancho fijo). Escala (escritorio):
-título del módulo 28 px · títulos de sección 20 px · títulos de panel 16,5 px · tarjetas: rótulo 14 px (13 en el teléfono; 2.12.6) y cifra 26 px
-(como «Resumen de hoy») · botones de cabecera 13,5 px. En el teléfono: título 24 px y cifra 22 px.
+título del módulo 28 px · títulos de sección 20 px · títulos de panel 16,5 px · tarjetas: rótulo 13 px y cifra de 20 a 28 px (2.45.0, del colega)
+(como «Resumen de hoy») · botones de cabecera 13,5 px. En el teléfono: título 24 px y cifra de 18 a 24 px.
 Requiere la API local en :8090. Uso: python3 tests/tipografia.py"""
 import sys,subprocess
 from playwright.sync_api import sync_playwright
@@ -28,11 +28,12 @@ def recorrer(pg,ancho):
         d=pg.evaluate(JS)
         otras=[f for f in d['fam'] if f not in ('Author','ui-monospace')]
         if otras:malos.append(f'{r}: fuente {otras}')
-        esp={'h1':28 if ancho>600 else 24,'sec':20 if ancho>600 else 18,'pan':16.5,'t':14 if ancho>600 else 13,'b':13.5}
+        esp={'h1':28 if ancho>600 else 24,'sec':20 if ancho>600 else 18,'pan':16.5,'t':13,'b':13.5}
         for k,v in esp.items():
             if any(abs(x-v)>.3 for x in d[k]):malos.append(f'{r}: {k} {sorted(set(d[k]))} (esperado {v})')
-        vv=[x for x in d['v'] if not (ancho<=600 and abs(x-20)<.3)]  # la caja de Gestión Comercial usa 20 px en el teléfono
-        if any(abs(x-(26 if ancho>600 else 22))>.3 for x in vv):malos.append(f'{r}: cifra {sorted(set(vv))}')
+        # 2.45.0 · escala del colega: la cifra va de 20 a 28 px (de 18 a 24 en el teléfono) según su largo
+        lo,hi=(20,28) if ancho>600 else (18,24)
+        if any(x<lo-.3 or x>hi+.3 for x in d['v']):malos.append(f'{r}: cifra {sorted(set(d["v"]))}')
     return malos
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
