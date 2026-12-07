@@ -69,7 +69,7 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
   - Una tarjeta nueva en un catálogo de «Editar Dashboard» lleva `ir: {mod, filtro?, pestana?, since?, ayuda}` cuando su dato es de otro módulo.
   - El Dashboard (antes «Tablero comercial», pantalla de Mobile) usa `TB_ATAJOS`.
   - Todo navega con `tarjIr(r)`. `tests/atajos.py` lo revisa.
-- **Inicio de sesión:** solo marca, Athena con su globo, «Inicia sesión», los campos, «Continuar» y «¿Olvidaste tu clave?». Sin emojis, puntos de estado, píldoras ni frases de relleno (el usuario los quitó en 2.11.7).
+- **Inicio de sesión:** solo marca, Atenea con su globo, «Inicia sesión», los campos, «Continuar» y «¿Olvidaste tu clave?». Sin emojis, puntos de estado, píldoras ni frases de relleno (el usuario los quitó en 2.11.7).
 - **Una caja por grupo de cifras en TODOS los módulos** (borde, radio 16 px, fondo blanco) con las cifras separadas por líneas finas; nada de tarjetas sueltas con espacio entre ellas. Lo hace el bloque 2.12.3 de `agora-new.css` para `.ag-resumen-grid`, `.g-hero` y `.grid` con `.micro`.
 - **Los botones de módulo («Editar Dashboard», «Dashboard», «Descargar») van siempre fuera de las tarjetas**, en la línea del título (2.12.11; también «Resumen del día»).
 - **«Editar Dashboard» en todo módulo con cifras:** con catálogo (`tarjEditar`) donde lo hay; si no (Tablero, vistas del reporte), el genérico `tgAplicar`/`tgEditar` lee las cifras en pantalla y guarda orden y ocultas (vista `g_<módulo>`).
