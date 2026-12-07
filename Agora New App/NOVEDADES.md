@@ -1,5 +1,13 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.42.0 · La etapa de cada oportunidad se cambia en la ficha del contacto (7 dic, pedido del usuario):**
+- **Contactos → ficha: nueva sección «Oportunidades»** con cada oportunidad de la persona (primero las abiertas): embudo, etapa, estado, valor y responsable.
+- **La fila «Etapa» es una lista:** se toca, se elige la etapa nueva y se guarda al momento en la cuenta («Etapa cambiada.»). La etapa sale una sola vez (la lista ocupa su fila).
+- **Bandeja → ficha: lo mismo** en la oportunidad, sin abrir «Editar oportunidad» (que sigue para el valor, el responsable y el estado).
+- **Solo quien puede editar oportunidades** la cambia; los demás ven la etapa como texto. Las ganadas, perdidas o abandonadas no muestran la lista. Quien solo ve lo suyo solo ve sus oportunidades.
+- **Si la cuenta pide esperar** entre cambios seguidos, Ágora espera su turno (hasta 20 s) y lo intenta otra vez; si no se pudo, la etapa vuelve a la anterior y lo dice.
+- **Tutoriales:** paso «Cambiar la etapa» en Bandeja y Contactos. **Manual:** «Cambiar la etapa de una oportunidad desde la ficha».
+
 **Novedades 2.41.1 · Menú lateral en Usuario, Personalizar solo para nombres y su tutorial (7 dic, pedido del usuario):**
 - **«Fijar menú lateral» pasa al menú de Usuario** (el avatar de arriba): es un interruptor. Encendido, los módulos quedan fijos a la izquierda; apagado, se abren desde el nombre del módulo arriba (por defecto). El menú de módulos ya no lo lleva al pie, solo la persona. Se recuerda en ese equipo.
 - **En Personalizar solo los dueños encienden o apagan módulos.** Administración y el resto ven los nombres para cambiarlos, pero no los interruptores; si un módulo está apagado, lo dice («Apagado») y el texto explica que se le pide a la agencia. El servidor también lo exige: si alguien que no es dueño manda otra lista de módulos apagados, se conserva la que había.

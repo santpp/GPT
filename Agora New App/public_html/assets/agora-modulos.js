@@ -679,7 +679,7 @@
     } catch {
       throw Object.assign(Error(`El servidor devolvió una respuesta no válida (HTTP ${r.status}).`), { status: r.status });
     }
-    if (!r.ok) throw Object.assign(Error((data.error || "Error de conexión") + (data.retryAfter ? ` Espera ${data.retryAfter} segundos.` : "")), { status: r.status, code: data.code });
+    if (!r.ok) throw Object.assign(Error((data.error || "Error de conexión") + (data.retryAfter ? ` Espera ${data.retryAfter} segundos.` : "")), { status: r.status, code: data.code, retryAfter: Number(data.retryAfter) || 0 }); // Agora New App 2.42.0: retryAfter
     return data;
   }
   var compact = new Intl.NumberFormat("es-ES", { notation: "compact", maximumFractionDigits: 1 });
@@ -1592,6 +1592,54 @@
     return changed;
   }
 
+  // Agora New App 2.42.0: cambiar la etapa del embudo desde la ficha del contacto (Bandeja y Contactos), sin abrir el formulario.
+  // Solo oportunidades abiertas con al menos dos etapas conocidas; guarda al elegir y pinta de nuevo con lo que devuelve la cuenta.
+  function etapaRapida(item) {
+    const stages = asList3(item?.stages);
+    if (!item?.id || (item.status && item.status !== "open") || stages.length < 2) return "";
+    const actual = stages.some((st) => st.id === item.pipelineStageId) ? "" : '<option value="" selected disabled>Elige una etapa</option>';
+    return `<div class="op-etapa"><span>Etapa</span><select data-op-etapa="${esc5(item.id)}" aria-label="Etapa de ${esc5(item.name || "la oportunidad")}">${actual}${stages.map((st) => `<option value="${esc5(st.id)}"${st.id === item.pipelineStageId ? " selected" : ""}>${esc5(st.name)}</option>`).join("")}</select></div><span class="op-etapa-st" data-op-etapa-st="${esc5(item.id)}" role="status" aria-live="polite"></span>`;
+  }
+  // La fila «Etapa» de la tarjeta: el selector si se puede cambiar; si no, el nombre (así la etapa no sale dos veces).
+  function filaEtapa(item, puede, esc) {
+    const sel = puede ? etapaRapida(item) : "";
+    return sel || (item.stageName ? `<div><span>Etapa</span><strong>${esc(item.stageName)}</strong></div>` : "");
+  }
+  function bindEtapaRapida(root, { items = [], guardar, alGuardar }) {
+    root.querySelectorAll("[data-op-etapa]").forEach((sel) => {
+      const id = sel.dataset.opEtapa, item = asList3(items).find((x) => x.id === id);
+      sel.onchange = async () => {
+        const st = root.querySelector(`[data-op-etapa-st="${CSS.escape(id)}"]`), antes = item?.pipelineStageId || "";
+        if (!sel.value || sel.value === antes) return;
+        sel.disabled = true;
+        if (st) { st.className = "op-etapa-st"; st.textContent = "Cambiando la etapa…"; }
+        try {
+          const body = { pipelineStageId: sel.value, requestId: crypto.randomUUID().replace(/-/g, "") };
+          try {
+            await guardar(id, body);
+          } catch (error) {
+            // La cuenta pide espaciar las escrituras: si la espera es corta, se espera el turno y se intenta una vez más.
+            const espera = Number(error.retryAfter) || 0;
+            if (error.status !== 429 || espera < 1 || espera > 20) throw error;
+            if (st) st.textContent = `Esperando turno de la cuenta (${espera} s)…`;
+            await new Promise((r) => setTimeout(r, espera * 1e3 + 300));
+            if (!sel.isConnected) return;
+            await guardar(id, body);
+          }
+          if (item) { item.pipelineStageId = sel.value; item.stageName = sel.selectedOptions[0]?.textContent || item.stageName; }
+          window.dispatchEvent(new Event("agora:opportunity-edited"));
+          if (st) { st.className = "op-etapa-st ok"; st.textContent = "Etapa cambiada."; }
+          alGuardar?.(id);
+        } catch (error) {
+          sel.value = antes;
+          if (st) { st.className = "op-etapa-st mal"; st.textContent = friendly(error); }
+        } finally {
+          sel.disabled = false;
+        }
+      };
+    });
+  }
+
   // agora/message-view.js
   var esc6 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var KINDS2 = [
@@ -2420,8 +2468,8 @@
         };
         syncTemplates(c);
       }, opportunityCard = function(item, canEdit = false) {
-        const rows2 = [["Embudo", item.pipelineName], ["Etapa", item.stageName], ["Estado", item.statusLabel], ["Valor", amount2(item.monetaryValue)], ["Responsable", item.assignedName], ["Fuente", item.source]].filter(([, value]) => value);
-        return `<div class="live-opportunity"><h3>${esc7(item.name || "Oportunidad sin nombre")}</h3>${rows2.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}${canEdit ? `<button class="live-opportunity-edit" data-edit-opportunity="${esc7(item.id)}">Editar oportunidad</button>` : ""}</div>`;
+        const rows2 = [["Embudo", item.pipelineName], ["Etapa", "·"], ["Estado", item.statusLabel], ["Valor", amount2(item.monetaryValue)], ["Responsable", item.assignedName], ["Fuente", item.source]].filter(([, value]) => value);
+        return `<div class="live-opportunity"><h3>${esc7(item.name || "Oportunidad sin nombre")}</h3>${rows2.map(([label, value]) => label === "Etapa" ? filaEtapa(item, canEdit, esc7) : `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}${canEdit ? `<button class="live-opportunity-edit" data-edit-opportunity="${esc7(item.id)}">Editar oportunidad</button>` : ""}</div>`;
       }, opportunitySection = function(opportunities, editor = {}) {
         if (!opportunities) return '<span class="muted">Cargando oportunidades…</span>';
         if (opportunities.error) return `<span class="muted">${esc7(opportunities.error)}</span>`;
@@ -3136,6 +3184,7 @@
             const add = panel2.querySelector("[data-new-opportunity]");
             if (add) add.onclick = () => openEditor("new");
             panel2.querySelectorAll("[data-edit-opportunity]").forEach((button) => button.onclick = () => openEditor(button.dataset.editOpportunity));
+            bindEtapaRapida(panel2, { items: asList6(opportunities?.items), guardar: (id, body) => request2(`workspace/opportunity/edit?connectionId=${encodeURIComponent(select.value)}&opportunityId=${encodeURIComponent(id)}`, "POST", me.csrf, body), alGuardar: (id) => { const it = asList6(opportunities?.items).find((x) => x.id === id), act = opportunities?.active; if (it && act && act.id === id) Object.assign(act, { pipelineStageId: it.pipelineStageId, stageName: it.stageName }); editor.notice = "Etapa cambiada."; if (active() && version === chatGeneration) show2(); } });
             const form = panel2.querySelector(".opportunity-form");
             if (form) {
               if (editor.pipelines) bindPipelineChoice(form, editor.pipelines.pipelines);
@@ -3445,7 +3494,7 @@
       container.querySelectorAll('[data-contact]').forEach(button=>button.onclick=()=>open(button.dataset.contact));
     }
 
-    let record=null,editing=false,tags={added:[],dropped:[]};
+    let record=null,editing=false,tags={added:[],dropped:[]},ops=null,opsAviso='';
     const canWrite=()=>{const c=workspace.me?.user?.capabilities||{};return c.viewConversations!==false&&c.sendMessages!==false};
 
     async function open(contactId){
@@ -3457,12 +3506,39 @@
       try{
         const data=await request(`workspace/record?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(contactId)}`);
         if(!active()||selected!==contactId)return;
-        record=data;show();
+        record=data;ops=null;opsAviso='';show();cargarOps(contactId);
       }catch(error){
         if(!active()||selected!==contactId)return;
         $('#contact-record').innerHTML=`<p class="empty">${esc(friendly(error))}</p>`;
         if(error.status===401)window.dispatchEvent(new Event('agora:logout'));
       }
+    }
+
+    // Agora New App 2.42.0: oportunidades del contacto en su ficha, con la etapa a un toque (pedido del usuario).
+    async function cargarOps(contactId,fresco=false){
+      try{ops=await request(`workspace/opportunities?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(contactId)}${fresco?'&refresh=1':''}`)}
+      catch(error){ops=error.status===403?{oculto:true}:{error:friendly(error)}}
+      if(!active()||selected!==contactId||!record||editing)return;
+      pintarOps();
+    }
+    function opsHtml(){
+      if(!ops)return '<span class="muted">Cargando oportunidades…</span>';
+      if(ops.error)return `<span class="muted">${esc(ops.error)}</span>`;
+      const items=asList(ops.items);
+      if(!items.length)return `<span class="muted">${ops.restricted?'Sin oportunidades asignadas a ti.':'Este contacto no tiene oportunidades.'}</span>`;
+      const ord=[...items].sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1));
+      return ord.map(o=>{const filas=[['Embudo',o.pipelineName],['Etapa','·'],['Estado',o.statusLabel],['Valor',typeof o.monetaryValue==='number'&&o.monetaryValue?money(o.monetaryValue):null],['Responsable',o.assignedName]].filter(([,v])=>v);
+        return `<div class="live-opportunity"><h3>${esc(o.name||'Oportunidad sin nombre')}</h3>${filas.map(([l,v])=>l==='Etapa'?filaEtapa(o,ops.canEdit===true,esc):`<div><span>${esc(l)}</span><strong>${esc(v)}</strong></div>`).join('')}</div>`}).join('')
+        +(ops.partial?'<span class="muted">Se muestran las oportunidades más recientes de este contacto.</span>':'')
+        +(opsAviso?`<p class="live-feedback">${esc(opsAviso)}</p>`:'');
+    }
+    function pintarOps(){
+      const caja=$('#record-ops');if(!caja)return;
+      if(ops?.oculto){caja.closest('.record-ops-sec')?.remove();return}
+      caja.innerHTML=opsHtml();
+      bindEtapaRapida(caja,{items:asList(ops?.items),
+        guardar:(id,body)=>request(`workspace/opportunity/edit?connectionId=${encodeURIComponent(connection)}&opportunityId=${encodeURIComponent(id)}`,'POST',body),
+        alGuardar:()=>{opsAviso='Etapa cambiada.';pintarOps()}});
     }
 
     function show(){
@@ -3493,7 +3569,9 @@
         <div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${custom}</div>
          <div class="section-label">Etiquetas</div><div class="live-profile-tags">${asList(contact.tags).length?contact.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join(''):'<span class="muted">Sin etiquetas</span>'}</div></div>
        </div>
+       <div class="record-ops-sec"><div class="section-label">Oportunidades</div><div class="live-profile-opportunities" id="record-ops">${opsHtml()}</div></div>
        <p id="record-status" class="live-feedback" role="status"></p>`;
+      pintarOps();
       panel.querySelector('#record-back').onclick=()=>{layout.classList.remove('record-open')};
       const edit=panel.querySelector('#record-edit');
       if(edit)edit.onclick=()=>{editing=true;show()};

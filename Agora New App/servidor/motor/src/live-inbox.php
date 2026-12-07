@@ -338,12 +338,19 @@ if($path==='/api/workspace/board'&&$method==='GET'){
 }
 if($path==='/api/workspace/opportunities'&&$method==='GET'){
     if(!($membership['capabilities']['viewOpportunities']??false))respond(['error'=>'Tu usuario no tiene permiso para consultar oportunidades.'],403);
+    // Agora New App 2.42.0: también por contacto (ficha de Contactos), sin abrir una conversación. Pide ver contactos;
+    // quien solo ve lo suyo recibe solo sus oportunidades (OpportunityContext filtra por responsable).
+    if(isset($_GET['contactId'])&&!isset($_GET['conversationId'])){
+        if(!($membership['capabilities']['viewContacts']??false))respond(['error'=>'Tu usuario no tiene permiso para consultar contactos.'],403);
+        $contactId=$_GET['contactId'];if(!is_string($contactId)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contactId))respond(['error'=>'Contacto inválido'],422);
+    }else{
     $conversation=$_GET['conversationId']??'';
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);
     $record=InboxFeed::known($id,$conversation);
     if(!$record||!Actor::filterConversations([$record],$membership))respond(['error'=>'Conversación no disponible en esta cuenta'],404);
     $known=[$record];$position=0;
     $contactId=$record['contactId']??'';if(!is_string($contactId)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contactId))respond(['error'=>'La conversación no contiene un contacto válido'],422);
+    }
     require_once __DIR__.'/OpportunityContext.php';
     try{respond((new OpportunityContext())->get($connection,$contactId,$membership,($_GET['refresh']??'')==='1'));}
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Las oportunidades están en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}

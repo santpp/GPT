@@ -59,7 +59,10 @@ with sync_playwright() as pw:
     pz_nombre('')
     ir(pg,'/comercial','#dashboard-body');foto(pg,'04-dashboard.png')
     ir(pg,'/bandeja','[data-live-id="c0"]');pg.locator('[data-live-id="c0"]').first.click();pg.wait_for_selector('#live-lost',state='visible');foto(pg,'05-bandeja.png')
-    ir(pg,'/contactos','.record-row');pg.locator('.record-row').first.click();pg.wait_for_timeout(1200);foto(pg,'07-contactos.png')
+    ir(pg,'/contactos','.record-row');(pg.locator('[data-contact="k0"]') if pg.locator('[data-contact="k0"]').count() else pg.locator('.record-row').first).click()
+    try:pg.wait_for_selector('#record-ops :is(.live-opportunity,.muted:not(:text("Cargando")))',timeout=12000)  # 2.42.0: con sus oportunidades
+    except Exception:pass
+    pg.wait_for_timeout(600);foto(pg,'07-contactos.png')
     ir(pg,'/oportunidades','.kanban');foto(pg,'08-oportunidades.png')
     ir(pg,'/tareas','.tw');foto(pg,'09-tareas.png')
     ir(pg,'/inicio');foto(pg,'10-gestion.png')

@@ -1,5 +1,6 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
-/* 2.41.1 · + Personalizar y el paso «Fijar menú lateral» del menú de usuario.
+/* 2.42.0 · + paso «Cambiar la etapa» en Bandeja y Contactos.
+   2.41.1 · + Personalizar y el paso «Fijar menú lateral» del menú de usuario.
    2.21.0 · Tutoriales de bienvenida (pedido del usuario): un recorrido paso a paso por los módulos de atención (Bandeja, Contactos,
    Oportunidades, Tareas) y los comerciales (Dashboard, Gestión Comercial, Ventas). Se abre solo la primera vez que una persona entra
    a cada módulo en este equipo, y se repite desde el menú de la cuenta («Ver el tutorial de esta pantalla»).
@@ -21,6 +22,7 @@
       {sel: '#live-recordar', dep: true, t: 'Recordatorio', x: 'Programa un recordatorio de seguimiento para no olvidar escribirle.'},
       {sel: '#live-contact-toggle', dep: true, t: 'Ficha del contacto', x: 'Sus datos, etiquetas, oportunidades, observaciones y tareas. Desde la ficha también asignas la conversación a otra persona.'},
       {sel: '#live-reply', dep: true, t: 'Responder', x: 'Escribe tu respuesta y elige el canal. Cada mensaje que sale muestra quién lo envió: tus iniciales o el ícono de automatización.'},
+      {abrir: '#live-contact-toggle', sel: '.live-profile-opportunities [data-op-etapa]', dep: true, t: 'Cambiar la etapa', x: 'En la oportunidad de la ficha, toca la etapa y elige la nueva: se guarda al momento en la cuenta. Para el valor, el responsable o el estado, usa «Editar oportunidad».'},
     ],
     contactos: [
       {t: 'Contactos', x: 'Las fichas de todas las personas de la cuenta. Lo que cambies aquí se guarda en la cuenta.'},
@@ -29,6 +31,7 @@
       {sel: '.live-toolbar ~ * .agency-chip-btn, #records-layout .agency-chip-btn', t: 'Por fecha de entrada', x: 'Mira solo los que entraron hoy, en los últimos 7 o en los últimos 30 días.'},
       {sel: '#contact-results', t: 'La lista', x: 'Toca una persona para ver su ficha completa al lado.'},
       {sel: '#contact-record', t: 'La ficha', x: 'Datos, etiquetas, conversación, oportunidades y tareas. Desde aquí le escribes, la editas o marcas «¿Venta ganada?».'},
+      {abrir: '#contact-results [data-contact]', sel: '#record-ops [data-op-etapa]', dep: true, t: 'Cambiar la etapa', x: 'En «Oportunidades», toca la etapa y elige la nueva: se guarda al momento en la cuenta.'},
     ],
     oportunidades: [
       {t: 'Oportunidades', x: 'Cada posible venta, en su etapa del embudo. Lo que muevas aquí se mueve en la cuenta.'},

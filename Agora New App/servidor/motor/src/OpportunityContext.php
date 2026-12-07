@@ -108,6 +108,8 @@ final class OpportunityContext {
             'stageName'=>$stage,
             'statusLabel'=>$record['status']!==null?self::STATUSES[$record['status']]:null,
             'assignedName'=>is_string($assigned)?$assigned:null,
+            // Agora New App 2.42.0: etapas del embudo, para cambiarla desde la ficha del contacto.
+            'stages'=>is_array($pipeline['stages']??null)?array_map(fn($id,$name)=>['id'=>(string)$id,'name'=>(string)$name],array_keys($pipeline['stages']),array_values($pipeline['stages'])):[],
         ];
     }
 

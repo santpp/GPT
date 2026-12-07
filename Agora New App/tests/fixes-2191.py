@@ -5,7 +5,7 @@ Las iniciales de la persona (si lo envió desde Ágora o desde la cuenta) o un �
 masivos, integraciones). Requiere la API local en :8090 y la cuenta simulada (ASOCIM conectada). Uso: python3 tests/fixes-2191.py"""
 import os,uuid
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
-a=C('admin.asocim@agora.test');cid=2
+a=C('admin.asocim@agora.test');cid=a.ws
 st,d=a.call(f'workspace/messages?connectionId={cid}&conversationId=c0')
 ok(st==200 and d.get('equipo',{}).get('u-admin')=='Valentina Castillo','al leer la conversación llegan los nombres del equipo de la cuenta')
 out=[m for m in d['items'] if m['direction']=='outbound']
