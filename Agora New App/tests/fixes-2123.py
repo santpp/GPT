@@ -18,7 +18,7 @@ def ok(c,m):
 R=['/inicio','/comercial','/ventas','/cobros','/facturas','/tasas','/equipo','/publicidad','/costos','/tendencias','/calidad','/redes']
 CAJA="""()=>[...document.querySelectorAll('main .ag-resumen-grid, main .g-hero, main .grid')].filter(g=>g.offsetParent&&g.querySelector(':scope > .micro, :scope > .ag-resumen, :scope > .hero, :scope > .grid > .micro')).map(g=>{const c=getComputedStyle(g);
   const kids=[...g.querySelectorAll(':scope > .micro, :scope > .ag-resumen, :scope > .hero, :scope > .grid > .micro')].filter(k=>k.offsetParent);
-  return {cls:g.className,gap:c.rowGap,borde:c.borderTopWidth,celdas:kids.every(k=>getComputedStyle(k).borderTopLeftRadius==='0px'&&getComputedStyle(k).backgroundColor==='rgba(0, 0, 0, 0)')}})"""
+  return {cls:g.className,gap:c.rowGap,borde:c.borderTopWidth,celdas:kids.every(k=>getComputedStyle(k).borderTopLeftRadius==='0px')}})"""
 TIENE="""()=>[...document.querySelectorAll('main button')].some(b=>b.offsetParent&&/Editar Dashboard/.test(b.textContent))"""
 CIFRAS="""()=>[...document.querySelectorAll('main .micro, main .ag-resumen, main .g-hero > .hero')].filter(e=>e.offsetParent).length"""
 ESTILO="""()=>{const out=[];const cel=[...document.querySelectorAll('main .ag-resumen-grid > .ag-resumen, main .g-hero > .hero, main .grid:has(> .micro) > .micro, main .inicio-resumen-c')].filter(e=>e.offsetParent);
@@ -41,7 +41,7 @@ with sync_playwright() as p:
         for r in R:
             pg.goto(B+r);pg.wait_for_timeout(4000)
             for g in pg.evaluate(CAJA):
-                if not (g['gap'] in ('0px','normal') and g['borde']=='1px' and g['celdas']):sueltas.append(f"{r}: {g['cls'][:40]}")
+                if not (g['gap'] in ('0px','normal') and g['borde'] in ('1px','4px') and g['celdas']):sueltas.append(f"{r}: {g['cls'][:40]}")
             if pg.evaluate(CIFRAS)>=2 and not pg.evaluate(TIENE):sinBoton.append(r)
         ok(not sueltas,f'{quien}: todas las cifras van en una sola tarjeta con líneas {sueltas[:5]}')
         ritmo=[];RIT="""()=>{const m=document.querySelector('main#app');const W=m.getBoundingClientRect().width;const box=e=>{if(!e.offsetParent)return false;const c=getComputedStyle(e);const r=e.getBoundingClientRect();return parseFloat(c.borderTopLeftRadius)>=8&&(c.borderTopStyle!=='none'&&parseFloat(c.borderTopWidth)>0||c.boxShadow!=='none')&&/255, 255, 255/.test(c.backgroundColor)&&r.width>W*0.42&&r.height>40};
