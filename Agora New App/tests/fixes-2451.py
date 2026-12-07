@@ -2,6 +2,7 @@
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
 """Agora New App 2.45.1 · Pedido del usuario: «no veo a Atenea en el header» y «no pusiste el módulo de comunicación interna ni próximamente».
   - Atenea se ve en la barra de arriba en todo ancho: con su nombre hasta 900 px, solo su cara más abajo (también en el teléfono).
+  - Íconos de las tarjetas de módulos del Inicio como los del colega: cuadro de 32 px sin sombra, ícono de 16 px.
   - Comunicación interna es una tarjeta más en el Inicio de la subcuenta, con «Próximamente» y nada más (sin enlace, sin emojis).
 Requiere la API local en :8090. Uso: python3 tests/fixes-2451.py"""
 import os,re
@@ -45,6 +46,8 @@ with sync_playwright() as p:
                 ok(f'{w} px · sin emojis ni «Entrar»',not EMOJI.search(tx) and 'Entrar' not in tx)
                 ok(f'{w} px · no es un enlace',t.first.evaluate("e=>e.tagName!=='A'&&!e.closest('a')&&!e.querySelector('a,button')"))
                 ok(f'{w} px · está junto a las demás tarjetas de módulos',t.first.evaluate("e=>e.parentElement.classList.contains('mod-tiles')&&e.parentElement.querySelectorAll('.mod-tile').length>1"))
+                ic=pg.evaluate("[...document.querySelectorAll('.mod-tiles .mod-tile-ic')].map(e=>{const s=getComputedStyle(e),g=e.querySelector('svg,.ic').getBoundingClientRect();return [Math.round(e.getBoundingClientRect().width),s.boxShadow,Math.round(g.width)]})")
+                ok(f'{w} px · íconos de las tarjetas como los del colega (32 px, sin sombra, ícono de 16)',ic and all(a==32 and b=='none' and c==16 for a,b,c in ic),ic[:2])
                 ok(f'{w} px · Inicio sin desborde',pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
         ok(f'{w} px · sin errores de la pantalla',not pg.errs,pg.errs[:2])
         pg.context.close()

@@ -1831,3 +1831,7 @@ main#app#app .cel:hover, main#app#app .cel.is-hot { background: color-mix(in srg
 @media (max-width: 700px) {
   main#app#app :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.g-hero,.grid:has(> .micro),.grid:has(> .cel)):not(.wg-ggrid) { grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: auto; }
 }
+/* 2.45.1 · Íconos de las tarjetas de módulos del Inicio como los del colega (pedido del usuario): cuadro de 32 px, radio 9, sin sombra ni giro, ícono de 16 px. */
+main#app .mod-tile-ic { width: 32px; height: 32px; border-radius: 9px; box-shadow: none; flex: none; }
+main#app .mod-tile-ic :is(svg, .ic) { width: 16px; height: 16px; }
+main#app .mod-tile:hover .mod-tile-ic { transform: none; }

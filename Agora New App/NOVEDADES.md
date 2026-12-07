@@ -3,6 +3,7 @@
 **Novedades 2.45.1 · Atenea siempre a la vista y Comunicación interna en el Inicio (7 dic, pedido del usuario):**
 - **Atenea se ve en la barra de arriba en todo ancho.** Con su nombre en el ordenador (hasta 900 px; antes se escondía desde 1180 px) y solo su cara en tabletas pequeñas y en el teléfono (antes ahí no aparecía).
 - **Comunicación interna aparece como un módulo más en el Inicio de la subcuenta**, en la cuadrícula de módulos: su ícono, el nombre y solo «Próximamente» (sin «Entrar», sin enlace y sin emojis). Sigue también en el menú Inicio y en el menú lateral.
+- **Íconos de las tarjetas de módulos del Inicio como los del colega:** cuadro de 32 px, sin sombra ni giro al pasar, ícono de 16 px (antes 56 px con sombra).
 
 **Novedades 2.45.0 · Lo que se adopta de la versión del colega: menú Inicio, cifras y tarjetas (7 dic, pedido del usuario):**
 - **Menú Inicio (como el de Windows 11) en lugar del menú de módulos anterior.** Arriba a la izquierda hay un botón **«Inicio»**; en el teléfono, **«Menú»** en la barra de abajo. El panel trae un buscador, **Anclado** (lo que cada persona usa más; se edita, se ordena y se recuerda), **Recientes** y **Todo** por grupo (cada grupo dice cuántos submódulos tiene y se despliega al tocarlo). Abajo, la persona y «Cerrar sesión» (y «Volver a la agencia» para los dueños con una subcuenta abierta). En la Agencia muestra Subcuentas, Centro de mando y las subcuentas para entrar. Respeta los nombres propios de Personalizar y los módulos apagados.
