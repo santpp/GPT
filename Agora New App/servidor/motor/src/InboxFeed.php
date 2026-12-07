@@ -57,6 +57,13 @@ final class InboxFeed {
             $items=$this->normalize($data,$connection,$limit);
             // Only the first page may replace the fallback list; a continuation adds.
             $this->remember($id,$items,$data,$filters===[]&&$cursor===null);
+            // Agora New App 2.46.0: quien solo ve lo suyo ve las conversaciones de SUS contactos, aunque la cuenta
+            // todavía tenga marcada la conversación con el responsable anterior (reasignaciones con historial).
+            if($cursor===null&&($membership['capabilities']['assignedDataOnly']??false)===true){
+                require_once __DIR__.'/InboxPropias.php';
+                try{$items=(new InboxPropias($this->gateway))->completar($connection,$membership,$items,$filters);}
+                catch(Throwable $e){error_log('Inbox propias: '.get_class($e));}
+            }
             return $this->answer($connection,$items,(int)$data['total'],$membership,false,null)+$this->position($items,$limit);
         } catch(GhlCooldown $e) {
             return $this->fallback($connection,$membership,'paused',$e->retryAfter);

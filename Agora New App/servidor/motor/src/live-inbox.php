@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/InboxSync.php';
 require_once __DIR__.'/InboxFeed.php';
+require_once __DIR__.'/InboxPropias.php';
 require_once __DIR__.'/MessageHistory.php';
 require_once __DIR__.'/MessageFeed.php';
 // Agora New App: el ERP ya comprobó quién es y a qué subcuenta puede entrar (MotorMobile.php); aquí llegan hechos.
@@ -73,7 +74,7 @@ if($path==='/api/workspace/contact'&&$method==='GET'){
     $conversation=$_GET['conversationId']??'';
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);
     $record=InboxFeed::known($id,$conversation);
-    if(!$record||!Actor::filterConversations([$record],$membership))respond(['error'=>'Conversación no disponible en esta cuenta'],404);
+    if(!$record||!InboxPropias::puedeAbrir($connection,$record,$membership))respond(['error'=>'Conversación no disponible en esta cuenta'],404);
     $known=[$record];$position=0;
     $contactId=$record['contactId']??'';if(!is_string($contactId)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contactId))respond(['error'=>'La conversación no contiene un contacto válido'],422);
     require_once __DIR__.'/ContactProfile.php';
@@ -147,7 +148,7 @@ if(preg_match('~^/api/workspace/activity(/note|/task|/task-state|/contact)?$~',$
     $conversation=$_GET['conversationId']??'';
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);
     $record=InboxFeed::known($id,$conversation);
-    if(!$record||!Actor::filterConversations([$record],$membership))respond(['error'=>'Conversación no disponible en esta cuenta'],404);
+    if(!$record||!InboxPropias::puedeAbrir($connection,$record,$membership))respond(['error'=>'Conversación no disponible en esta cuenta'],404);
     $known=[$record];$position=0;
     $contactId=$record['contactId']??'';if(!is_string($contactId)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contactId))respond(['error'=>'La conversación no contiene un contacto válido'],422);
     }
@@ -324,7 +325,7 @@ if($path==='/api/workspace/contact-conversation'&&$method==='POST'){
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La cuenta está en espera para respetar la cuota. Vuelve a intentarlo en unos segundos.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>in_array($e->status,[401,403],true)?'La clave de la cuenta no permite abrir conversaciones nuevas.':'No se pudo abrir la conversación con este contacto.','code'=>'conversation_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'No se pudo abrir la conversación con este contacto.','code'=>'conversation_failed'],424);}
-    if(!Actor::filterConversations([$found],$membership))respond(['error'=>'La conversación de este contacto está asignada a otra persona.','code'=>'conversation_not_assigned'],403);
+    if(!InboxPropias::puedeAbrir($connection,$found,$membership))respond(['error'=>'La conversación de este contacto está asignada a otra persona.','code'=>'conversation_not_assigned'],403);
     respond(['conversation'=>$found]);
 }
 if($path==='/api/workspace/contacts'&&$method==='GET'){
@@ -362,7 +363,7 @@ if($path==='/api/workspace/opportunities'&&$method==='GET'){
     $conversation=$_GET['conversationId']??'';
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);
     $record=InboxFeed::known($id,$conversation);
-    if(!$record||!Actor::filterConversations([$record],$membership))respond(['error'=>'Conversación no disponible en esta cuenta'],404);
+    if(!$record||!InboxPropias::puedeAbrir($connection,$record,$membership))respond(['error'=>'Conversación no disponible en esta cuenta'],404);
     $known=[$record];$position=0;
     $contactId=$record['contactId']??'';if(!is_string($contactId)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contactId))respond(['error'=>'La conversación no contiene un contacto válido'],422);
     }
@@ -444,7 +445,7 @@ if($path==='/api/workspace/read'&&$method==='POST'){
     $conversation=$_GET['conversationId']??'';
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);
     $known=InboxFeed::known($id,$conversation);
-    if(!$known||!Actor::filterConversations([$known],$membership))respond(['error'=>'Conversación no disponible en esta cuenta'],404);
+    if(!$known||!InboxPropias::puedeAbrir($connection,$known,$membership))respond(['error'=>'Conversación no disponible en esta cuenta'],404);
     try{(new InboxFeed())->markRead($connection,$known);respond(['read'=>true]);}
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La marca de leído está en espera.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudo marcar como leída. Revisa el permiso de escritura de conversaciones.','code'=>'read_upstream_'.$e->status],424);}
@@ -464,7 +465,7 @@ if($path==='/api/workspace/assign'&&$method==='POST'){
     $conversation=$_GET['conversationId']??'';
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);
     $record=InboxFeed::known($id,$conversation);
-    if(!$record||!Actor::filterConversations([$record],$membership))respond(['error'=>'Conversación no disponible en esta subcuenta'],404);
+    if(!$record||!InboxPropias::puedeAbrir($connection,$record,$membership))respond(['error'=>'Conversación no disponible en esta subcuenta'],404);
     require_once __DIR__.'/ConversationAssignment.php';
     try{respond((new ConversationAssignment())->assign($connection,$record,$membership,body()));}
     catch(ActionProblem $e){if($e->retryAfter)header('Retry-After: '.$e->retryAfter);respond(['error'=>$e->getMessage(),'code'=>$e->reason,'retryAfter'=>$e->retryAfter],$e->httpStatus);}
@@ -474,7 +475,7 @@ if($path==='/api/workspace/conversation'&&$method==='GET'){
     $conversation=$_GET['conversationId']??'';
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);
     $record=InboxFeed::known($id,$conversation);
-    if(!$record||!Actor::filterConversations([$record],$membership))respond(['error'=>'Esa conversación ya no está disponible.','code'=>'conversation_unavailable'],404);
+    if(!$record||!InboxPropias::puedeAbrir($connection,$record,$membership))respond(['error'=>'Esa conversación ya no está disponible.','code'=>'conversation_unavailable'],404);
     respond(['conversation'=>$record]);
 }
 // Agora New App 2.40.0 · Nombres de las automatizaciones (flujos de trabajo) de la cuenta, para el recorrido de cada
@@ -500,7 +501,7 @@ if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $met
     $conversation=$_GET['conversationId']??'';
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);
     $record=InboxFeed::known($id,$conversation);
-    if(!$record||!Actor::filterConversations([$record],$membership))respond(['error'=>'Conversación no disponible en esta subcuenta'],404);
+    if(!$record||!InboxPropias::puedeAbrir($connection,$record,$membership))respond(['error'=>'Conversación no disponible en esta subcuenta'],404);
     $known=[$record];
     if($path==='/api/workspace/send'){
         if(!($membership['capabilities']['sendMessages']??false))respond(['error'=>'Tu usuario tiene acceso de lectura, pero no permiso para responder.'],403);

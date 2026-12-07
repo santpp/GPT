@@ -243,7 +243,7 @@ Comprueba también que `https://TU-DOMINIO/servidor/config/config.php` **no** ab
 ### Conectar la agencia: token de agencia para Consumos (solo dueños, una sola vez)
 
 Cada subcuenta usa **su** token (el de arriba). La billetera de la agencia (gasto, recargas y plan de cada subcuenta) se lee con **otro** token, el de la agencia, que se pone una sola vez:
-
+1. **Agencia** → **Centro de mando** → sección **«Conexiones de la agencia»** (desde 2.46.0; antes estaba en el Inicio de agencia) → tarjeta **«Conexión de la agencia»** → **Conectar la agencia**.
 1. **Agencia** → **Subcuentas**: arriba sale la tarjeta **«Conexión de la agencia»** → **Conectar la agencia**.
 2. **Company ID:** Agency View → Settings → Company.
 3. **Token de agencia:** en **Agency View** (no dentro de una subcuenta) → Settings → **Private Integrations** → nueva integración con el permiso `saas/company.read` (y `locations.readonly` si lo ofrece). Copia el token (`pit-…`).

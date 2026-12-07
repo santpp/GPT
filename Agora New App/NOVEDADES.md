@@ -1,5 +1,11 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.0 · Bandeja con reasignaciones e Inicio de agencia como el del colega (7 dic, pedido del usuario):**
+- **Arreglo en Mensajes (Bandeja): conversaciones de leads reasignados que no aparecían.** Cuando la administración le pasa a un ejecutivo un contacto que ya tenía conversación, la cuenta tarda en cambiar el responsable de esa conversación (a veces hasta que llega un mensaje nuevo). La Bandeja del ejecutivo se pedía con ese dato y por eso no le aparecía. Ahora **la Bandeja de quien ve solo lo suyo sigue al responsable del contacto**: le aparecen las conversaciones de sus contactos con todo su historial (en su lugar por fecha), las puede abrir, contestar y escribirles desde la ficha; y al quitarle un contacto, esa conversación sale de su Bandeja y ya no la puede abrir.
+- **Inicio de agencia como el del colega:** sin riel lateral, tarjetas de subcuentas sin «Entrar», «Descargar informe», sin el botón «Guía», «Administrar» sin engrane, títulos, chips de estado y etiquetas con sus medidas.
+- **Las conexiones de la agencia (la clave de la cuenta de agencia y la cuenta de correo) pasan a Centro de mando → «Conexiones de la agencia».** El correo sigue viéndolo solo la dueña.
+- **Inicio de subcuenta con las medidas del colega:** marco de 1400 px, títulos de tarjeta de 16 px, textos de 14 px.
+
 **Novedades 2.45.1 · Atenea siempre a la vista y Comunicación interna en el Inicio (7 dic, pedido del usuario):**
 - **Atenea se ve en la barra de arriba en todo ancho.** Con su nombre en el ordenador (hasta 900 px; antes se escondía desde 1180 px) y solo su cara en tabletas pequeñas y en el teléfono (antes ahí no aparecía).
 - **Comunicación interna aparece como un módulo más en el Inicio de la subcuenta**, en la cuadrícula de módulos: su ícono, el nombre y solo «Próximamente» (sin «Entrar», sin enlace y sin emojis). Sigue también en el menú Inicio y en el menú lateral.
