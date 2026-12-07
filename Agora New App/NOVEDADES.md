@@ -1,5 +1,11 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.43.0 · Observaciones (notas) en la ficha de Contactos (7 dic, pedido del usuario):**
+- **Contactos → ficha: nueva sección «Observaciones»** al final, con el campo para escribir siempre a la vista (varias líneas, hasta 5.000 caracteres) y **«Guardar observación»**, que se activa cuando hay texto.
+- La observación se guarda en la cuenta y aparece arriba de las anteriores, con su fecha. Son las mismas de la ficha de la Bandeja.
+- Quien solo ve sus contactos solo lee y escribe observaciones en los suyos (el servidor lo exige). Si la cuenta pide esperar, Ágora espera su turno y lo intenta otra vez.
+- Tutorial de Contactos: paso «Observaciones». Manual: «Observaciones (notas) del contacto».
+
 **Novedades 2.42.0 · La etapa de cada oportunidad se cambia en la ficha del contacto (7 dic, pedido del usuario):**
 - **Contactos → ficha: nueva sección «Oportunidades»** con cada oportunidad de la persona (primero las abiertas): embudo, etapa, estado, valor y responsable.
 - **La fila «Etapa» es una lista:** se toca, se elige la etapa nueva y se guarda al momento en la cuenta («Etapa cambiada.»). La etapa sale una sola vez (la lista ocupa su fila).

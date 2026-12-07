@@ -1,5 +1,6 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
-/* 2.42.0 · + paso «Cambiar la etapa» en Bandeja y Contactos.
+/* 2.43.0 · + paso «Observaciones» en Contactos.
+   2.42.0 · + paso «Cambiar la etapa» en Bandeja y Contactos.
    2.41.1 · + Personalizar y el paso «Fijar menú lateral» del menú de usuario.
    2.21.0 · Tutoriales de bienvenida (pedido del usuario): un recorrido paso a paso por los módulos de atención (Bandeja, Contactos,
    Oportunidades, Tareas) y los comerciales (Dashboard, Gestión Comercial, Ventas). Se abre solo la primera vez que una persona entra
@@ -32,6 +33,7 @@
       {sel: '#contact-results', t: 'La lista', x: 'Toca una persona para ver su ficha completa al lado.'},
       {sel: '#contact-record', t: 'La ficha', x: 'Datos, etiquetas, conversación, oportunidades y tareas. Desde aquí le escribes, la editas o marcas «¿Venta ganada?».'},
       {abrir: '#contact-results [data-contact]', sel: '#record-ops [data-op-etapa]', dep: true, t: 'Cambiar la etapa', x: 'En «Oportunidades», toca la etapa y elige la nueva: se guarda al momento en la cuenta.'},
+      {abrir: '#contact-results [data-contact]', sel: '#record-nota', dep: true, t: 'Observaciones', x: 'Escribe aquí lo que conviene recordar de esta persona y toca «Guardar observación». Queda en la cuenta, con su fecha, arriba de las anteriores.'},
     ],
     oportunidades: [
       {t: 'Oportunidades', x: 'Cada posible venta, en su etapa del embudo. Lo que muevas aquí se mueve en la cuenta.'},

@@ -23,6 +23,7 @@ PIPES=[{'id':'p1','name':'Embudo de ventas','stages':[{'id':'s1','name':'Lead nu
 OPPS=[{'id':f'o{i}','name':n,'contactId':k,'contact':{'id':k,'name':CONTACTS[k]['contactName'],'email':CONTACTS[k]['email'],'phone':CONTACTS[k]['phone']},'monetaryValue':v,'pipelineId':'p1','pipelineStageId':st,'status':s,'assignedTo':CONTACTS[k]['assignedTo'],'locationId':LOC,'updatedAt':'2026-11-12T10:00:00Z','lastStatusChangeAt':'2026-11-12T10:00:00Z','createdAt':'2026-11-01T10:00:00Z'}
       for i,(n,k,v,st,s) in enumerate([('Reserva sábado','k0',250,'s1','open'),('Plan anual','k2',900,'s2','open'),('Curso intensivo','k1',300,'s3','won'),('Asesoría','k3',150,'s1','open')])]
 SENT=[]
+NOTES={}
 TASKS=[]
 SOCIAL_ACCOUNTS=[{'id':'acc-fb','profileId':'fb1','name':'ASOCIM Admisiones','platform':'facebook','type':'page','isExpired':False},
  {'id':'acc-ig','profileId':'ig1','name':'@asocim','platform':'instagram','type':'business','isExpired':False},
@@ -256,6 +257,14 @@ class H(BaseHTTPRequestHandler):
             c=CONTACTS.get(mt.group(1))
             if c is not None:c.setdefault('tags',[]);c['tags']=list(set(c['tags']+b.get('tags',[])))
             return self.out(201,{'tags':(c or {}).get('tags',[])})
+        mn=re.match(r'^/contacts/([\w-]+)/notes$',p)  # 2.43.0: las notas se guardan (ficha de Contactos)
+        if mn:
+            lista=NOTES.setdefault(mn.group(1),[])
+            if m=='POST':
+                import time as _t
+                n={'id':'n%d'%int(_t.time()*1000),'body':b.get('body',''),'contactId':mn.group(1),'dateAdded':__import__('datetime').datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.000Z'),'userId':b.get('userId')}
+                lista.insert(0,n);return self.out(201,{'note':n})
+            return self.out(200,{'notes':lista})
         if re.match(r'^/contacts/[\w-]+/(notes|tasks|appointments)$',p):
             key=p.rsplit('/',1)[1];return self.out(200,{key:[] ,'events':[]})
         if p=='/opportunities/pipelines':return self.out(200,{'pipelines':PIPES})

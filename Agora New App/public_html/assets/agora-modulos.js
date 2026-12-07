@@ -3494,7 +3494,7 @@
       container.querySelectorAll('[data-contact]').forEach(button=>button.onclick=()=>open(button.dataset.contact));
     }
 
-    let record=null,editing=false,tags={added:[],dropped:[]},ops=null,opsAviso='';
+    let record=null,editing=false,tags={added:[],dropped:[]},ops=null,opsAviso='',notas=null,notasAviso='',notaBorrador='';
     const canWrite=()=>{const c=workspace.me?.user?.capabilities||{};return c.viewConversations!==false&&c.sendMessages!==false};
 
     async function open(contactId){
@@ -3506,7 +3506,7 @@
       try{
         const data=await request(`workspace/record?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(contactId)}`);
         if(!active()||selected!==contactId)return;
-        record=data;ops=null;opsAviso='';show();cargarOps(contactId);
+        record=data;ops=null;opsAviso='';notas=null;notasAviso='';notaBorrador='';show();cargarOps(contactId).then(()=>cargarNotas(contactId));
       }catch(error){
         if(!active()||selected!==contactId)return;
         $('#contact-record').innerHTML=`<p class="empty">${esc(friendly(error))}</p>`;
@@ -3541,6 +3541,47 @@
         alGuardar:()=>{opsAviso='Etapa cambiada.';pintarOps()}});
     }
 
+    // Agora New App 2.43.0: observaciones (notas) del contacto en su ficha, para leerlas y agregar una nueva (pedido del usuario).
+    async function cargarNotas(contactId,fresco=false){
+      try{notas=await request(`workspace/activity?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(contactId)}${fresco?'&refresh=1':''}`)}
+      catch(error){notas=error.status===403?{oculto:true}:{error:friendly(error)}}
+      if(!active()||selected!==contactId||!record||editing)return;
+      pintarNotas();
+    }
+    function notasHtml(){
+      if(!notas)return '<span class="muted">Cargando observaciones…</span>';
+      if(notas.error)return `<span class="muted">${esc(notas.error)}</span>`;
+      const lista=asList(notas.notes);
+      const fecha=v=>{const d=new Date(v);return isNaN(d)?'':d.toLocaleString('es',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+      const form=notas.canEdit===true?`<form class="rec-nota" id="record-nota-form"><label class="sr-only" for="record-nota">Nueva observación</label><textarea id="record-nota" maxlength="5000" rows="3" placeholder="Escribe una observación sobre este contacto…">${esc(notaBorrador)}</textarea><div class="rec-nota-pie"><span class="muted" id="record-nota-cuenta"></span><button class="primary" id="record-nota-guardar" type="submit">Guardar observación</button></div><p class="live-feedback" id="record-nota-status" role="status">${esc(notasAviso)}</p></form>`:'';
+      const items=lista.length?lista.map(n=>`<div class="live-note"><p>${esc(n.body)}</p><small>${esc([fecha(n.dateAdded),n.authorName].filter(Boolean).join(' · '))}</small></div>`).join(''):'<span class="muted">Sin observaciones para este contacto.</span>';
+      return form+`<div class="live-notes">${items}</div>`;
+    }
+    function pintarNotas(){
+      const caja=$('#record-notas');if(!caja)return;
+      if(notas?.oculto){caja.closest('.record-notas-sec')?.remove();return}
+      caja.innerHTML=notasHtml();
+      const form=caja.querySelector('#record-nota-form');if(!form)return;
+      const area=form.querySelector('#record-nota'),cuenta=form.querySelector('#record-nota-cuenta'),boton=form.querySelector('#record-nota-guardar');
+      const contar=()=>{notaBorrador=area.value;const n=area.value.trim().length;cuenta.textContent=n>4500?`${n} de 5.000`:'';boton.disabled=!n};contar();
+      area.oninput=contar;
+      form.onsubmit=async e=>{
+        e.preventDefault();const texto=area.value.trim();if(!texto)return;const id=selected;
+        const st=form.querySelector('#record-nota-status');boton.disabled=true;area.disabled=true;st.textContent='Guardando observación…';
+        const body={body:texto,requestId:crypto.randomUUID().replace(/-/g,'')};
+        const enviar=()=>request(`workspace/activity/note?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(id)}`,'POST',body);
+        try{
+          try{await enviar()}catch(error){const espera=Number(error.retryAfter)||0;if(error.status!==429||espera<1||espera>20)throw error;st.textContent=`Esperando turno de la cuenta (${espera} s)…`;await new Promise(r=>setTimeout(r,espera*1e3+300));await enviar()}
+          if(!active()||selected!==id)return;
+          notaBorrador='';notasAviso='Observación guardada.';await cargarNotas(id,true);
+        }catch(error){
+          if(!active()||selected!==id)return;
+          st.textContent=friendly(error);boton.disabled=false;area.disabled=false;
+          if(error.status===401)window.dispatchEvent(new Event('agora:logout'));
+        }
+      };
+    }
+
     function show(){
       const panel=$('#contact-record');
       const contact=record.contact;
@@ -3570,8 +3611,9 @@
          <div class="section-label">Etiquetas</div><div class="live-profile-tags">${asList(contact.tags).length?contact.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join(''):'<span class="muted">Sin etiquetas</span>'}</div></div>
        </div>
        <div class="record-ops-sec"><div class="section-label">Oportunidades</div><div class="live-profile-opportunities" id="record-ops">${opsHtml()}</div></div>
+       <div class="record-notas-sec"><div class="section-label">Observaciones</div><div id="record-notas">${notasHtml()}</div></div>
        <p id="record-status" class="live-feedback" role="status"></p>`;
-      pintarOps();
+      pintarOps();pintarNotas();
       panel.querySelector('#record-back').onclick=()=>{layout.classList.remove('record-open')};
       const edit=panel.querySelector('#record-edit');
       if(edit)edit.onclick=()=>{editing=true;show()};

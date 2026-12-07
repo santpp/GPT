@@ -1783,3 +1783,16 @@ agora-pdf canvas+canvas{margin-top:10px}
 #view.ag .record-ops-sec{margin-top:18px}
 #view.ag #record-ops .live-opportunity{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff)}
 #view.ag .op-etapa select.op-solo{border-color:transparent;background:none;padding-right:0;appearance:none;-webkit-appearance:none;opacity:1;cursor:default}
+
+/* 2.43.0 · Observaciones (notas) en la ficha de Contactos: el campo siempre a la vista, arriba de las anteriores */
+#view.ag .record-notas-sec{margin-top:18px}
+#view.ag .rec-nota{display:grid;gap:8px;margin:0 0 12px}
+#view.ag .rec-nota textarea{width:100%;min-height:84px;resize:vertical;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff);font:400 14.5px/1.45 var(--font-text);color:var(--ink,inherit)}
+#view.ag .rec-nota textarea:focus-visible{outline:2px solid var(--brand);outline-offset:1px;border-color:var(--brand)}
+#view.ag .rec-nota-pie{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#view.ag .rec-nota-pie .muted{font-size:12.5px}
+#view.ag .rec-nota .live-feedback:empty{display:none}
+#view.ag #record-notas .live-notes{display:grid;gap:10px}
+#view.ag #record-notas .live-note{padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff)}
+#view.ag #record-notas .live-note p{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+#view.ag #record-notas .live-note small{color:var(--muted);font-size:12.5px}
