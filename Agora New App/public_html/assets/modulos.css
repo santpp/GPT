@@ -664,7 +664,7 @@ body.in-maintenance { overflow: hidden; }
 .avatar-ic.is-off { color: var(--bad); background: var(--bad-bg); }
 @media (max-width: 1200px) { .tb-sc span { display: none; } }
 @media (max-width: 900px) { .tb-ath span { display: none; } .tb-ath { padding: 3px; } }
-@media (max-width: 760px) { .tb-ath, #b-hist { display: none; } .crumb { font-size: 14px; } }
+@media (max-width: 760px) { #b-hist { display: none; } .crumb { font-size: 14px; } } /* 2.45.1 · Atenea se ve también en el teléfono (su cara, sin el nombre) */
 
 /* El historial y el estado, en su menú. */
 .hist { width: min(320px, calc(100vw - 24px)); padding: 10px; }

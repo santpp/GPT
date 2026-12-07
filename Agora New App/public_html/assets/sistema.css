@@ -626,7 +626,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; text-align: right; font-
 .tb-ic[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .mseg { display: none; }
 @media (max-width: 1440px) { .tb-sc span { display: none; } .tb-sc { padding: 0 8px; } }
-@media (max-width: 1180px) { .tb-ath span { display: none; } .tb-ath { padding: 3px; } .brand small { display: none; } }
+@media (max-width: 1180px) { .brand small { display: none; } } /* 2.45.1 · «Atenea» con su nombre hasta 900 px (antes se escondía en 1180) */
 @media (max-width: 1000px) { .tb-mid { display: none; } .tb-r { margin-left: auto; } .mseg { display: flex; margin-bottom: 18px; } .tb-search kbd { display: none; } }
 @media (max-width: 760px) { .tb-sc, #b-hist, #b-theme { display: none; } .tb-search { padding: 0 9px; background: transparent; } .mseg .seg { width: 100%; } .mseg .seg-b { flex: 1; } }
 

@@ -151,3 +151,4 @@
 @media print { .mi-panel, .mi-scrim { display: none !important; } }
 .mi-prox .mi-cat-h { cursor: default; } .mi-prox .mi-cat-h:hover { background: transparent; }
 .acc-prox .acc-b { cursor: default; } .acc-prox .acc-t small { display: block; font: 500 12px/1.2 var(--font-text); color: var(--muted); }
+.mod-tile.mod-tile-prox { cursor: default; } .mod-tile.mod-tile-prox:hover { transform: none; } .mod-tile-prox .mod-tile-tx p { color: var(--muted); }

@@ -1827,6 +1827,12 @@ document.addEventListener('click', e => {
 });
 /* Inicio de la subcuenta: la marca, el acceso reciente y los 6 módulos principales.
    Cada módulo es un icono que abre su pantalla con los submódulos adentro. */
+/* 2.45.1 · Comunicación interna: módulo a la vista en el Inicio con solo «Próximamente» (pedido del usuario), sin enlace ni submódulos. */
+function moduloProximo(i) {
+  return `<div class="mod-tile mod-tile-prox" style="--module-color:var(--mod-azul);--card-order:${i}" aria-disabled="true">
+    <span class="mod-tile-ic">${icon('msj')}</span>
+    <span class="mod-tile-tx"><h3>Comunicación interna</h3><p>Próximamente</p></span></div>`;
+}
 function moduloTile(g, ids, i) {
   const G = GRUPOS[g], habil = ids.filter(moduleAllowed).length;
   const badge = ids.reduce((t, id) => t + (moduleAllowed(id) ? Number(MODS[id].n?.() || 0) : 0), 0);
@@ -1858,7 +1864,7 @@ V.centro = {
     try { localStorage.removeItem('agora_ultima_cuenta'); } catch { /* modo privado */ }
     /* 2.9.4 · Encabezado en una franja: «Ágora Digital App / Hola, nombre», con el logo de la empresa a la derecha si lo tiene. */
     const content = `<div class="operations-home home-v2"><header class="operations-heading home-franja">${marcaInicio(account, `<span class="home-franja-sep" aria-hidden="true">/</span><h1>Hola, <em>${esc(name)}</em></h1>`)}<p class="operations-lede home-franja-lede">Elige un módulo para ver sus herramientas · <strong>${grupos.length} módulos</strong> · ${ids.length} herramientas a tu alcance.</p></header>${tableroInicioHtml()}${launcherRecent()}
-      <section class="operations-group" aria-labelledby="group-modulos"><h2 id="group-modulos">Módulos<span>${grupos.length}</span></h2><div class="mod-tiles">${grupos.map(([g, x], i) => moduloTile(g, x, i)).join('')}</div></section></div>`;
+      <section class="operations-group" aria-labelledby="group-modulos"><h2 id="group-modulos">Módulos<span>${grupos.length}</span></h2><div class="mod-tiles">${grupos.map(([g, x], i) => moduloTile(g, x, i)).join('')}${moduloProximo(grupos.length)}</div></section></div>`;
     return launcherFrame('centro', content);
   }
 };
@@ -4975,7 +4981,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.45.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.45.1').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

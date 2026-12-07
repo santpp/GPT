@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.45.0 (7 dic 2026): ver las secciones 4 bis y 4 ter.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.45.1 (7 dic 2026): ver las secciones 4 bis y 4 ter.
 
 ---
 
@@ -152,7 +152,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **Comunicación interna** es una caja más con solo «Próximamente» (`.mi-prox`), sin enlaces.
 - Al pie, la persona (avatar, nombre, rol y subcuenta) y botones en píldora: «Volver a la agencia» (dueños con subcuenta abierta) y «Cerrar sesión» (rojo).
 - **Ubicación (2.45.0):** texto plano a la derecha del botón: grupo (gris, enlace a su pantalla) / módulo (negro). El grupo no se muestra si se llama igual que el módulo; en el Inicio no hay ubicación. A 420 px o menos se oculta.
-- **Barra de arriba (2.45.0):** marca · Inicio · ubicación · periodo · Historial · Notificaciones · Ayuda · Atenea · cuenta. El tema claro u oscuro ya no está aquí (Usuario → Apariencia).
+- **Barra de arriba (2.45.0):** marca · Inicio · ubicación · periodo · Historial · Notificaciones · Ayuda · Atenea · cuenta. **Atenea siempre está (2.45.1):** con su nombre hasta 900 px y solo su cara debajo (teléfono incluido). **Comunicación interna (2.45.1):** también como tarjeta `.mod-tile-prox` en el Inicio de la subcuenta (ícono, nombre y «Próximamente»; sin «Entrar» ni enlace). El tema claro u oscuro ya no está aquí (Usuario → Apariencia).
 
 **Cifras y tarjetas (2.45.0, del colega).** Cifra de tarjeta: 28 px (24 en el teléfono), peso 700, interlineado 1,1, tracking −0,015 em, números tabulares; rótulo 13 px peso 650; contexto 12 px gris. Cuadrícula: máximo 3 por fila (4 tarjetas = 2 + 2; la última fila se reparte el ancho), una sola caja con borde de 1 px, línea de 4 px arriba y abajo en azul profundo (`--ag-2`) y separaciones internas de 1 px; en el teléfono, una columna.
 
