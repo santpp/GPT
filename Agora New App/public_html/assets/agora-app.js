@@ -2263,7 +2263,7 @@ function accountSwitch() { return ''; }
 let INST_EVT = null;
 const instalada = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch { return false; } };
 const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST_EVT = e; setTimeout(() => { if (AVISOS_LISTOS && !modal) instVentana(); }, 1500); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST_EVT = e; setTimeout(() => { if (AVISOS_LISTOS && !modal && instVentana()) return; instAviso(); }, 1500); }); // 2.44.0: la franja del teléfono queda de respaldo
 let AVISOS_LISTOS = false; // 2.44.0 · ya pasó la ronda de avisos al entrar (si el navegador ofrece instalar después, se pregunta entonces)
 addEventListener('appinstalled', () => { INST_EVT = null; document.getElementById('inst-bar')?.remove(); document.querySelector('.inst-prompt') && closeModal(); try { localStorage.setItem('agora.instalar.no', '1'); } catch {} });
 async function instalar() {

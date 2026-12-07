@@ -33,7 +33,8 @@ def resolver(q):
     return a+b if op=='+' else a*b if op in '×x*' else a-b
 borrar_pruebas();limpiar()
 duena=C('duena@example.test','Clave-Local-2026!')
-st,_=duena.call('agency/correo','PUT',{'connectionId':2,'codigoAlEntrar':False})
+ASOCIM=int(sql("select local_tenant_id from agora_users where email='admin.asocim@agora.test'").strip()) # 2.44.0: el número de ASOCIM cambia según la base
+st,_=duena.call('agency/correo','PUT',{'connectionId':ASOCIM,'codigoAlEntrar':False})
 ok(st==200,'el dueño deja el Correo de Ágora saliendo por ASOCIM (sin código al entrar, para la prueba)')
 SHOT=os.environ.get('SHOT','/tmp')
 try:
@@ -47,7 +48,7 @@ try:
     u=en_cuenta('lucas.inv1@agora.test');p=(u or {}).get('permissions',{})
     ok(u and u['roles']['role']=='user' and u['_companyId']=='comp-asocim' and u['roles']['locationIds']==['LOCasocim000000001'] and u['_lang']=='es','en la cuenta: usuario de la subcuenta, en español, con la agencia que dice la cuenta')
     ok(p.get('assignedDataOnly') is True and p.get('conversationsEnabled') and p.get('contactsEnabled') and p.get('opportunitiesEnabled') and not p.get('settingsEnabled') and not p.get('paymentsEnabled'),f'Ejecutivo = solo lo asignado: conversaciones, contactos y oportunidades ({encendidos(u)})')
-    ok(sql("select company_id from agora_ghl_connections where tenant_id=2").strip()=='comp-asocim','la agencia de la subcuenta queda guardada para la próxima vez')
+    ok(sql(f"select company_id from agora_ghl_connections where tenant_id={ASOCIM}").strip()=='comp-asocim','la agencia de la subcuenta queda guardada para la próxima vez')
     st,l=adm.call('workspace/usuarios');yo=next(x for x in l['items'] if x['correo']=='lucas.inv1@agora.test')
     ok(yo['invitacion'] is True and yo['enlace'] and yo['enlace']['id']==u['id'],'en Usuarios y roles: «Invitación pendiente» y enlazada con su persona de la cuenta')
     ok('password' not in json.dumps(l) and '!invitacion' not in json.dumps(l),'la lista no muestra claves ni marcas internas')

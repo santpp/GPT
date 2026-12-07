@@ -46,7 +46,7 @@ def cabecera(c,path):
 # ---- código fuente
 falta=[]
 for dp,dn,fn in os.walk(RAIZ):
-    if '/.git' in dp or '/fonts' in dp or '/storage' in dp or '/pdfjs' in dp:continue  # 2.39.1 · pdf.js es de Mozilla (Apache 2.0), lleva su licencia
+    if '/.git' in dp or '/fonts' in dp or '/storage' in dp or '/pdfjs' in dp or '/refactor/salida' in dp:continue  # 2.39.1 · pdf.js es de Mozilla (Apache 2.0), lleva su licencia · 2.44.0: tools/refactor/salida es generado y no va a Git
     for f in fn:
         if f.rsplit('.',1)[-1] in('php','js','css','html','py') and f!='config.php':
             if '© 2026-2027 Santiago Rafael Pérez Pérez' not in open(os.path.join(dp,f),encoding='utf-8').read()[:700]:falta.append(f)
@@ -95,7 +95,7 @@ with sync_playwright() as pw:
     br=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
     def entra(u,pw_,w,h):
         limpiar();pg=br.new_context(viewport={'width':w,'height':h},service_workers='block').new_page();pg.errs=[];pg.on('pageerror',lambda x:pg.errs.append(str(x)))
-        pg.goto(W+'/entrar');pg.wait_for_timeout(1500);pg.locator('#lg-mail').fill(u);pg.locator('#lg-pw').fill(pw_);pg.keyboard.press('Enter');pg.wait_for_timeout(3500);return pg
+        pg.goto(W+'/entrar');pg.wait_for_timeout(1500);pg.locator('#lg-mail').fill(u);pg.locator('#lg-pw').fill(pw_);pg.keyboard.press('Enter');pg.wait_for_timeout(3500);pg.evaluate("()=>{try{sessionStorage.setItem('agora.push.preguntado','1');sessionStorage.setItem('agora.bio.preguntado','1')}catch{}}");return pg # 2.44.0: sin las preguntas de avisos (tapaban los clics según el tiempo)
     try:
         for w,h in ((1280,800),(390,844)):
             pg=entra('ejecutivo1.asocim@agora.test',P,w,h);red=[]

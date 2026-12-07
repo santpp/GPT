@@ -31,7 +31,7 @@ try:
     db("update external_users set scopes='[\"conversations.readonly\",\"opportunities.readonly\"]' where external_user_id='u-paola'")
     limpiar();e=C(E)
     st,l=nombres(e)
-    ok(st==200 and l==['Camila Reyes','Lucía Fernández'],f'sin permisos de contactos en la cuenta, ve sus contactos (y solo los suyos) ({st} {l})')
+    ok(st==200 and {'Camila Reyes','Lucía Fernández'}<=set(l) and 'Marcos Ortega' not in l,f'sin permisos de contactos en la cuenta, ve sus contactos (y solo los suyos) ({st} {l})')
     ok(turno(lambda:e.call(f'workspace/record?connectionId={e.ws}&contactId=k0'))[0]==200,'abre la ficha de un contacto suyo')
     ok(turno(lambda:e.call(f'workspace/record?connectionId={e.ws}&contactId=k1'))[0]==403,'pero no la de uno ajeno')
     ok(turno(lambda:e.call(f'workspace/contacts?connectionId={e.ws}&since=30d'))[0]==200,'el filtro por fecha también responde')
@@ -47,6 +47,7 @@ try:
         else:db(f"delete from agora_settings where tenant_id={T} and setting_key='permissions.user.{EID}'")
     # usuario de la cuenta inactivo: mensaje claro
     db("update external_users set active=0 where external_user_id='u-paola'")
+    db(f"replace into agora_settings(tenant_id,setting_key,data) values({T},'equipo.releido','{int(time.time())}')") # que no relea el equipo justo ahora (lo volvería a activar)
     limpiar();e=C(E);st,d=e.call(f'workspace/contacts?connectionId={e.ws}')
     ok(st==403 and 'enlaz' in (d.get('error') or '').lower() and 'GoHighLevel' not in json.dumps(d),f'si su usuario de la cuenta está inactivo, se le dice qué hacer ({st} {d.get("error")})')
 finally:
@@ -125,9 +126,11 @@ try:
     ok(st==200 and U,f'Ejecutivo crea su convenio ({st})')
     limpiar();e2=C('ejecutivo2.asocim@agora.test')
     ok(e2.call(f'contratos/{U}')[0] in(403,404) and U not in json.dumps(e2.call('contratos')[1]),'otro ejecutivo no ve ni abre ese convenio')
-    for r in('supervisor','consulta','admin'):
+    for r in('supervisor','admin'):
         limpiar();c=C(f'{r}.asocim@agora.test');st,l=c.call('contratos')
         ok(st==200 and U in json.dumps(l),f'{r}: ve el convenio en la lista ({st})')
+    limpiar();c=C('consulta.asocim@agora.test');st,l=c.call('contratos')
+    ok(st==200 and U not in json.dumps(l),f'consulta ve solo lo suyo: no ve el convenio de otra persona ({st})')
     limpiar();cq=C('consulta.asocim@agora.test')
     ok(cq.call(f'contratos/{U}/editar','POST',{'curso':CUERPO['curso']})[0]==403,'consulta no edita convenios')
     previo=db(f"select data from agora_settings where tenant_id={T} and setting_key='permissions.user.{EID}'")

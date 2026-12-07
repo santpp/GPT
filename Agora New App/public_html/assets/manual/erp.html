@@ -3,7 +3,7 @@
 <header class="manual-cover">
   <img src="/assets/agora-logo.png" alt="Ágora">
   <h1>Agora Digital App - ERP</h1>
-  <p class="manual-meta">Manual de uso · versión 2.42.0 · diciembre de 2026</p>
+  <p class="manual-meta">Manual de uso · versión 2.44.0 · diciembre de 2026</p>
 </header>
 
 <h3>Qué encontrarás aquí</h3>
@@ -37,10 +37,12 @@
 <h3>Acceso biométrico</h3>
 <p>En el teléfono, cada vez que entras y el acceso biométrico no está activo en ese equipo, Ágora te pregunta si quieres <b>activarlo</b>. Toca <b>Activar</b> y confirma como desbloqueas tu teléfono. Desde ese momento, en ese teléfono entras con <b>Entrar con acceso biométrico</b>, sin clave ni código. También se activa o se quita desde el menú de tu cuenta → <b>Acceso biométrico</b>, donde ves en qué equipos lo tienes. El tutorial de cada pantalla termina mostrando dónde está.</p>
 <div class="tip"><b>Tus datos biométricos no salen del teléfono.</b> Ágora no los ve ni los guarda: el teléfono te reconoce y firma la entrada con una llave propia. Si cambias tu clave, tendrás que activarlo de nuevo.</div>
-<h3>Instalar Ágora en el teléfono (sin tienda)</h3>
-<p>Ágora se instala desde el navegador y se abre como una app, con su ícono y a pantalla completa. No hay nada que descargar de una tienda.</p>
+<h3 id="instalar">Instalar Ágora (teléfono y computadora, sin tienda)</h3>
+<p>Ágora se instala desde el navegador y se abre como una app, con su ícono y en su propia ventana. No hay nada que descargar de una tienda, y se actualiza sola.</p>
+<p>Si aún no la tienes instalada, al entrar aparece la ventana <b>Instala Ágora</b>. Toca <b>Instalar</b> y confirma en el aviso del navegador. <b>Ahora no</b> la deja para la próxima vez que entres; <b>No volver a preguntar</b> no la muestra más en ese equipo. Si ya está instalada, no aparece.</p>
+<figure><img src="/assets/manual/erp/02d-instalar.png" alt="Ventana Instala Ágora"><figcaption>La ventana para instalar, al entrar.</figcaption></figure>
 <ul>
-  <li><b>Android (Chrome):</b> al entrar aparece abajo «Instala Ágora en tu teléfono». Toca <b>Instalar</b>. También desde el menú de tu cuenta → <b>Instalar Ágora en este equipo</b>.</li>
+  <li><b>Android y computadora (Chrome o Edge):</b> toca <b>Instalar</b> en la ventana. También desde el menú de tu cuenta → <b>Instalar Ágora en este equipo</b>.</li>
   <li><b>iPhone (Safari):</b> toca el botón <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>. Ágora te muestra estos pasos si tocas «Instalar».</li>
 </ul>
 <div class="tip"><b>Lo que ves depende de tu rol.</b> Administración ve todo; Supervisión ve al equipo; quien es Ejecutivo ve lo suyo; Consulta solo mira. Si un módulo de este manual no te aparece, tu rol no lo incluye (ver <a href="#roles">Roles y permisos</a>).</div>
@@ -138,7 +140,16 @@
 
 <h2 id="contactos" class="salto">7. Contactos</h2>
 <p>Las fichas de todas las personas de la cuenta. Busca por nombre, correo o teléfono, o filtra por fecha de entrada: <b>Entraron hoy</b>, <b>7 días</b> o <b>30 días</b>. Al tocar una persona se abre su ficha al lado (en el teléfono, en pantalla completa).</p>
-<p>Desde la ficha puedes escribirle, editar sus datos y etiquetas, ver su conversación, sus oportunidades y tareas, dejar observaciones y marcar <b>¿Venta ganada?</b>. Con <b>Nuevo contacto</b> creas una ficha; también puedes cargar varias desde Excel.</p>
+<p>Desde la ficha puedes escribirle, editar sus datos y etiquetas, cambiar la etapa de sus oportunidades, escribir observaciones y marcar <b>¿Venta ganada?</b>. Con <b>Nuevo contacto</b> creas una ficha; también puedes cargar varias desde Excel.</p>
+<h3 id="observaciones">Observaciones (notas) del contacto</h3>
+<p>Al final de la ficha está <b>Observaciones</b>: un campo para escribir lo que conviene recordar de la persona («Prefiere que la llamen en la tarde», «Pidió precio del plan anual»).</p>
+<ol>
+  <li>Abre la ficha de la persona.</li>
+  <li>Escribe en el campo de <b>Observaciones</b> (puedes usar varias líneas, hasta 5.000 caracteres).</li>
+  <li>Toca <b>Guardar observación</b>. Queda en la cuenta con su fecha y aparece arriba de las anteriores.</li>
+</ol>
+<p>Son las mismas observaciones que ves en la ficha de la Bandeja. Quien solo ve sus contactos solo puede leer y escribir en los suyos.</p>
+
 <h3 id="etapa">Cambiar la etapa de una oportunidad desde la ficha</h3>
 <p>Debajo de los datos de la persona está <b>Oportunidades</b>, con cada oportunidad del contacto (primero las abiertas): embudo, etapa, estado, valor y responsable.</p>
 <ol>
@@ -261,6 +272,7 @@
 <ol>
   <li>En <b>Usuarios y roles</b> toca <b>Invitar persona</b>: nombre y apellido, correo y rol.</li>
   <li>Si la subcuenta está conectada, deja marcada <b>«Crearla también en la cuenta»</b>: Ágora la crea en la cuenta con los permisos de su rol y la deja enlazada. Si su correo ya estaba en la cuenta, solo la enlaza.</li>
+  <li>Debajo viene marcada <b>«Sin el correo de bienvenida de la cuenta»</b>: la cuenta no le manda su propio correo de bienvenida y la persona entra solo por Ágora. (La cuenta no permite apagar ese correo, así que Ágora la crea allí con una dirección interna que no recibe correos y la enlaza con su persona.) Desmárcala solo si quieres que también entre directo a la cuenta con su correo.</li>
   <li>Le llega un correo con <b>Crear mi clave</b>. Confirma su correo, recibe un código de 6 dígitos y elige su clave. Hasta entonces aparece como <b>Invitación pendiente</b>; desde <b>Opciones</b> puedes reenviarla.</li>
 </ol>
 <p>Ágora nunca pone ni genera claves. Si alguien necesita una clave nueva, en <b>Opciones</b> toca <b>Enviar enlace para crear una clave nueva</b>: le llega un correo y la crea con un código; su clave actual sigue sirviendo hasta entonces. Desde Agencia también se invita igual.</p>

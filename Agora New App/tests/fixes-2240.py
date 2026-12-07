@@ -15,15 +15,15 @@ def buzon():
     r=urllib.request.Request('http://127.0.0.1:8099/__sent',headers={'Authorization':'Bearer pit-prueba'});return json.loads(urllib.request.urlopen(r).read())['sent']
 def borrar():sql("delete from agora_user_links where user_id in (select id from agora_users where email like '%.inv2240@agora.test');delete from agora_users where email like '%.inv2240@agora.test'")
 borrar();limpiar()
-duena=C('duena@example.test','Clave-Local-2026!');duena.call('agency/correo','PUT',{'connectionId':2,'codigoAlEntrar':False})
-SHOT=os.environ.get('SHOT','/tmp')
 ASOCIM=int(subprocess.run(['mysql','--socket=/tmp/mdb/run/mysql.sock','agora_erp','-N','-e',"select local_tenant_id from agora_users where email='admin.asocim@agora.test'"],capture_output=True,text=True).stdout.strip())
+duena=C('duena@example.test','Clave-Local-2026!');duena.call('agency/correo','PUT',{'connectionId':ASOCIM,'codigoAlEntrar':False})
+SHOT=os.environ.get('SHOT','/tmp')
 try:
     # ---------- API: invitar desde Agencia, sin clave ----------
     st,r=duena.call('agency/users','POST',{'accountId':ASOCIM,'nombre':'Agencia Invitada','correo':'ag.inv2240@agora.test','rol':'EJECUTIVO','clave':'Intento-De-Clave-2026!'})
     ok(st==200 and r['invitacion']['enviada'],'desde Agencia se invita a una persona de la subcuenta y le llega el correo')
     ok(sql("select password_hash='!invitacion' from agora_users where email='ag.inv2240@agora.test'")=='1','no se guarda ninguna clave, aunque la manden: queda como invitación pendiente')
-    ok(sql("select local_tenant_id from agora_users where email='ag.inv2240@agora.test'")=='2','queda en la subcuenta elegida')
+    ok(sql("select local_tenant_id from agora_users where email='ag.inv2240@agora.test'")==str(ASOCIM),'queda en la subcuenta elegida')
     st,l=duena.call('agency/usuarios');u=next(x for x in l['items'] if x['correo']=='ag.inv2240@agora.test')
     ok(u['invitacion'] is True,'Agencia → Gestión de usuarios la marca como «Invitación pendiente»')
     # ---------- API: «restablecer» = enlace, no clave ----------
