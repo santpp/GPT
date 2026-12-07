@@ -9,7 +9,7 @@ Requiere la API local en :8090 y la cuenta simulada (ASOCIM conectada). Deja la 
 Uso: python3 tests/fixes-2210.py"""
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
-a=C('admin.asocim@agora.test');cid=2
+a=C('admin.asocim@agora.test');cid=a.ws
 def estado(op):
     st,d=a.call(f'workspace/opportunities?connectionId={cid}&conversationId=c3')
     return next((o['status'] for o in d.get('items',[]) if o['id']==op),None)
