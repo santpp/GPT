@@ -44,7 +44,7 @@ with sync_playwright() as p:
         # ---- la agencia: solo el dueño ve «Correo de Ágora» y lo elige
         pg,errs=pagina(br,{'width':1280,'height':900})
         pg.locator('#lg-mail').fill('duena@example.test');pg.locator('#lg-pw').fill('Clave-Local-2026!');pg.keyboard.press('Enter');pg.wait_for_timeout(3500)
-        pg.goto(B+'/agencia');pg.wait_for_selector('#agency-correo:not([hidden])',timeout=15000)
+        pg.goto(B+'/agencia/control');pg.wait_for_selector('#agency-correo:not([hidden])',timeout=15000)
         ok('Correo de Ágora' in pg.inner_text('#agency-correo'),'el dueño ve «Correo de Ágora» en la agencia')
         pg.click('[data-correo-editar]');pg.wait_for_selector('.modal select[name=conn]')
         pg.select_option('.modal select[name=conn]','2');pg.click('.modal [type=submit]');pg.wait_for_timeout(2500)

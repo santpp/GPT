@@ -1814,7 +1814,8 @@ function launcherRecent(agency = false) {
 }
 function launcherFrame(mode, content) {
   const agency = mode === 'agencia';
-  if (!agency) return `<div class="launch-layout launch-no-rail"><div class="launch-content">${content}</div></div>`;
+  /* 2.46.0 · Como el colega (pedido del usuario): la Agencia tampoco lleva riel lateral; Subcuentas y Centro de mando salen del menú Inicio. */
+  return `<div class="launch-layout launch-no-rail"><div class="launch-content">${content}</div></div>`;
   const name = ME?.nombre || AGORA_ME?.user?.name || 'Mi cuenta';
   const groupIcons = {general:'home',ingresos:'invoice',clientes:'users',gestion:'stocks',contratos:'receipt',administracion:'gear'};
   return `<div class="launch-layout"><aside class="launch-rail" aria-label="Navegación de ${agency ? 'Agencia' : 'subcuenta'}"><div class="launch-brand launch-brand-logo" aria-label="Ágora Digital App">${LOGO}</div><p class="launch-rail-label">${agency ? 'Agencia' : esc(ws?.name() || 'Mi subcuenta')}</p><nav class="launch-primary"><a class="${R.view==='agencia'?'is-current':''}" href="${href(agency ? '/agencia' : '/centro')}" ${R.view==='agencia'?'aria-current="page"':''}><span class="mdm-ic" style="--c:var(--brand)">${icon(agency ? 'users' : 'home')}</span>${agency ? 'Subcuentas' : 'Inicio de subcuenta'}</a>${!agency && esSuperAdmin() ? `<button type="button" data-agency-return>${icon('users')}Ir a subcuentas</button>` : ''}${agency ? '' : Object.entries(GRUPOS).map(([id,g]) => `<button type="button" data-launch-group="group-${id}">${icon(groupIcons[id])}${esc(g.name)}</button>`).join('')}</nav><div class="launch-system"><p class="launch-rail-label">${AG_GOB_NOMBRE}</p><a href="${href('/agencia/control')}" ${R.view==='agencyControl'?'aria-current="page"':''}><span class="mdm-ic" style="--c:var(--mod-vino)">${icon('pie')}</span>Resumen</a><a href="${href('/agencia/usuarios')}" ${R.view==='agencyTeam'?'aria-current="page"':''}><span class="mdm-ic" style="--c:var(--mod-azul)">${icon('team')}</span>Gestión de usuarios</a><a href="${href('/agencia/actividad')}" ${R.view==='agencyActivity'?'aria-current="page"':''}><span class="mdm-ic" style="--c:var(--mod-seguridad)">${icon('shield')}</span>Registro de actividad</a><a href="${href('/agencia/accesos')}" ${R.view==='agencyAccesos'?'aria-current="page"':''}><span class="mdm-ic" style="--c:var(--mod-seguridad)">${icon('lock')}</span>Accesos con código</a><a href="${href('/agencia/errores')}" ${R.view==='agencyErrores'?'aria-current="page"':''}><span class="mdm-ic" style="--c:var(--mod-seguridad)">${icon('warn')}</span>Errores y reportes</a><a href="${href('/agencia/consumos')}" ${R.view==='agencyConsumos'?'aria-current="page"':''}><span class="mdm-ic" style="--c:var(--mod-oro)">${icon('wallet')}</span>Consumos</a><a href="${href('/agencia/consolidado')}" ${R.view==='agencyConsolidado'?'aria-current="page"':''}><span class="mdm-ic" style="--c:var(--mod-azul)">${icon('stocks')}</span>Consolidado</a>${!agency ? `<p class="launch-rail-label">Mi espacio</p><a href="${href('/ajustes')}">${icon('gear')}Ajustes</a><a href="${href('/ayuda')}">${icon('info')}Ayuda</a>` : ''}</div><a class="launch-person" href="${href('/perfil')}" ${R.view==='perfil'?'aria-current="page"':''}><span class="launch-avatar">${personalAvatar()}</span><span><b>${esc(name)}</b><small>${esSuperAdmin() ? (esMaster() ? 'Master · Dueño' : 'Superadmin de Agencia') : 'Mi perfil y cuenta'}</small></span>${icon('chevR')}</a></aside><div class="launch-content">${content}</div></div>`;
@@ -1842,7 +1843,7 @@ function moduloTile(g, ids, i) {
     <span class="mod-tile-ic">${icon(G.icon)}</span>${badge ? `<span class="operation-badge">${int(badge)}</span>` : ''}
     <span class="mod-tile-tx"><h3>${esc(G.name)}</h3><p>${esc(G.desc)}</p></span>
     <span class="mod-tile-subs">${ids.map(id => moduleAllowed(id) ? `<a href="${href(MODS[id].path)}">${esc(MODS[id].name)}</a>` : `<span title="Sin acceso">${esc(MODS[id].name)}</span>`).join('')}</span>
-    <span class="mod-tile-ft"><span>${ids.length} ${ids.length === 1 ? 'submódulo' : 'submódulos'}${habil < ids.length ? ` · ${habil} habilitados` : ''}</span><span class="mod-tile-go">Entrar ${icon('chevR')}</span></span>
+    <span class="mod-tile-ft"><span>${ids.length} ${ids.length === 1 ? 'submódulo' : 'submódulos'}${habil < ids.length ? ` · ${habil} habilitados` : ''}</span></span>
   </div>`;
 }
 /* Marca del Inicio de subcuenta (2.1.10): logo de Ágora + logo de la empresa dueña de la subcuenta, lado a lado
@@ -11574,7 +11575,7 @@ V.agencia = {
         <h2>${esc(a.nombre || a.name || 'Empresa')}</h2>
         <p>${esc(a.subcuenta || a.name || 'Subcuenta')}</p><p class="agency-industry">${esc(a.rubro || 'Sin rubro')} · ${esc(a.moneda || 'USD')}</p><p class="agency-tipo ${a.perfil ? '' : 'is-vacio'}">${icon('split')}${esc(a.perfil ? perfilTexto(a.perfil, true) : 'Tipo de cuenta sin definir')}</p>
         <div class="agency-meta">${a.codigo ? `<span class="agency-code-badge">${esc(a.codigo)}</span>` : ''}<span>${esc(a.plan || 'Plan sin configurar')}</span>${a.cobroMensual !== null && a.cobroMensual !== undefined ? `<span class="agency-cobro">${esc(agenciaCobroTexto(a))}</span>` : ''}<span>${Number(a.usuarios || 0)} ${Number(a.usuarios) === 1 ? 'usuario' : 'usuarios'}</span>${d !== null ? `<span class="agency-vence ${venceCls}">${esc(agenciaVenceTexto(a))}</span>` : ''}</div>
-        <div class="agency-actions"><button type="button" class="btn btn-cta" data-agency-open="${esc(a.id)}" ${st === 'activa' ? '' : 'disabled title="Reactívala para entrar"'}>Ir a subcuenta ${icon('chevR')}</button><button type="button" class="btn" data-agency-manage="${esc(a.id)}">${icon('gear')}Administrar</button></div>
+        <div class="agency-actions"><button type="button" class="btn btn-cta" data-agency-open="${esc(a.id)}" ${st === 'activa' ? '' : 'disabled title="Reactívala para entrar"'}>Ir a subcuenta ${icon('chevR')}</button><button type="button" class="btn" data-agency-manage="${esc(a.id)}">Administrar</button></div>
       </article>`;
     }).join('') : '<p class="agency-empty">No hay subcuentas todavía. Crea la primera para comenzar.</p>';
     const name = String(ME?.nombre || 'equipo').split(' ')[0];
@@ -11592,14 +11593,12 @@ V.agencia = {
       </div>
       <div class="agency-active-chips-bar" data-adv-chips hidden></div>
       <p class="agency-filter-empty" id="agency-filter-empty" hidden>No hay subcuentas que coincidan con los filtros.<br><button type="button" class="btn btn-sm" id="agency-filter-reset">Restablecer filtros</button></p>` : '';
-    return launcherFrame('agencia', `<div class="agency-shell"><header class="operations-heading"><p class="operations-eyebrow"><span></span>Administración de Agencia</p><h1>Hola, <em>${esc(name)}</em></h1><p class="operations-lede">Elige una empresa y entra a su espacio de trabajo.</p><p class="launch-summary"><strong>${accounts ? accounts.length : '—'} subcuentas</strong> · Cada empresa con sus usuarios, módulos y datos aparte. <a class="launch-summary-link" href="${href('/agencia/control')}">Ver cómo va la agencia en ${AG_GOB_NOMBRE} ${icon('chevR')}</a></p></header><section class="agency-conn" id="agency-conn" aria-label="Conexión de la agencia" hidden></section><section class="agency-conn" id="agency-correo" aria-label="Correo de Ágora" hidden></section><section aria-labelledby="launch-accounts"><div class="launch-section-heading"><h2 id="launch-accounts">Todas las subcuentas</h2><div class="acts"><button type="button" class="btn" id="agency-export" ${accounts?.length ? '' : 'disabled'}>${icon('download')}Informe</button><button type="button" class="btn" id="agency-start-tour">${icon('spark')}Guía</button><button type="button" class="btn btn-cta" data-agency-create ${esMaster() ? '' : 'disabled title="Solo el Master puede crear subcuentas"'}>${icon('plus')}Nueva subcuenta</button></div></div>${filterBar}<div class="agency-grid" id="agency-cards-grid">${cards}</div></section>${accounts?.length ? agenciaPanelFiltrosHtml(accounts) : ''}</div>`);
+    return launcherFrame('agencia', `<div class="agency-shell"><header class="operations-heading"><p class="operations-eyebrow"><span></span>Administración de Agencia</p><h1>Hola, <em>${esc(name)}</em></h1><p class="operations-lede">Elige una empresa y entra a su espacio de trabajo.</p><p class="launch-summary"><strong>${accounts ? accounts.length : '—'} subcuentas</strong> · Cada empresa con sus usuarios, módulos y datos aparte.</p></header><section aria-labelledby="launch-accounts"><div class="launch-section-heading"><h2 id="launch-accounts">Todas las subcuentas</h2><div class="acts"><button type="button" class="btn" id="agency-export" ${accounts?.length ? '' : 'disabled'}>${icon('download')}Descargar informe</button><button type="button" class="btn btn-cta" data-agency-create ${esMaster() ? '' : 'disabled title="Solo el Master puede crear subcuentas"'}>${icon('plus')}Nueva subcuenta</button></div></div>${filterBar}<div class="agency-grid" id="agency-cards-grid">${cards}</div></section>${accounts?.length ? agenciaPanelFiltrosHtml(accounts) : ''}</div>`);
   },
   mounted(root) {
     root.querySelector('#agency-start-tour')?.addEventListener('click', () => agenciaIniciarTour(1));
     root.querySelector('#agency-export')?.addEventListener('click', () => exportarInformeSubcuentas(AGENCY_ACCOUNTS || []));
     root.querySelector('[data-agency-create]')?.addEventListener('click', () => agenciaCuentaEditar(null));
-    agenciaConexionPintar(root.querySelector('#agency-conn'));
-    if (esMaster()) agenciaCorreoPintar(root.querySelector('#agency-correo'));
     root.querySelectorAll('[data-agency-open]').forEach(el => el.onclick = () => abrirCuentaAgencia(el.dataset.agencyOpen));
     root.querySelectorAll('[data-agency-manage]').forEach(el => el.onclick = () => {
       const a = AGENCY_ACCOUNTS?.find(x => String(x.id) === String(el.dataset.agencyManage));
@@ -11625,6 +11624,9 @@ V.agencyControl = {
       + (accounts ? agenciaResumenHtml(accounts) : '<p class="agency-empty" role="status">Cargando el resumen…</p>')
       + launcherRecent(true)
       + `<div class="ag-control-row">${agenciaTareasHtml(accounts)}${agenciaSeguridadHtml()}</div>`
+      /* 2.46.0 · Como el colega (pedido del usuario): «Conexión de la agencia» y «Correo de Ágora» salen de Subcuentas y viven aquí. */
+      + `<section class="panel pf-sec ag-conexiones" id="ag-conexiones" aria-labelledby="ag-conexiones-h"><header class="ag-conexiones-h"><h2 id="ag-conexiones-h" class="t-sec">Conexiones de la agencia</h2><p>El token de la agencia (para Consumos) y la subcuenta por la que salen los correos del sistema.</p></header>
+          <div class="ag-conexiones-list"><section class="agency-conn" id="agency-conn" aria-label="Conexión de la agencia" hidden></section>${esMaster() ? '<section class="agency-conn" id="agency-correo" aria-label="Correo de Ágora" hidden></section>' : ''}</div></section>`
       + `<section class="ag-tools" aria-labelledby="ag-tools-h"><h2 id="ag-tools-h" class="launch-section-label">Herramientas del equipo</h2><div class="ag-tools-grid">
           ${herramienta('/agencia/usuarios', 'team', 'Gestión de usuarios', 'Quién de tu equipo administra la agencia y a qué subcuentas entra.')}
           ${herramienta('/agencia/actividad', 'shield', 'Registro de actividad', 'Todo lo que se ha hecho, con fecha, hora y responsable.')}
@@ -11643,6 +11645,8 @@ V.agencyControl = {
     });
     agenciaSeguridadMounted(root);
     agenciaTareasMounted(root);
+    agenciaConexionPintar(root.querySelector('#agency-conn'));
+    agenciaCorreoPintar(root.querySelector('#agency-correo'));
   },
 };
 function agenciaIniciarTour(step = 1) {

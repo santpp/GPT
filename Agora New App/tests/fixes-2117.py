@@ -27,12 +27,10 @@ with sync_playwright() as p:
         pg.goto(B+'/entrar');pg.wait_for_timeout(1200)
         pg.locator('input').first.fill('duena@example.test');pg.locator('input[type=password]').fill('Clave-Local-2026!');pg.keyboard.press('Enter');pg.wait_for_timeout(3000)
         pg.goto(B+'/agencia/control');pg.wait_for_timeout(3500)
-        d=pg.evaluate("""()=>{const r=document.querySelector('.launch-rail');const bg=getComputedStyle(r).backgroundColor.match(/\\d+/g).map(Number);
-          return {claro:bg.slice(0,3).reduce((a,b)=>a+b,0)>600,soon:!!r.querySelector('.launch-soon'),may:[...r.querySelectorAll('.launch-rail-label')].some(e=>getComputedStyle(e).textTransform==='uppercase'),
-          tiles:r.querySelectorAll('.launch-system > a .mdm-ic').length,oro:[...r.querySelectorAll('a')].some(a=>getComputedStyle(a).boxShadow.includes('inset')),
-          codigos:[...document.querySelectorAll('.security-tx b')].map(b=>b.textContent).filter(t=>/^[a-z_.]+$/.test(t))}}""")
-        ok((vp['width']<=600 or (d['claro'] and not d['oro'])) and not d['soon'] and not d['may'] and d['tiles']==4,f'{quien}: el menú de la agencia usa el lenguaje del menú de las subcuentas {d}')
-        if vp['width']<=600:ok(pg.evaluate("document.querySelector('.launch-rail').getBoundingClientRect().height")<90,'teléfono: el menú de la agencia es una fila que no tapa la pantalla')
+        # 2.46.0 · Como el colega (pedido del usuario): la agencia ya no lleva riel lateral; todo sale del menú Inicio.
+        d=pg.evaluate("""()=>({rail:!!document.querySelector('.launch-rail'),inicio:!!document.querySelector('#b-start'),
+          codigos:[...document.querySelectorAll('.security-tx b')].map(b=>b.textContent).filter(t=>/^[a-z_.]+$/.test(t))})""")
+        ok(not d['rail'] and d['inicio'],f'{quien}: la agencia sin riel lateral y con el botón Inicio {d}')
         ok(not d['codigos'],f'{quien}: Seguridad de la agencia sin códigos internos {d["codigos"]}')
         ok(not pg.evaluate('document.documentElement.scrollWidth>innerWidth+2'),f'{quien}: sin desborde')
         if vp['width']>600:
