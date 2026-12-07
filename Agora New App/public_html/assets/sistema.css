@@ -70,7 +70,7 @@
   --shadow-pop: 0 0 0 .5px rgba(0,0,0,.08), 0 24px 64px -14px rgba(0,0,0,.28);
   --shadow-thumb: 0 .5px 0 rgba(0,0,0,.04), 0 3px 8px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04);
 
-  /* ---------- Vidrio esmerilado (barra, menús, paleta, Athena) ---------- */
+  /* ---------- Vidrio esmerilado (barra, menús, paleta, Atenea) ---------- */
   --glass: color-mix(in srgb, #F5F5F7 78%, transparent);
   --glass-strong: color-mix(in srgb, #FFFFFF 82%, transparent);
   --glass-side: color-mix(in srgb, #ECECF0 80%, transparent);
@@ -439,7 +439,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; text-align: right; font-
 .issue .sc { justify-self: start; align-self: start; }
 
 /* =====================================================================================
-   Capas: menús, paleta ⌘K, modales y hojas, Athena, avisos
+   Capas: menús, paleta ⌘K, modales y hojas, Atenea, avisos
    Superficies opacas con borde de 1 px (sin desenfoque en capas flotantes).
    ===================================================================================== */
 .pop {
@@ -506,7 +506,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; text-align: right; font-
 .keys .gest span { color: var(--muted); }
 .keys ul { list-style: none; padding: 0; margin: 0; }
 
-/* Athena: panel a la derecha (hoja desde abajo en celular). Solo lee el tablero, sin internet. */
+/* Atenea: panel a la derecha (hoja desde abajo en celular). Solo lee el tablero, sin internet. */
 .ath {
   position: fixed; z-index: 65; right: 16px; bottom: 16px; top: calc(var(--top-h) + var(--safe-t) + 12px); width: min(400px, calc(100vw - 32px));
   display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-lg);
@@ -600,7 +600,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; text-align: right; font-
 .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--fill-3); color: var(--muted); cursor: pointer; transition: background-color .14s ease, color .14s ease; }
 .icon-btn:hover, .icon-btn[aria-expanded="true"] { color: var(--ink); background: var(--fill); }
 
-/* Barra: marca · módulo · meses (centro) · historial · buscar · Athena · Inicio/Ajustes/Auditoría · candado · tema · cuenta */
+/* Barra: marca · módulo · meses (centro) · historial · buscar · Atenea · Inicio/Ajustes/Auditoría · candado · tema · cuenta */
 .tb { gap: 8px; padding-left: 24px; padding-right: 16px; }
 .brand svg { width: auto; height: 26px; }
 .tb-mid { flex: 1 1 auto; display: flex; justify-content: center; min-width: 0; padding: 0 8px; }
@@ -635,7 +635,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; text-align: right; font-
 .note-row.top { margin: 0 0 18px; }
 .tw.full { max-height: none; }
 
-/* Pantalla de acceso (lg2): tarjeta, Athena flotando con halo, sacudida y giro de carga */
+/* Pantalla de acceso (lg2): tarjeta, Atenea flotando con halo, sacudida y giro de carga */
 :root.is-auth .tb, :root.is-auth .side, :root.is-auth .ct, :root.is-auth .ft, :root.is-auth .tabbar, :root.is-auth #layer > .ath { display: none !important; }
 .lg { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 72px 16px 28px; background: var(--bg); }
 .lg-card { position: relative; width: min(420px, 100%); background: var(--surface); border-radius: var(--r-login); box-shadow: var(--shadow-pop); padding: 76px 32px 28px; border: 1px solid var(--line); animation: modalIn .5s var(--ease-spring) both; }

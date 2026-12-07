@@ -20,12 +20,12 @@ with sync_playwright() as pw:
         ok(time.time()-t0<8 and 'Acceso restringido' in pg.inner_text('main#app') and 'Tu rol' not in pg.inner_text('main#app'),'«Acceso restringido» se ve enseguida (la entrada ya no se queda 20 s)')
         listo(pg,'/bandeja');pg.wait_for_selector('[data-live-id]',timeout=20000);pg.wait_for_timeout(1500)
         tabs=pg.locator('#tabbar > *').all_inner_texts();tabs=[_re.sub(r'\d+','',x).strip() for x in tabs]
-        ok(tabs==['Inicio','Bandeja','Contactos','Oportunidades','Más'],f'la barra de abajo es como la de Mobile ({tabs})')
+        ok(tabs==['Inicio','Bandeja','Contactos','Oportunidades','Menú'],f'la barra de abajo es como la de Mobile, con «Menú» (2.45.0) ({tabs})')
         ok(pg.locator('#tabbar .tab-n').count()==1,'la Bandeja muestra sus no leídas')
         pg.locator('#tabbar a',has_text='Contactos').click();pg.wait_for_timeout(2500)
         ok('/contactos' in pg.url and pg.locator('#tabbar a[aria-current="page"]',has_text='Contactos').count()==1,'Contactos se abre a un toque y queda marcado')
         pg.locator('#tabbar [data-open-modules]').click();pg.wait_for_timeout(800)
-        ok(pg.locator('.pop, #layer .modal, .mmenu, [role=dialog]').count()>0,'«Más» abre todos los módulos')
+        ok(pg.locator('.pop, #layer .modal, .mmenu, [role=dialog]').count()>0,'«Menú» abre todos los módulos')
         pg.keyboard.press('Escape');pg.close()
         pg=entrar(br,'admin.asocim@agora.test',390,844)
         for r in ('/comercial','/ventas','/cobros','/con-convenio','/datos-fiscales','/bandeja','/oportunidades'):

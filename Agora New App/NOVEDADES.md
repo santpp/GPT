@@ -1,5 +1,18 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.45.0 · Lo que se adopta de la versión del colega: menú Inicio, cifras y tarjetas (7 dic, pedido del usuario):**
+- **Menú Inicio (como el de Windows 11) en lugar del menú de módulos anterior.** Arriba a la izquierda hay un botón **«Inicio»**; en el teléfono, **«Menú»** en la barra de abajo. El panel trae un buscador, **Anclado** (lo que cada persona usa más; se edita, se ordena y se recuerda), **Recientes** y **Todo** por grupo (cada grupo dice cuántos submódulos tiene y se despliega al tocarlo). Abajo, la persona y «Cerrar sesión» (y «Volver a la agencia» para los dueños con una subcuenta abierta). En la Agencia muestra Subcuentas, Centro de mando y las subcuentas para entrar. Respeta los nombres propios de Personalizar y los módulos apagados.
+- **La ubicación de arriba es texto** («Ventas / Dashboard»): el grupo lleva a su pantalla y ya no se repite cuando grupo y módulo se llaman igual.
+- **Comunicación interna** aparece como pestaña en el menú Inicio (y en el menú lateral, si está fijado) con solo **«Próximamente»**.
+- **Sin Ctrl K ni la tecla M**: se quitaron los atajos y sus textos («Buscar o ir a… Ctrl K» del menú de Usuario y la ayuda de atajos). Para ir rápido, el buscador del menú Inicio.
+- **El tema claro u oscuro sale de la barra de arriba**: se cambia en el menú de Usuario → Apariencia. También se quitó el atajo «Inicio» de la derecha (ya está el botón Inicio).
+- **«Athena» ahora se llama «Atenea»** en toda la pantalla, el tutorial y el manual.
+- **Íconos de la barra de arriba del colega:** Inicio (cuadro dividido) y Menú (tres líneas).
+- **Cifras como las del colega:** 28 px (24 en el teléfono), peso 700 y números tabulares; ya no crecen hasta 84 px.
+- **Orden de tarjetas del colega:** máximo 3 por fila; con 4 tarjetas, dos filas de 2; la última fila se reparte el ancho; en el teléfono, una columna. Cada caja tiene una línea arriba y otra abajo, con separaciones de 1 px. Cada tarjeta conserva su «Editar».
+- «Fijar menú lateral» sigue en el menú de Usuario (sin fijar se usa el botón Inicio).
+- Manual: «El menú Inicio» con su captura nueva.
+
 **Novedades 2.44.0 · Contactos visibles, alta sin correo de la cuenta, ventana para instalar y revisión de Contratos (7 dic, pedido del usuario):**
 - **Arreglo: personas con sus permisos bien puestos no veían sus contactos.** Quien ve solo lo suyo (ejecutivos) dependía también de los permisos que su usuario tenía *en la cuenta*. La cuenta guarda los de «solo lo asignado» aparte y no siempre incluye la lectura de contactos, así que Ágora respondía «Tu usuario no tiene permiso para consultar contactos». Ahora **deciden solo los permisos de Ágora** (Usuarios y roles); la cuenta solo dice cuáles contactos, conversaciones y oportunidades son de esa persona. Sigue viendo solo lo suyo y, si en Usuarios y roles le quitan «Contactos · ver», no los ve.
 - Si el usuario de la cuenta de esa persona está inactivo o ya no existe, el mensaje lo dice y pide a la administración que la enlace de nuevo.

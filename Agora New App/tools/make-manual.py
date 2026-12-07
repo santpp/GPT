@@ -48,7 +48,7 @@ with sync_playwright() as pw:
     ir(pg,'/centro');foto(pg,'02-inicio.png')
     # 2.41.1 · Menú de módulos (desplegable por defecto) y «Fijar menú lateral» en el menú de la cuenta
     pg.evaluate("()=>{try{localStorage.removeItem('agora_menuModo')}catch{}}")
-    ir(pg,'/ventas','.tw');pg.mouse.move(5,795);pg.click('#b-crumb');pg.wait_for_selector('.pop.wm');pg.mouse.move(5,795);foto(pg,'02b-menu.png');pg.keyboard.press('Escape')
+    ir(pg,'/ventas','.tw');pg.mouse.move(5,795);pg.click('#b-start');pg.wait_for_selector('#mi-panel');pg.mouse.move(5,795);foto(pg,'02b-menu.png');pg.keyboard.press('Escape')
     pg.click('#b-acct');pg.wait_for_selector('.ap-fijar');foto(pg,'02c-usuario.png');pg.keyboard.press('Escape')
     # 2.44.0 · Ventana «Instala Ágora» (se simula el aviso del navegador: en una sesión automática solo sale con agora.instalar.auto)
     pg.evaluate("()=>{try{localStorage.removeItem('agora.instalar.no');localStorage.setItem('agora.instalar.auto','1');sessionStorage.removeItem('agora.instalar.preguntado')}catch{}}")

@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.44.0 (7 dic 2026): ver las secciones 4 bis y 4 ter.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.45.0 (7 dic 2026): ver las secciones 4 bis y 4 ter.
 
 ---
 
@@ -144,15 +144,19 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **Correos a clientes (2.20.0):** misma plantilla que los códigos (logo, caja blanca, radio 16) con un botón vino en píldora («Revisar y firmar el convenio», «Ver la factura») y el enlace escrito debajo por si el botón no abre. **Página pública de la factura** (`factura.html`): logo, «Factura N.º …» y la empresa, botón vino «Imprimir o guardar en PDF», y la factura en una caja con borde y radio 16; al imprimir sale solo la factura.
 - **Quién envió (Bandeja, 2.19.1):** en cada burbuja saliente, abajo a la izquierda, un círculo de 22 px: iniciales en blanco sobre azul profundo (`--ag-2`) para una persona; ícono de automatización (dos nodos unidos y un rayo) en vino sobre vino suave para flujos, campañas, envíos masivos e integraciones; ícono de persona en gris si no se sabe quién. El nombre o el tipo va en el `title`.
 
-## 4 ter. Agora New App (ERP): menú de módulos, nombres propios y sin repeticiones (2.41)
+## 4 ter. Agora New App (ERP): menú Inicio, nombres propios y sin repeticiones (2.41–2.45)
 
-**Menú de módulos (2.41.0, estilo menú de inicio de Windows 11).** En el ordenador es desplegable por defecto: se abre al tocar el nombre del módulo arriba (`#b-crumb`). Clases `.wm-*` en `agora-new.css`.
-- Caja centrada bajo la barra, fondo translúcido con desenfoque, radio 16, sombra suave; en el teléfono ocupa el ancho con 16 px de margen.
-- Arriba, el buscador («Busca un módulo»), en píldora: filtra mientras se escribe (nombre, descripción y grupo); Enter abre el primero; flechas recorren la cuadrícula; Esc cierra. En el teléfono no abre el teclado solo.
-- Debajo, los grupos con su título y los módulos en cuadrícula: ícono en recuadro del color de su categoría y el nombre debajo (dos líneas como máximo). El módulo actual va con fondo suave de marca.
-- Al pie, solo la persona (`a.wm-yo`: avatar, nombre y rol). **Desde 2.41.1 «Fijar menú lateral» no va aquí.**
+**Menú Inicio (2.45.0, adoptado de la versión del colega; reemplaza al menú de módulos .wm-* de 2.41.0).** Botón `#b-start` («Inicio», ícono `inicio`: cuadro de radio 4 dividido) a la derecha de la marca; en el teléfono, «Menú» (ícono `menu`, tres líneas) en la barra de abajo. Panel `#mi-panel` bajo el botón (`menu-inicio.js` / `menu-inicio.css`), ancho hasta 760 px, radio 16, sombra suave; en el teléfono ocupa el ancho con 8 px de margen.
+- Arriba, el buscador en píldora (`#mi-q`): filtra por nombre, descripción y grupo; Enter abre el primero; flecha abajo pasa a la lista; Esc cierra.
+- Cuerpo en recuadros (`.mi-box`): **Anclado** (cuadrícula de íconos con su nombre; «Editar anclados» para quitar, ordenar o anclar; se guarda por persona en `menu-anclado:<contexto>`), **Recientes** (dos columnas) y **Todo** (una caja por grupo con línea superior de 3 px de su color, el total de submódulos y «Ver los N»; se despliega al tocarla).
+- **Comunicación interna** es una caja más con solo «Próximamente» (`.mi-prox`), sin enlaces.
+- Al pie, la persona (avatar, nombre, rol y subcuenta) y botones en píldora: «Volver a la agencia» (dueños con subcuenta abierta) y «Cerrar sesión» (rojo).
+- **Ubicación (2.45.0):** texto plano a la derecha del botón: grupo (gris, enlace a su pantalla) / módulo (negro). El grupo no se muestra si se llama igual que el módulo; en el Inicio no hay ubicación. A 420 px o menos se oculta.
+- **Barra de arriba (2.45.0):** marca · Inicio · ubicación · periodo · Historial · Notificaciones · Ayuda · Atenea · cuenta. El tema claro u oscuro ya no está aquí (Usuario → Apariencia).
 
-**«Fijar menú lateral» (2.41.1).** Interruptor en el menú de Usuario (avatar), justo debajo de los datos de la persona: fila `.ap-fijar` con ícono `sidebar`, el texto «Fijar menú lateral» y una línea gris de 12 px que explica el estado («Los módulos quedan a la izquierda.» / «Los módulos se abren desde el nombre de arriba.»). El interruptor es el de Personalizar (`.pz-sw`): verde encendido, gris apagado. Cambia en el acto, sin recargar; se recuerda en ese equipo (`agora_menuModo`).
+**Cifras y tarjetas (2.45.0, del colega).** Cifra de tarjeta: 28 px (24 en el teléfono), peso 700, interlineado 1,1, tracking −0,015 em, números tabulares; rótulo 13 px peso 650; contexto 12 px gris. Cuadrícula: máximo 3 por fila (4 tarjetas = 2 + 2; la última fila se reparte el ancho), una sola caja con borde de 1 px, línea de 4 px arriba y abajo en azul profundo (`--ag-2`) y separaciones internas de 1 px; en el teléfono, una columna.
+
+**«Fijar menú lateral» (2.41.1).** Interruptor en el menú de Usuario (avatar), justo debajo de los datos de la persona: fila `.ap-fijar` con ícono `sidebar`, el texto «Fijar menú lateral» y una línea gris de 12 px que explica el estado («Los módulos quedan a la izquierda.» / «Los módulos se abren desde el botón Inicio.»). El interruptor es el de Personalizar (`.pz-sw`): verde encendido, gris apagado. Cambia en el acto, sin recargar; se recuerda en ese equipo (`agora_menuModo`).
 
 **Nombres propios (2.41.0) y quién apaga módulos (2.41.1).** Personalizar → Módulos:
 - Cada grupo y cada módulo con un campo de texto encima del nombre (`.pz-nom`, máx. 40) y, debajo en gris, «En Ágora: …» con el nombre original. «Volver a los nombres de Ágora» como botón secundario.

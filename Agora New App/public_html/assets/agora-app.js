@@ -11,13 +11,17 @@
      Administración  Auditoría · Usuarios y roles · Ajustes · Ayuda
 
    La barra de arriba lleva la marca, el módulo en uso con su menú, el periodo, los
-   accesos a Inicio, Ajustes y Auditoría, el estado del espacio, el historial y Athena.
+   accesos a Inicio, Ajustes y Auditoría, el estado del espacio, el historial y Atenea.
 
    Cada módulo habla con la API de su sistema; las dos bases se configuran en
    assets/config.js. Go High Level entra por el servidor, no desde aquí.
    ===================================================================================== */
 (() => {
 const IC = {"home": "<path d=\"M3 11l9-7 9 7\"/><path d=\"M5 10v10h14V10\"/>", "trend": "<path d=\"M3 17l6-6 4 4 8-8\"/><path d=\"M15 7h6v6\"/>", "receipt": "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/>", "invoice": "<path d=\"M7 3h7l5 5v13H7z\"/><path d=\"M14 3v5h5\"/><path d=\"M10 13h6M10 17h4\"/>", "pie": "<path d=\"M12 3v9h9\"/><path d=\"M20.5 15A9 9 0 1 1 9 3.5\"/>", "wallet": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"13\" rx=\"2.5\"/><path d=\"M16 12.5h2\"/><path d=\"M3 9h18\"/>", "users": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20a6.5 6.5 0 0 1 13 0\"/><path d=\"M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2.5\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "pause": "<rect x=\"6\" y=\"5\" width=\"4\" height=\"14\" rx=\"1\"/><rect x=\"14\" y=\"5\" width=\"4\" height=\"14\" rx=\"1\"/>", "rocket": "<path d=\"M5 15c-1.5 1.5-2 4-2 6 2 0 4.5-.5 6-2\"/><path d=\"M9 15l-3-3 9-9c2 0 4 .5 6 2 0 2-.5 4-2 6z\"/><circle cx=\"15\" cy=\"9\" r=\"1.5\"/>", "team": "<circle cx=\"12\" cy=\"7\" r=\"3\"/><path d=\"M6 21v-1a6 6 0 0 1 12 0v1\"/>", "check": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\"/><path d=\"M8 12.5l3 3 5-6\"/>", "gear": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "stocks": "<path d=\"M3 3v18h18\"/><path d=\"M8 8.5v9M13 5.5v8M18 3.5v8\"/><rect x=\"6.5\" y=\"10.5\" width=\"3\" height=\"5\" rx=\".6\"/><rect x=\"11.5\" y=\"7.5\" width=\"3\" height=\"4\" rx=\".6\"/><rect x=\"16.5\" y=\"5\" width=\"3\" height=\"4\" rx=\".6\"/>", "info": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v6M12 7.5v.01\"/>", "upload": "<path d=\"M12 16V4M7 9l5-5 5 5\"/><path d=\"M4 16v4h16v-4\"/>", "lock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>", "unlock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 7.5-2\"/>", "sync": "<path d=\"M20 11a8 8 0 0 0-14.5-4.5L4 8\"/><path d=\"M4 4v4h4\"/><path d=\"M4 13a8 8 0 0 0 14.5 4.5L20 16\"/><path d=\"M20 20v-4h-4\"/>", "edit": "<path d=\"M4 20h4L19 9l-4-4L4 16z\"/>", "download": "<path d=\"M12 4v11M7 10l5 5 5-5\"/><path d=\"M4 18v2h16v-2\"/>", "coins": "<ellipse cx=\"9\" cy=\"6.5\" rx=\"6\" ry=\"2.5\"/><path d=\"M3 6.5v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4\"/><path d=\"M9 17c-3.3 0-6-1.1-6-2.5v-4\"/><path d=\"M15 11.5c3.3 0 6 1.1 6 2.5v4c0 1.4-2.7 2.5-6 2.5s-6-1.1-6-2.5v-4c0-1.4 2.7-2.5 6-2.5z\"/>", "shield": "<path d=\"M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z\"/><path d=\"M8.5 12l2.5 2.5 4.5-5\"/>", "chev": "<path d=\"M6 9l6 6 6-6\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "split": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 3v9l6.4 6.4\"/><path d=\"M12 12H3\"/>", "spark": "<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z\"/><path d=\"M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z\"/>", "history": "<path d=\"M3.5 12a8.5 8.5 0 1 0 2.6-6.1\"/><path d=\"M3 4.5v4.5h4.5\"/><path d=\"M12 7.5V12l3 2\"/>", "agenda": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"16.5\" rx=\"3.5\"/><path d=\"M3 9.5h18M8 2.5v4M16 2.5v4\"/><path d=\"M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2\"/>", "pulse": "<path d=\"M3 12h4l2.2-5.5L13.5 18l2.2-6H21\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7.5V12l3 2\"/>", "pin": "<path d=\"M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2.4\"/>", "chevL": "<path d=\"M15 6l-6 6 6 6\"/>", "chevR": "<path d=\"M9 6l6 6-6 6\"/>", "chat": "<path d=\"M4 18.5V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H8z\"/><path d=\"M8.5 9.5h7M8.5 12.5h4\"/>", "mail": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2.5\"/><path d=\"M3.5 7l8.5 6 8.5-6\"/>", "phone": "<path d=\"M5 4h3.5l1.5 4.2-2.2 1.4a11 11 0 0 0 6.6 6.6l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z\"/>", "video": "<rect x=\"3\" y=\"6\" width=\"13\" height=\"12\" rx=\"2.5\"/><path d=\"M16 10.5l5-3v9l-5-3\"/>", "warn": "<path d=\"M12 3.5l9.5 16.5h-19z\"/><path d=\"M12 10v4.5M12 17.5v.01\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"M20 20l-4.2-4.2\"/>", "sidebar": "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"3\"/><path d=\"M9.5 4.5v15\"/><path d=\"M5.5 8h1.8M5.5 11h1.8\"/>", "bell": "<path d=\"M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z\"/><path d=\"M10 20.5a2 2 0 0 0 4 0\"/>", "keyboard": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"12\" rx=\"2.5\"/><path d=\"M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6.5 14.5h11\"/>", "hand": "<path d=\"M8 12V6.5a1.5 1.5 0 0 1 3 0V11\"/><path d=\"M11 10.5V5a1.5 1.5 0 0 1 3 0v6\"/><path d=\"M14 10.5V6.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L3 15.5a1.6 1.6 0 0 1 2.6-1.8L8 16\"/>", "scribble": "<path d=\"M4 17c2.5-6 4.5-9 6-9 2 0-1.5 8 .5 8 1.6 0 3-4 4.5-4s.5 3 2 3 2-1 3-2\"/><path d=\"M15.5 4.5l3 3L10 16l-3.5.5.5-3.5z\" opacity=\".0\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>", "moon": "<path d=\"M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z\"/>", "auto": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5v17a8.5 8.5 0 0 0 0-17z\" fill=\"currentColor\" stroke=\"none\"/>", "mic": "<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21\"/>", "send": "<path d=\"M4 12l16-8-6 16-2.5-6.5z\"/><path d=\"M11.5 13.5L20 4\"/>", "more": "<circle cx=\"5.5\" cy=\"12\" r=\"1.3\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/><circle cx=\"18.5\" cy=\"12\" r=\"1.3\"/>", "logout": "<path d=\"M15 4h4v16h-4\"/><path d=\"M10 17l5-5-5-5\"/><path d=\"M15 12H3\"/>", "user": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4.5 20.5a7.5 7.5 0 0 1 15 0\"/>", "refresh": "<path d=\"M20 11a8 8 0 0 0-14.5-4.5L4 8\"/><path d=\"M4 4v4h4\"/><path d=\"M4 13a8 8 0 0 0 14.5 4.5L20 16\"/><path d=\"M20 20v-4h-4\"/>", "install": "<rect x=\"6\" y=\"2.5\" width=\"12\" height=\"19\" rx=\"3\"/><path d=\"M12 8v6M9.5 11.5L12 14l2.5-2.5\"/><path d=\"M10.5 18.5h3\"/>", "palette": "<path d=\"M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-1 .8-1.7 1.8-1.7H17a3.5 3.5 0 0 0 3.5-3.5c0-4.2-3.8-7.5-8.5-7.5z\"/><circle cx=\"7.5\" cy=\"11\" r=\"1.1\"/><circle cx=\"10\" cy=\"7.5\" r=\"1.1\"/><circle cx=\"14.5\" cy=\"7.5\" r=\"1.1\"/>", "rate": "<path d=\"M4 7h13l-3-3M20 17H7l3 3\"/>", "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.7.4-1.2 1-1.2 1.8v.4\"/><path d=\"M12 16.8v.01\"/>", "athena": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M8.5 13.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2\"/><path d=\"M9 9.5v.5M15 9.5v.5\"/>"};
+/* 2.45.0 · Íconos de la barra superior del colega (pedido del usuario): Inicio (botón del menú), Menú (teléfono) y Comunicación interna. */
+IC.inicio = '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 10h18M10 10v11"/>';
+IC.menu = '<path d="M4 7h16M4 12h16M4 17h16"/>';
+IC.msj = '<path d="M4 16.5V6.5A2.5 2.5 0 0 1 6.5 4h9A2.5 2.5 0 0 1 18 6.5v5a2.5 2.5 0 0 1-2.5 2.5H8z"/><path d="M8 18a2.5 2.5 0 0 0 2.5 2H17l3 2.5V11.5A2.5 2.5 0 0 0 18 9"/>';
 const LOGO = "<svg width=\"62\" height=\"26\" role=\"img\" aria-label=\"Ágora\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1427.98 591.9\">\n  \n  <g>\n    <path fill=\"var(--iso,#AD103C)\" d=\"M267.09,0C128.79,0,16.67,111.74,16.67,249.59v92.72c0,137.84,112.12,249.59,250.42,249.59s250.42-111.74,250.42-249.59v-92.72c0-68.92-28.02-131.32-73.34-176.49C398.84,27.93,336.24,0,267.09,0ZM472.38,341.81c0,113.01-91.91,204.61-205.29,204.61S61.8,454.82,61.8,341.81v-91.73c0-112.99,91.91-204.61,205.29-204.61,56.69,0,108.01,22.91,145.17,59.94,37.14,37.02,60.12,88.18,60.12,144.67v91.73Z\"/>\n    <polygon fill=\"var(--iso,#AD103C)\" points=\"107.44 363.83 212.07 363.83 138.08 437.58 170.34 469.73 244.33 395.99 244.33 500.28 289.96 500.28 289.96 395.99 363.95 469.73 396.21 437.58 322.22 363.83 426.85 363.83 426.85 318.36 107.44 318.36 107.44 363.83\"/>\n    <polygon fill=\"var(--iso,#AD103C)\" points=\"396.21 153.66 363.95 121.5 289.96 195.24 289.96 90.96 244.33 90.96 244.33 195.24 170.34 121.5 138.08 153.66 212.07 227.4 107.44 227.4 107.44 272.87 426.85 272.87 426.85 227.4 322.22 227.4 396.21 153.66\"/>\n  </g>\n  <g>\n    <path d=\"M664.69,136.33l-56.12,319.9h45.51l11.5-74.1h66.92l12.58,74.1h46.01l-60.17-319.9h-66.23ZM671.37,344.82l26.18-168.63,28.62,168.63h-54.8Z\"/>\n    <polygon points=\"770.87 45.84 719.8 45.84 678.34 112.79 717.27 112.79 770.87 45.84\"/>\n    <path d=\"M905.84,247c-1.47-4.64-3.74-8.38-6.88-11.17-5.9-5.24-13.76-7.86-23.59-7.86h-17.69c-15.07,0-26.21,3.69-33.42,11.06-7.21,7.37-10.81,18.27-10.81,32.68v137.83c0,14.42,3.6,25.31,10.81,32.68,7.2,7.37,18.34,11.06,33.42,11.06h17.69c9.83,0,17.69-2.62,23.59-7.86,3.14-2.78,5.41-6.53,6.88-11.17v40.65c0,5.57-.98,9.34-2.95,11.3-1.97,1.97-5.9,2.95-11.8,2.95h-69.29v34.89h82.07c16.05,0,27.76-3.69,35.14-11.06,7.37-7.37,11.06-18.11,11.06-32.19v-252.83h-44.23v19.03ZM901.91,413.47c-2.63,2.63-6.72,3.93-12.29,3.93h-17.2c-5.9,0-9.83-.98-11.8-2.95-1.97-1.96-2.95-5.73-2.95-11.3v-125.06c0-5.9.98-9.75,2.95-11.55,1.97-1.8,5.9-2.7,11.8-2.7h17.2c5.57,0,9.66,1.31,12.29,3.93,2.62,2.63,3.93,7.05,3.93,13.27v119.16c0,6.23-1.31,10.65-3.93,13.27Z\"/>\n    <path d=\"M1089.45,227.97h-52.59c-15.72,0-27.2,3.69-34.4,11.06-7.21,7.37-10.81,18.27-10.81,32.68v141.27c0,14.09,3.6,24.82,10.81,32.19,7.2,7.37,18.67,11.06,34.4,11.06h52.59c16.05,0,27.68-3.69,34.89-11.06,7.2-7.37,10.81-18.1,10.81-32.19v-141.27c0-14.41-3.61-25.31-10.81-32.68-7.21-7.37-18.84-11.06-34.89-11.06ZM1091.42,377.6v29c0,5.9-.91,9.83-2.71,11.8-1.8,1.97-5.82,2.95-12.04,2.95h-27.03c-5.57,0-9.34-.98-11.3-2.95-1.97-1.97-2.95-5.9-2.95-11.8v-128.99c0-6.22.98-10.24,2.95-12.04,1.97-1.8,5.73-2.7,11.3-2.7h27.03c6.22,0,10.24.91,12.04,2.7,1.8,1.8,2.71,5.82,2.71,12.04v99.99Z\"/>\n    <path d=\"M1238.04,233.87c-6.07,4.26-10.65,9.75-13.76,16.46-1.1,2.37-1.99,4.75-2.7,7.14v-29.5h-44.23v228.26h44.23v-154.05c0-24.24,10.32-36.37,30.96-36.37h17.69v-38.33h-9.83c-8.85,0-16.3,2.14-22.36,6.39Z\"/>\n    <path d=\"M1383.75,227.97v19.03c-1.47-4.64-3.74-8.38-6.88-11.17-5.9-5.24-13.76-7.86-23.59-7.86h-17.69c-15.07,0-26.21,3.69-33.42,11.06-7.21,7.37-10.81,18.27-10.81,32.68v141.27c0,14.09,3.6,24.82,10.81,32.19,7.2,7.37,18.34,11.06,33.42,11.06h17.69c9.83,0,17.69-2.62,23.59-7.86,3.14-2.79,5.41-6.53,6.88-11.17v19.03h44.23v-228.26h-44.23ZM1379.82,416.67c-2.63,2.46-6.72,3.69-12.29,3.69h-17.2c-5.9,0-9.83-.98-11.8-2.95-1.97-1.97-2.95-5.73-2.95-11.3v-128c0-5.9.98-9.75,2.95-11.55,1.97-1.8,5.9-2.7,11.8-2.7h17.2c5.57,0,9.66,1.31,12.29,3.93,2.62,2.63,3.93,7.05,3.93,13.27v122.11c0,6.56-1.31,11.06-3.93,13.51Z\"/>\n  </g>\n</svg>";
 const $ = s => document.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1117,10 +1121,10 @@ V.registro = {
 };
 
 /* ---------- Acceso ---------- */
-/* Escena de Athena en la entrada: se mueve con el puntero (paralaje), saluda al pasar
+/* Escena de Atenea en la entrada: se mueve con el puntero (paralaje), saluda al pasar
    por encima y, al tocarla, cambia el consejo de la burbuja. Todo es decorativo. */
 const ATHENA_CONSEJOS = [
-  '<b>Hola, soy Athena.</b> Tus datos están protegidos en el servidor: clave cifrada, sesión segura y registro de auditoría.',
+  '<b>Hola, soy Atenea.</b> Tus datos están protegidos en el servidor: clave cifrada, sesión segura y registro de auditoría.',
   '<b>¿Equipo compartido?</b> Deja apagado "Recuérdame" y tu sesión se cierra al salir del navegador.',
   '<b>Dentro de la app</b> abre los módulos desde Inicio o tocando el nombre del módulo arriba; cada uno agrupa sus herramientas.',
   '<b>¿Olvidaste tu clave?</b> Quien administra tu empresa la restablece desde Usuarios y roles.',
@@ -1157,7 +1161,7 @@ V.entrar = {
           <div class="lg-glow"></div>
           <svg class="lg-orbits" viewBox="0 0 600 600"><circle cx="300" cy="300" r="210"/><circle cx="300" cy="300" r="280"/><circle class="lg-orb-dot" cx="300" cy="20" r="7"/><circle class="lg-orb-dot is-gold" cx="300" cy="510" r="5"/></svg>
           <span class="lg-spark" style="--x:8%;--y:62%;--d:0s"></span><span class="lg-spark is-gold" style="--x:90%;--y:40%;--d:1.2s"></span><span class="lg-spark" style="--x:84%;--y:78%;--d:2.1s"></span><span class="lg-spark is-gold" style="--x:14%;--y:86%;--d:.6s"></span><span class="lg-spark" style="--x:94%;--y:14%;--d:1.7s"></span>
-          <div class="lg-bubble"><p class="lg-bubble-h">Athena</p><p data-athena-msg><b>¡Hola! Soy Athena.</b> Tus datos están protegidos en el servidor: clave cifrada, sesión segura y registro de auditoría.</p><small class="lg-bubble-tip">Tócame para otro consejo</small></div>
+          <div class="lg-bubble"><p class="lg-bubble-h">Atenea</p><p data-athena-msg><b>¡Hola! Soy Atenea.</b> Tus datos están protegidos en el servidor: clave cifrada, sesión segura y registro de auditoría.</p><small class="lg-bubble-tip">Tócame para otro consejo</small></div>
           <div class="lg-athena-wrap"><div class="lg-athena-fig"><img class="lg-athena" src="/assets/athena/athena-saludo.webp" alt="" width="1100" height="1160" decoding="async" onerror="this.closest('.lg-stage').classList.add('no-img')"><img class="lg-athena-arm" alt="" width="1100" height="1160" decoding="async"></div><span class="lg-floor"></span></div>
         </div>
       </div>
@@ -1309,7 +1313,6 @@ function openAccount() {
   const el = openPop($('#b-acct'), `${aparienciaHtml()}
     <div class="acct-ops">
       ${opcion(`data-ir="${href('/perfil')}"`, 'user', 'Perfil de cuenta')}
-      ${opcion('data-buscar', 'search', 'Buscar o ir a…', IS_MAC ? '⌘K' : 'Ctrl K')}
       ${opcion(`data-ir="${href(homePath())}"`, 'home', 'Ir al inicio')}
       ${esSuperAdmin() && !AGENCY_CONTEXT ? opcion('data-agency-back', 'briefcase', 'Volver a Agencia') : ''}
       ${opcion(`data-ir="${href(MODS.conexiones.path)}"`, 'gear', 'Ajustes')}
@@ -1334,7 +1337,6 @@ function openAccount() {
   placeThumbs(el);
   aparienciaMounted(el);
   el.querySelector('[data-agency-back]')?.addEventListener('click', volverAgencia);
-  el.querySelector('[data-buscar]').onclick = () => { closePop(); openCmd(); };
   el.querySelector('[data-reportar]')?.addEventListener('click', () => { closePop(); reportarProblema(); });
   el.querySelector('[data-instalar]')?.addEventListener('click', () => { closePop(); instalar(); }); // 2.32.0
   el.querySelector('[data-biometria]')?.addEventListener('click', () => { closePop(); bioVentana(); }); // 2.32.0
@@ -1356,14 +1358,14 @@ function aparienciaHtml() {
   const vista = (v, rotulo, ico) => `<button type="button" class="ap-theme ${tema === v ? 'is-on' : ''}" data-tema="${v}" role="radio" aria-checked="${tema === v}"><span class="ap-prev ap-prev-${v}" aria-hidden="true"><i></i><b></b></span><span class="ap-l">${icon(ico)}${rotulo}</span></button>`;
   return `<section class="ap" aria-label="Apariencia"><h4>Apariencia</h4>
     <div class="ap-themes" role="radiogroup" aria-label="Tema">${vista('auto', 'Automático', 'auto')}${vista('light', 'Claro', 'sun')}${vista('dark', 'Oscuro', 'moon')}</div>
-    <label class="ap-fijar"><span class="ap-fijar-t">${icon('sidebar')}<span>Fijar menú lateral<small>${menu === 'side' ? 'Los módulos quedan a la izquierda.' : 'Los módulos se abren desde el nombre de arriba.'}</small></span></span><span class="pz-sw"><input type="checkbox" role="switch" data-menu-lateral ${menu === 'side' ? 'checked' : ''}><i aria-hidden="true"></i></span></label>
+    <label class="ap-fijar"><span class="ap-fijar-t">${icon('sidebar')}<span>Fijar menú lateral<small>${menu === 'side' ? 'Los módulos quedan a la izquierda.' : 'Los módulos se abren desde el botón Inicio.'}</small></span></span><span class="pz-sw"><input type="checkbox" role="switch" data-menu-lateral ${menu === 'side' ? 'checked' : ''}><i aria-hidden="true"></i></span></label>
 </section>`;
 }
 function aparienciaMounted(el) {
   /* 2.41.1 · «Fijar menú lateral» vive aquí, en el menú de Usuario (pedido del usuario). Sin fijar: menú desplegable (por defecto). */
   el.querySelectorAll('[data-menu-lateral]').forEach(c => c.onchange = () => {
     store.set('menuModo', c.checked ? 'side' : 'top'); applyTheme(); topbar(); try { sideNav(); } catch {}
-    const sm = c.closest('.ap-fijar')?.querySelector('small'); if (sm) sm.textContent = c.checked ? 'Los módulos quedan a la izquierda.' : 'Los módulos se abren desde el nombre de arriba.';
+    const sm = c.closest('.ap-fijar')?.querySelector('small'); if (sm) sm.textContent = c.checked ? 'Los módulos quedan a la izquierda.' : 'Los módulos se abren desde el botón Inicio.';
   });
   el.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => {
     store.set('tema', b.dataset.tema); applyTheme();
@@ -1388,7 +1390,7 @@ function claveModal() {
 function keysModal() {
   const mods = ALL().slice(0, 10);
   openModal(modalHead('Atajos de teclado', 'Funcionan cuando no estás escribiendo en un campo.') + `<div class="keys"><div><h3>Ir a</h3><dl>${mods.map((id, i) => `<dt><kbd>${(i + 1) % 10}</kbd></dt><dd>${esc(MODS[id].name)}</dd>`).join('')}</dl></div>
-    <div><h3>Acciones</h3><dl><dt><kbd>${IS_MAC ? '⌘K' : 'Ctrl K'}</kbd></dt><dd>Buscar o ir a…</dd><dt><kbd>M</kbd></dt><dd>Abrir el menú de módulos</dd><dt><kbd>J</kbd></dt><dd>Preguntarle a Athena</dd>${can('editar') ? '<dt><kbd>N</kbd></dt><dd>Nuevo convenio</dd>' : ''}<dt><kbd>/</kbd></dt><dd>Buscar en la vista</dd><dt><kbd>D</kbd></dt><dd>Tema claro u oscuro</dd><dt><kbd>Esc</kbd></dt><dd>Cerrar</dd><dt><kbd>?</kbd></dt><dd>Esta ayuda</dd></dl></div></div>`);
+    <div><h3>Acciones</h3><dl><dt><kbd>J</kbd></dt><dd>Preguntarle a Atenea</dd>${can('editar') ? '<dt><kbd>N</kbd></dt><dd>Nuevo convenio</dd>' : ''}<dt><kbd>/</kbd></dt><dd>Buscar en la vista</dd><dt><kbd>D</kbd></dt><dd>Tema claro u oscuro</dd><dt><kbd>Esc</kbd></dt><dd>Cerrar</dd><dt><kbd>?</kbd></dt><dd>Esta ayuda</dd></dl></div></div>`);
 }
 
 /* ---------- Paleta ⌘K: módulos, acciones y convenios ---------- */
@@ -1403,7 +1405,7 @@ function openCmd(initial = '') {
       ...(can('editar') ? [{g: 'Acciones', i: 'plus', t: 'Nuevo convenio', d: 'Elige el contacto y arma el plan de pago', go: '/contratos/nuevo'},
         {g: 'Acciones', i: 'search', t: 'Buscar en la cartera', d: 'Contactos de la subcuenta, para crear un convenio', fn: () => { state.contactos.tab = 'agora'; go('/con-convenio'); }}] : []),
       ...(moduleAllowed('tareas') ? [{g: 'Acciones', i: 'check', t: 'Nueva tarea', d: 'Para ti o para alguien del equipo', fn: () => { go('/tareas'); setTimeout(() => tareaModal(), 260); }}] : []),
-      {g: 'Acciones', i: 'athena', t: 'Preguntarle a Athena', d: 'Resume tus cifras del sistema', fn: () => abrirAthena()},
+      {g: 'Acciones', i: 'athena', t: 'Preguntarle a Atenea', d: 'Resume tus cifras del sistema', fn: () => abrirAthena()},
       ...(agoraReady() ? [{g: 'Acciones', i: 'coins', t: 'Ventas ganadas', d: 'Completar las que están sin monto', fn: () => { if (ws) ws.pendingOppTab = 'won'; go('/oportunidades'); }}] : []),
 
       ...(ME && !esSuperAdmin() ? [{g: 'Acciones', i: 'lock', t: 'Cambiar mi clave', d: 'La del panel de Contratos', fn: claveModal}] : []),
@@ -1515,14 +1517,12 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches?.('tr[data-href]')) { go(e.target.dataset.href); return; }
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { if (!ME && !AGORA_ME) return; e.preventDefault(); if (modal?.querySelector('.cmdk')) closeModal(); else openCmd(); return; }
   if (e.key === 'Escape') { if (pop) closePop(); else if (modal && !modal.querySelector('[data-fijo]')) closeModal(); return; }
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
   if (typing || e.metaKey || e.ctrlKey || e.altKey || (!ME && !AGORA_ME) || modal) return;
   const k = e.key.toLowerCase(), mods = ALL();
   const n = k === '0' ? 9 : (/^[1-9]$/.test(k) ? +k - 1 : -1);
   if (n >= 0 && mods[n]) { closePop(); go(MODS[mods[n]].path); }
-  else if (k === 'm') { closePop(); moduleMenu(); }
   else if (k === 'j') { closePop(); abrirAthena(); }
   else if (k === 'n' && can('editar')) go('/contratos/nuevo');
   else if (k === 'd') toggleTheme();
@@ -1534,7 +1534,7 @@ document.addEventListener('keydown', e => {
    Armazón de Agora Digital App
    -------------------------------------------------------------------------------------
    La barra de arriba, el menú de módulos, el periodo, los accesos de Inicio, Ajustes y
-   Auditoría, el estado del espacio, el historial y Athena. Todo con las piezas que ya
+   Auditoría, el estado del espacio, el historial y Atenea. Todo con las piezas que ya
    trae el sistema de diseño: .tb con el vidrio esmerilado, .crumb, .mdm, .ath.
 
    Aquí vive también el puente con los módulos de Ágora: se montan tal como vienen, en un
@@ -1669,19 +1669,18 @@ const LOGO_ESPACIO = () => ESPACIO?.logo
   ? `<img class="esp-logo" src="${esc(ESPACIO.logo)}" alt="${esc(ESPACIO.nombre || 'Logo del cliente')}">`
   : '';
 
-/** La migaja: marca, separador y el módulo en uso con su contador. */
+/** La ubicación: texto plano (grupo / módulo) con su contador. 2.45.0 · Como la del colega: ya no abre el menú, eso lo hace el botón Inicio. */
 function crumb() {
+  /* En las pantallas de inicio (Inicio de la subcuenta y Subcuentas de la agencia) no se repite «/ Inicio»: ya lo dice el botón. */
+  if (R.mod === 'centro' || R.view === 'agencia') return '';
   const m = R.grupo && GRUPOS[R.grupo] ? {...GRUPOS[R.grupo], n: null} : MODS[R.mod];
-  if (!m && R.view === 'perfil') return `<span class="crumb" style="cursor:default">${icon('user')} Mi perfil</span>`;
-  if (!m && R.view === 'agencyAccount') return `<a class="crumb" href="${href('/agencia')}">${icon('briefcase')} Subcuentas</a>`;
-  if (!m && R.view === 'agencyControl') return `<span class="crumb" style="cursor:default">${icon('pie')} ${esc(AG_GOB_NOMBRE)}</span>`;
-  if (!m) return R.view === 'agencia' ? `<span class="crumb" style="cursor:default">${icon('briefcase')} Agencia</span>` : '';
+  const agNombres = {perfil: 'Mi perfil', agencyAccount: 'Subcuenta', agencyControl: AG_GOB_NOMBRE, agencia: 'Subcuentas', agencyTeam: 'Gestión de usuarios', agencyActivity: 'Registro de actividad',
+    agencyConsumos: 'Consumos', agencyConsolidado: 'Consolidado', agencyAccesos: 'Accesos con código', agencyErrores: 'Errores y reportes', agencyTexts: 'Textos del panel', agencyStudio: 'Estudio IA'};
+  if (!m) { const t = agNombres[R.view]; if (!t) return ''; const sup = R.view !== 'agencia' && R.view !== 'perfil' ? `<a class="crumb crumb-g" href="${href('/agencia')}">Agencia</a><span class="crumb-sep" aria-hidden="true">/</span>` : '';
+    return `${sup}<span class="crumb crumb-here" aria-current="location"><span>${esc(t)}</span></span>`; }
   const n = moduleAllowed(R.mod) && m.n ? m.n() : null;
-  return `<button class="crumb" id="b-crumb" type="button" aria-haspopup="menu" aria-expanded="false" title="Cambiar de módulo">
-    <span class="mdm-ic" style="--c:${m.c || 'var(--brand)'}">${icon(m.icon)}</span>
-    <span>${esc(m.name)}</span>
-    ${n ? `<b class="nav-b">${int(n)}</b>` : ''}
-    ${icon('chev', 'chev')}</button>`;
+  const g = !R.grupo && m.g && GRUPOS[m.g] && !m.fijo && norm(GRUPOS[m.g].name) !== norm(m.name) ? `<a class="crumb crumb-g" href="${href('/modulos/' + GRUPOS[m.g].slug)}">${esc(GRUPOS[m.g].name)}</a><span class="crumb-sep" aria-hidden="true">/</span>` : '';
+  return `${g}<span class="crumb crumb-here" aria-current="location"><span>${esc(m.name)}</span>${n ? `<b class="nav-b" aria-label="${int(n)} pendientes">${int(n)}</b>` : ''}</span>`;
 }
 
 /** Los meses: el anterior, el de ahora y el que viene, con su estado. */
@@ -1697,21 +1696,19 @@ function periodBar() {
 }
 
 /** Los accesos fijos de la derecha, como en el ecosistema. */
-/* El retrato de Athena. Va embebido para que el archivo de pruebas de una sola pieza
+/* El retrato de Atenea. Va embebido para que el archivo de pruebas de una sola pieza
    lo lleve consigo; en el paquete también está suelto en assets/athena.webp. */
 const ATHENA_IMG = 'data:image/webp;base64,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';
 const athenaAvatar = (cls = '') => `<img class="ath-av ${cls}" src="${ATHENA_IMG}" alt="" width="28" height="28">`;
 
 function rightCluster() {
-  const atajo = (id, ico, rotulo, titulo) => `<a class="tb-sc" href="${href(MODS[id].path)}" ${R.mod === id ? 'aria-current="page"' : ''} title="${esc(titulo)}">${icon(ico)}<span>${esc(rotulo)}</span></a>`;
+  /* 2.45.0 · El tema (claro u oscuro) vive solo en el menú de Usuario → Apariencia; «Inicio» ya es el botón de la izquierda. */
   const bloqueada = ESPACIO?.bloqueado === true;
   return `
     <button class="tb-ic" id="b-hist" type="button" aria-haspopup="true" aria-expanded="false" title="Historial de lo que has visto">${icon('history')}</button>
     ${ME ? `<button class="tb-ic tb-notif" id="b-notif" type="button" aria-haspopup="true" aria-expanded="false" title="Notificaciones" aria-label="Notificaciones${NOTIF.n ? `, ${NOTIF.n} sin leer` : ''}">${icon('bell')}<span class="notif-n" ${NOTIF.n ? '' : 'hidden'}>${NOTIF.n > 99 ? '99+' : NOTIF.n}</span></button>` : ''}
     ${ME ? `<button class="tb-ic" id="b-ayuda" type="button" aria-haspopup="true" aria-expanded="false" title="Ayuda: tutorial y manual" aria-label="Ayuda: tutorial y manual">${icon('help')}</button>` : ''}
-    <button class="tb-ath" id="b-ath" type="button" aria-haspopup="dialog" aria-expanded="false" title="Athena, tu agente">${athenaAvatar()}<span>Athena</span></button>
-    ${atajo('centro', 'home', 'Inicio', 'Centro de operaciones')}
-    <button class="tb-ic" id="b-theme" type="button" title="Cambiar tema (D)" aria-label="Cambiar tema">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button>
+    <button class="tb-ath" id="b-ath" type="button" aria-haspopup="dialog" aria-expanded="false" title="Atenea, tu agente">${athenaAvatar()}<span>Atenea</span></button>
     <button class="avatar avatar-ic ${bloqueada ? 'is-off' : ''}" id="b-acct" type="button" aria-haspopup="true" aria-expanded="false" title="Perfil de cuenta y opciones" aria-label="Perfil de cuenta y opciones">${personalAvatar()}</button>`;
 }
 
@@ -1719,9 +1716,10 @@ const quienSoy = () => ME ? ME.nombre : (AGORA_ME?.user?.email || '');
 
 function topbar() {
   try { aplicarNombres(); } catch { /* aún no hay módulos */ }
+  /* 2.45.0 · Botón Inicio (menú del colega, como el de Windows 11) y la ubicación en texto plano. */
   $('#tb').innerHTML = `<a class="brand" href="${href(homePath())}" title="Ir al inicio" aria-label="Agora Digital App, ir al inicio">${LOGO}<small>Digital App</small></a>
-    <span class="crumb-sep" aria-hidden="true">/</span>
-    ${crumb()}
+    ${ME || AGORA_ME ? `<button class="tb-start" id="b-start" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="mi-panel" title="Abrir el menú Inicio">${icon('inicio')}<span>Inicio</span></button>` : ''}
+    ${(() => { const c = crumb(); return c ? `<span class="crumb-sep" aria-hidden="true">/</span>${c}` : ''; })()}
     ${''/* 2.1.11: la barra superior solo lleva la marca Ágora; el logo del cliente vive en su Inicio. */}
     <div class="tb-mid">${periodBar()}</div>
     <div class="tb-r">${rightCluster()}</div>`;
@@ -1729,12 +1727,12 @@ function topbar() {
   // Solo salen los módulos que la persona puede ver; si falta alguno, ese lugar lo ocupan Buscar y Cuenta.
   const cur = k => R?.mod === k ? ' aria-current="page"' : '';
   const nombreTab = {bandeja: 'Bandeja', contactos: 'Contactos', oportunidades: 'Oportunidades'};
-  const tabs = [`<a href="${href(homePath())}"${cur(homeMod())}>${icon('home')}Inicio</a>`,
+  const tabs = [`<a href="${href(homePath())}"${cur(homeMod())}>${icon('inicio')}Inicio</a>`,
     ...['bandeja', 'contactos', 'oportunidades'].filter(k => MODS[k] && moduleAllowed(k)).map(k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
       return `<a href="${href(MODS[k].path)}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}${nombreTab[k]}${n ? `<b class="tab-n" aria-label="${n} pendientes">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
   const sobra = [`<button type="button" data-nav-search>${icon('search')}Buscar</button>`, `<button type="button" data-nav-account>${icon('user')}Cuenta</button>`];
   while (tabs.length < 4 && sobra.length) tabs.push(sobra.shift());
-  tabs.push(`<button type="button" data-open-modules>${icon('sidebar')}Más</button>`);
+  tabs.push(`<button type="button" data-open-modules>${icon('menu')}Menú</button>`);
   $('#tabbar').style.setProperty('--tabs', tabs.length);
   $('#tabbar').innerHTML = tabs.join('');
   $('#navigation-context')?.remove();
@@ -1776,7 +1774,7 @@ function sideNav() {
         <span class="mdm-ic" style="--c:${GRUPOS[g].c}">${icon(GRUPOS[g].icon)}</span><span class="acc-t">${esc(GRUPOS[g].name)}</span>${badge ? `<b class="nav-b" aria-label="${int(badge)} pendientes">${int(badge)}</b>` : ''}</a><button type="button" class="acc-tg" id="acc-b-${g}" aria-expanded="${open}" aria-controls="acc-p-${g}" data-acc="${g}" aria-label="${open ? 'Plegar' : 'Desplegar'} ${esc(GRUPOS[g].name)} (${ids.length} submódulos)"><span class="acc-n" aria-hidden="true">${ids.length}</span><span class="acc-chev" aria-hidden="true">${icon('chev')}</span></button></h2>
       <div class="acc-p" id="acc-p-${g}" role="region" aria-labelledby="acc-b-${g}" ${open ? '' : 'inert'}><div class="acc-in">${ids.map(item).join('')}</div></div>
     </section>`;
-  }).join('')}</nav>`;
+  }).join('')}<section class="acc-g acc-prox"><h2 class="acc-h"><span class="acc-b"><span class="mdm-ic" style="--c:var(--mod-azul)">${icon('msj')}</span><span class="acc-t">Comunicación interna<small>Próximamente</small></span></span></h2></section></nav>`;
   side.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
     const g = b.dataset.acc, abrir = SIDE_ABIERTO !== g;
     SIDE_ABIERTO = abrir ? g : '';
@@ -1789,57 +1787,13 @@ function sideNav() {
 }
 
 /* ---------- El menú de módulos ----------
-   2.41.0 · Pedido del usuario: en el ordenador el menú desplegable es el de siempre y se ve como el menú Inicio de
-   Windows 11 (panel centrado y translúcido, buscador arriba, cuadrícula de íconos por grupo, persona abajo). El menú
-   lateral sigue a elegir: «Fijar menú lateral» en el menú de Usuario (2.41.1).
-   Clave nueva `menuModo` para que todos partan del desplegable (la vieja `menu` ponía el lateral por defecto). */
+   2.45.0 · Pedido del usuario: se adopta el menú Inicio del colega (menu-inicio.js, como el de Windows 11) y se deroga
+   el desplegable anterior (.wm-*). Se abre con el botón «Inicio» de arriba o «Menú» en el teléfono, sin atajos de teclado.
+   El menú lateral sigue a elegir: «Fijar menú lateral» en el menú de Usuario (2.41.1). */
 function menuModo() { return store.get('menuModo', 'top') === 'side' ? 'side' : 'top'; }
 function moduleMenu() {
   if (SWITCHING) return;
-  const available = ALL().filter(k => !MODS[k].fijo);
-  const groups = Object.keys(GRUPOS).filter(g => available.some(k => MODS[k].g === g));
-  const tile = id => {
-    const m = MODS[id], allowed = moduleAllowed(id), n = allowed ? m.n?.() : null, on = id === modMenu();
-    const buscar = norm([m.name, m.desc, GRUPOS[m.g]?.name].join(' '));
-    return `<a class="wm-t ${on ? 'is-on' : ''} ${allowed ? '' : 'is-lock'}" href="${href(m.path)}" data-mod="${id}" data-wm-q="${esc(buscar)}" title="${esc(allowed ? m.desc || '' : 'Acceso restringido')}" ${on ? 'aria-current="page"' : ''}><span class="mdm-ic" style="--c:${m.c}">${icon(m.icon)}</span><span class="wm-n">${esc(m.name)}</span>${n ? `<b class="nav-b">${int(n)}</b>` : ''}</a>`;
-  };
-  const html = groups.map(g => `<section class="wm-g" aria-label="${esc(GRUPOS[g].name)}"><h2 class="wm-gt"><i style="--c:${GRUPOS[g].c}" aria-hidden="true"></i>${esc(GRUPOS[g].name)}</h2><div class="module-row wm-grid">${available.filter(k => MODS[k].g === g).map(tile).join('')}</div></section>`).join('');
-  // Sin botón «Inicio» aquí: ya está siempre en la barra de arriba (2.41.0, sin redundancias).
-  const el = openPop($('#b-crumb'), `<div class="wm-top"><label class="wm-buscar">${icon('search')}<input type="search" data-wm-buscar placeholder="Busca un módulo" aria-label="Busca un módulo" autocomplete="off" spellcheck="false"></label></div>
-    <nav class="wm-cuerpo" aria-label="Menú principal">${html}<p class="wm-vacio" hidden>Ningún módulo coincide con la búsqueda.</p></nav>
-    <div class="wm-pie"><a class="wm-yo" href="${href('/perfil')}"><span class="wm-av">${personalAvatar()}</span><span>${esc(ME?.nombre || 'Mi perfil')}</span></a></div>`  /* 2.41.1 · «Fijar menú lateral» pasó al menú de Usuario (pedido del usuario) */, 'mdm wm');
-  if (!el) return;
-  $('#b-crumb').setAttribute('aria-haspopup', 'true');
-  const top = Math.min($('#b-crumb').getBoundingClientRect().bottom + 10, innerHeight - 200);
-  el.style.top = top + 'px';
-  el.style.left = Math.max(8, (innerWidth - el.offsetWidth) / 2) + 'px';
-  el.style.maxHeight = (innerHeight - top - 12) + 'px';
-  const q = el.querySelector('[data-wm-buscar]'), vacio = el.querySelector('.wm-vacio');
-  const visibles = () => [...el.querySelectorAll('a[data-mod]')].filter(a => !a.hidden && !a.closest('[hidden]'));
-  q.addEventListener('input', () => {
-    const t = norm(q.value.trim());
-    el.querySelectorAll('.wm-t').forEach(a => { a.hidden = !!t && !a.dataset.wmQ.includes(t); });
-    el.querySelectorAll('.wm-g').forEach(sec => { sec.hidden = !sec.querySelector('.wm-t:not([hidden])'); });
-    vacio.hidden = !t || !!el.querySelector('.wm-t:not([hidden])');
-  });
-  q.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); el.querySelector('.wm-t:not([hidden])')?.click(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); el.querySelector('.wm-t:not([hidden])')?.focus(); }
-  });
-  // Como en Windows: se abre listo para escribir (en el teléfono no, para no sacar el teclado).
-  if (!matchMedia('(hover: none)').matches) q.focus({preventScroll: true});
-  el.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePop(); $('#b-crumb')?.focus(); return; }
-    if (e.target === q) return;
-    const links = visibles().filter(a => a.classList.contains('wm-t')), index = links.indexOf(document.activeElement);
-    if (index < 0) return;
-    const cols = getComputedStyle(el.querySelector('.wm-grid')).gridTemplateColumns.split(' ').length;
-    const delta = {ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols}[e.key];
-    if (e.key === 'ArrowUp' && index < cols) { e.preventDefault(); q.focus(); return; }
-    if (delta !== undefined || e.key === 'Home' || e.key === 'End') {
-      e.preventDefault(); links[e.key === 'Home' ? 0 : e.key === 'End' ? links.length - 1 : Math.max(0, Math.min(links.length - 1, index + delta))]?.focus();
-    }
-  });
+  window.AgoraMenuInicio?.abrir();
 }
 
 function launcherRecent(agency = false) {
@@ -2106,7 +2060,7 @@ function notifPop() {
 /* ---------- Estado del espacio ---------- */
 
 /* =====================================================================================
-   Athena: el agente, en el panel de la derecha
+   Atenea: el agente, en el panel de la derecha
    -------------------------------------------------------------------------------------
    Lee lo que el sistema ya tiene cargado y responde sobre eso. Cuando el servidor exponga
    el agente de verdad (POST {AGORA_API}athena), basta con cambiar `preguntar`.
@@ -2120,11 +2074,11 @@ function abrirAthena(pregunta) {
     athEl = document.createElement('div');
     athEl.className = 'ath';
     athEl.setAttribute('role', 'dialog');
-    athEl.setAttribute('aria-label', 'Athena');
-    athEl.innerHTML = `<div class="ath-h">${athenaAvatar('ath-av-g')}<div><b>Athena</b><small>Tu agente: leo tus cifras y te las resumo</small></div><button class="x" type="button" data-ath-close aria-label="Cerrar">${icon('plus')}</button></div>
+    athEl.setAttribute('aria-label', 'Atenea');
+    athEl.innerHTML = `<div class="ath-h">${athenaAvatar('ath-av-g')}<div><b>Atenea</b><small>Tu agente: leo tus cifras y te las resumo</small></div><button class="x" type="button" data-ath-close aria-label="Cerrar">${icon('plus')}</button></div>
       <div class="ath-log" id="ath-log"></div>
       <div class="ath-sug" id="ath-sug">${ATH_SUG.map(s => `<button class="btn btn-sm" type="button" data-ath-sug="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-      <form class="ath-f"><label class="sr-only" for="ath-in">Pregúntale a Athena</label><input id="ath-in" autocomplete="off" placeholder="Pregúntale sobre tus cifras…"><button class="btn btn-cta" type="submit" aria-label="Enviar">${icon('send')}</button></form>`;
+      <form class="ath-f"><label class="sr-only" for="ath-in">Pregúntale a Atenea</label><input id="ath-in" autocomplete="off" placeholder="Pregúntale sobre tus cifras…"><button class="btn btn-cta" type="submit" aria-label="Enviar">${icon('send')}</button></form>`;
     $('#layer').append(athEl);
     $('#b-ath')?.setAttribute('aria-expanded', 'true');
     athEl.querySelector('[data-ath-close]').onclick = cerrarAthena;
@@ -2203,7 +2157,7 @@ function responderAthena(texto) {
 const AG_TO_MOD = {dashboard: 'comercial', inbox: 'bandeja', contacts: 'contactos', board: 'oportunidades', settings: 'conexiones', help: 'ayuda'};
 
 window.addEventListener('agora:toast', e => toast(String(e.detail || '')));
-window.addEventListener('agora:unread', e => { unread = Number(e.detail) || 0; const b = $('#b-crumb .nav-b'); if (b && R.mod === 'bandeja') b.textContent = int(unread);
+window.addEventListener('agora:unread', e => { unread = Number(e.detail) || 0; const b = $('#tb .crumb-here .nav-b'); if (b && R.mod === 'bandeja') b.textContent = int(unread);
   // 2.32.0 · el número de la Bandeja en la barra de abajo del teléfono
   const tab = document.querySelector('#tabbar a.tab-mod[href$="/bandeja"]'); if (tab) { tab.querySelector('.tab-n')?.remove(); if (unread) tab.insertAdjacentHTML('beforeend', `<b class="tab-n" aria-label="${unread} pendientes">${unread > 99 ? '99+' : unread}</b>`); } });
 window.addEventListener('agora:won-alert', e => { wonPendientes = Number(e.detail?.count) || 0; });
@@ -2230,11 +2184,10 @@ window.addEventListener('agora:reminder', e => {
 
 /* ---------- Controles propios del armazón ---------- */
 document.addEventListener('change', e => { if (['profile-sub-account', 'nav-sub-account'].includes(e.target?.id)) { if (!esSuperAdmin() || !e.target.value) { topbar(); return; } abrirCuentaAgencia(e.target.value); } });
-document.addEventListener('click', e => { if (e.target.closest('[data-open-modules]')) moduleMenu(); else if (e.target.closest('[data-nav-search]')) openCmd(); else if (e.target.closest('[data-nav-account]')) openAccount(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-open-modules]')) moduleMenu(); else if (e.target.closest('[data-nav-search]')) moduleMenu(); else if (e.target.closest('[data-nav-account]')) openAccount(); });
 document.addEventListener('click', e => {
   const t = e.target;
   if (t?.closest?.('[data-agora-login]')) { closeAll(); toast('Usa el acceso unificado de Ágora.'); return; }
-  if (t?.closest?.('#b-crumb')) { moduleMenu(); return; }
   if (t?.closest?.('#b-hist')) { historialPop(); return; }
   if (t?.closest?.('#b-notif')) { notifPop(); return; } // 2.20.0
   if (t?.closest?.('#b-ayuda')) { ayudaPop(); return; } // 2.25.0
@@ -3761,7 +3714,7 @@ async function guardarIdentidad(form) {
    Lo que el tablero comercial necesita del armazón
    -------------------------------------------------------------------------------------
    Los módulos de Ágora van en otro paquete, así que las piezas de dibujo y el formato
-   del dinero se les prestan por aquí. También guardan lo que leen, para que Athena pueda
+   del dinero se les prestan por aquí. También guardan lo que leen, para que Atenea pueda
    responder sobre ello sin volver a preguntarle al servidor.
    ===================================================================================== */
 /* ---------- 2.37.0 · Filtro general por ejecutivo del Dashboard (pedido del usuario) ----------
@@ -8370,6 +8323,9 @@ function cajaRellenar(main) {
     const celdas = [...caja.querySelectorAll(':scope > .ag-resumen, :scope > .hero, :scope > .micro, :scope > .grid > .micro, :scope > .inicio-resumen-c')]
       .filter(c => c.style.display !== 'none' && c.offsetParent !== null);
     celdas.forEach(c => c.style.removeProperty('grid-column')); caja.style.removeProperty('grid-template-columns'); caja.querySelectorAll(':scope > .grid').forEach(g => g.style.removeProperty('grid-template-columns'));
+    /* 2.45.0 · Orden de tarjetas del colega (pedido del usuario): máximo 3 por fila; con 4 tarjetas, dos filas de 2; la última fila
+       se reparte el ancho por igual. En el teléfono, una columna (CSS). */
+    if (innerWidth > 700 && celdas.length > 3) { const n = celdas.length, c = n === 4 ? 2 : 3; caja.style.setProperty('grid-template-columns', `repeat(${c},minmax(0,1fr))`, 'important'); }
     const cols = getComputedStyle(caja).gridTemplateColumns.split(' ').filter(Boolean).length;
     if (celdas.length > 1 && celdas.length < cols) { caja.style.setProperty('grid-template-columns', `repeat(${celdas.length},minmax(0,1fr))`, 'important'); return; } // una sola fila: columnas iguales
     const ord = celdas.map((c, i) => ({c, o: Number(c.style.order || 0), i})).sort((a, b) => a.o - b.o || a.i - b.i).map(x => x.c);
@@ -11957,6 +11913,41 @@ window.AgoraHost = {
   api: (p, o) => agoraApi(p, o), openModal: (h, o) => openModal(h, o), closeModal: () => closeModal(), modalHead: (t, s) => modalHead(t, s), esc, icon, toast: m => toast(m), busy: (b, on, l) => busy(b, on, l),
   modulo: () => R?.mod || '', nombreModulo: () => MODS[R?.mod]?.name || '', conPeriodo: () => !!MODS[R?.mod]?.periodo,
   periodo: () => (MODS[R?.mod]?.periodo && /^\d{4}-\d{2}$/.test(PERIODO || '')) ? PERIODO : mesActualYM(), mesActual: () => mesActualYM(),
+  /* 2.45.0 · Lo que necesita el menú Inicio (menu-inicio.js, adoptado del colega): dónde estás, qué puedes abrir y lo reciente.
+     Usa los nombres propios de Personalizar (MODS ya los trae) y solo los módulos encendidos en la subcuenta. */
+  menuDatos: () => {
+    const agencia = esSuperAdmin() && AGENCY_CONTEXT;
+    const agView = ['agencia','agencyControl','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R?.view);
+    const persona = {nombre: ME?.nombre || AGORA_ME?.user?.name || 'Mi cuenta', rol: esSuperAdmin() ? (esMaster() ? 'Master · Dueño' : 'Superadmin de Agencia') : (ROLES_SISTEMA?.[ME?.rol]?.l || ROLES[ME?.rol]?.l || 'Tu cuenta'), avatar: personalAvatar(), perfil: '/perfil'};
+    const actual = path();
+    // Comunicación interna: la pestaña existe y dice «Próximamente» (pedido del usuario, 2.45.0).
+    const interno = {id: 'interno', name: 'Comunicación interna', icon: 'msj', c: 'var(--mod-azul)', items: [], proximamente: true};
+    if (agencia || agView) {
+      const it = (id, name, p, ico, desc) => ({id, name, path: p, icon: ico, desc, allowed: true, on: actual === p});
+      const subs = (AGENCY_ACCOUNTS || []).map(a => ({id: 'sub:' + a.id, name: a.nombre || a.name || 'Subcuenta', desc: [a.rubro, a.estado || a.status].filter(Boolean).join(' · '), icon: 'users', abrirSub: String(a.id), allowed: true}));
+      const rec = (store.get('agency-recent:' + String(ME?.id || ''), []) || []).map(id => subs.find(x => x.abrirSub === String(id))).filter(Boolean);
+      return {contexto: 'agencia', persona, inicio: '/agencia', recientes: rec,
+        categorias: [
+          {id: 'agencia', name: 'Agencia', icon: 'users', c: 'var(--brand)', items: [it('agencia', 'Subcuentas', '/agencia', 'users', 'Todas las empresas de la agencia')]},
+          {id: 'mando', name: AG_GOB_NOMBRE, icon: 'pie', c: 'var(--mod-vino)', items: [
+            it('control', 'Resumen', '/agencia/control', 'pie', 'Cómo va la agencia'), it('usuarios', 'Gestión de usuarios', '/agencia/usuarios', 'team', 'Quién administra la agencia'),
+            it('actividad', 'Registro de actividad', '/agencia/actividad', 'shield', 'Todo lo que se ha hecho'), it('accesos', 'Accesos con código', '/agencia/accesos', 'lock', 'Códigos pedidos y usados'),
+            it('errores', 'Errores y reportes', '/agencia/errores', 'warn', 'Problemas reportados'), it('consumos', 'Consumos', '/agencia/consumos', 'wallet', 'Gasto y plan por subcuenta'),
+            it('consolidado', 'Consolidado', '/agencia/consolidado', 'stocks', 'Cifras de todas las subcuentas')]},
+          interno,
+          {id: 'subcuentas', name: 'Entrar a una subcuenta', icon: 'users', c: 'var(--mod-azul)', items: subs, cargando: AGENCY_ACCOUNTS === null},
+        ]};
+    }
+    const homeId = MODS.centro && moduleAllowed('centro') ? 'centro' : null;
+    const md = id => { const m = MODS[id], allowed = moduleAllowed(id); let n = null; try { n = allowed ? (+(m.n?.() || 0) || null) : null; } catch {} return {id, name: m.name, path: m.path, icon: m.icon, c: m.c, desc: m.desc || '', allowed, n, on: id === R?.mod && !R?.grupo}; };
+    const visto = new Set();
+    const vistos = (store.get(navigationHistoryKey(), []) || []).map(x => { const e = Object.entries(MODS).find(([id, m]) => id !== 'centro' && m.path === x.p && ALL().includes(id) && moduleAllowed(id)); if (!e || visto.has(e[0])) return null; visto.add(e[0]); return {...md(e[0]), at: x.at}; }).filter(Boolean);
+    return {contexto: 'subcuenta', persona, inicio: homeId ? MODS.centro.path : homePath(), espacio: ws?.name?.() || '', volverAgencia: esSuperAdmin(),
+      recientes: vistos,
+      categorias: [...(homeId ? [{id: 'general', name: 'General', icon: 'home', c: 'var(--brand)', items: [{...md('centro'), name: 'Inicio de la subcuenta'}]}] : []),
+        ...gruposMenu().map(([g, ids]) => ({id: g, name: GRUPOS[g].name, icon: GRUPOS[g].icon, c: GRUPOS[g].c, desc: GRUPOS[g].desc, path: '/modulos/' + GRUPOS[g].slug, items: ids.map(md)})), interno]};
+  },
+  ir: p => go(p), abrirSubcuenta: id => abrirCuentaAgencia(id), volverAgencia: () => volverAgencia(), salir: () => salir(), ruta: () => path(), store,
   zona: () => { try { return dashZona('&'); } catch { return ''; } }, moneda: () => ESPACIO?.moneda || 'USD', puedeEditar: () => ['MASTER', 'SUPERADMIN', 'ADMIN', 'SUPERVISOR'].includes(AGORA_ME?.rol || ME?.rol || ''),
 };
 // 2.12.10 · Cada módulo toma el color de su categoría (Ventas vino, Facturación oro, Clientes azul, Gestión azul medio, Contratos rosa,

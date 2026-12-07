@@ -66,8 +66,8 @@ with sync_playwright() as p:
             ic=pg.evaluate("(()=>{const f=t=>[...document.querySelectorAll('.side .acc-b, .acc-b')].find(b=>b.textContent.includes(t))?.querySelector('.mdm-ic svg')?.innerHTML||'';return [f('Gestión y resultados'),f('Administración')]})()")
             ok('rect' in ic[0] and 'M3 3v18h18' in ic[0] and 'M12.22 2' in ic[1],'2.12.12 · Gestión y resultados con ícono de bolsa (velas) y Administración con engranaje')
         ok(not dentro,f'{quien}: 2.12.11 · «Editar Dashboard» y «Dashboard» van fuera de las tarjetas en todos los módulos {dentro}')
-        pg.goto(B+'/centro');pg.wait_for_timeout(4000);pg.keyboard.press('m');pg.wait_for_timeout(1000)
-        col=pg.evaluate("[...new Set([...document.querySelectorAll('.mdm-i .mdm-ic')].filter(e=>e.offsetParent).map(e=>getComputedStyle(e).backgroundColor))]")
+        pg.goto(B+'/centro');pg.wait_for_timeout(4000);pg.click('#b-start');pg.wait_for_timeout(1000)  # 2.45.0: menú Inicio, sin la tecla M
+        col=pg.evaluate("[...new Set([...document.querySelectorAll('#mi-panel .mi-cat:not(.mi-prox)')].filter(e=>e.offsetParent).map(e=>getComputedStyle(e).borderTopColor))]")
         ok(len(col)>=6,f'{quien}: 2.12.10 · el menú de módulos usa un color por categoría (también el dueño con subcuenta abierta) {col}')
         pg.keyboard.press('Escape')
         ok(not errs,f'{quien}: sin errores {errs}');pg.context.close()

@@ -1701,52 +1701,7 @@ agora-pdf canvas+canvas{margin-top:10px}
 @media (prefers-reduced-motion:reduce){#view.ag .bubble.hl-marca{animation:none;outline:2px solid var(--ag-1)}}
 @media (max-width:600px){#action-dialog .hl-cab time{margin-left:0;flex-basis:100%}#action-dialog .hl-post{flex-wrap:wrap}#action-dialog .hl-ver.hl-sin{max-width:none;text-align:left}}
 
-/* 2.41.0 · Menú de módulos como el menú Inicio de Windows 11 (pedido del usuario): panel centrado y translúcido,
-   buscador arriba, íconos en cuadrícula por grupo y la persona abajo. */
-.pop.mdm.wm{width:min(760px,calc(100vw - 16px));max-height:min(82vh,720px);padding:0;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;
-  background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:blur(40px) saturate(1.7);backdrop-filter:blur(40px) saturate(1.7);
-  border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);box-shadow:0 32px 64px rgba(0,0,0,.20),0 2px 21px rgba(0,0,0,.12);animation:wmIn .26s cubic-bezier(.1,.9,.2,1) both}
-.pop.mdm.wm.out{animation:wmOut .14s ease-in both}
-@keyframes wmIn{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
-@keyframes wmOut{to{opacity:0;transform:translateY(-10px)}}
-@media (prefers-reduced-motion:reduce){.pop.mdm.wm,.pop.mdm.wm.out{animation:none}}
-.wm-top{display:flex;align-items:center;gap:10px;padding:22px 30px 8px}
-.wm-buscar{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:40px;padding:0 16px;border-radius:999px;background:var(--surface);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--ink) 18%,transparent);color:var(--muted);cursor:text}
-.wm-buscar:focus-within{box-shadow:inset 0 -2px 0 var(--brand)}
-.wm-buscar .ic{width:17px;height:17px;flex:none}
-.wm-buscar input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--ink);font:500 14px/1 var(--font-text)}
-.wm-buscar input::-webkit-search-cancel-button{opacity:.6}
-.wm-inicio{flex:none;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;border-radius:8px;background:color-mix(in srgb,var(--ink) 5%,var(--surface));border:1px solid color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);font:600 13px/1 var(--font-text);text-decoration:none}
-.wm-inicio .ic{width:16px;height:16px}
-.wm-inicio:hover,.wm-inicio:focus-visible{background:var(--brand);border-color:var(--brand);color:#fff;outline:none}
-.wm-cuerpo{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 22px 16px}
-.wm-g{padding-top:10px}
-.wm-gt{display:flex;align-items:center;gap:8px;margin:6px 8px 6px;font:650 13.5px/1.3 var(--font-text);color:var(--ink)}
-.wm-gt i{width:8px;height:8px;border-radius:50%;background:var(--c)}
-.pop.wm .wm-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
-.wm-t{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:12px 4px 10px;border-radius:8px;color:var(--ink);text-decoration:none;text-align:center;transition:background .12s}
-.wm-t:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
-.wm-t:active{background:color-mix(in srgb,var(--ink) 9%,transparent);transform:scale(.98)}
-.wm-t:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-.wm-t .mdm-ic{width:42px;height:42px;border-radius:11px;flex:none}
-.wm-t .mdm-ic .ic{width:21px;height:21px}
-.wm-n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em;font:500 12.5px/1.25 var(--font-text);overflow-wrap:anywhere}
-.wm-t.is-on{background:color-mix(in srgb,var(--brand) 9%,transparent)}
-.wm-t.is-on::after{content:"";position:absolute;left:50%;bottom:3px;width:16px;height:3px;margin-left:-8px;border-radius:2px;background:var(--brand)}
-.wm-t.is-lock{opacity:.55}
-.wm-t .nav-b{position:absolute;top:6px;left:calc(50% + 12px);min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--bad);color:#fff;font:700 11px/20px var(--font-text)}
-.wm-vacio{margin:24px 8px;color:var(--muted);text-align:center}
-.wm-pie{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 30px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent);background:color-mix(in srgb,var(--ink) 4%,transparent)}
-.wm-yo{display:inline-flex;align-items:center;gap:10px;min-width:0;padding:6px 10px 6px 6px;border-radius:8px;color:var(--ink);text-decoration:none;font:600 13.5px/1.2 var(--font-text)}
-.wm-yo span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.wm-yo:hover,.wm-yo:focus-visible{background:color-mix(in srgb,var(--ink) 6%,transparent);outline:none}
-.wm-av{flex:none;width:32px;height:32px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--fill-3);color:var(--muted)}
-.wm-av img{width:100%;height:100%;object-fit:cover}.wm-av .ic{width:17px;height:17px}
-.wm-modo{flex:none;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:600 13px/1 var(--font-text);cursor:pointer}
-.wm-modo .ic{width:17px;height:17px}
-.wm-modo:hover,.wm-modo:focus-visible{background:color-mix(in srgb,var(--ink) 6%,transparent);outline:none}
-@media (max-width:760px){.pop.wm .wm-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.wm-top{padding:16px 16px 6px}.wm-cuerpo{padding:2px 10px 12px}.wm-pie{padding:8px 14px}}
-@media (max-width:420px){.wm-inicio{padding:0 10px}.wm-modo{font-size:0;gap:0;width:36px;justify-content:center}.wm-modo .ic{width:18px;height:18px}}
+/* 2.45.0 · El menú de módulos .wm-* (2.41.0) se derogó: lo reemplaza el menú Inicio (menu-inicio.css). */
 
 /* 2.41.0 · Personalizar → Módulos: nombre propio de cada módulo y grupo, editable en la misma fila */
 .pz-mod{cursor:default}
@@ -1804,3 +1759,75 @@ agora-pdf canvas+canvas{margin-top:10px}
 .inst-ventajas { margin: 0 0 18px; padding-left: 20px; display: grid; gap: 6px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2, var(--ink)); }
 .inst-prompt .form-ft { flex-wrap: wrap; gap: 8px; }
 .inst-prompt .btn-link { background: none; border-color: transparent; color: var(--muted, #667); text-decoration: underline; padding-inline: 6px; }
+
+/* =====================================================================================
+   2.45.0 · Cifras y tarjetas como en la versión del colega (pedido del usuario: «su fuente de los números, se ve mejor, y su orden de tarjetas»).
+   Escala de cifras: rótulo 13px → cifra 28px (24px en el teléfono), peso 700, números tabulares; la cifra ya no crece hasta 84px.
+   Tarjetas: máximo 3 por fila (con 4, dos filas de 2), una sola caja con línea arriba y abajo y separaciones de 1px; en el teléfono, una columna.
+   ===================================================================================== */
+:root { --t-sec: 13px; --t-label: 13px; --t-meta: 12px; --t-body: 14px; --lh-body: 1.45; --n-hero: 40px; --n-kpi: 28px; --n-kpi-2: 22px; --n-inline: 15px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; }
+@media (max-width: 760px) { :root { --n-hero: 32px; --n-kpi: 24px; --n-kpi-2: 20px; } }
+main#app :is(.ag-resumen-v, .inicio-resumen-v, .t-hero, .t-metric, .kpi-card-v, .hx-big, .hx-kv, .vt-big, .hx-cmp dd, .vt-cmp dd, .mm-v, .hero-v),
+main#app :is(table td, table th) { font-variant-numeric: tabular-nums; }
+
+/* 2.40.0 · Tarjetas de Dashboard (.cel: Resumen del día, Centro de mando, Facturas…). Antes la cifra crecía hasta 84px. */
+main#app#app .cel :is(.ag-resumen-t, h3, .inicio-resumen-l, .t-label) {
+  font: 650 var(--t-label)/1.3 var(--font-text) !important; color: var(--ink) !important;
+}
+main#app#app .cel .ag-resumen-s { font-size: var(--t-meta); line-height: 1.35; color: var(--muted); }
+main#app#app .cel :is(.ag-resumen-v, .t-metric, .inicio-resumen-v, .t-hero) {
+  font-size: clamp(20px, calc(100cqi * .86 / (max(var(--wgn, 4), 3) * .56)), var(--n-kpi)) !important;
+  font-weight: 700 !important; line-height: 1.1 !important; letter-spacing: -.015em; margin: var(--sp-3) 0 var(--sp-2) !important; font-variant-numeric: tabular-nums !important;
+}
+@media (max-width: 600px) {
+  main#app#app .cel :is(.ag-resumen-v, .t-metric, .inicio-resumen-v, .t-hero) {
+    font-size: clamp(18px, calc(100cqi * .86 / (max(var(--wgn, 4), 3) * .56)), var(--n-kpi)) !important;
+  }
+}
+main#app#app .cel :is(.ag-resumen-v, .inicio-resumen-v) small { font-size: var(--t-sec); }
+main#app#app .cel :is(.ag-resumen-d, .inicio-resumen-d, .micro > .f) { font-size: var(--t-meta); line-height: 1.35; color: var(--muted); }
+main#app#app .cel { padding: 14px 18px 14px !important; }
+
+/* 2.40.0 · Indicadores clave (kpi-card) */
+main#app .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+main#app .kpi-card { padding: 14px 16px; gap: 6px; }
+main#app .kpi-card-t { font: 650 var(--t-label)/1.3 var(--font-text); color: var(--ink); }
+main#app .kpi-card-v { font: 700 var(--n-kpi)/1.1 var(--font-display); letter-spacing: -.015em; }
+main#app .kpi-card-d { font-size: var(--t-meta); line-height: 1.35; }
+
+/* 2.40.0 · Reporte Gestión Comercial: la cifra principal deja de dominar la vista */
+main#app .hx-label { font: 600 var(--t-label)/1.3 var(--font-text); color: var(--muted); }
+main#app .hx-big { margin-top: var(--sp-2); font-size: var(--n-hero); line-height: 1.05; letter-spacing: -.02em; }
+main#app .hx-big-2 { font-size: calc(var(--n-hero) * .8); }
+main#app .hx-sent { font-size: var(--t-body); line-height: var(--lh-body); }
+main#app .hx-cmp dt { font-size: var(--t-meta); }
+main#app .hx-cmp dd, main#app .vt-cmp dd { font-size: var(--n-inline); }
+main#app .hx-cmp dd.hx-cmp-t { font-size: var(--t-sec); font-weight: 400; color: var(--muted); }
+main#app .hx-k { padding: 14px 16px; }
+main#app .hx-k h3 { min-height: 0; font: 650 var(--t-label)/1.3 var(--font-text); color: var(--ink); }
+main#app .hx-kv { font-size: var(--n-kpi-2); margin-top: var(--sp-1); }
+main#app .hx-sem .hx-kv { font-size: var(--n-kpi); }
+main#app .hx-kf { font-size: var(--t-meta); }
+main#app .hx-kpis { margin-top: var(--sp-5); gap: var(--sp-3); }
+main#app .hx-report-top { margin-bottom: var(--sp-4); padding-bottom: var(--sp-3); }
+main#app .vt-label { font: 600 var(--t-label)/1.3 var(--font-text); color: var(--muted); }
+main#app .vt-big { font: 700 calc(var(--n-hero) * .8)/1.05 var(--font-display); letter-spacing: -.02em; }
+main#app .vt-sent { font-size: var(--t-body); }
+/* 2.40.0 · Cifras destacadas fuera de tarjetas de Dashboard */
+#view.ag .t-hero, main#app .hero-cifra .t-hero { font-size: var(--n-hero); }
+main#app#app :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.g-hero,.grid:has(> .micro),.grid:has(> .cel)):not(.wg-ggrid) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important; grid-auto-rows: auto; align-items: stretch; gap: 0 !important;
+  border: 1px solid var(--line) !important; border-top: 4px solid var(--ag-2, var(--deep)) !important; border-bottom: 4px solid var(--ag-2, var(--deep)) !important;
+  border-radius: 16px !important; overflow: hidden; background: var(--surface) !important; }
+/* sin líneas propias por tarjeta ni la del pie: solo las de la caja (arriba y abajo, mismo grosor) */
+main#app#app :is(.ag-resumen-grid,.g-hero,.grid,.gc-caja-g,.inicio-resumen-g):has(> .cel)::after { display: none !important; }
+main#app#app .cel::before { display: none !important; }
+/* separaciones internas: 1px a la izquierda y arriba de cada tarjeta, recortadas por la caja (coinciden en filas y columnas) */
+main#app#app :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.g-hero,.grid:has(> .micro),.grid:has(> .cel)):not(.wg-ggrid) > :is(.cel,.micro,.ag-resumen,.inicio-resumen-c,.hero) {
+  margin: -1px 0 0 -1px !important; border: 0 !important; border-left: 1px solid var(--line) !important; border-top: 1px solid var(--line) !important;
+  border-radius: 0 !important; box-shadow: none !important; min-width: 0; padding-left: 20px !important; }
+main#app#app .cel:hover, main#app#app .cel.is-hot { background: color-mix(in srgb, var(--ag-1, var(--brand)) 4%, var(--surface)) !important; }
+@media (max-width: 700px) {
+  main#app#app :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.g-hero,.grid:has(> .micro),.grid:has(> .cel)):not(.wg-ggrid) { grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: auto; }
+}

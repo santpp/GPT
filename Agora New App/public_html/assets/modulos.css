@@ -1122,7 +1122,7 @@ body.nv-on .hx-ident .panel-h p { color: var(--nv-body); }
 .acct-est .est-h { margin-bottom: 8px; }
 .acct-est p { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 
-/* Athena con su retrato: en la barra, en la cabecera del panel y en cada respuesta. */
+/* Atenea con su retrato: en la barra, en la cabecera del panel y en cada respuesta. */
 .ath-av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
 .tb-ath .ath-av { width: 20px; height: 20px; }
 .ath-av-g { width: 36px; height: 36px; }

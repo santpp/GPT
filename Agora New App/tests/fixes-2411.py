@@ -55,7 +55,7 @@ try:
         if pg.locator('#layer .scrim, .pop').count():pg.keyboard.press('Escape')
         # ---- «Fijar menú lateral» en el menú de Usuario
         pg.goto(B+'/centro');pg.wait_for_timeout(2500)
-        pg.click('#b-crumb');pg.wait_for_selector('.pop.wm');ok(pg.locator('.pop.wm [data-wm-modo]').count()==0 and pg.locator('.pop.wm').inner_text().count('menú lateral')==0,'el menú de módulos ya no lleva «Fijar menú lateral»')
+        pg.click('#b-start');pg.wait_for_selector('#mi-panel');ok(pg.locator('#mi-panel').inner_text().count('menú lateral')==0,'el menú Inicio no lleva «Fijar menú lateral»')
         pg.keyboard.press('Escape');pg.wait_for_timeout(300)
         pg.click('#b-acct');pg.wait_for_selector('.ap-fijar')
         ok(pg.locator('.ap-fijar').inner_text().startswith('Fijar menú lateral') and pg.locator('#layer [data-seg="menu"], .pop [data-v="side"]').count()==0,'en el menú de Usuario: interruptor «Fijar menú lateral» (sin el viejo Desplegable/Lateral)')
