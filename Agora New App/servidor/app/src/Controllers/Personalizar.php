@@ -96,7 +96,11 @@ final class Personalizar {
  public function personal(string $m,array $b):array{
   $t=(int)$this->auth->tenant;
   if($m==='GET')return ['config'=>$this->db->setting($t,'ui.personalizar',null),'perfil'=>$this->perfilDe($t)];
-  $this->auth->manage();$c=self::config($b['config']??null);$c['actualizado']=gmdate('c');$c['por']=$this->auth->user['name']??'';
+  $this->auth->manage();$c=self::config($b['config']??null);
+  /* 2.41.1 · Encender y apagar módulos es solo de los dueños (pedido del usuario). Administración cambia los nombres, pero
+     lo encendido y apagado queda como estaba aunque el navegador mande otra cosa. */
+  if(!in_array($this->auth->user['role']??'',['MASTER','SUPERADMIN'],true)){$antes=$this->db->setting($t,'ui.personalizar',null);$c['modulos']['ocultos']=is_array($antes)&&is_array($antes['modulos']['ocultos']??null)?array_values($antes['modulos']['ocultos']):[];}
+  $c['actualizado']=gmdate('c');$c['por']=$this->auth->user['name']??'';
   $this->db->saveSetting($t,'ui.personalizar',$c);$this->db->run('UPDATE agora_tenants SET revision=revision+1 WHERE id=?',[$t]);
   $this->auth->audit('personalizacion.actualizada','ajuste','',['tarjetas'=>count($c['tablero']['tarjetas']),'modulosOcultos'=>count($c['modulos']['ocultos'])]);
   return ['ok'=>true,'config'=>$c];

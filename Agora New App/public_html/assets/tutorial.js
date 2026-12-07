@@ -1,5 +1,6 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
-/* 2.21.0 · Tutoriales de bienvenida (pedido del usuario): un recorrido paso a paso por los módulos de atención (Bandeja, Contactos,
+/* 2.41.1 · + Personalizar y el paso «Fijar menú lateral» del menú de usuario.
+   2.21.0 · Tutoriales de bienvenida (pedido del usuario): un recorrido paso a paso por los módulos de atención (Bandeja, Contactos,
    Oportunidades, Tareas) y los comerciales (Dashboard, Gestión Comercial, Ventas). Se abre solo la primera vez que una persona entra
    a cada módulo en este equipo, y se repite desde el menú de la cuenta («Ver el tutorial de esta pantalla»).
    Cada paso ilumina una parte de la pantalla; si esa parte no está (por permisos o porque aún no cargó), el paso se salta.
@@ -69,11 +70,24 @@
       {sel: 'main#app button', ...boton('Columnas'), t: 'Columnas', x: 'Elige qué columnas ver y en qué orden.'},
       {sel: 'main#app .tw', t: 'La tabla', x: 'Ordena y filtra por columna. Con «Descargar» la bajas a Excel.'},
     ],
+    // 2.41.1 · Personalizar (pedido del usuario): nombres propios de módulos y grupos, y quién enciende o apaga módulos.
+    personalizar: [
+      {t: 'Personalizar', x: 'Aquí adaptas Ágora a tu negocio: las cifras del Inicio, cómo llamas las cosas y el nombre de cada módulo. Lo que guardes aquí lo ve toda la subcuenta.'},
+      {sel: '.pz-tabs', t: 'Qué personalizar', x: 'Cada pestaña es una parte: Indicadores, CRM, Módulos y las demás. Abajo siempre ves si tienes cambios sin guardar.'},
+      {abrir: '.pz-tabs [data-pz-tab="modulos"]', sel: '[data-pz-nombre^="grupos|"]', t: 'El nombre de cada grupo', x: 'Toca el nombre del grupo y escribe el que use tu negocio; por ejemplo, «Clientes y atención» → «Alumnos y atención». Así se verá en el menú de módulos.'},
+      {sel: '[data-pz-nombre^="nombres|"]', dep: true, t: 'El nombre de cada módulo', x: 'Igual con cada módulo: «Ventas» puede llamarse «Matrículas». Hasta 40 letras. Si lo dejas vacío, vuelve el nombre de Ágora.'},
+      {sel: '.pz-mod small', texto: 'En Ágora:', dep: true, t: 'El nombre de Ágora no se pierde', x: 'Debajo de un nombre propio queda «En Ágora: …», para que cualquiera sepa de qué módulo se trata (el manual y la ayuda usan el nombre de Ágora).'},
+      {sel: '[data-pz-nombres-defecto]', dep: true, t: 'Volver atrás', x: '«Volver a los nombres de Ágora» quita todos los nombres propios de una vez. Recuerda guardar después.'},
+      {sel: '[data-mod-on]:not(:disabled)', dep: true, t: 'Encender y apagar (solo los dueños)', x: 'Los dueños de la cuenta encienden o apagan cada módulo. Lo apagado desaparece del menú, del Inicio y de la búsqueda para toda la subcuenta. Administración solo cambia los nombres.'},
+      {sel: '.pz-apagado', dep: true, t: 'Módulos apagados', x: 'Este módulo lo apagó la agencia. Si lo necesitas, pídele que lo encienda.'},
+      {sel: '[data-pz-pie]', t: 'Guardar', x: 'Nada cambia hasta que tocas «Guardar cambios». «Descartar» deja todo como estaba.'},
+    ],
   };
   // 2.32.0 · Al final de cada tutorial (pedido del usuario): el botón de usuario y, dentro, el acceso biométrico.
   // Si el navegador no tiene acceso biométrico, la opción no existe y el paso se salta solo.
   Object.values(PASOS).forEach(l => l.push(
     {sel: '#b-acct', t: 'Tu cuenta', x: 'Toca tu ícono de usuario para ver tus opciones: perfil, apariencia, ayuda, instalar Ágora, el acceso biométrico y los avisos.'},
+    {abrir: '#b-acct', sel: '.ap-fijar', t: 'Fijar menú lateral', x: 'Por defecto los módulos se abren tocando el nombre del módulo arriba. Si prefieres verlos siempre a la izquierda, enciende «Fijar menú lateral» aquí, en tu menú de usuario.'},
     {abrir: '#b-acct', sel: '[data-biometria]', dep: true, t: 'Acceso biométrico', x: 'Actívalo aquí y entra a Ágora en este equipo con un toque, sin clave ni código. Tus datos biométricos nunca salen del equipo; puedes quitarlo cuando quieras.'},
     {abrir: '#b-acct', sel: '[data-push]', t: 'Avisos en este equipo', x: 'Recibe en este teléfono o computadora los mensajes y leads nuevos que te tocan, aunque Ágora esté cerrada. Toca «Probar» para ver cómo llegan.'}));
   const clave = (u, mod) => `agora.tutorial.${u || 'x'}.${mod}`;
@@ -155,5 +169,5 @@
     const probar = () => { if (++intentos > 40) return; if (!listo()) { espera = setTimeout(probar, 500); return; } espera = setTimeout(() => { if (listo() && !visto(usuario, mod)) iniciar(mod, usuario); }, 900); };
     espera = setTimeout(probar, 600);
   }
-  window.AgoraTutorial = {iniciar, alPintar, hay: mod => !!PASOS[mod], activo: () => !!actual, cerrar: () => cerrar(false)};
+  window.AgoraTutorial = {iniciar, alPintar, hay: mod => !!PASOS[mod], activo: () => !!actual, modulo: () => actual?.mod || null, cerrar: () => cerrar(false)};
 })();

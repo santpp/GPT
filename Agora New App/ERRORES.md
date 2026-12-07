@@ -123,6 +123,7 @@ Errores vistos al instalar y probar en `tests.agoradigital.app` (13 y 14 de novi
 
 | N.º | Qué era | Riesgo | Qué se hizo | Estado |
 |---|---|---|---|---|
+| — | El tutorial de un módulo se cerraba al cambiar de pestaña dentro del mismo módulo. | El tutorial de Personalizar terminaba en el paso 2 al abrir la pestaña Módulos. | `paint()` solo cierra el tutorial si cambió el módulo (`AgoraTutorial.modulo()`). | Corregido en 2.41.1 |
 | 8 | `servidor/config/config.php` de Agora New App no estaba en `.gitignore`. | Alguien podía subir las claves al repositorio por descuido. No llegó a pasar. | Añadido a `.gitignore` (junto con `servidor/storage/`). | Corregido |
 | 9 | La pantalla de Consumos nombraba el permiso técnico del token. | Texto técnico en pantalla. | Ahora lo dice en palabras; el nombre exacto del permiso queda en la guía de instalación. | Corregido en 2.3.1 |
 | 10 | Una contraseña de dueño quedó visible en una captura de pantalla. | Quien vea la captura la conoce. | Cambiarla desde Perfil. No es un fallo de la app. | Pendiente (lo hace el dueño) |

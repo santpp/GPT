@@ -1,5 +1,13 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.41.1 · Menú lateral en Usuario, Personalizar solo para nombres y su tutorial (7 dic, pedido del usuario):**
+- **«Fijar menú lateral» pasa al menú de Usuario** (el avatar de arriba): es un interruptor. Encendido, los módulos quedan fijos a la izquierda; apagado, se abren desde el nombre del módulo arriba (por defecto). El menú de módulos ya no lo lleva al pie, solo la persona. Se recuerda en ese equipo.
+- **En Personalizar solo los dueños encienden o apagan módulos.** Administración y el resto ven los nombres para cambiarlos, pero no los interruptores; si un módulo está apagado, lo dice («Apagado») y el texto explica que se le pide a la agencia. El servidor también lo exige: si alguien que no es dueño manda otra lista de módulos apagados, se conserva la que había.
+- **Los nombres se siguen cambiando** como en 2.41.0: cada módulo y cada grupo con el nombre del negocio.
+- **Tutorial de Personalizar:** explica qué se personaliza, abre la pestaña Módulos y recorre el nombre de cada grupo y de cada módulo, el nombre de Ágora que queda debajo, «Volver a los nombres de Ágora», los módulos apagados (y, a los dueños, los interruptores) y Guardar; al final, como todos, «Tu cuenta» y ahora «Fijar menú lateral».
+- **Manual:** nueva sección «El menú de módulos» (buscador, cuadrícula, teclado y «Fijar menú lateral», con dos capturas) y «Nombres propios de los módulos» (pasos y captura de Personalizar).
+- **Arreglo:** un tutorial se cerraba solo si la pantalla se volvía a pintar (por ejemplo, al cambiar de pestaña dentro del módulo). Ahora solo se cierra al cambiar de módulo.
+
 **Novedades 2.41.0 · Menú tipo Windows 11, nombres propios y sin repeticiones (6 dic, pedido del usuario):**
 - **Menú de módulos desplegable por defecto en el ordenador.** Al tocar el nombre del módulo arriba se abre un menú centrado, como el de inicio de Windows 11: fondo translúcido, buscador arriba («Busca un módulo»), los módulos en cuadrícula por grupo con su ícono y, abajo, la persona y **«Fijar menú lateral»**.
 - **Se busca escribiendo:** filtra mientras escribes (también por la descripción y el grupo); Enter abre el primero; con las flechas se recorre la cuadrícula; Esc cierra. En el teléfono no abre el teclado solo.

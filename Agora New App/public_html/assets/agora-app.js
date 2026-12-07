@@ -394,7 +394,7 @@ function paint(html, enter) {
   placeThumbs(document);
   // Agora New App: sobre «cargando», «error» o «sin acceso» no se ejecuta el código del módulo (antes, Ajustes se quedaba cargando).
   if (!app.querySelector('[data-placeholder]')) V[R.view]?.mounted?.(app);
-  try { if (ME && window.AgoraTutorial) { if (window.AgoraTutorial.activo()) window.AgoraTutorial.cerrar(); window.AgoraTutorial.alPintar(R.mod, ME.id); } } catch {} // 2.21.0: tutorial la primera vez en cada módulo
+  try { if (ME && window.AgoraTutorial) { if (window.AgoraTutorial.activo() && window.AgoraTutorial.modulo?.() !== R.mod) window.AgoraTutorial.cerrar(); /* 2.41.1: repintar el mismo módulo (cambiar de pestaña) no corta el tutorial */ window.AgoraTutorial.alPintar(R.mod, ME.id); } } catch {} // 2.21.0: tutorial la primera vez en cada módulo
   // 2.4.0 · quien solo ve «lo asignado» y no está enlazado con la cuenta no verá nada: se le dice por qué.
   if (['bandeja', 'contactos', 'oportunidades', 'comercial'].includes(R.mod) && sinEnlace()) {
     // 2.12.14 · M3: el aviso de enlace basta; se esconde el «No tienes permiso…» que la pantalla repetía debajo.
@@ -1122,7 +1122,7 @@ V.registro = {
 const ATHENA_CONSEJOS = [
   '<b>Hola, soy Athena.</b> Tus datos están protegidos en el servidor: clave cifrada, sesión segura y registro de auditoría.',
   '<b>¿Equipo compartido?</b> Deja apagado "Recuérdame" y tu sesión se cierra al salir del navegador.',
-  '<b>Dentro de la app</b> abre los módulos desde Inicio o desde la barra lateral; cada uno agrupa sus herramientas.',
+  '<b>Dentro de la app</b> abre los módulos desde Inicio o tocando el nombre del módulo arriba; cada uno agrupa sus herramientas.',
   '<b>¿Olvidaste tu clave?</b> Quien administra tu empresa la restablece desde Usuarios y roles.',
 ];
 function athenaEscena(stage) {
@@ -1356,10 +1356,15 @@ function aparienciaHtml() {
   const vista = (v, rotulo, ico) => `<button type="button" class="ap-theme ${tema === v ? 'is-on' : ''}" data-tema="${v}" role="radio" aria-checked="${tema === v}"><span class="ap-prev ap-prev-${v}" aria-hidden="true"><i></i><b></b></span><span class="ap-l">${icon(ico)}${rotulo}</span></button>`;
   return `<section class="ap" aria-label="Apariencia"><h4>Apariencia</h4>
     <div class="ap-themes" role="radiogroup" aria-label="Tema">${vista('auto', 'Automático', 'auto')}${vista('light', 'Claro', 'sun')}${vista('dark', 'Oscuro', 'moon')}</div>
-    <h4>Menú de módulos</h4>${seg('menu', [['top', 'Desplegable'], ['side', 'Lateral']], menu, 'Menú de módulos', 'ap-seg')}
+    <label class="ap-fijar"><span class="ap-fijar-t">${icon('sidebar')}<span>Fijar menú lateral<small>${menu === 'side' ? 'Los módulos quedan a la izquierda.' : 'Los módulos se abren desde el nombre de arriba.'}</small></span></span><span class="pz-sw"><input type="checkbox" role="switch" data-menu-lateral ${menu === 'side' ? 'checked' : ''}><i aria-hidden="true"></i></span></label>
 </section>`;
 }
 function aparienciaMounted(el) {
+  /* 2.41.1 · «Fijar menú lateral» vive aquí, en el menú de Usuario (pedido del usuario). Sin fijar: menú desplegable (por defecto). */
+  el.querySelectorAll('[data-menu-lateral]').forEach(c => c.onchange = () => {
+    store.set('menuModo', c.checked ? 'side' : 'top'); applyTheme(); topbar(); try { sideNav(); } catch {}
+    const sm = c.closest('.ap-fijar')?.querySelector('small'); if (sm) sm.textContent = c.checked ? 'Los módulos quedan a la izquierda.' : 'Los módulos se abren desde el nombre de arriba.';
+  });
   el.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => {
     store.set('tema', b.dataset.tema); applyTheme();
     el.querySelectorAll('[data-tema]').forEach(x => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', String(on)); });
@@ -1786,7 +1791,7 @@ function sideNav() {
 /* ---------- El menú de módulos ----------
    2.41.0 · Pedido del usuario: en el ordenador el menú desplegable es el de siempre y se ve como el menú Inicio de
    Windows 11 (panel centrado y translúcido, buscador arriba, cuadrícula de íconos por grupo, persona abajo). El menú
-   lateral sigue a elegir: Cuenta → Apariencia → Menú de módulos, o «Fijar menú lateral» al pie de este menú.
+   lateral sigue a elegir: «Fijar menú lateral» en el menú de Usuario (2.41.1).
    Clave nueva `menuModo` para que todos partan del desplegable (la vieja `menu` ponía el lateral por defecto). */
 function menuModo() { return store.get('menuModo', 'top') === 'side' ? 'side' : 'top'; }
 function moduleMenu() {
@@ -1800,10 +1805,9 @@ function moduleMenu() {
   };
   const html = groups.map(g => `<section class="wm-g" aria-label="${esc(GRUPOS[g].name)}"><h2 class="wm-gt"><i style="--c:${GRUPOS[g].c}" aria-hidden="true"></i>${esc(GRUPOS[g].name)}</h2><div class="module-row wm-grid">${available.filter(k => MODS[k].g === g).map(tile).join('')}</div></section>`).join('');
   // Sin botón «Inicio» aquí: ya está siempre en la barra de arriba (2.41.0, sin redundancias).
-  const lateral = menuModo() === 'side';
   const el = openPop($('#b-crumb'), `<div class="wm-top"><label class="wm-buscar">${icon('search')}<input type="search" data-wm-buscar placeholder="Busca un módulo" aria-label="Busca un módulo" autocomplete="off" spellcheck="false"></label></div>
     <nav class="wm-cuerpo" aria-label="Menú principal">${html}<p class="wm-vacio" hidden>Ningún módulo coincide con la búsqueda.</p></nav>
-    <div class="wm-pie"><a class="wm-yo" href="${href('/perfil')}"><span class="wm-av">${personalAvatar()}</span><span>${esc(ME?.nombre || 'Mi perfil')}</span></a><button type="button" class="wm-modo" data-wm-modo aria-pressed="${lateral}">${icon('sidebar')}${lateral ? 'Quitar el menú lateral' : 'Fijar menú lateral'}</button></div>`, 'mdm wm');
+    <div class="wm-pie"><a class="wm-yo" href="${href('/perfil')}"><span class="wm-av">${personalAvatar()}</span><span>${esc(ME?.nombre || 'Mi perfil')}</span></a></div>`  /* 2.41.1 · «Fijar menú lateral» pasó al menú de Usuario (pedido del usuario) */, 'mdm wm');
   if (!el) return;
   $('#b-crumb').setAttribute('aria-haspopup', 'true');
   const top = Math.min($('#b-crumb').getBoundingClientRect().bottom + 10, innerHeight - 200);
@@ -1822,7 +1826,6 @@ function moduleMenu() {
     if (e.key === 'Enter') { e.preventDefault(); el.querySelector('.wm-t:not([hidden])')?.click(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); el.querySelector('.wm-t:not([hidden])')?.focus(); }
   });
-  el.querySelector('[data-wm-modo]').onclick = () => { store.set('menuModo', lateral ? 'top' : 'side'); closePop(); applyTheme(); topbar(); try { sideNav(); } catch {} toast(lateral ? 'Menú desplegable.' : 'Menú lateral fijado.'); };
   // Como en Windows: se abre listo para escribir (en el teléfono no, para no sacar el teclado).
   if (!matchMedia('(hover: none)').matches) q.focus({preventScroll: true});
   el.addEventListener('keydown', e => {
@@ -4984,7 +4987,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.41.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.41.1').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -6816,7 +6819,7 @@ V.personalizar = {
     // Módulos
     root.querySelectorAll('[data-pz-nombre]').forEach(inp => inp.oninput = () => { const [tipo, id] = inp.dataset.pzNombre.split('|'), v = inp.value.replace(/[<>]/g, '').trim().slice(0, 40); PZ.modulos[tipo] ||= {}; if (v) PZ.modulos[tipo][id] = v; else delete PZ.modulos[tipo][id]; pzPieRefrescar(root); });
     root.querySelector('[data-pz-nombres-defecto]')?.addEventListener('click', () => { PZ.modulos.nombres = {}; PZ.modulos.grupos = {}; repaint(); });
-    root.querySelectorAll('[data-mod-on]').forEach(c => c.onchange = () => { const id = c.dataset.modOn; PZ.modulos.ocultos = c.checked ? PZ.modulos.ocultos.filter(x => x !== id) : [...PZ.modulos.ocultos, id]; repaint(); });
+    if (esSuperAdmin()) root.querySelectorAll('[data-mod-on]').forEach(c => c.onchange = () => { const id = c.dataset.modOn; PZ.modulos.ocultos = c.checked ? PZ.modulos.ocultos.filter(x => x !== id) : [...PZ.modulos.ocultos, id]; repaint(); });
     // CRM, Embudos e Indicadores
     pzCrmConectar(root);
     if (PZ_TAB === 'embudos' && typeof embConectar === 'function') embConectar(root);
@@ -6869,9 +6872,11 @@ function pzModulos() {
   // 2.41.0 · Cada módulo y cada grupo puede llevar el nombre que use el negocio (vacío: el de Ágora). Pedido del usuario.
   const nom = (tipo, id, original, etiqueta) => `<input class="pz-nom" data-pz-nombre="${tipo}|${id}" maxlength="40" value="${esc(PZ.modulos[tipo]?.[id] || '')}" placeholder="${esc(original)}" aria-label="${esc(etiqueta)}" autocomplete="off">`;
   const hay = Object.keys(PZ.modulos.nombres || {}).length + Object.keys(PZ.modulos.grupos || {}).length;
-  return `<section class="panel pf-sec">${secH('sidebar', 'Módulos de la subcuenta', 'Ponle a cada módulo y a cada grupo el nombre que usa tu negocio, y apaga lo que no usa: desaparece del menú, del Inicio y de la búsqueda. Personalizar, Usuarios, Ajustes y Ayuda siempre quedan encendidos.', hay ? `<button type="button" class="btn btn-sm" data-pz-nombres-defecto>${icon('refresh')}Volver a los nombres de Ágora</button>` : '')}
+  /* 2.41.1 · Encender y apagar módulos es solo de los dueños (pedido del usuario); Administración cambia los nombres. El servidor lo exige igual. */
+  const dueno = esSuperAdmin();
+  return `<section class="panel pf-sec" data-pz-dueno="${dueno ? 1 : 0}">${secH('sidebar', 'Módulos de la subcuenta', dueno ? 'Ponle a cada módulo y a cada grupo el nombre que usa tu negocio, y apaga lo que no usa: desaparece del menú, del Inicio y de la búsqueda. Personalizar, Usuarios, Ajustes y Ayuda siempre quedan encendidos. Solo los dueños encienden y apagan módulos.' : 'Ponle a cada módulo y a cada grupo el nombre que usa tu negocio: se ve así en el menú, arriba y en el Inicio. Para encender o apagar un módulo, pídeselo a la agencia.', hay ? `<button type="button" class="btn btn-sm" data-pz-nombres-defecto>${icon('refresh')}Volver a los nombres de Ágora</button>` : '')}
     <div class="pz-mods">${grupos.map(([g, ids]) => `<div class="pz-mod-g"><p class="pz-l pz-gnom"><span class="mdm-ic" style="--c:${GRUPOS[g].c}">${icon(GRUPOS[g].icon)}</span>${nom('grupos', g, nombreOriginal(GRUPOS[g]), 'Nombre del grupo ' + nombreOriginal(GRUPOS[g]))}</p>
-      ${ids.map(id => { const fijo = MODULOS_FIJOS.includes(id), on = fijo || !PZ.modulos.ocultos.includes(id), orig = nombreOriginal(MODS[id]); return `<div class="pz-mod ${on ? 'is-on' : ''}"><span>${nom('nombres', id, orig, 'Nombre del módulo ' + orig)}<small>${PZ.modulos.nombres?.[id] ? `En Ágora: ${esc(orig)} · ` : ''}${esc(MODS[id].desc)}</small></span><label class="pz-sw"><input type="checkbox" role="switch" data-mod-on="${id}" ${on ? 'checked' : ''} ${fijo ? 'disabled' : ''} aria-label="${on ? 'Apagar' : 'Encender'} ${esc(orig)}"><i aria-hidden="true"></i></label></div>`; }).join('')}</div>`).join('')}</div></section>`;
+      ${ids.map(id => { const fijo = MODULOS_FIJOS.includes(id), on = fijo || !PZ.modulos.ocultos.includes(id), orig = nombreOriginal(MODS[id]); return `<div class="pz-mod ${on ? 'is-on' : ''}"><span>${nom('nombres', id, orig, 'Nombre del módulo ' + orig)}<small>${PZ.modulos.nombres?.[id] ? `En Ágora: ${esc(orig)} · ` : ''}${esc(MODS[id].desc)}</small></span>${dueno ? `<label class="pz-sw"><input type="checkbox" role="switch" data-mod-on="${id}" ${on ? 'checked' : ''} ${fijo ? 'disabled' : ''} aria-label="${on ? 'Apagar' : 'Encender'} ${esc(orig)}"><i aria-hidden="true"></i></label>` : on ? '' : '<span class="pz-apagado">Apagado</span>'}</div>`; }).join('')}</div>`).join('')}</div></section>`;
 }
 /** 2.41.0 · Nombre de Ágora (sin el nombre propio de la subcuenta). */
 function nombreOriginal(x) { return x?._nombre ?? x?.name ?? ''; }

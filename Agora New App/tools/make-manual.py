@@ -31,17 +31,32 @@ def entrar(ctx):
     pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.errs=errs
     pg.goto(B+'/entrar');pg.wait_for_timeout(1200);pg.locator('input').first.fill(U);pg.locator('input[type=password]').fill(P);pg.keyboard.press('Enter')
     pg.wait_for_url(lambda u:'/entrar' not in u,timeout=20000);pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000)
+    # 2.41.1 · sin la pregunta de avisos ni la de instalar (tapaban los clics de las capturas)
+    pg.evaluate("()=>{try{sessionStorage.setItem('agora.push.preguntado','1');sessionStorage.setItem('agora.bio.preguntado','1');localStorage.setItem('agora.instalar.no','1')}catch{}}")
     return pg
 def ir(pg,ruta,esperar=None):
     pg.goto(B+ruta);pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000)
     if esperar:pg.wait_for_selector(esperar,timeout=20000)
     pg.wait_for_timeout(1500)
+    for _ in range(3):
+        if pg.locator('#layer .scrim').count():pg.keyboard.press('Escape');pg.wait_for_timeout(400)
 with sync_playwright() as pw:
     br=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
     # Entrada (sin sesión)
     ctx=contexto(br,1280,800);pg=ctx.new_page();pg.goto(B+'/entrar');pg.wait_for_selector('input[type=password]');pg.wait_for_timeout(1800);foto(pg,'01-entrar.png');pg.close()
     pg=entrar(ctx)
     ir(pg,'/centro');foto(pg,'02-inicio.png')
+    # 2.41.1 · Menú de módulos (desplegable por defecto) y «Fijar menú lateral» en el menú de la cuenta
+    pg.evaluate("()=>{try{localStorage.removeItem('agora_menuModo')}catch{}}")
+    ir(pg,'/ventas','.tw');pg.mouse.move(5,795);pg.click('#b-crumb');pg.wait_for_selector('.pop.wm');pg.mouse.move(5,795);foto(pg,'02b-menu.png');pg.keyboard.press('Escape')
+    pg.click('#b-acct');pg.wait_for_selector('.ap-fijar');foto(pg,'02c-usuario.png');pg.keyboard.press('Escape')
+    # 2.41.1 · Personalizar → Módulos con un nombre propio (se guarda para la foto y se quita después)
+    def pz_nombre(v):
+        ir(pg,'/personalizar','.pz-tabs');pg.click('.pz-tabs [data-pz-tab="modulos"]');pg.wait_for_selector('[data-pz-nombre="nombres|ventas"]')
+        pg.fill('[data-pz-nombre="nombres|ventas"]',v);pg.click('[data-pz-guardar]');pg.wait_for_timeout(1500)
+    pz_nombre('Matrículas');ir(pg,'/personalizar','.pz-tabs');pg.click('.pz-tabs [data-pz-tab="modulos"]');pg.wait_for_selector('.pz-mods')
+    pg.locator('.pz-mods').scroll_into_view_if_needed();pg.evaluate("scrollBy(0,-170)");foto(pg,'15-personalizar.png')
+    pz_nombre('')
     ir(pg,'/comercial','#dashboard-body');foto(pg,'04-dashboard.png')
     ir(pg,'/bandeja','[data-live-id="c0"]');pg.locator('[data-live-id="c0"]').first.click();pg.wait_for_selector('#live-lost',state='visible');foto(pg,'05-bandeja.png')
     ir(pg,'/contactos','.record-row');pg.locator('.record-row').first.click();pg.wait_for_timeout(1200);foto(pg,'07-contactos.png')

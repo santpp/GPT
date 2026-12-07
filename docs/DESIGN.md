@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: versión 1.10.12 (noviembre de 2026). El sistema de diseño completo está aplicado y lo vigila `tests/design-tokens.py`.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.41.1 (7 dic 2026): ver las secciones 4 bis y 4 ter.
 
 ---
 
@@ -143,6 +143,27 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **«Lead perdido» (2.21.0, ERP):** botón rojo suave junto al verde de «¿Venta ganada?» (`--bad-bg` / `--bad`, al pasar el cursor rojo lleno con letra blanca), con «✕». La ventana usa el botón `btn-danger` «Dar por perdido» y «Cancelar».
 - **Correos a clientes (2.20.0):** misma plantilla que los códigos (logo, caja blanca, radio 16) con un botón vino en píldora («Revisar y firmar el convenio», «Ver la factura») y el enlace escrito debajo por si el botón no abre. **Página pública de la factura** (`factura.html`): logo, «Factura N.º …» y la empresa, botón vino «Imprimir o guardar en PDF», y la factura en una caja con borde y radio 16; al imprimir sale solo la factura.
 - **Quién envió (Bandeja, 2.19.1):** en cada burbuja saliente, abajo a la izquierda, un círculo de 22 px: iniciales en blanco sobre azul profundo (`--ag-2`) para una persona; ícono de automatización (dos nodos unidos y un rayo) en vino sobre vino suave para flujos, campañas, envíos masivos e integraciones; ícono de persona en gris si no se sabe quién. El nombre o el tipo va en el `title`.
+
+## 4 ter. Agora New App (ERP): menú de módulos, nombres propios y sin repeticiones (2.41)
+
+**Menú de módulos (2.41.0, estilo menú de inicio de Windows 11).** En el ordenador es desplegable por defecto: se abre al tocar el nombre del módulo arriba (`#b-crumb`). Clases `.wm-*` en `agora-new.css`.
+- Caja centrada bajo la barra, fondo translúcido con desenfoque, radio 16, sombra suave; en el teléfono ocupa el ancho con 16 px de margen.
+- Arriba, el buscador («Busca un módulo»), en píldora: filtra mientras se escribe (nombre, descripción y grupo); Enter abre el primero; flechas recorren la cuadrícula; Esc cierra. En el teléfono no abre el teclado solo.
+- Debajo, los grupos con su título y los módulos en cuadrícula: ícono en recuadro del color de su categoría y el nombre debajo (dos líneas como máximo). El módulo actual va con fondo suave de marca.
+- Al pie, solo la persona (`a.wm-yo`: avatar, nombre y rol). **Desde 2.41.1 «Fijar menú lateral» no va aquí.**
+
+**«Fijar menú lateral» (2.41.1).** Interruptor en el menú de Usuario (avatar), justo debajo de los datos de la persona: fila `.ap-fijar` con ícono `sidebar`, el texto «Fijar menú lateral» y una línea gris de 12 px que explica el estado («Los módulos quedan a la izquierda.» / «Los módulos se abren desde el nombre de arriba.»). El interruptor es el de Personalizar (`.pz-sw`): verde encendido, gris apagado. Cambia en el acto, sin recargar; se recuerda en ese equipo (`agora_menuModo`).
+
+**Nombres propios (2.41.0) y quién apaga módulos (2.41.1).** Personalizar → Módulos:
+- Cada grupo y cada módulo con un campo de texto encima del nombre (`.pz-nom`, máx. 40) y, debajo en gris, «En Ágora: …» con el nombre original. «Volver a los nombres de Ágora» como botón secundario.
+- **Solo los dueños** ven el interruptor de cada módulo. A los demás, si está apagado, una etiqueta gris en píldora «Apagado» (`.pz-apagado`, 12 px, borde gris) y el texto de arriba lo explica: «Para encender o apagar un módulo, pídeselo a la agencia».
+- El nombre propio se ve en el menú, arriba y en el Inicio; el código siempre usa `nombreOriginal()` cuando necesita el de Ágora.
+
+**Sin morado (2.41.0):** el anillo de foco es `--focus: var(--brand)` (vino). Ningún morado en estados, gráficos ni íconos.
+
+**Sin repeticiones (2.41.0):** una pantalla no dice dos veces lo mismo: ni un título igual al de la sección justo arriba, ni un subtítulo que repite el título, ni un panel que repite las tarjetas de arriba, ni dos botones iguales en la misma zona. Lo vigila `Agora New App/tests/redundancias.py` (todas las pantallas, cada rol, ordenador y teléfono); lo aceptado a propósito se anota en `tests/redundancias-permitidas.json`.
+
+**Tutoriales (2.41.1):** Personalizar tiene el suyo. Todos terminan con «Tu cuenta», «Fijar menú lateral», «Acceso biométrico» y «Avisos en este equipo» (los que no aplican se saltan). El aspecto de la tarjeta es el de 2.21.0 (sección 4 bis).
 
 ## 5. Forma, espacio y toque
 

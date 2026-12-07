@@ -1762,3 +1762,10 @@ agora-pdf canvas+canvas{margin-top:10px}
 .pz-mod .pz-sw{cursor:pointer}
 .pz-nom{border-bottom-color:var(--line-2,var(--line));border-bottom-style:dashed}
 .pz-nom:focus,.pz-nom:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 18%,transparent);border-style:solid}
+/* 2.41.1 · Personalizar: quien no es dueño ve el estado, no el interruptor */
+.pz-apagado{flex:none;align-self:center;font-size:12px;font-weight:600;color:var(--muted);background:var(--soft,#eee);border-radius:999px;padding:3px 10px}
+/* 2.41.1 · Menú de Usuario: interruptor «Fijar menú lateral» (reemplaza «Desplegable / Lateral») */
+.ap-fijar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft,rgba(0,0,0,.04));cursor:pointer}
+.ap-fijar-t{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;min-width:0}
+.ap-fijar-t>.ic{flex:none;width:18px;height:18px;color:var(--brand)}
+.ap-fijar-t small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px}

@@ -55,11 +55,12 @@ try:
         pg.click('#b-crumb');pg.wait_for_selector('.pop.wm');pg.keyboard.press('ArrowDown');pg.wait_for_timeout(150)
         ok(pg.evaluate("document.activeElement?.classList.contains('wm-t')"),'flecha abajo: pasa a los módulos')
         pg.keyboard.press('Escape');pg.wait_for_timeout(400);ok(pg.locator('.pop.wm').count()==0,'Esc cierra')
-        pg.click('#b-crumb');pg.wait_for_selector('.pop.wm');pg.click('[data-wm-modo]');pg.wait_for_timeout(600)
+        # 2.41.1: «Fijar menú lateral» vive en el menú de Usuario (interruptor), ya no al pie del menú de módulos
+        pg.click('#b-acct');pg.wait_for_selector('.ap-fijar');pg.click('.ap-fijar .pz-sw');pg.wait_for_timeout(600);pg.keyboard.press('Escape')
         ok(pg.evaluate("document.documentElement.classList.contains('nav-side') && localStorage.getItem('agora_menuModo')?.includes('side')"),'«Fijar menú lateral» lo deja a escoger')
         pg.reload();pg.wait_for_timeout(3000);ok(pg.evaluate("document.documentElement.classList.contains('nav-side')"),'la elección se recuerda')
-        pg.click('#b-crumb');pg.wait_for_selector('.pop.wm');pg.click('[data-wm-modo]');pg.wait_for_timeout(600)
-        ok(not pg.evaluate("document.documentElement.classList.contains('nav-side')"),'«Quitar el menú lateral» vuelve al desplegable')
+        pg.click('#b-acct');pg.wait_for_selector('.ap-fijar');pg.click('.ap-fijar .pz-sw');pg.wait_for_timeout(600);pg.keyboard.press('Escape')
+        ok(not pg.evaluate("document.documentElement.classList.contains('nav-side')"),'apagar «Fijar menú lateral» vuelve al desplegable')
         # ---- Redundancias quitadas
         pg.goto(B+'/inicio');pg.wait_for_timeout(3500)
         t=pg.evaluate("[...document.querySelectorAll('main h2')].filter(h=>h.offsetParent&&/tendencia del año/i.test(h.innerText)).length")
