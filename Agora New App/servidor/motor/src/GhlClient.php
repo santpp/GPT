@@ -2,7 +2,7 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
 declare(strict_types=1);
 final class GhlApiException extends RuntimeException {
-    public function __construct(public readonly int $status,public readonly int $retryAfter=0,public readonly string $detail='') {parent::__construct('GHL request failed: '.$status);}
+    public function __construct(public readonly int $status,public readonly int $retryAfter=0,public readonly string $detail='',public readonly string $reasonCode='') {parent::__construct('GHL request failed: '.$status);}
 }
 final class GhlClient {
     public array $headers=[];
@@ -123,8 +123,7 @@ final class GhlClient {
     private function put(string $path,string $version,array $payload):array {return $this->get($path,$version,$payload,'PUT');}
     private function delete(string $path,string $version,array $payload):array {return $this->get($path,$version,$payload,'DELETE');}
     /** Lo que la cuenta explica al rechazar una petición (sin contenido de mensajes ni marcas), para poder diagnosticar. */
-    private function reason(string $raw):string {
-        $data=json_decode($raw,true);if(!is_array($data))return '';
+    private function reason(array $data):string {
         $text=$data['message']??($data['error']??($data['msg']??''));
         if(is_array($text))$text=implode('; ',array_map(fn($v)=>is_scalar($v)?(string)$v:'',$text));
         if(!is_string($text))return '';
@@ -151,7 +150,11 @@ final class GhlClient {
         if($raw===false || $this->status<200 || $this->status>=300) {
             $retry=$this->headers['retry-after']??'';
             $seconds=ctype_digit((string)$retry)?(int)$retry:max(0,(strtotime((string)$retry)?:time())-time());
-            throw new GhlApiException($this->status,min(86400,$seconds),$this->reason(is_string($raw)?$raw:''));
+            $error=is_string($raw)?json_decode($raw,true):null;
+            $error=is_array($error)?$error:[];
+            $code=$error['code']??null;
+            throw new GhlApiException($this->status,min(86400,$seconds),$this->reason($error),
+                is_string($code)&&preg_match('/^[A-Z_]{1,80}$/D',$code)?$code:'');
         }
         if(trim((string)$raw)==='')return []; // Agora New App 2.27.0: hay respuestas correctas sin cuerpo (meter un contacto en un flujo)
         $result=json_decode($raw,true,64,JSON_THROW_ON_ERROR);

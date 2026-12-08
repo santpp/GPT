@@ -171,6 +171,7 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 
 ## Venta ganada (2.12.13)
 
+- **2.46.11 · Reglas del embudo.** `GhlClient` conserva el código de rechazo. `OpportunityActions` distingue oportunidad duplicada y responsable sin acceso. `GhlGateway` respeta la cuota sin pausar la conexión por esas dos reglas. `agoraGanar` ofrece elegir la oportunidad si hay una única abierta visible en el mismo embudo. Prueba `tests/fixes-24611.py`.
 - Un solo flujo: «¿Venta ganada?» (Bandeja y ficha del contacto) → `window.agoraGanar` elige la oportunidad → al quedar ganada, `vgInterceptar`/`vgGanada` abre el formulario de venta (`vgAbrir`), el mismo de Ventas registradas. No se pide el valor aparte; el formulario lo guarda en la oportunidad. Las ganadas sin venta son «ventas por completar».
 
 ## Facturación (2.11.0)

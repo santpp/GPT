@@ -189,7 +189,8 @@ final class OpportunityActions {
                 if(!hash_equals($attempt['request_hash'],$hash))throw new ActionProblem('request_conflict',409,'Este identificador corresponde a otra acción.');
                 if($attempt['state']==='accepted')return ['state'=>'accepted','id'=>$attempt['result_id'],'requestId'=>$request];
                 if(in_array($attempt['state'],['running','unknown'],true))throw $this->unknown();
-                throw new ActionProblem('action_rejected',422,'La acción anterior fue rechazada. Revisa los datos y los permisos antes de repetirla.');
+                throw self::businessRejection((string)$attempt['error_code'])
+                    ??new ActionProblem('action_rejected',422,'La acción anterior fue rechazada. Revisa los datos y los permisos antes de repetirla.');
             }
             if(query("SELECT request_id FROM opportunity_action_attempts WHERE connection_id=? AND subject_id=? AND request_hash=? AND state IN ('running','unknown') LIMIT 1",[$id,$subject,$hash])->fetchColumn())throw $this->unknown();
             query("INSERT INTO opportunity_action_attempts(connection_id,request_id,subject_id,action,request_hash,state) VALUES(?,?,?,?,?,'running')",[$id,$request,$subject,$action,$hash]);
@@ -207,14 +208,24 @@ final class OpportunityActions {
                 throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);
             } catch(GhlApiException $e) {
                 if(in_array($e->status,[400,401,403,404,422],true)) {
-                    query("UPDATE opportunity_action_attempts SET state='rejected',error_code=? WHERE connection_id=? AND request_id=?",['http_'.$e->status,$id,$request]);
-                    throw new ActionProblem('action_rejected',422,in_array($e->status,[401,403],true)
+                    $rechazo=$e->status===400?self::businessRejection($e->reasonCode):null;
+                    query("UPDATE opportunity_action_attempts SET state='rejected',error_code=? WHERE connection_id=? AND request_id=?",[$rechazo?$e->reasonCode:'http_'.$e->status,$id,$request]);
+                    throw $rechazo??new ActionProblem('action_rejected',422,in_array($e->status,[401,403],true)
                         ?'La cuenta rechazó la acción por permisos. Revisa el permiso de escritura de oportunidades.'
                         :'La cuenta rechazó la acción (código '.$e->status.'). Revisa los datos antes de repetirla.');
                 }
                 $this->markUnknown($id,$request);throw $this->unknown();
             } catch(Throwable $e) {$this->markUnknown($id,$request);throw $this->unknown();}
         } finally {query('SELECT RELEASE_LOCK(?)',[$lock]);}
+    }
+
+    /** Agora New App · Motivos documentados por la cuenta, sin reenviar el mensaje ni los identificadores del proveedor. */
+    private static function businessRejection(string $code):?ActionProblem {
+        return match($code) {
+            'OPPORTUNITY_NO_DUPLICATE'=>new ActionProblem('opportunity_duplicate',422,'El contacto ya tiene una oportunidad en este embudo. Revisa la oportunidad existente o elige otro embudo.'),
+            'OPPORTUNITY_NO_OWNER_PERMISSION'=>new ActionProblem('opportunity_owner_forbidden',422,'El responsable no tiene acceso a este embudo. Elige otro embudo o pide a la administración que revise el acceso.'),
+            default=>null,
+        };
     }
 
     private function markUnknown(int $id,string $request):void {

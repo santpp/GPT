@@ -45,6 +45,13 @@ final class GhlGateway {
                 return $result;
             } catch(Throwable $error) {
                 $status=$error instanceof GhlApiException?$error->status:$client->status;
+                // Agora New App · Las reglas del embudo rechazan esta acción sin que la conexión haya fallado.
+                if($status===400&&$error instanceof GhlApiException&&in_array($error->reasonCode,['OPPORTUNITY_NO_DUPLICATE','OPPORTUNITY_NO_OWNER_PERMISSION'],true)) {
+                    $quota=$this->quota($client);
+                    query('UPDATE ghl_sync_state SET last_http_status=?,quota=?,request_not_before=GREATEST(request_not_before,?) WHERE connection_id=?',
+                        [$status,json_encode($quota,JSON_THROW_ON_ERROR),$this->quotaPause($quota,$now),$id]);
+                    throw $error;
+                }
                 if($soft&&$status>=400&&$status<500&&$status!==429){query('UPDATE ghl_sync_state SET last_http_status=? WHERE connection_id=?',[$status,$id]);throw $error;}
                 $wait=$error instanceof GhlApiException && $status===429 ? max(30,$error->retryAfter) : min(3600,15*(2**min(8,(int)$state['failures'])));
                 $quota=$this->quota($client);$pause=max($now+$wait,$this->quotaPause($quota,$now));

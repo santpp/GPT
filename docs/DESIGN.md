@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.10 (8 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.11 (8 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -189,6 +189,8 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 **Inicio, módulos y Agencia en el teléfono (2.46.7).** Los módulos se abren desde botones compactos de dos columnas con los SVG existentes. Los datos destacados toman el color de su sección, las descripciones y valores secundarios siguen visibles y los listados largos usan páginas. «Volver» tiene una zona táctil de 44 px. Los cambios se aplican hasta 600 px de ancho.
 
 **Tarjetas móviles (2.46.10).** La cifra principal de Inicio ocupa una fila completa con fondo azul y vino. Las cifras secundarias y accesos aparecen en dos columnas de tarjetas independientes con la iconografía de Ágora. Los accesos a módulos y submódulos muestran su acento y una flecha, y los accesos recientes ocupan una cuadrícula compacta.
+
+**Venta ganada (2.46.11).** El primer paso muestra debajo de los campos si hay una oportunidad duplicada o falta acceso al embudo. «Usar oportunidad existente» cambia la selección cuando hay una sola oportunidad abierta visible para ese embudo. «Continuar con la venta» confirma la selección.
 
 ## 5. Forma, espacio y toque
 

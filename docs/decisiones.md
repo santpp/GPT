@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.11 · Venta ganada desde Contactos (usuario, 8 dic):** el rechazo genérico 400 se reemplaza por motivos específicos para duplicados y acceso al embudo. Para continuar con la oportunidad existente, la persona la selecciona y confirma.
+
 - **2.46.10 · ERP móvil (usuario, 8 dic):** rehacer las tarjetas manteniendo la identidad de Ágora. «Venta ganada» y «Lead perdido» van en la cabecera del chat, en la segunda fila. El usuario confirmó los contratos.
 
 - **2.46.9 · ASOCIM (usuario, 8 dic):** el nombre debe coincidir con la ficha al llenar el convenio. Se lee la ficha por su identificador al seleccionar un resultado. Desde «Con convenio» se cargan los datos del representante que muestra esa ficha.

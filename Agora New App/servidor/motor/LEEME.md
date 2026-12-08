@@ -11,6 +11,7 @@ oportunidades, embudos, ventas ganadas, tablero y consumos de la agencia.
   El id de cada conexión es el id de la subcuenta del ERP.
 - Cambios respecto al original (buscar «Agora New App» en el código): `src/live-inbox.php` acepta la subcuenta,
   la persona y sus permisos que le pasa el puente, en lugar de calcularlos con las tablas de Ágora Mobile.
+- 2.46.11: `GhlClient` conserva el código de error estructurado. `OpportunityActions` reconoce duplicados en el embudo y restricciones al responsable. `GhlGateway` omite la pausa adicional en esos rechazos y sigue respetando la cuota.
 - 2.46.8: `ContactActions` sincroniza nombre y apellido al editar el nombre completo. `ContactProfile::nombre` comparte la lectura del nombre entre la ficha, el directorio y el formulario de Ventas en el ERP.
 - Para actualizar el motor: copiar de nuevo `src/` y `database/` desde Ágora Mobile y volver a aplicar ese cambio.
 - 2.4.0: `src/live-inbox.php` avisa al puente cuando se crea o completa una tarea desde la ficha (gancho `alActuar`),

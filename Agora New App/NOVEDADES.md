@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.11 · Venta ganada (8 dic):** el primer paso informa si el contacto ya tiene una oportunidad en el embudo o si el responsable necesita acceso. Si hay una sola oportunidad abierta visible en ese embudo, se ofrece usarla. Estos rechazos no interrumpen la conexión cuando queda cuota.
+
 **Novedades 2.46.10 · Inicio y chat móvil (8 dic):** cifras en tarjetas independientes, accesos a módulos con sus íconos y colores de Ágora y «Venta ganada» y «Lead perdido» arriba en la cabecera.
 
 **Novedades 2.46.9 · Nombre al llenar el convenio (8 dic):** el formulario carga el nombre de la ficha seleccionada antes de que el ejecutivo empiece a llenar los demás datos. Desde «Con convenio» conserva los datos del representante que muestra la ficha.

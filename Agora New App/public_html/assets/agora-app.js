@@ -5066,7 +5066,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.10').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.11').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -7948,9 +7948,14 @@ window.agoraGanar = async function ({connection, conversationId, contactId, nomb
     <div class="vgw-nueva" ${elegida === 'new' ? '' : 'hidden'}><label class="fld"><span>Nombre</span><input name="nombre" maxlength="190" value="${esc('Venta · ' + nombre)}"></label>
       ${embudos.length > 1 ? `<label class="fld"><span>Embudo</span><select name="embudo">${embudos.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>` : ''}</div>
     <p class="fld-err" role="alert"></p>
+    <div data-vgw-recuperar hidden><button type="button" class="btn btn-sm btn-tint">Usar oportunidad existente</button></div>
     <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Continuar con la venta</button></div></form>`;
   const form = caja.querySelector('form'), err = form.querySelector('.fld-err');
-  form.op.onchange = () => { form.querySelector('.vgw-nueva').hidden = form.op.value !== 'new'; };
+  const recuperar = form.querySelector('[data-vgw-recuperar]'), usar = recuperar.querySelector('button');
+  const limpiarError = () => { err.textContent = ''; recuperar.hidden = true; };
+  form.op.onchange = () => { form.querySelector('.vgw-nueva').hidden = form.op.value !== 'new'; limpiarError(); };
+  form.embudo?.addEventListener('change', limpiarError);
+  usar.onclick = () => { form.op.value = usar.dataset.op; form.op.onchange(); form.op.focus(); };
   form.onsubmit = async e => {
     e.preventDefault();
     const op = form.op.value, previo = abiertas.find(o => o.id === op), valor = previo && Number(previo.monetaryValue) > 0 ? Number(previo.monetaryValue) : 0;
@@ -7958,7 +7963,7 @@ window.agoraGanar = async function ({connection, conversationId, contactId, nomb
     const cuerpo = op === 'new' ? {name: form.nombre.value.trim() || 'Venta · ' + nombre, pipelineId: form.embudo?.value || embudos[0].id, status: 'won', monetaryValue: valor}
       : {status: 'won', monetaryValue: valor, claimIfUnassigned: true};
     const ruta = op === 'new' ? `workspace/opportunity/new?connectionId=${q(connection)}&contactId=${q(contactId)}` : `workspace/opportunity/edit?connectionId=${q(connection)}&opportunityId=${q(op)}`;
-    const boton = form.querySelector('[type=submit]'); busy(boton, true, 'Guardando…'); err.textContent = '';
+    const boton = form.querySelector('[type=submit]'); busy(boton, true, 'Guardando…'); limpiarError();
     try {
       const r = await agoraApi(ruta, {method: 'POST', body: {...cuerpo, requestId: (crypto.randomUUID?.() || String(Date.now())).replace(/-/g, '')}});
       VG.desdeGanar = Date.now(); // 2.38.6: el formulario de venta sigue la cuenta (paso 2 de 5)
@@ -7966,7 +7971,13 @@ window.agoraGanar = async function ({connection, conversationId, contactId, nomb
       window.dispatchEvent(new Event('agora:opportunity-edited'));
       if (!vgPuede() || r?.opportunity?.ventaId) toast('Oportunidad marcada como ganada.');
       try { alTerminar?.(); } catch { /* la pantalla se refresca sola */ }
-    } catch (x) { busy(boton, false); err.textContent = x.message; }
+    } catch (x) {
+      busy(boton, false); err.textContent = x.message;
+      if (op === 'new' && form.op.value === 'new' && x.code === 'opportunity_duplicate' && (form.embudo?.value || embudos[0].id) === cuerpo.pipelineId) {
+        const candidatas = abiertas.filter(o => o.status === 'open' && o.pipelineId === cuerpo.pipelineId);
+        if (candidatas.length === 1) { usar.dataset.op = candidatas[0].id; recuperar.hidden = false; }
+      }
+    }
   };
 };
 /* 2.21.0 · «Lead perdido» (Bandeja, junto a «¿Venta ganada?»). Ventana de confirmación: se elige la oportunidad del contacto

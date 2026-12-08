@@ -268,10 +268,19 @@ class H(BaseHTTPRequestHandler):
         if re.match(r'^/contacts/[\w-]+/(notes|tasks|appointments)$',p):
             key=p.rsplit('/',1)[1];return self.out(200,{key:[] ,'events':[]})
         if p=='/opportunities/pipelines':return self.out(200,{'pipelines':PIPES})
+        if p=='/__regla-oportunidades':
+            H.regla_oportunidades=q.get('regla','')
+            return self.out(200,{'ok':True})
         if p=='/opportunities/search':
             items=[o for o in OPPS if (q.get('status') in(None,'all') or o['status']==q.get('status')) and ('assigned_to' not in q or o['assignedTo']==q['assigned_to']) and ('contact_id' not in q or o['contactId']==q['contact_id'])]
             return self.out(200,{'opportunities':items,'meta':{'total':len(items)}})
         if p in('/opportunities/','/opportunities') and m=='POST':
+            regla=getattr(H,'regla_oportunidades','')
+            if regla=='duplicados':
+                existente=next((x for x in OPPS if x['contactId']==b.get('contactId') and x['pipelineId']==b.get('pipelineId')),None)
+                if existente:return self.out(400,{'code':'OPPORTUNITY_NO_DUPLICATE','message':'Duplicate opportunity found','meta':{'existingId':existente['id']}})
+            if regla=='responsable' and b.get('assignedTo'):
+                return self.out(400,{'code':'OPPORTUNITY_NO_OWNER_PERMISSION','message':'Assigned user cannot access this pipeline'})
             import time as _t
             o={'id':'op-n%d'%int(_t.time()*1000),'name':b.get('name','Oportunidad'),'contactId':b.get('contactId',''),'pipelineId':b.get('pipelineId',''),'pipelineStageId':b.get('pipelineStageId',''),'status':b.get('status','open'),'monetaryValue':b.get('monetaryValue',0),'assignedTo':b.get('assignedTo'),'createdAt':__import__('datetime').datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),'contact':{'id':b.get('contactId','')}}
             if o['status']=='won':o['lastStatusChangeAt']=o['createdAt']
