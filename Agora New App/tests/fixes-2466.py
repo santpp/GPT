@@ -38,11 +38,11 @@ def medidas(page):
     return page.evaluate('''() => {
       const r = s => document.querySelector(s).getBoundingClientRect();
       return { nav:r('.live-phone-top').bottom, start:r('#live-messages').top,
-        footer:r('.live-chat-header').top, messages:r('#live-log').height,
+        logTop:r('#live-log').top, messages:r('#live-log').height,
         composer:r('#live-send').bottom, viewport:visualViewport.height, width:innerWidth,
         scrollWidth:document.documentElement.scrollWidth, scale:visualViewport.scale,
         font:getComputedStyle(document.querySelector('#live-reply')).fontSize,
-        topButtons:[...document.querySelectorAll('.live-phone-top button')].map(b=>b.textContent.trim()) };
+        topButtons:[...document.querySelectorAll('.live-phone-top button')].map(b=>b.id) };
     }''')
 
 
@@ -73,12 +73,15 @@ with sync_playwright() as pw:
         p.locator('#live-bubbles .bubble').first.wait_for()
         p.wait_for_function('() => document.querySelector("#live-messages").getBoundingClientRect().top <= 2')
         m = medidas(p)
-        assert m['topButtons'] == ['Volver', 'Ficha'] and m['start'] <= 2 and m['footer'] > m['nav'], m
+        assert m['topButtons'] == ['live-back', 'live-contact-toggle', 'live-won', 'live-lost', 'live-recordar'], m
+        assert m['start'] <= 2 and m['nav'] <= m['logTop'], m
         assert m['composer'] <= m['viewport'] + 1 and m['messages'] > height / 2, m
         assert m['scrollWidth'] == width and m['scale'] == 1 and m['font'] == '16px', m
         assert p.locator('#tb').is_hidden() and p.locator('#tabbar').is_hidden()
         assert p.locator('.live-phone-top h2').is_visible()
         assert p.locator('.live-phone-top #live-contact-toggle').is_visible()
+        assert p.locator('.live-chat-header').is_hidden()
+        assert p.locator('.live-phone-actions .won-long:visible').count() == 2
         for sel in ('#live-contact-toggle', '#live-won', '#live-lost'):
             button = p.locator(sel)
             assert button.is_visible() and button.bounding_box()['height'] >= 44, sel
@@ -92,6 +95,10 @@ with sync_playwright() as pw:
                 dialog.wait_for()
                 p.keyboard.press('Escape')
                 dialog.wait_for(state='hidden')
+            p.set_viewport_size({'width': 1200, 'height': 850})
+            p.locator('.live-chat-header #live-won').wait_for()
+            p.set_viewport_size({'width': width, 'height': height})
+            p.locator('.live-phone-top #live-won').wait_for()
         p.locator('#live-contact-toggle').click()
         p.locator('#live-profile-close').wait_for()
         p.locator('#live-profile-close').click()

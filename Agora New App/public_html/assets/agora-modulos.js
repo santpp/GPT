@@ -2536,24 +2536,28 @@
         layout.classList.remove("contact-open");
         // Agora New App 2.34.4 · En el teléfono la conversación es una pantalla: «atrás» (gesto o botón del teléfono) vuelve a la lista.
         if (matchMedia("(max-width: 1000px)").matches && !location.hash.startsWith("#/") && !history.state?.agChat) history.pushState({ ...(history.state || {}), agChat: 1 }, "", location.href);
-        $("#live-messages").innerHTML = `<header class="live-chat-header"><button id="live-back" aria-label="Volver a conversaciones">${UI_ICONS.back}<span class="live-back-text">Volver</span></button><span class="avatar">${esc7(initials(c))}</span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div>${canWin() ? '<button id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true">✓</span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span><span class="sr-only">¿Venta ganada?</span></button><button id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true">✕</span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>' : ""}<button id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/></svg></span><span class="rec-text">Recordar</span></button><button id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button><button id="live-contact-toggle" class="assign-button" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button></header><div class="live-phone-top"></div><div id="live-rec" class="live-rec" role="status" hidden></div><div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div><div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>${composer(c)}`;
+        $("#live-messages").innerHTML = `<header class="live-chat-header"><button id="live-back" aria-label="Volver a conversaciones">${UI_ICONS.back}<span class="live-back-text">Volver</span></button><span class="avatar">${esc7(initials(c))}</span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div>${canWin() ? '<button id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true">✓</span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span><span class="sr-only">¿Venta ganada?</span></button><button id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true">✕</span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>' : ""}<button id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/></svg></span><span class="rec-text">Recordar</span></button><button id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button><button id="live-contact-toggle" class="assign-button" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button></header><header class="live-phone-top"><div class="live-phone-actions" role="group" aria-label="Acciones de la conversación"></div></header><div id="live-rec" class="live-rec" role="status" hidden></div><div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div><div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>${composer(c)}`;
         const panel = $("#live-messages");
         const header = $(".live-chat-header");
         const back = $("#live-back");
         const top = $(".live-phone-top");
         const identity = header.querySelector("h2").parentElement;
         const contact = $("#live-contact-toggle");
+        const actions = $(".live-phone-actions");
+        const actionButtons = [$("#live-won"), $("#live-lost"), $("#live-recordar")].filter(Boolean);
+        const focusButton = $("#live-focus");
         const historyActions = $(".live-history-actions");
         const log = $("#live-log");
         arrangeChat = () => {
           if (phone.matches && back.parentElement !== top) {
-            top.append(back, identity, contact);
+            top.prepend(back, identity, contact);
+            actions.append(...actionButtons);
             panel.prepend(top);
             log.prepend(historyActions);
-            log.after(header);
           } else if (!phone.matches && back.parentElement !== header) {
             header.prepend(back);
             header.querySelector(":scope > .avatar").after(identity);
+            focusButton.before(...actionButtons);
             header.append(contact);
             panel.prepend(header);
             log.before(historyActions);

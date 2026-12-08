@@ -72,7 +72,8 @@ with sync_playwright() as pw:
             if ruta not in ('/bandeja',):
                 assert p.locator('.erp-mobile-back a').count() <= 1
 
-        # Una tabla de ejemplo imita una lista emitida por un módulo sin paginación propia.
+        # La página del módulo es estática; una carga de datos pendiente no reemplaza la tabla de prueba.
+        abrir(p, '/modulos/ventas')
         p.evaluate('''() => {
           const rows = Array.from({length: 11}, (_, i) => `<tr><td>Venta ${i+1}</td><td>US$ 25</td></tr>`).join('');
           document.querySelector('#app').insertAdjacentHTML('beforeend', `<div class="tw" id="prueba-paginar"><table><thead><tr><th>Venta</th><th>Monto</th></tr></thead><tbody>${rows}</tbody></table></div>`);

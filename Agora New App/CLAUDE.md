@@ -184,7 +184,8 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 
 ## Bandeja móvil (2.46.6)
 
-- A 600 px o menos, `renderLiveInbox()` en `agora-modulos.js` pagina la lista de ocho en ocho y coloca «Volver», el nombre y «Ficha» arriba del chat desde 2.46.7. El historial tiene su propio desplazamiento. Los controles originales se reubican al pie y conservan sus permisos y manejadores.
+- A 600 px o menos, `renderLiveInbox()` en `agora-modulos.js` pagina la lista de ocho en ocho. «Volver», nombre y «Ficha» van en la primera fila de la cabecera. «Venta ganada», «Lead perdido» y el recordatorio van en la segunda fila desde 2.46.10. Se reubican los controles originales, con sus permisos y manejadores. El historial se desplaza por separado.
+- **Inicio móvil (2.46.10).** `agora-new.css` presenta tres cifras como una tarjeta principal y dos secundarias. La tarjeta principal usa la selección de `cajaRellenar()`. Las tarjetas de módulos usan la paleta e iconos existentes. Prueba `tests/fixes-24610.py`.
 - `visualViewport` ajusta el alto visible al escribir. La prueba `tests/fixes-2466.py` cubre 360 y 390 px, ficha, retorno, paginación y escritorio con una cuenta simulada. Queda por comprobar el gesto de zoom en un iPhone real.
 
 ## Contratos · StreamingNet y ASOCIM (2.46.4–2.46.5)

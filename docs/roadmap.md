@@ -6,6 +6,7 @@
 
 - **2.46.6 · Primera etapa aplicada:** Bandeja con ocho conversaciones por página, prioridad visual para no leídas y chat a pantalla completa con acciones al pie. La cabecera se ajustó en 2.46.7.
 - **2.46.7 · Rediseño móvil aplicado:** Inicio, módulos, submódulos y Agencia comparten los nuevos patrones. En el chat, «Volver», el nombre y «Ficha» van arriba. Pendiente instalar y validar en teléfonos reales.
+- **2.46.10 · Inicio y chat:** tarjetas nuevas con la paleta de Ágora y acciones comerciales en la cabecera. Pendiente validar en un teléfono físico.
 
 ## Avances de Contratos (8 de diciembre de 2026)
 
@@ -13,7 +14,7 @@
 - **ERP 2.46.8 · ASOCIM.** El nombre corregido en la ficha se refleja al buscar el contacto o registrar la venta. El PDF usa el nombre del estudiante o representante que aparece en el formulario.
 - **ERP 2.46.4 · StreamingNet.** Plantilla propia seleccionable desde Agencia. Los tres identificadores son manuales y opcionales. Se verificaron creación, edición, borrado y firma con datos ficticios en escritorio y teléfono.
 - **ERP 2.46.5 · ASOCIM.** Observaciones editables y visibles en el PDF, al lado del resumen de pago. Se verificaron los saltos de línea, el PDF del enlace, la copia firmada y la compatibilidad con versiones anteriores.
-- **Entrega.** La rama `ccr-78b82221-4a0crl` tiene 2.46.9 y el ZIP con su `.sha256`. Pendientes la instalación y la verificación en producción. En StreamingNet, se selecciona la plantilla desde Agencia después de instalar.
+- **Entrega.** La rama `ccr-78b82221-4a0crl` tiene 2.46.10 y el ZIP con su `.sha256`. Pendientes la instalación y la verificación en producción. En StreamingNet, se selecciona la plantilla desde Agencia después de instalar.
 
 ## Próximo (actualizado el 2 de diciembre de 2026)
 

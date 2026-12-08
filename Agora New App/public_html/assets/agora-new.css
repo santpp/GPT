@@ -1934,34 +1934,37 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   }
   body:has(#view.ag .live-inbox-layout.chat-open:not(.contact-open)){overscroll-behavior:none}
   body:has(#view.ag .live-inbox-layout.chat-open:not(.contact-open)) :is(#tb,#tabbar){visibility:hidden}
-  #view.ag .live-phone-top{display:flex;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;border-bottom:1px solid var(--line);background:var(--surface)}
-  #view.ag .live-phone-top #live-back{align-items:center;gap:5px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:24px;color:var(--ink);background:var(--fill-3);font-size:15px;font-weight:680}
+  #view.ag .live-phone-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:calc(4px + env(safe-area-inset-top)) 12px 7px;border-bottom:1px solid var(--line);background:var(--surface)}
+  #view.ag .live-phone-top #live-back{align-items:center;gap:4px;min-height:44px;padding:0 9px;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:var(--fill-3);font-size:14px;font-weight:700}
   #view.ag .live-phone-top .live-back-text{display:inline}
   #view.ag .live-phone-top svg{width:18px;height:18px}
+  #view.ag .live-phone-top > div{min-width:0}
+  #view.ag .live-phone-top h2{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;line-height:1.15;font-weight:720}
+  #view.ag .live-phone-top p{margin:1px 0 0;font-size:12px;line-height:1.1}
+  #view.ag .live-phone-top #live-contact-toggle{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--fill-3);color:var(--ink);font-weight:700}
+  #view.ag .live-phone-top #live-contact-toggle .assign-text{display:inline}
+  #view.ag #live-messages .live-chat-header{display:none}
+  #view.ag .live-phone-actions{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center}
+  #view.ag .live-phone-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:0;padding:0 6px;border:1px solid var(--line);border-radius:12px;font-size:13px;font-weight:700;line-height:1.1;white-space:normal}
+  #view.ag .live-phone-actions #live-won{grid-column:1;background:var(--ok-bg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 23%,var(--line))}
+  #view.ag .live-phone-actions #live-lost{grid-column:2;background:var(--bad-bg);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 23%,var(--line))}
+  #view.ag .live-phone-actions #live-recordar{grid-column:3;min-width:44px;color:var(--ink-2);background:var(--fill-3)}
+  #view.ag .live-phone-actions #live-recordar.on{color:var(--brand);background:var(--brand-soft)}
+  #view.ag .live-phone-actions :is(.won-short,.rec-text){display:none}
+  #view.ag .live-phone-actions .won-long{display:inline}
+  #view.ag .live-phone-top:not(:has(#live-won)){grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:5px}
+  #view.ag .live-phone-actions:not(:has(#live-won)){grid-column:4;grid-row:1;display:block}
   main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) #live-log{
-    padding:11px 12px;gap:8px;touch-action:pan-y;scrollbar-width:thin;
-    background:radial-gradient(ellipse at 87% 1%,color-mix(in srgb,var(--brand) 6%,transparent),transparent 58%),var(--fill-3)
+    padding:10px 12px;gap:8px;touch-action:pan-y;scrollbar-width:thin;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--ag-2) 5%,var(--surface)) 0%,var(--fill-3) 50%)
   }
   #view.ag #live-log .live-history-actions{padding:0;justify-content:center;flex:none}
   #view.ag #live-log .live-history-actions p:empty{display:none}
-  #view.ag #live-log .bubble{max-width:88%;font-size:15.5px;line-height:1.36;border:1px solid var(--line);box-shadow:0 2px 6px #282e490a;padding:8px 11px}
-  #view.ag #live-log .bubble.out{border-color:color-mix(in srgb,var(--brand) 18%,var(--line))}
+  #view.ag #live-log .bubble{max-width:88%;font-size:15.5px;line-height:1.4;border:1px solid var(--line);border-radius:6px 16px 16px;box-shadow:0 2px 6px #282e490a;padding:8px 11px;overflow-wrap:anywhere}
+  #view.ag #live-log .bubble.out{border-color:color-mix(in srgb,var(--brand) 17%,var(--line));border-radius:16px 6px 16px 16px;background:color-mix(in srgb,var(--brand) 9%,var(--surface))}
   #view.ag #live-log .bubble.failed{border-color:var(--bad)}
   #view.ag #live-log .bubble time{margin-top:4px}
-  #view.ag #live-messages .live-chat-header{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 7px;padding:5px 12px 4px;border-top:1px solid var(--line);border-bottom:0;background:var(--surface)}
-  #view.ag #live-messages .live-chat-header > div{grid-column:1/3;grid-row:1;min-width:0}
-  #view.ag #live-messages .live-chat-header h2{font-size:16px;font-weight:720}
-  #view.ag #live-messages .live-chat-header p{margin:0;font-size:12px}
-  #view.ag #live-messages .live-chat-header button{min-height:44px;border-radius:11px}
-  #view.ag #live-contact-toggle{grid-row:1;grid-column:3;justify-self:end}
-  #view.ag #live-recordar{grid-row:1;grid-column:4;justify-self:end;min-width:44px}
-  #view.ag #live-messages #live-contact-toggle .assign-text{display:inline}
-  #view.ag #live-messages #live-recordar .rec-text{display:none}
-  #view.ag #live-messages #live-won{grid-row:2;grid-column:1/3;background:var(--ok-bg);border:1px solid color-mix(in srgb,var(--ok) 22%,var(--line))}
-  #view.ag #live-messages #live-lost{grid-row:2;grid-column:3/5;border:1px solid color-mix(in srgb,var(--bad) 22%,var(--line))}
-  #view.ag #live-messages .live-chat-header :is(#live-won,#live-lost) .won-long{display:inline!important}
-  #view.ag #live-messages .live-chat-header :is(#live-won,#live-lost) .won-short{display:none!important}
-  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) .live-composer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:0 12px calc(7px + env(safe-area-inset-bottom));border-top:0}
+  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) .live-composer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:6px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
   #view.ag .live-composer > #live-channel-row{grid-column:1;grid-row:1;min-width:0;margin-bottom:4px}
   #view.ag .live-composer > :is(#live-subject-slot,#live-window-hint,#live-template-slot,#live-send-status){grid-column:1/-1}
   #view.ag .live-composer > #live-subject-slot{grid-row:2}
@@ -1980,21 +1983,6 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 #view.ag .live-chat-day{display:none}
 @media (max-width:600px){
   #view.ag .live-chat-day{display:block;align-self:center;flex:none;padding:3px 9px;border-radius:20px;background:var(--surface);color:var(--muted);font-size:12px;font-weight:650}
-}
-
-/* 2.46.7 · El chat ocupa el lienzo. Nombre y ficha en la franja superior; acciones comerciales al pie. */
-@media(max-width:600px){
-  #view.ag .live-phone-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
-  #view.ag .live-phone-top > div{min-width:0}
-  #view.ag .live-phone-top h2{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:1.15;font-weight:720}
-  #view.ag .live-phone-top p{margin:1px 0 0;font-size:12px;line-height:1.1}
-  #view.ag .live-phone-top #live-contact-toggle{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--fill-3);color:var(--ink);font-weight:680}
-  #view.ag .live-phone-top #live-contact-toggle .assign-text{display:inline}
-  #view.ag #live-messages .live-chat-header{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
-  #view.ag #live-messages #live-won{grid-row:1;grid-column:1}
-  #view.ag #live-messages #live-lost{grid-row:1;grid-column:2}
-  #view.ag #live-messages #live-recordar{grid-row:1;grid-column:3}
-  #view.ag .live-phone-top #live-back{padding-inline:9px}
 }
 
 /* 2.46.7 · Rediseño móvil del ERP. La misma navegación, métricas y controles se adaptan al área táctil. */
@@ -2109,13 +2097,89 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   main#app#app[data-erp-view] .inicio-resumen-g .inicio-resumen-v{flex:0 0 auto!important;align-self:stretch!important;justify-content:flex-start!important;text-align:left!important}
   main#app#app[data-erp-view] .inicio-resumen-g .inicio-resumen-d{align-self:stretch!important;text-align:left!important;line-height:1.15}
   main#app#app[data-erp-view] .inicio-resumen-g .inicio-resumen-c .ag-resumen-s{display:none}
-  main#app#app[data-erp-view] .inicio-resumen-g[data-erp-mobile-three] > [data-erp-mobile-primary]{
-    grid-column:1;grid-row:1/span 2;background:color-mix(in srgb,var(--brand) 13%,var(--surface))!important
-  }
-  main#app#app[data-erp-view] .inicio-resumen-g[data-erp-mobile-three] > [data-erp-mobile-primary] .inicio-resumen-v{color:var(--brand)}
   #view.ag[data-view="contacts"] #contact-results{margin:0;padding:0;gap:0;max-height:none;overflow:visible}
   #view.ag[data-view="contacts"] #contact-results .record-row{padding:9px 5px;border-bottom:1px solid var(--line);border-radius:0;min-height:54px}
   #view.ag[data-view="contacts"] #contact-results .record-row strong{font-size:16px}
   #view.ag[data-view="contacts"] #contact-results .record-row small{font-size:14px}
   #view.ag .board-column{scroll-margin-block-start:68px}
+}
+
+/* 2.46.10 · Inicio móvil: cifras independientes y accesos con la paleta de cada módulo. */
+.mod-tile-end{display:none}
+@media (max-width:600px){
+  main#app[data-erp-view="centro"] .home-franja{padding-bottom:10px}
+  main#app[data-erp-view="centro"] .home-franja h1{font-size:clamp(25px,7vw,34px);line-height:1.04;letter-spacing:-.03em}
+  main#app[data-erp-view="centro"] .home-franja h1 em{color:var(--brand);font-style:normal}
+  main#app[data-erp-view="centro"] .inicio-resumen-h{margin-bottom:7px;gap:6px;justify-content:space-between}
+  main#app[data-erp-view="centro"] .inicio-resumen-h h2{font-size:18px;line-height:1.12}
+  main#app[data-erp-view="centro"] .inicio-editar-text{display:none}
+  main#app[data-erp-view="centro"] .inicio-resumen-acc > :is(button,a){
+    min-height:44px!important;height:auto!important;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:13px!important
+  }
+  main#app[data-erp-view="centro"] .inicio-resumen-acc [data-ir-editar]{width:44px;padding:0!important;justify-content:center}
+  main#app[data-erp-view="centro"] .inicio-resumen-acc [data-ir-editar] > :is(svg,.ic){display:inline;width:17px;height:17px}
+  main#app#app[data-erp-view="centro"] .inicio-resumen-g:not(.wg-ggrid){
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;border:0!important;border-radius:0!important;
+    background:transparent!important;overflow:visible
+  }
+  main#app#app[data-erp-view="centro"] .inicio-resumen-g:not(.wg-ggrid) > .inicio-resumen-c{
+    --cifra-acento:var(--ag-2);display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;
+    grid-template-areas:"rotulo icono" "cifra cifra" "detalle detalle";align-items:start!important;justify-content:stretch!important;gap:1px 5px;
+    margin:0!important;padding:9px 10px!important;border:1px solid var(--line)!important;border-radius:16px!important;
+    background:var(--surface)!important;color:var(--ink);box-shadow:0 2px 6px #282e4908!important
+  }
+  main#app#app[data-erp-view="centro"] .inicio-resumen-c[data-ir="sinleer"]{--cifra-acento:var(--brand)}
+  main#app#app[data-erp-view="centro"] .inicio-resumen-c[data-ir="opp"]{--cifra-acento:var(--cat-gestion)}
+  main#app#app[data-erp-view="centro"] .inicio-resumen-c > .ag-resumen-ic{
+    grid-area:icono;position:static!important;display:grid!important;place-items:center;
+    width:28px!important;height:28px!important;margin:0!important;border-radius:9px!important;color:var(--cifra-acento)!important;
+    background:color-mix(in srgb,var(--cifra-acento) 12%,var(--surface))!important;pointer-events:none
+  }
+  main#app#app[data-erp-view="centro"] .inicio-resumen-c .ag-resumen-ic svg{width:15px!important;height:15px!important}
+  main#app#app[data-erp-view="centro"] .inicio-resumen-c .inicio-resumen-l{grid-area:rotulo;color:inherit!important;font-weight:700!important;line-height:1.17!important}
+  main#app[data-erp-view="centro"] .inicio-resumen-c:not([data-erp-mobile-primary]) .inicio-resumen-l .ic{display:none}
+  main#app#app[data-erp-view="centro"] .inicio-resumen-c .inicio-resumen-v{
+    grid-area:cifra;color:inherit;font-size:clamp(21px,7vw,30px)!important;font-variant-numeric:tabular-nums;line-height:1.05!important;
+    letter-spacing:-.035em;margin:2px 0!important;white-space:normal;overflow-wrap:anywhere
+  }
+  main#app#app[data-erp-view="centro"] .inicio-resumen-c .inicio-resumen-d{grid-area:detalle;color:var(--muted);font-size:12px;line-height:1.18}
+  main#app#app[data-erp-view="centro"] .inicio-resumen-g[data-erp-mobile-three]:not(.wg-ggrid) > [data-erp-mobile-primary]{
+    grid-column:1/-1;grid-row:1;grid-template-areas:"rotulo icono" "cifra icono" "detalle detalle";
+    padding:11px 13px!important;color:white;border:0!important;
+    background:linear-gradient(112deg,#282e49 0%,#39304b 52%,#662342 100%)!important
+  }
+  main#app#app[data-erp-view="centro"] .inicio-resumen-g[data-erp-mobile-three] > .inicio-resumen-c[data-erp-mobile-primary] .inicio-resumen-v{
+    font-size:clamp(32px,9.5vw,39px)!important;letter-spacing:-.045em
+  }
+  main#app#app[data-erp-view="centro"] [data-erp-mobile-primary] .inicio-resumen-d{color:#f3e5ed}
+  main#app#app[data-erp-view="centro"] .inicio-resumen-c[data-erp-mobile-primary] > .ag-resumen-ic{width:44px!important;height:44px!important;border-radius:13px!important;color:white!important;background:#ffffff24!important;align-self:center}
+  main#app#app[data-erp-view="centro"] [data-erp-mobile-primary] .ag-resumen-ic svg{width:21px!important;height:21px!important}
+  main#app[data-erp-view="centro"] .launch-recent{margin:12px 0}
+  main#app[data-erp-view="centro"] .launch-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  main#app[data-erp-view="centro"] .launch-chip{justify-content:flex-start;min-height:44px;border-radius:11px;padding:5px 8px;line-height:1.1}
+  main#app[data-erp-view="centro"] .launch-chip svg{flex:none}
+  main#app[data-erp-view="centro"] .launch-chip svg:last-child{margin-inline-start:auto}
+  main#app .home-v2 .operations-group h2,main#app:not([data-erp-group="contratos"]) .grupo-v .operations-group h2{margin:9px 0 7px;font-size:18px!important}
+  main#app .home-v2 .operations-group h2 > span{display:none}
+  main#app .operations-home .mod-tiles,main#app:not([data-erp-group="contratos"]) .grupo-v .operations-grid{gap:8px}
+  main#app .operations-home .mod-tile:not(.mod-tile-prox),main#app:not([data-erp-group="contratos"]) .grupo-v .operation-card{
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;gap:5px 7px;min-height:77px;padding:9px;
+    border-radius:16px!important;border-color:var(--line);
+    background:linear-gradient(128deg,color-mix(in srgb,var(--module-color) 7%,var(--surface)),var(--surface) 63%);
+    box-shadow:0 2px 7px #282e4908
+  }
+  main#app .operations-home .mod-tile:not(.mod-tile-prox) .mod-tile-ic,main#app:not([data-erp-group="contratos"]) .grupo-v .operation-icon{
+    grid-column:1;grid-row:1;width:30px;height:30px;border-radius:10px;color:var(--module-color);border:1px solid color-mix(in srgb,var(--module-color) 22%,var(--line));
+    background:color-mix(in srgb,var(--module-color) 12%,var(--surface));box-shadow:none
+  }
+  main#app .operations-home .mod-tile-tx,main#app:not([data-erp-group="contratos"]) .grupo-v .operation-card > h3{grid-column:1/-1;grid-row:2}
+  main#app .operations-home .mod-tile-tx h3,main#app:not([data-erp-group="contratos"]) .grupo-v .operation-card > h3{font-size:15px;line-height:1.14}
+  main#app .operations-home .mod-tile-end,main#app:not([data-erp-group="contratos"]) .grupo-v .operation-open{grid-column:3;grid-row:1;display:grid;place-items:center;width:22px;height:22px;color:var(--module-color)}
+  main#app .operations-home .mod-tile-end svg{width:14px;height:14px}
+  main#app .operations-home .mod-tile .operation-badge,main#app:not([data-erp-group="contratos"]) .grupo-v .operation-card .operation-badge{
+    position:static;grid-column:2;grid-row:1;justify-self:end;width:auto;min-width:17px;height:17px
+  }
+  main#app .operations-home .mod-tile-prox{border-style:dashed;background:var(--surface)}
+  main#app .home-v2 .mod-tile:nth-last-child(2):nth-child(odd){grid-column:1/-1}
+  body:has(main#app[data-erp-view="centro"]) > .ft{display:none}
 }

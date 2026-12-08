@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.10 (8 dic 2026):** nuevas tarjetas para Inicio y submódulos en móvil. Las acciones comerciales se verifican en la cabecera y el historial sigue ocupando el centro de la conversación.
+
 **2.46.9 (8 dic 2026):** el formulario consulta la ficha elegida antes de rellenar los datos del convenio. Se probó con un resultado de búsqueda desactualizado y con un representante asociado a un correo compartido.
 
 **2.46.8 (8 dic 2026):** verificación del nombre actualizado en la ficha, la búsqueda de contactos, el contexto de la venta y el PDF de ASOCIM con una cuenta ficticia.
