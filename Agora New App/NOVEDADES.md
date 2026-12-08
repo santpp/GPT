@@ -1,8 +1,8 @@
 # Agora New App · novedades por versión
 
-**Novedades 2.46.5 · Observaciones en el PDF de ASOCIM (8 dic):** el cuadro vuelve junto al resumen de pago, antes del cierre y las firmas. Se puede escribir al crear o editar el convenio y conserva los saltos de línea.
+**Novedades 2.46.5 · Observaciones en el PDF de ASOCIM (8 dic):** el cuadro vuelve junto al resumen de pago, antes del cierre y las firmas. Se puede escribir al crear o editar el convenio y conserva los saltos de línea. Para mostrar la nota en un convenio ya enviado, se crea una nueva versión. Verificado en local, incluido el PDF del enlace y la copia firmada.
 
-**Novedades 2.46.4 · Contrato de servicios de StreamingNet (8 dic):** la agencia puede elegir su plantilla. Número de contrato, de factura o recibo y de abonado se quedan en blanco por defecto y el ejecutivo puede completarlos o borrarlos al editar. El PDF conserva las ocho páginas originales.
+**Novedades 2.46.4 · Contrato de servicios de StreamingNet (8 dic):** la agencia puede elegir su plantilla. Número de contrato, de factura o recibo y de abonado se quedan en blanco por defecto y el ejecutivo puede completarlos o borrarlos al editar. El PDF conserva las ocho páginas originales. Se verificó en local que el ejecutivo puede completar y borrar los tres números y que el cliente puede firmar con los tres campos vacíos.
 
 **Novedades 2.46.3 · El contacto nuevo se encuentra al instante en cualquier búsqueda (8 dic, pedido del usuario):**
 - Un contacto creado desde Ágora sale de inmediato en Contactos y en todos los buscadores de contacto (tareas, contratos, etc.), aunque la cuenta todavía no lo incluya en sus búsquedas. Ahora se recuerda 48 horas (antes 30 minutos) y la búsqueda lo encuentra sin acentos, por cualquier palabra del nombre, por correo o por teléfono en cualquier formato (0414…, 414…, +58414…).

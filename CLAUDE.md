@@ -25,7 +25,8 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 
 ## Git y entregas
 
-- Rama: `ccr-78b82221-4a0crl`. Al terminar: `git push -u origin ccr-78b82221-4a0crl` y `git push origin ccr-78b82221-4a0crl:main`.
+- Rama de trabajo `ccr-78b82221-4a0crl`. Sube los cambios probados con `git push -u origin ccr-78b82221-4a0crl`. Espera la autorización explícita del usuario antes de actualizar `main`.
+- **Estado verificado el 8 dic 2026.** ERP 2.46.5 en la rama de trabajo, con paquete y pruebas locales. `main` sigue en 2.46.3. La instalación y la verificación en producción están pendientes.
 - Los commits terminan con las líneas de atribución que indique el sistema. No pongas el nombre del modelo en código ni documentos.
 - Cada versión se entrega como **ZIP + `.sha256`**, se borra del repo el ZIP anterior (`git rm`) y se envía con SendUserFile. El manual PDF va aparte.
 
@@ -59,6 +60,7 @@ Cuando el usuario pide «prueba todo / no arregles nada»:
 ## ERP · lo esencial
 
 - **Contexto e instrucciones de desarrollo del ERP: `Agora New App/CLAUDE.md`.** Incluye el mapa del código, los dos modos de cada módulo (con y sin reporte), el **criterio único de edición**, el lenguaje visual, los pasos para cambiar de versión y las pruebas locales.
+- **Contratos (2.46.4–2.46.5).** En StreamingNet, los números de contrato, factura o recibo y abonado parten vacíos y el ejecutivo puede llenarlos o borrarlos a mano. En ASOCIM, «Observaciones» sale con sus saltos de línea en el PDF cuando tiene texto. Para incorporar la nota a un convenio ya enviado, se emite una nueva versión. Ver el [contexto de Contratos](Agora%20New%20App/CLAUDE.md#contratos--streamingnet-y-asocim-24642465).
 - Lo mínimo para no romper nada: `agora-app.js` termina en `render();` (lo nuevo va antes); permisos con `moduleAllowed`; con la subcuenta conectada, lo de la cuenta se escribe en la cuenta.
 
 ## Pruebas en local
