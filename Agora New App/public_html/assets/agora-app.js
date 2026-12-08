@@ -394,7 +394,16 @@ function paint(html, enter) {
   document.body.classList.toggle('nv-on', R.view === 'tc_resumen' && typeof TB !== 'undefined' && TB.estado === 'listo');
   // En la barra no cabe el periodo cuando la pantalla es estrecha: baja al lienzo.
   const per = MODS[R.mod]?.periodo ? `<div class="per-m">${periodBar()}</div>` : '';
-  app.innerHTML = `${per}<div class="${enter ? 'view-enter' : ''}">${html}</div>`;
+  app.dataset.erpView = R.view;
+  app.dataset.erpGroup = MODS[R.mod]?.g || R.grupo || (R.view.startsWith('agency') || R.view === 'agencia' ? 'agencia' : 'general');
+  const group = MODS[R.mod]?.g;
+  const mobileParent = R.view === 'grupo' ? ['/centro', 'Inicio']
+    : R.view === 'agencyControl' ? ['/agencia', 'Agencia']
+    : R.view.startsWith('agency') ? ['/agencia/control', AG_GOB_NOMBRE]
+    : group && group !== 'general' ? ['/modulos/' + GRUPOS[group].slug, GRUPOS[group].name] : null;
+  const mobileBack = mobileParent && !['nuevo', 'detalle', 'agencyAccount'].includes(R.view) && !html.includes('data-placeholder')
+    ? `<nav class="erp-mobile-back" aria-label="Volver"><a href="${href(mobileParent[0])}" aria-label="Volver a ${esc(mobileParent[1])}">${icon('chevL')}Volver</a><span>${esc(mobileParent[1])}</span></nav>` : '';
+  app.innerHTML = `${mobileBack}${per}<div class="${enter ? 'view-enter' : ''}">${html}</div>`;
   placeThumbs(document);
   // Agora New App: sobre «cargando», «error» o «sin acceso» no se ejecuta el código del módulo (antes, Ajustes se quedaba cargando).
   if (!app.querySelector('[data-placeholder]')) V[R.view]?.mounted?.(app);
@@ -494,7 +503,7 @@ const state = {
   usuarios: {q: '', rol: '', p: 0},
 };
 const INITIAL_VIEW_STATE = JSON.parse(JSON.stringify(state));
-const PER = 25;
+const erpPagina = normal => matchMedia('(max-width: 600px)').matches ? Math.min(8, normal) : normal;
 
 /* ---------- Contratos ---------- */
 V.contratos = {
@@ -512,7 +521,7 @@ V.contratos = {
     const pasa = c => !st.estado || (st.estado === 'PORFIRMAR' ? c.estado === 'ENVIADO' : ctEstado(c.estado, c.visto) === st.estado);
     let rows = all.filter(c => pasa(c) && (!q || norm(c.cliente + ' ' + c.correo).includes(q)));
     rows = sortRows(rows, st);
-    const page = rows.slice(st.p * PER, st.p * PER + PER);
+    const per = erpPagina(25), page = rows.slice(st.p * per, st.p * per + per);
     const acts = can('editar') ? `<a class="btn btn-cta" href="${href('/contratos/nuevo')}">${icon('plus')}${nuevoContratoTxt()}</a>` : '';
     const lede = ME.rol === 'ADMIN' ? 'Todos los convenios de la subcuenta, del más reciente al más antiguo.' : 'Ves solo los convenios que tienes asignados.';
     if (!all.length) return head(esStreamingNet() ? 'Contratos de servicios' : 'Convenios de pago', 'Contratos', lede, acts) + panel('Aún no hay contratos', '', `<p class="empty"><b>${esStreamingNet() ? 'Todavía no hay contratos' : 'Todavía no hay convenios'}</b>${can('editar') ? `Crea el primero con «${nuevoContratoTxt()}» y elige un contacto de la cuenta.` : 'Cuando te asignen uno, aparecerá aquí.'}${can('editar') ? `<br><a class="btn btn-cta" href="${href('/contratos/nuevo')}">${icon('plus')}${nuevoContratoTxt()}</a>` : ''}</p>`);
@@ -533,7 +542,7 @@ V.contratos = {
       + `<section class="panel mt"><div class="tools">${searchFld(st.q, 'Nombre o correo del cliente')}
           ${seg('estado', [['', 'Todos', all.length], ['BORRADOR', 'Borradores', nk('BORRADOR')], ['ENVIADO', 'Enviados', nk('ENVIADO')], ['VISTO', 'Vistos', nk('VISTO')], ['FIRMADO', 'Firmados', nk('FIRMADO')], ['REVOCADA', 'Revocados', nk('REVOCADA')]], st.estado, 'Filtrar por estado')}
           ${st.q || st.estado ? '<button class="btn clear" type="button" data-clear>Quitar filtros</button>' : ''}</div>
-        <div id="region">${table(cols, page, {sortKey: st.sk, sortDir: st.sd, rowHref: r => '/contratos/' + r.uid, empty: '<b>Ningún contrato coincide con la búsqueda o el filtro</b>Prueba con otro nombre o quita los filtros.<br><button class="btn btn-sm" type="button" data-clear>Quitar filtros</button>'})}${pager(st, rows.length, PER)}</div></section>`;
+        <div id="region">${table(cols, page, {sortKey: st.sk, sortDir: st.sd, rowHref: r => '/contratos/' + r.uid, empty: '<b>Ningún contrato coincide con la búsqueda o el filtro</b>Prueba con otro nombre o quita los filtros.<br><button class="btn btn-sm" type="button" data-clear>Quitar filtros</button>'})}${pager(st, rows.length, per)}</div></section>`;
   },
 };
 
@@ -554,7 +563,7 @@ V.contactos = {
     const firm = list.filter(c => c.n.FIRMADO).length, pend = list.filter(c => c.n.ENVIADO).length, solo = list.filter(c => c.total === c.n.BORRADOR).length;
     let rows = list.filter(c => !q || norm(c.nombre + ' ' + c.correo).includes(q)).map(c => ({...c, firmados: c.n.FIRMADO, pendientes: c.n.ENVIADO}));
     rows = sortRows(rows, st);
-    const page = rows.slice(st.p * PER, st.p * PER + PER);
+    const per = erpPagina(25), page = rows.slice(st.p * per, st.p * per + per);
     const cols = [
       {k: 'nombre', l: 'Cliente', sort: 1, f: (v, r) => `<span class="who-cell"><b>${esc(v)}</b><small>${esc(r.correo)}</small></span>`},
       {k: 'total', l: 'Convenios', n: 1, sort: 1, f: int},
@@ -572,7 +581,7 @@ V.contactos = {
         ${metric('Solo borradores', int(solo), 'Aún no se les envía nada')}
       </div>
       <section class="panel mt"><div class="tools">${searchFld(st.q, 'Nombre o correo')}${st.q ? '<button class="btn clear" type="button" data-clear>Quitar filtros</button>' : ''}</div>
-      <div id="region">${table(cols, page, {sortKey: st.sk, sortDir: st.sd, empty: '<b>Nadie coincide con la búsqueda</b>Prueba con otro nombre o correo.<br><button class="btn btn-sm" type="button" data-clear>Quitar filtros</button>'})}${pager(st, rows.length, PER)}</div>
+      <div id="region">${table(cols, page, {sortKey: st.sk, sortDir: st.sd, empty: '<b>Nadie coincide con la búsqueda</b>Prueba con otro nombre o correo.<br><button class="btn btn-sm" type="button" data-clear>Quitar filtros</button>'})}${pager(st, rows.length, per)}</div>
       <p class="src">Sale de tus convenios${ME.rol === 'ADMIN' ? '' : ' asignados'}, agrupados por correo. Para ver a alguien sin convenio, búscalo en la cuenta.</p></section>`;
   },
   agora() {
@@ -780,7 +789,7 @@ V.nuevo = {
   render() {
     if (!can('editar')) return noAccess();
     const s = state.nuevo ||= nuevoInicial(), c = s.elegido, f = s.f;
-    const back = `<a class="back" href="${href('/contratos')}">${icon('chevL')}Contratos</a>`;
+    const back = `<a class="back" href="${href('/contratos')}" aria-label="Volver a Contratos">${icon('chevL')}<span class="erp-mobile-back-label">Volver</span><span class="erp-desktop-back-label">Contratos</span></a>`;
     const step1 = c
       ? `<div class="chosen"><span class="ini">${esc(initials(c.nombre))}</span><span class="tx"><b>${esc(c.mano ? 'Datos escritos a mano' : c.nombre || 'Sin nombre')}</b><small>${esc(c.mano ? 'Sin contacto de la cuenta' : [c.correo, c.telefono, c.cedula].filter(Boolean).join(' · ') || 'Sin datos de contacto')}</small></span><button class="btn btn-sm" type="button" data-cambiar>Cambiar</button></div>`
       : `<p class="src" style="margin:0 0 12px">Busca ${esStreamingNet() ? 'al titular' : 'al alumno o representante'} entre los contactos de la cuenta. Si no aparece, escribe sus datos a mano.</p>
@@ -913,7 +922,7 @@ function terminosDe(d) {
 V.detalle = {
   need: () => DATA.detalle[R.uid] ? Promise.resolve() : loadDetalle(R.uid),
   render() {
-    const back = `<a class="back" href="${href('/contratos')}">${icon('chevL')}Contratos</a>`;
+    const back = `<a class="back" href="${href('/contratos')}" aria-label="Volver a Contratos">${icon('chevL')}<span class="erp-mobile-back-label">Volver</span><span class="erp-desktop-back-label">Contratos</span></a>`;
     if (this.error) return back + failed(this.error);
     const d = DATA.detalle[R.uid]; if (!d) return back + loading();
     const k = d.calculo, q = k.cuotas || [], e = d.estado, sn = d.formato === 'streamingnet';
@@ -1149,7 +1158,7 @@ V.registro = {
     const tipos = [...new Set(all.map(e => e.tipo))];
     const det = e => { const x = e.detalle || {}; return [x.numero ? `versión ${x.numero}` : '', x.version ? `versión ${x.version}` : '', x.origen ? `desde ${x.origen === 'ghl' ? 'AGORA' : x.origen}` : '', x.motivo ? String(x.motivo).replace(/_/g, ' ') : '', x.vence ? `vence ${fdate(x.vence)}` : '', x.anterior ? `antes ${(ESTADO[x.anterior]?.l || x.anterior).toLowerCase()}` : ''].filter(Boolean).join(' · '); };
     const rows = all.filter(e => (!st.tipo || e.tipo === st.tipo) && (!q || norm((e.cliente || '') + ' ' + (EVENTOS[e.tipo] || e.tipo) + ' ' + det(e)).includes(q)));
-    const page = rows.slice(st.p * 50, st.p * 50 + 50);
+    const per = erpPagina(50), page = rows.slice(st.p * per, st.p * per + per);
     const hoy = new Date().toDateString(), dHoy = all.filter(e => utc(e.creado_en)?.toDateString() === hoy).length;
     const cols = [
       {k: 'creado_en', l: 'Cuándo', f: v => `<span title="${esc(fstamp(v))}">${esc(when(v))}</span><small>${esc(fstamp(v))}</small>`},
@@ -1160,7 +1169,7 @@ V.registro = {
     return head('Actividad', 'Registro', lede, acts)
       + `<div class="grid g4">${metric('Movimientos', int(all.length), 'Los más recientes')}${metric('Hoy', int(dHoy), 'Desde la medianoche')}${metric('Firmas', int(all.filter(e => e.tipo === 'FIRMADO').length), 'En este registro')}${metric('Envíos', int(all.filter(e => e.tipo === 'ENVIADO').length), 'En este registro')}</div>`
       + `<section class="panel mt"><div class="tools">${searchFld(st.q, 'Cliente, acción o dato')}<label class="fld">Acción<select data-f="tipo"><option value="">Todas</option>${tipos.map(t => `<option value="${t}" ${st.tipo === t ? 'selected' : ''}>${esc(EVENTOS[t] || t)}</option>`).join('')}</select></label>${st.q || st.tipo ? '<button class="btn clear" type="button" data-clear>Quitar filtros</button>' : ''}</div>
-        ${table(cols, page, {empty: '<b>No hay movimientos que coincidan</b>Prueba con otra búsqueda.'})}${pager(st, rows.length, 50)}</section>`;
+        ${table(cols, page, {empty: '<b>No hay movimientos que coincidan</b>Prueba con otra búsqueda.'})}${pager(st, rows.length, per)}</section>`;
   },
 };
 
@@ -2798,7 +2807,7 @@ V.auditoria = {
     const q = norm(st.q);
     const filas = todos.filter(e => (!st.modulo || e.modulo === st.modulo) && (!st.actor || e.actor === st.actor)
       && (!q || norm(`${e.actor} ${e.objeto || ''} ${e.contacto || ''} ${e.detalle || ''}`).includes(q)));
-    const pagina = filas.slice(st.p * 50, st.p * 50 + 50);
+    const per = erpPagina(50), pagina = filas.slice(st.p * per, st.p * per + per);
 
     const cols = [
       {k: 'at', l: 'Cuándo', f: v => `<span class="who-cell"><b>${esc(when(v))}</b><small>${esc(fstamp(v))}</small></span>`},
@@ -2822,7 +2831,7 @@ V.auditoria = {
           <label class="fld">Módulo<select data-f="modulo"><option value="">Todos</option>${Object.keys(MODULOS_AUD).map(m => `<option value="${m}" ${st.modulo === m ? 'selected' : ''}>${esc(MODULOS_AUD[m])}</option>`).join('')}</select></label>
           <label class="fld">Persona<select data-f="actor"><option value="">Todas</option>${actores.map(a => `<option value="${esc(a)}" ${st.actor === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
           ${st.q || st.modulo || st.actor ? '<button class="btn clear" type="button" data-clear>Quitar filtros</button>' : ''}</div>
-        ${table(cols, pagina, {empty: '<b>No hay movimientos con estos filtros</b>Prueba con otro módulo o con otra persona.'})}${pager(st, filas.length, 50)}
+        ${table(cols, pagina, {empty: '<b>No hay movimientos con estos filtros</b>Prueba con otro módulo o con otra persona.'})}${pager(st, filas.length, per)}
         <p class="src">El registro se guarda completo en el servidor; aquí se muestran los del periodo elegido.</p></section>`;
   },
 };
@@ -5026,7 +5035,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.6').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.7').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -8374,6 +8383,13 @@ function cajaRellenar(main) {
     const celdas = [...caja.querySelectorAll(':scope > .ag-resumen, :scope > .hero, :scope > .micro, :scope > .grid > .micro, :scope > .inicio-resumen-c')]
       .filter(c => c.style.display !== 'none' && c.offsetParent !== null);
     celdas.forEach(c => c.style.removeProperty('grid-column')); caja.style.removeProperty('grid-template-columns'); caja.querySelectorAll(':scope > .grid').forEach(g => g.style.removeProperty('grid-template-columns'));
+    if (caja.matches('.inicio-resumen-g,.ag-resumen-grid,.gc-caja-g,.grid:has(> .micro)') && !caja.matches('.wg-ggrid')) {
+      const hero = celdas.length === 3 && celdas.every(c => c.parentElement === caja);
+      caja.toggleAttribute('data-erp-mobile-three', hero);
+      const inicioPorDefecto = caja.matches('.inicio-resumen-g') && celdas.map(c => c.dataset.ir).join('|') === 'sinleer|espera|opp';
+      celdas.forEach((celda, i) => celda.toggleAttribute('data-erp-mobile-primary', hero && i === (inicioPorDefecto ? 1 : 0)));
+      if (innerWidth <= 600) return;
+    }
     /* 2.45.0 · Orden de tarjetas del colega (pedido del usuario): máximo 3 por fila; con 4 tarjetas, dos filas de 2; la última fila
        se reparte el ancho por igual. En el teléfono, una columna (CSS). */
     if (innerWidth > 700 && celdas.length > 3) { const n = celdas.length, c = n === 4 ? 2 : 3; caja.style.setProperty('grid-template-columns', `repeat(${c},minmax(0,1fr))`, 'important'); }
@@ -11376,11 +11392,12 @@ function teMapearExterno(ed, ext) {
    Solo lectura: redes conectadas, cifras de los últimos 7 días (en total y por red) y publicaciones por red
    (también las nativas de Meta Business Suite que la cuenta sincroniza). No se publica ni se borra desde Ágora. Es de toda la empresa: lo ven administración y supervisión.
    ===================================================================================== */
-const REDES = {resumen: null, error: '', tipo: 'published', red: '', items: null, pagina: 0, hayMas: false, total: null, errorLista: '', cargandoMas: false};
+const REDES = {resumen: null, error: '', tipo: 'published', red: '', items: null, pagina: 0, vistaPagina: 0, hayMas: false, total: null, errorLista: '', cargandoMas: false};
 const REDES_ESTADO = {scheduled: ['Programada', 'sc-info'], published: ['Publicada', 'sc-ok'], failed: ['Con error', 'sc-bad'], draft: ['Borrador', 'sc-gray'], in_progress: ['Publicándose', 'sc-info'], in_review: ['En revisión', 'sc-warn'], deleted: ['Borrada', 'sc-gray'], notification_sent: ['Aviso enviado', 'sc-gray']};
 const REDES_TABS = [['published', 'Publicadas'], ['scheduled', 'Programadas'], ['failed', 'Con error'], ['draft', 'Borradores'], ['all', 'Todas']];
 async function redesCargarLista(mas = false) {
   const pag = mas ? REDES.pagina + 1 : 0;
+  if (!mas) REDES.vistaPagina = 0;
   try {
     const d = await agoraApi(`workspace/redes/publicaciones?tipo=${encodeURIComponent(REDES.tipo)}&red=${encodeURIComponent(REDES.red)}&pagina=${pag}`);
     REDES.items = mas ? [...(REDES.items || []), ...d.items] : d.items; REDES.pagina = pag; REDES.hayMas = !!d.hayMas; REDES.total = d.total; REDES.diag = d.diagnostico || null; REDES.cuentaVacia = !!d.cuentaVacia; REDES.errorLista = '';
@@ -11414,7 +11431,15 @@ V.redes = {
     const redesDisp = [...new Map((cuentas || []).map(x => [x.plataforma, x.red])).entries()];
     const filtroRed = redesDisp.length > 1 ? `<label class="fld redes-filtro">Red<select data-redes-red><option value="">Todas las redes</option>${redesDisp.map(([id, n]) => `<option value="${esc(id)}" ${REDES.red === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '';
     const tabs = filtroRed + `<nav class="agency-chips redes-tabs" role="tablist" aria-label="Publicaciones por estado">${REDES_TABS.map(([id, t]) => `<button type="button" role="tab" class="agency-chip-btn ${REDES.tipo === id ? 'is-active' : ''}" aria-selected="${REDES.tipo === id}" data-redes-tab="${id}">${t}</button>`).join('')}</nav>`;
-    const items = REDES.items;
+    const telefono = matchMedia('(max-width: 600px)').matches, porPagina = 8;
+    const totalLocal = REDES.items?.length || 0;
+    REDES.vistaPagina = Math.min(REDES.vistaPagina, Math.max(0, Math.ceil(totalLocal / porPagina) - 1));
+    const desde = REDES.vistaPagina * porPagina, hasta = Math.min(desde + porPagina, totalLocal);
+    const items = telefono ? REDES.items?.slice(desde, hasta) ?? null : REDES.items;
+    const haySiguiente = hasta < totalLocal || REDES.hayMas;
+    const paginas = telefono
+      ? (totalLocal > porPagina || REDES.hayMas ? `<nav class="erp-mobile-pages" aria-label="Páginas de publicaciones"><button class="btn" type="button" data-redes-paso="-1" ${REDES.vistaPagina ? '' : 'disabled'}>Anterior</button><span>${totalLocal ? `${desde + 1}–${hasta}` : ''}</span><button class="btn" type="button" data-redes-paso="1" ${!haySiguiente || REDES.cargandoMas ? 'disabled' : ''}>${REDES.cargandoMas ? 'Cargando…' : 'Siguiente'}</button></nav>` : '')
+      : (REDES.hayMas ? `<button class="btn redes-mas" type="button" data-redes-mas ${REDES.cargandoMas ? 'disabled' : ''}>${REDES.cargandoMas ? 'Cargando…' : 'Ver más'}</button>` : '');
     const lista = items === null ? '<div class="redes-lista"><span class="sk w80"></span><span class="sk w60"></span></div>'
       : REDES.errorLista ? `<p class="redes-aviso">${icon('warn')}<span>${esc(REDES.errorLista)}</span></p>`
       : !items.length ? `<p class="redes-nota">${REDES.cuentaVacia && !REDES.red ? 'La cuenta respondió sin publicaciones para leer desde Ágora, aunque en su planificador se vean. Las cifras de arriba sí las incluyen.' : REDES.tipo === 'scheduled' ? 'No hay nada programado para los próximos 60 días.' : 'No hay publicaciones con este estado en los últimos 90 días.'} </p>${Array.isArray(REDES.diag) && REDES.diag.length ? `<details class="diag"><summary>Detalle técnico (solo dueños de Ágora)</summary><ul>${REDES.diag.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`
@@ -11431,7 +11456,7 @@ V.redes = {
           const grupos = new Map(); items.forEach(p => { const k = p.red || 'Otras'; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(p); });
           if (REDES.red || grupos.size < 2) return `<ul class="redes-lista">${items.map(tarjeta).join('')}</ul>`;
           return [...grupos.entries()].map(([red, lista]) => `<h3 class="redes-grupo"><span class="redes-red redes-${esc(lista[0].plataforma)}">${esc(red)}</span><small>${NI.format(lista.length)} publicaci${lista.length === 1 ? 'ón' : 'ones'}</small></h3><ul class="redes-lista">${lista.map(tarjeta).join('')}</ul>`).join('');
-        })() + `${REDES.hayMas ? `<button class="btn redes-mas" type="button" data-redes-mas ${REDES.cargandoMas ? 'disabled' : ''}>${REDES.cargandoMas ? 'Cargando…' : 'Ver más'}</button>` : ''}`;
+        })() + paginas;
     return cabeza
       + campanasHtml()
       + `<div class="mt">${panel('Redes conectadas', 'Se conectan y se vuelven a conectar en la cuenta de la subcuenta.', `<ul class="redes-cuentas">${chips}</ul>`)}</div>`
@@ -11443,6 +11468,15 @@ V.redes = {
     root.querySelectorAll('.redes-img').forEach(img => { const quitar = () => img.remove(); if (img.complete && !img.naturalWidth) quitar(); else img.addEventListener('error', quitar, {once: true}); });
     root.querySelector('[data-redes-red]')?.addEventListener('change', async e => { REDES.red = e.target.value; REDES.items = null; repaint(); await redesCargarLista(); repaint(); });
     root.querySelectorAll('[data-redes-tab]').forEach(b => b.onclick = async () => { if (REDES.tipo === b.dataset.redesTab) return; REDES.tipo = b.dataset.redesTab; REDES.items = null; repaint(); await redesCargarLista(); repaint(); });
+    root.querySelectorAll('[data-redes-paso]').forEach(b => b.onclick = async () => {
+      const paso = Number(b.dataset.redesPaso), siguiente = REDES.vistaPagina + paso;
+      const espera = REDES.items?.length <= siguiente * 8;
+      if (espera) { REDES.cargandoMas = true; repaint(); await redesCargarLista(true); REDES.cargandoMas = false; }
+      if (R.view !== 'redes') return;
+      if (siguiente >= 0 && siguiente * 8 < (REDES.items?.length || 0)) REDES.vistaPagina = siguiente;
+      repaint();
+      $('#app .redes-tabs')?.scrollIntoView({block:'start'});
+    });
     root.querySelector('[data-redes-mas]')?.addEventListener('click', async () => { REDES.cargandoMas = true; repaint(); await redesCargarLista(true); REDES.cargandoMas = false; repaint(); });
 
     root.querySelector('[data-redes-reintentar]')?.addEventListener('click', () => { REDES.resumen = null; REDES.items = null; repaint(); V.redes.need().then(repaint); });
@@ -12033,11 +12067,51 @@ Object.values(MODS).forEach(m => { if (m && GRUPOS[m.g] && m.g !== 'general') m.
 (function tablasComoFichas() {
   if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return;
   const NO = '.matriz, .heat, .cfg-t, .mg-mapa, .mg-errs, .prod-t';
+  const pageSize = 8, pages = new WeakMap();
+  function paginar(t) {
+    const wrap = t.parentElement;
+    if (!wrap?.classList.contains('tw') || wrap.nextElementSibling?.matches('.pager')) return;
+    const rows = [...t.tBodies].flatMap(b => [...b.rows]).filter(r => !r.hidden);
+    let pager = pages.get(t);
+    if (rows.length <= pageSize || t.matches('[data-editable], .tabla-ed') || t.querySelector('tbody :is(input,textarea,select,[contenteditable="true"])')) {
+      pager?.nav.remove();
+      pages.delete(t);
+      rows.forEach(r => r.removeAttribute('data-erp-mobile-hidden'));
+      return;
+    }
+    if (!pager) {
+      const nav = document.createElement('nav');
+      nav.className = 'erp-mobile-pages';
+      nav.setAttribute('aria-label', 'Páginas de registros');
+      nav.innerHTML = '<button type="button" class="btn" data-step="-1">Anterior</button><span aria-live="polite"></span><button type="button" class="btn" data-step="1">Siguiente</button>';
+      pager = { page: 0, nav };
+      nav.addEventListener('click', e => {
+        const button = e.target.closest('[data-step]');
+        if (!button || button.disabled) return;
+        pager.page += Number(button.dataset.step);
+        paginar(t);
+        if (button.disabled) nav.querySelector('button:not(:disabled)')?.focus({preventScroll: true});
+        wrap.scrollIntoView({block:'start'});
+      });
+      pages.set(t, pager);
+      wrap.after(nav);
+    }
+    const total = Math.ceil(rows.length / pageSize);
+    pager.page = Math.min(pager.page, total - 1);
+    const from = pager.page * pageSize;
+    rows.forEach((r, i) => r.toggleAttribute('data-erp-mobile-hidden', i < from || i >= from + pageSize));
+    const label = `${from + 1}–${Math.min(from + pageSize, rows.length)} de ${rows.length}`;
+    const status = pager.nav.querySelector('span');
+    if (status.textContent !== label) status.textContent = label;
+    pager.nav.querySelector('[data-step="-1"]').disabled = pager.page === 0;
+    pager.nav.querySelector('[data-step="1"]').disabled = pager.page >= total - 1;
+  }
   const limpio = th => { const c = th.cloneNode(true); c.querySelectorAll('.te-thm, [aria-hidden="true"], .sr-only').forEach(x => x.remove()); return (c.textContent || '').replace(/[↑↓⋮▲▼]/g, '').replace(/\s+/g, ' ').trim(); };
   const marcar = root => {
     root.querySelectorAll('.tw table').forEach(t => {
       if (t.matches(NO)) return;
       const ths = [...(t.tHead?.rows[0]?.cells || [])];
+      paginar(t);
       if (ths.length < 4) { t.classList.remove('t-fichas'); return; }
       const nombres = ths.map(limpio);
       t.classList.add('t-fichas');

@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.7 · ERP móvil (8 dic):** Inicio y módulos en tarjetas compactas de dos columnas, cifras con jerarquía y color por sección, gráficos más contenidos, tablas livianas y paginación móvil. Arriba del chat quedan «Volver», el nombre y «Ficha». Las acciones comerciales y la respuesta siguen abajo.
+
 **Novedades 2.46.6 · Bandeja móvil (8 dic):** lista compacta con páginas de ocho conversaciones, estados visibles y chat a pantalla completa. Arriba queda «Volver». El nombre, «Ficha» y las acciones comerciales quedan junto a la respuesta. El historial se desplaza por separado.
 
 **Novedades 2.46.5 · Observaciones en el PDF de ASOCIM (8 dic):** el cuadro vuelve junto al resumen de pago, antes del cierre y las firmas. Se puede escribir al crear o editar el convenio y conserva los saltos de línea. Para mostrar la nota en un convenio ya enviado, se crea una nueva versión. Verificado en local, incluido el PDF del enlace y la copia firmada.

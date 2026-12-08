@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.7 · Vista móvil:** se reduce el desborde lateral y la altura de tablas y tarjetas. El nombre y «Ficha» vuelven a la cabecera del chat a pantalla completa.
+
 - **2.46.6 · Bandeja móvil:** el historial recupera espacio cuando se abre una conversación. El cuadro de respuesta acompaña al teclado y sus campos usan 16 px para evitar el zoom automático de iOS.
 
 - **2.46.5 · ASOCIM:** el convenio guardaba las observaciones, pero el PDF no las imprimía. Se incorporan al documento y a la huella al emitir una versión nueva. Los envíos previos conservan su PDF y su huella.

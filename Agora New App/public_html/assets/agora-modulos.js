@@ -2541,16 +2541,20 @@
         const header = $(".live-chat-header");
         const back = $("#live-back");
         const top = $(".live-phone-top");
+        const identity = header.querySelector("h2").parentElement;
+        const contact = $("#live-contact-toggle");
         const historyActions = $(".live-history-actions");
         const log = $("#live-log");
         arrangeChat = () => {
           if (phone.matches && back.parentElement !== top) {
-            top.append(back);
+            top.append(back, identity, contact);
             panel.prepend(top);
             log.prepend(historyActions);
             log.after(header);
           } else if (!phone.matches && back.parentElement !== header) {
             header.prepend(back);
+            header.querySelector(":scope > .avatar").after(identity);
+            header.append(contact);
             panel.prepend(header);
             log.before(historyActions);
           }
@@ -3523,7 +3527,10 @@
     }
 
     const loadTags=()=>request(`workspace/tags?connectionId=${encodeURIComponent(connection)}`).then(r=>asList(r.items));
-    let shown=[],page=1;
+    let shown=[],page=1,phonePage=0,lastPaint=null;
+    const phone=matchMedia("(max-width: 600px)");
+    const pageSize=8;
+    const changePhone=()=>{phonePage=0;if(active()&&lastPaint)paint(...lastPaint)};
     /* Agora New App 2.8.17: filtro «Entraron» (fecha de alta en la cuenta). Se recuerda mientras dure la sesión. */
     const SINCE_TXT={hoy:'hoy',['7d']:'en los últimos 7 días',['30d']:'en los últimos 30 días'};
     const describe=(data,search)=>{
@@ -3537,27 +3544,38 @@
     };
     function paint(data,search){
       $('#contact-feedback').textContent=describe(data,search);
-      $('#contact-results').innerHTML=rows(shown)+(data.hasMore?'<button type="button" class="live-more" id="contact-more">Ver más</button>':'');
+      lastPaint=[data,search];
+      const start=phonePage*pageSize, end=Math.min(start+pageSize,shown.length);
+      const localNext=end<shown.length;
+      const pages=phone.matches&&(shown.length>pageSize||data.hasMore)
+        ? `<nav class="erp-mobile-pages" aria-label="Páginas de contactos"><button type="button" class="btn" id="contact-prev" ${phonePage?'':'disabled'}>Anterior</button><span>${shown.length?`${start+1}–${end}`:''}</span><button type="button" class="btn" id="contact-more" ${localNext||data.hasMore?'':'disabled'}>Siguiente</button></nav>`
+        : !phone.matches&&data.hasMore?'<button type="button" class="live-more" id="contact-more">Ver más</button>':'';
+      $('#contact-results').innerHTML=rows(phone.matches?shown.slice(start,end):shown)+pages;
       bindRows();
-      const more=$('#contact-more');
-      if(more)more.onclick=()=>{more.disabled=true;more.textContent='Cargando…';load(search,page+1)};
+      const prev=$('#contact-prev'), more=$('#contact-more');
+      if(prev)prev.onclick=()=>{phonePage--;paint(data,search);$('#contact-results').scrollIntoView({block:'start'})};
+      if(more)more.onclick=()=>{
+        if(phone.matches&&localNext){phonePage++;paint(data,search);$('#contact-results').scrollIntoView({block:'start'});return}
+        more.disabled=true;more.textContent='Cargando…';load(search,page+1,phone.matches)
+      };
     }
-    async function load(search='',next=1){
+    async function load(search='',next=1,advance=false){
       const version=++generation;
-      if(next===1){$('#contact-feedback').textContent='';if(!$('#contact-results').children.length||$('#contact-results .sk-wrap'))$('#contact-results').innerHTML=skeleton('list',7);}
+      if(next===1){phonePage=0;lastPaint=null;$('#contact-feedback').textContent='';if(!$('#contact-results').children.length||$('#contact-results .sk-wrap'))$('#contact-results').innerHTML=skeleton('list',7);}
       try{
         const since=workspace.contactSince||'';let tz='UTC';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch{}
         const data=await request(`workspace/contacts?connectionId=${encodeURIComponent(connection)}${search?'&query='+encodeURIComponent(search):''}${next>1?'&page='+next:''}${since?'&since='+since+'&tz='+encodeURIComponent(tz):''}`);
         if(!active()||version!==generation)return;
         const items=asList(data.items);
-        if(next===1)shown=items;else{const seen=new Set(shown.map(c=>c.id));shown=shown.concat(items.filter(c=>!seen.has(c.id)))}
+        if(next===1)shown=items;else{const seen=new Set(shown.map(c=>c.id));shown=shown.concat(items.filter(c=>!seen.has(c.id)));if(advance&&shown.length>(phonePage+1)*pageSize)phonePage++}
         page=next;
         paint(data,search);
+        if(advance)$('#contact-results').scrollIntoView({block:'start'});
       }catch(error){
         if(!active()||version!==generation)return;
         $('#contact-feedback').textContent=friendly(error);
         if(next===1)$('#contact-results').innerHTML='';
-        else{const more=$('#contact-more');if(more){more.disabled=false;more.textContent='Ver más'}}
+        else{const more=$('#contact-more');if(more){more.disabled=false;more.textContent=phone.matches?'Siguiente':'Ver más'}}
         if(error.status===401)window.dispatchEvent(new Event('agora:logout'));
       }
     }
@@ -3735,7 +3753,8 @@
     // The term is only sent once typing settles, so a search costs one read.
     $('#contact-search').oninput=e=>{clearTimeout(timer);const value=searchText(e.target.value);timer=setTimeout(()=>load(value),450)};
     container.querySelectorAll('[data-since]').forEach(b=>b.onclick=()=>{workspace.contactSince=b.dataset.since||null;container.querySelectorAll('[data-since]').forEach(n=>{const on=n===b;n.classList.toggle('is-active',on);n.setAttribute('aria-pressed',String(on))});load(searchText($('#contact-search').value))});
-    container.agoraLiveDispose=()=>{clearTimeout(timer);container.agoraViewInstance=null};
+    phone.addEventListener('change',changePhone);
+    container.agoraLiveDispose=()=>{clearTimeout(timer);phone.removeEventListener('change',changePhone);container.agoraViewInstance=null};
     await load();
     if(workspace.pendingContact){const id=workspace.pendingContact;workspace.pendingContact=null;open(id)}
   }
@@ -3870,7 +3889,7 @@
     try{csrf=(await request('me')).csrf||''}catch{}
 
     // Filtros y búsqueda de esta pantalla (sólo en el navegador, sobre las oportunidades ya cargadas).
-    const ui={q:'',who:'',stage:'',collapsed:new Set(),move:null};
+    const ui={q:'',who:'',stage:'',collapsed:new Set(),pages:new Map(),move:null};
     const digits=t=>String(t??'').replace(/\D/g,'');
     /** Nombre, correo o teléfono: sin importar mayúsculas, acentos ni cómo esté escrito el número. */
     const matches=(item,q)=>{
@@ -3914,19 +3933,32 @@
       const shown=ui.stage?counted.filter(x=>String(x.stage.id??'none')===ui.stage):counted;
       const shownTotal=counted.reduce((n,x)=>n+x.items.length,0);
       const whoOptions=who.length+(hasUnassigned&&who.length?1:0)>1;
+      const phone=matchMedia("(max-width: 600px)").matches;
+      const lane=(items,key)=>{
+        const size=8, total=Math.max(1,Math.ceil(items.length/size)), page=Math.min(ui.pages.get(key)||0,total-1);
+        ui.pages.set(key,page);
+        const start=page*size, end=Math.min(start+size,items.length);
+        const subset=phone?items.slice(start,end):items;
+        const pager=phone&&total>1?`<nav class="erp-mobile-pages" aria-label="Páginas de esta etapa"><button type="button" class="btn" data-lane-step="-1" data-lane="${esc(key)}" ${page?'':'disabled'}>Anterior</button><span>${start+1}–${end} de ${items.length}</span><button type="button" class="btn" data-lane-step="1" data-lane="${esc(key)}" ${page+1<total?'':'disabled'}>Siguiente</button></nav>`:'';
+        return subset.map(item=>card(item,canEdit,data.stages)).join('')+pager;
+      };
       container.innerHTML=`<div class="live-toolbar board-selects"><label>Embudo<select id="board-pipeline">${data.pipelines.map(p=>`<option value="${esc(p.id)}"${p.id===data.pipelineId?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
         ${whoOptions?`<label>Responsable<select id="board-who"><option value="">Todos</option>${who.map(n=>`<option value="${esc(n)}"${ui.who===n?' selected':''}>${esc(n)}</option>`).join('')}${hasUnassigned?`<option value="none"${ui.who==='none'?' selected':''}>Sin responsable</option>`:''}</select></label>`:''}
         <label>Etapa<select id="board-stage"><option value="">Todas las etapas · ${shownTotal}</option>${counted.map(({stage,items})=>{const k=String(stage.id??'none');return `<option value="${esc(k)}"${ui.stage===k?' selected':''}>${esc(stage.name)} · ${items.length}</option>`}).join('')}</select></label></div>
        <div class="board-tools"><label class="search board-search"><span aria-hidden="true">⌕</span><input id="board-search" type="search" inputmode="search" autocomplete="off" placeholder="Buscar por nombre, teléfono o correo" value="${esc(ui.q)}" aria-label="Buscar oportunidades"></label>
         ${filtered||ui.stage?'<button type="button" class="board-clear" id="board-clear">Quitar filtros</button>':''}</div>
        <p class="live-feedback" role="status">${esc(filtered?`${shownTotal} de ${allItems.length} oportunidades`:note)}${notice?' · '+esc(notice):''}</p>${panel}
-       <div class="kanban">${shown.map(({stage,items})=>{const key=String(stage.id??'none'),closed=ui.collapsed.has(key)&&!ui.stage;return `<section class="board-column${closed?' collapsed':''}" id="stage-${esc(key)}"><button type="button" class="board-stage-h" data-toggle="${esc(key)}" aria-expanded="${!closed}"><span class="board-stage-name">${esc(stage.name)}</span><span class="board-stage-meta">${items.length}${filtered?'':` · ${esc(amount(stage.value)??'0')}`}</span>${ICONS.chevron}</button><div class="board-stage-body">${items.map(item=>card(item,canEdit,data.stages)).join('')||`<p class="board-empty">${filtered?'Nada coincide':'Sin oportunidades'}</p>`}</div></section>`}).join('')}</div>`;
+       <div class="kanban">${shown.map(({stage,items})=>{const key=String(stage.id??'none'),closed=ui.collapsed.has(key)&&!ui.stage;return `<section class="board-column${closed?' collapsed':''}" id="stage-${esc(key)}"><button type="button" class="board-stage-h" data-toggle="${esc(key)}" aria-expanded="${!closed}"><span class="board-stage-name">${esc(stage.name)}</span><span class="board-stage-meta">${items.length}${filtered?'':` · ${esc(amount(stage.value)??'0')}`}</span>${ICONS.chevron}</button><div class="board-stage-body">${lane(items,key)||`<p class="board-empty">${filtered?'Nada coincide':'Sin oportunidades'}</p>`}</div></section>`}).join('')}</div>`;
       const rerender=()=>{const at=container.querySelector('#board-search')===document.activeElement;show();if(at){const i=container.querySelector('#board-search');i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
       let searchTimer=null;
-      container.querySelector('#board-search').oninput=e=>{clearTimeout(searchTimer);const v=e.target.value;searchTimer=setTimeout(()=>{ui.q=v;rerender()},180)};
-      const whoSelect=container.querySelector('#board-who');if(whoSelect)whoSelect.onchange=e=>{ui.who=e.target.value;show()};
+      container.querySelector('#board-search').oninput=e=>{clearTimeout(searchTimer);const v=e.target.value;searchTimer=setTimeout(()=>{ui.q=v;ui.pages.clear();rerender()},180)};
+      const whoSelect=container.querySelector('#board-who');if(whoSelect)whoSelect.onchange=e=>{ui.who=e.target.value;ui.pages.clear();show()};
       container.querySelector('#board-stage').onchange=e=>{ui.stage=e.target.value;show()};
-      const clear=container.querySelector('#board-clear');if(clear)clear.onclick=()=>{ui.q='';ui.who='';ui.stage='';show()};
+      const clear=container.querySelector('#board-clear');if(clear)clear.onclick=()=>{ui.q='';ui.who='';ui.stage='';ui.pages.clear();show()};
+      container.querySelectorAll('[data-lane-step]').forEach(b=>b.onclick=()=>{
+        const key=b.dataset.lane;ui.pages.set(key,(ui.pages.get(key)||0)+Number(b.dataset.laneStep));ui.move=null;show();
+        container.querySelector(`#stage-${CSS.escape(key)}`)?.scrollIntoView({block:'start'});
+      });
       container.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{const k=b.dataset.toggle;ui.collapsed.has(k)?ui.collapsed.delete(k):ui.collapsed.add(k);show()});
       container.querySelectorAll('[data-edit-opportunity]').forEach(el=>{
         const open=()=>edit(el.dataset.editOpportunity);

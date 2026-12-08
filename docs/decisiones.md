@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.7 · ERP móvil (usuario, 8 dic):** aplicar el rediseño a los demás módulos y a Agencia. En el chat, «Volver», el nombre y «Ficha» van arriba. Las acciones de oportunidad siguen junto a la respuesta.
+
 - **2.46.6 · Bandeja móvil (usuario, 8 dic):** chat a pantalla completa con «Volver» arriba y las acciones de contacto junto a la respuesta. Historial con desplazamiento propio y lista móvil paginada. Se reutilizan los SVG existentes.
 
 - **2.46.5 · ASOCIM (usuario, 8 dic):** observaciones opcionales en el PDF, al lado del resumen de pago y antes del cierre. Se conserva el documento que ya se envió.

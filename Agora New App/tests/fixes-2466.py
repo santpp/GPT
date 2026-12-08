@@ -60,6 +60,7 @@ with sync_playwright() as pw:
         rows = p.locator('#live-list .live-conversation')
         rows.first.wait_for()
         p.evaluate("document.getElementById('layer')?.replaceChildren()")
+        p.locator('#ag-entrada').wait_for(state='hidden')
         assert rows.count() == 8
         primera = rows.first.get_attribute('data-live-id')
         p.get_by_role('button', name='Siguiente').click()
@@ -72,10 +73,12 @@ with sync_playwright() as pw:
         p.locator('#live-bubbles .bubble').first.wait_for()
         p.wait_for_function('() => document.querySelector("#live-messages").getBoundingClientRect().top <= 2')
         m = medidas(p)
-        assert m['topButtons'] == ['Volver'] and m['start'] <= 2 and m['footer'] > m['nav'], m
+        assert m['topButtons'] == ['Volver', 'Ficha'] and m['start'] <= 2 and m['footer'] > m['nav'], m
         assert m['composer'] <= m['viewport'] + 1 and m['messages'] > height / 2, m
         assert m['scrollWidth'] == width and m['scale'] == 1 and m['font'] == '16px', m
-        assert p.locator('.live-chat-header h2').is_visible()
+        assert p.locator('#tb').is_hidden() and p.locator('#tabbar').is_hidden()
+        assert p.locator('.live-phone-top h2').is_visible()
+        assert p.locator('.live-phone-top #live-contact-toggle').is_visible()
         for sel in ('#live-contact-toggle', '#live-won', '#live-lost'):
             button = p.locator(sel)
             assert button.is_visible() and button.bounding_box()['height'] >= 44, sel

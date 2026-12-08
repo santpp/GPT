@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.6 (8 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.7 (8 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -182,7 +182,9 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **ASOCIM.** El campo opcional «Observaciones» indica que el texto aparece en el PDF del convenio. El cuadro «OBSERVACIONES» va a la derecha del resumen de pago y antes de «CIERRE Y FIRMAS». Si la nota está vacía, se omite el cuadro. Se mantienen los saltos de línea, el texto largo se ajusta al ancho y el cuadro puede continuar en otra página para respetar el pie y las firmas.
 - **Verificación.** Comprueba StreamingNet con los tres campos vacíos y con números escritos a mano, en escritorio y teléfono. En ASOCIM, compara el PDF con una nota de varias líneas y con el campo vacío. Verifica la vista previa, el PDF del enlace y el PDF firmado.
 
-**Bandeja móvil (2.46.6).** Ocho conversaciones por página. Se distinguen las no leídas en vino y «Por responder» en ámbar. Al abrir una conversación queda «Volver» arriba. Los mensajes ocupan el espacio central con sus fechas y desplazamiento propio. El nombre, «Ficha», recordatorio y acciones comerciales quedan junto al cuadro de respuesta. Los campos miden al menos 16 px y el chat se adapta al alto del área visible. Se conservan los SVG del ERP.
+**Bandeja móvil (2.46.6).** Ocho conversaciones por página. Se distinguen las no leídas en vino y «Por responder» en ámbar. Al abrir una conversación, la cabecera propia del chat contiene «Volver», el nombre y «Ficha». Los mensajes ocupan el espacio central con sus fechas y desplazamiento propio. El recordatorio y las acciones comerciales quedan junto al cuadro de respuesta. Los campos miden al menos 16 px y el chat se adapta al alto del área visible. Se conservan los SVG del ERP.
+
+**Inicio, módulos y Agencia en el teléfono (2.46.7).** Los módulos se abren desde botones compactos de dos columnas con los SVG existentes. Los datos destacados toman el color de su sección, las descripciones y valores secundarios siguen visibles y los listados largos usan páginas. «Volver» tiene una zona táctil de 44 px. Los cambios se aplican hasta 600 px de ancho.
 
 ## 5. Forma, espacio y toque
 

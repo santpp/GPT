@@ -4,7 +4,8 @@
 
 ## ERP móvil (8 de diciembre de 2026)
 
-- **2.46.6 · Primera etapa aplicada:** Bandeja con ocho conversaciones por página, prioridad visual para no leídas y chat a pantalla completa con acciones al pie. Los demás módulos móviles están en revisión visual.
+- **2.46.6 · Primera etapa aplicada:** Bandeja con ocho conversaciones por página, prioridad visual para no leídas y chat a pantalla completa con acciones al pie. La cabecera se ajustó en 2.46.7.
+- **2.46.7 · Rediseño móvil aplicado:** Inicio, módulos, submódulos y Agencia comparten los nuevos patrones. En el chat, «Volver», el nombre y «Ficha» van arriba. Pendiente instalar y validar en teléfonos reales.
 
 ## Avances de Contratos (8 de diciembre de 2026)
 

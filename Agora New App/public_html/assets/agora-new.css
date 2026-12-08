@@ -1981,3 +1981,141 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 @media (max-width:600px){
   #view.ag .live-chat-day{display:block;align-self:center;flex:none;padding:3px 9px;border-radius:20px;background:var(--surface);color:var(--muted);font-size:12px;font-weight:650}
 }
+
+/* 2.46.7 · El chat ocupa el lienzo. Nombre y ficha en la franja superior; acciones comerciales al pie. */
+@media(max-width:600px){
+  #view.ag .live-phone-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
+  #view.ag .live-phone-top > div{min-width:0}
+  #view.ag .live-phone-top h2{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:1.15;font-weight:720}
+  #view.ag .live-phone-top p{margin:1px 0 0;font-size:12px;line-height:1.1}
+  #view.ag .live-phone-top #live-contact-toggle{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--fill-3);color:var(--ink);font-weight:680}
+  #view.ag .live-phone-top #live-contact-toggle .assign-text{display:inline}
+  #view.ag #live-messages .live-chat-header{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+  #view.ag #live-messages #live-won{grid-row:1;grid-column:1}
+  #view.ag #live-messages #live-lost{grid-row:1;grid-column:2}
+  #view.ag #live-messages #live-recordar{grid-row:1;grid-column:3}
+  #view.ag .live-phone-top #live-back{padding-inline:9px}
+}
+
+/* 2.46.7 · Rediseño móvil del ERP. La misma navegación, métricas y controles se adaptan al área táctil. */
+.erp-mobile-back,.erp-mobile-pages{display:none}
+@media(max-width:600px){
+  :root:not(.is-auth) body{overscroll-behavior-x:none;overflow-x:clip;touch-action:pan-x pan-y}
+  main#app[data-erp-view]{min-width:0;padding-inline:12px;--mobile-accent:var(--ag-2)}
+  main#app[data-erp-group="ingresos"]{--mobile-accent:var(--cat-ventas)}
+  main#app[data-erp-group="facturacion"]{--mobile-accent:var(--cat-facturacion)}
+  main#app[data-erp-group="clientes"]{--mobile-accent:var(--cat-clientes)}
+  main#app[data-erp-group="gestion"]{--mobile-accent:var(--cat-gestion)}
+  main#app[data-erp-group="contratos"]{--mobile-accent:var(--cat-contratos)}
+  main#app[data-erp-group="administracion"]{--mobile-accent:var(--cat-admin)}
+  :root:not(.is-auth) :is(#app,#layer) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),textarea,select){font-size:max(16px,1em)!important}
+  main#app .erp-mobile-back{display:flex;align-items:center;gap:8px;margin:0 0 9px;color:var(--muted);font-size:13px;font-weight:650}
+  main#app :is(.erp-mobile-back a,a.back,.grupo-crumbs > a){
+    display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:24px;
+    background:var(--surface);color:var(--ink);font-size:15px;font-weight:690;text-decoration:none
+  }
+  main#app .erp-mobile-back a{flex:none}
+  main#app :is(.erp-mobile-back a,a.back,.grupo-crumbs > a) .ic{width:17px;height:17px}
+  main#app :is(.erp-mobile-back a,a.back,.grupo-crumbs > a):active{background:var(--brand-soft);color:var(--brand)}
+  main#app .erp-mobile-pages{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;margin:7px 0 14px;text-align:center;color:var(--muted);font-size:13px}
+  main#app .erp-mobile-pages button,main#app .pager button{min-height:44px}
+  main#app .pager{gap:6px;flex-wrap:wrap}
+  main#app tr[data-erp-mobile-hidden]{display:none!important}
+  main#app .tw{scroll-margin-block-start:68px}
+  main#app .tw:not(:has(> table.t-fichas)){overscroll-behavior-inline:contain}
+  main#app table.t-fichas tr{padding:9px 11px;margin-bottom:7px;border-radius:13px;border-inline-start:3px solid color-mix(in srgb,var(--mobile-accent) 46%,var(--line))}
+  main#app table.t-fichas td{padding-block:4px!important;min-width:0;overflow-wrap:anywhere}
+  main#app table.t-fichas td:first-child{padding-bottom:5px!important;margin-bottom:2px;color:var(--ink);font-weight:670}
+  main#app table.t-fichas td[data-label]::before{max-width:43%;flex-shrink:1}
+  main#app table.t-fichas :is(td > a,td > span,td > small){min-width:0;overflow-wrap:anywhere;white-space:normal}
+  main#app table.t-fichas :is(td > .btn,td > button){min-height:44px;max-width:100%;white-space:normal}
+  main#app .mod-h{gap:6px;margin-bottom:10px;align-items:flex-start}
+  main#app .mod-h .t-module{margin-bottom:3px;font-size:26px;line-height:1.08;overflow-wrap:anywhere}
+  main#app .mod-h :is(.acts,.form-ft){gap:5px;flex-wrap:wrap}
+  main#app .mod-h .btn{min-height:44px;padding-inline:10px;white-space:normal}
+  main#app :is(.tools,.record-actions,.panel-h,.actions){min-width:0;flex-wrap:wrap;gap:6px}
+  main#app :is(.panel,.records-list,.records-record,.agency-card){min-width:0;max-width:100%}
+  main#app .panel{padding:12px}
+  main#app .panel-h{margin-bottom:9px}
+  main#app :is(.t-panel,.t-sec,h2){overflow-wrap:anywhere}
+  main#app .launch-layout.launch-no-rail{min-width:0;padding:0}
+  main#app .launch-layout.launch-no-rail .launch-content{min-width:0;padding:0}
+  main#app .operations-home .operations-heading{padding:0 0 9px}
+  main#app .home-franja :is(.home-brand-logo,.home-franja-sep,.home-franja-lede,.home-brand-client){display:none}
+  main#app .home-franja h1{margin:0;font-size:25px;line-height:1.1}
+  main#app .operations-home .operations-group h2{margin:7px 0;font-size:16px!important;font-weight:700!important}
+  main#app .operations-home .launch-recent{margin:7px 0 9px}
+  main#app .operations-home .launch-chips{gap:4px}
+  main#app .operations-home .launch-empty{display:none}
+  main#app .operations-home .launch-chip{max-width:100%;min-height:38px;padding:4px 8px;white-space:normal}
+  main#app .operations-home .mod-tiles,main#app .grupo-v .operations-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  main#app .mod-tiles .mod-tile,main#app .grupo-v .operations-grid .operation-card{
+    display:flex;flex-direction:row;align-items:center;min-width:0;min-height:57px;gap:6px;padding:8px;border-radius:13px!important;
+    background:color-mix(in srgb,var(--module-color) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--module-color) 18%,var(--line))
+  }
+  main#app .mod-tiles .mod-tile::before{display:none}
+  main#app .mod-tiles .mod-tile-tx{min-width:0;flex:1}
+  main#app :is(.mod-tiles .mod-tile-tx h3,.grupo-v .operation-card h3){font-size:14px;line-height:1.1;overflow-wrap:anywhere;margin:0}
+  main#app .mod-tiles .mod-tile:not(.mod-tile-prox) :is(.mod-tile-tx > p,.mod-tile-subs,.mod-tile-ft),main#app .grupo-v .operation-card > p{display:none}
+  main#app .mod-tiles .mod-tile-prox{grid-column:1/-1}
+  main#app .mod-tiles .mod-tile-prox .mod-tile-tx p{font-size:12px;margin:2px 0 0}
+  main#app :is(.mod-tiles .mod-tile,.grupo-v .operation-card) .operation-badge{top:3px;right:4px;font-size:10px;min-width:15px;height:15px;padding-inline:3px}
+  main#app :is(.mod-tiles .mod-tile-ic,.grupo-v .operation-icon){width:29px;height:29px;border-radius:8px;flex:none;margin:0}
+  main#app .grupo-v .operation-icon svg{width:17px;height:17px}
+  main#app .grupo-v .operation-open{margin-left:auto;font-size:0;gap:0}
+  main#app .grupo-v .operation-open .ic{width:14px;height:14px}
+  main#app .grupo-v .grupo-crumbs{display:none}
+  main#app .grupo-v .grupo-head{padding:10px;margin:0 0 9px;gap:9px}
+  main#app .grupo-v .grupo-head .grupo-ic{width:36px;height:36px;flex:none}
+  main#app .grupo-v .grupo-head h1{font-size:23px;margin:0}
+  main#app .grupo-v .grupo-head :is(.operations-eyebrow,.operations-lede){display:none}
+  main#app .grupo-v .grupo-otros{margin-top:12px}
+  main#app .inicio-resumen{padding:0;background:transparent;border:0}
+  main#app .inicio-resumen-h{gap:5px;align-items:center}
+  main#app .inicio-resumen-h h2{font-size:16px}
+  main#app .inicio-resumen-acc{width:auto;gap:5px;justify-content:flex-start;flex-wrap:wrap}
+  main#app .inicio-resumen-acc :is(a,button){min-height:44px;padding-inline:8px}
+  main#app#app[data-erp-view] :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.grid:has(> .micro)):not(.wg-ggrid){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0}
+  main#app#app[data-erp-view] :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.grid:has(> .micro)):not(.wg-ggrid):has(> :only-child){grid-template-columns:minmax(0,1fr)!important}
+  main#app#app[data-erp-view] [data-erp-mobile-three]{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)!important}
+  main#app#app[data-erp-view] [data-erp-mobile-three] > [data-erp-mobile-primary]{grid-row:span 2;background:color-mix(in srgb,var(--mobile-accent) 13%,var(--surface))!important}
+  main#app#app[data-erp-view] :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.grid:has(> .micro)):not(.wg-ggrid) > .cel{padding:9px 7px!important;min-height:0!important;min-width:0}
+  main#app#app[data-erp-view] :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.grid:has(> .micro)):not(.wg-ggrid) .cel :is(.ag-resumen-v,.inicio-resumen-v,.t-metric){
+    font-size:clamp(20px,7vw,29px)!important;line-height:1.08;margin:3px 0!important;overflow-wrap:anywhere
+  }
+  main#app#app[data-erp-view] [data-erp-mobile-three] > [data-erp-mobile-primary] :is(.ag-resumen-v,.inicio-resumen-v,.t-metric){font-size:clamp(24px,8vw,33px)!important}
+  main#app#app[data-erp-view] :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.grid:has(> .micro)):not(.wg-ggrid) .cel :is(.ag-resumen-t,.inicio-resumen-l,h3){font-size:13.5px!important;overflow-wrap:anywhere}
+  main#app[data-erp-view] :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g):not(.wg-ggrid) .cel .cel-acc .cel-ed{min-height:32px!important}
+  main#app .inicio-resumen-c .ag-resumen-s:empty,main#app .inicio-resumen-c .inicio-resumen-d:empty{display:none}
+  main#app :is(.chart-wrap,.vt-panel:has(svg),.wg-graf,.vt-card:has(svg)){
+    min-width:0;max-width:100%;border-radius:14px;
+    background:color-mix(in srgb,var(--mobile-accent) 7%,var(--surface));padding:8px
+  }
+  main#app :is(.chart-wrap,.vt-panel,.wg-graf,.vt-card) svg:is(.chart,.vt-chart){display:block;max-width:100%;height:auto}
+  main#app .agency-shell .agency-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  main#app .agency-shell .agency-card{padding:10px;gap:5px;overflow-wrap:anywhere}
+  main#app .agency-shell .agency-card h2{font-size:14.5px}
+  main#app .agency-shell .agency-card :is(.chip,.sc){white-space:normal}
+}
+.erp-mobile-back-label{display:none}
+@media(max-width:600px){
+  main#app .erp-mobile-back-label{display:inline}
+  main#app .erp-desktop-back-label{display:none}
+  #tb .tb-start{display:none}
+}
+@media(max-width:600px){
+  #tb#tb #b-start{display:none!important}
+  main#app#app[data-erp-view] .inicio-resumen-g > .inicio-resumen-c{justify-content:center!important}
+  main#app#app[data-erp-view] .inicio-resumen-g .inicio-resumen-v{flex:0 0 auto!important;align-self:stretch!important;justify-content:flex-start!important;text-align:left!important}
+  main#app#app[data-erp-view] .inicio-resumen-g .inicio-resumen-d{align-self:stretch!important;text-align:left!important;line-height:1.15}
+  main#app#app[data-erp-view] .inicio-resumen-g .inicio-resumen-c .ag-resumen-s{display:none}
+  main#app#app[data-erp-view] .inicio-resumen-g[data-erp-mobile-three] > [data-erp-mobile-primary]{
+    grid-column:1;grid-row:1/span 2;background:color-mix(in srgb,var(--brand) 13%,var(--surface))!important
+  }
+  main#app#app[data-erp-view] .inicio-resumen-g[data-erp-mobile-three] > [data-erp-mobile-primary] .inicio-resumen-v{color:var(--brand)}
+  #view.ag[data-view="contacts"] #contact-results{margin:0;padding:0;gap:0;max-height:none;overflow:visible}
+  #view.ag[data-view="contacts"] #contact-results .record-row{padding:9px 5px;border-bottom:1px solid var(--line);border-radius:0;min-height:54px}
+  #view.ag[data-view="contacts"] #contact-results .record-row strong{font-size:16px}
+  #view.ag[data-view="contacts"] #contact-results .record-row small{font-size:14px}
+  #view.ag .board-column{scroll-margin-block-start:68px}
+}
