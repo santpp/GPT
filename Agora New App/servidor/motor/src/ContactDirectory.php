@@ -15,16 +15,26 @@ final class ContactDirectory {
 
     public function __construct(private readonly GhlGateway $gateway=new GhlGateway()) {}
 
-    /** Agora New App 2.46.2 · Un contacto recién creado desde Ágora (la búsqueda de la cuenta tarda en incluirlo). */
+    /** Agora New App 2.46.2 · Un contacto recién creado desde Ágora (la búsqueda de la cuenta tarda en incluirlo). 2.46.3: 48 horas. */
     public static function recordarCreado(int $connection,array $contacto):void {
         $k='creados:'.$connection;$raw=query('SELECT value FROM app_state WHERE name=?',[$k])->fetchColumn();
         $lista=is_string($raw)?(json_decode($raw,true)?:[]):[];$ahora=time();
-        $lista=array_values(array_filter($lista,fn($c)=>is_array($c)&&($c['_t']??0)>$ahora-1800&&($c['id']??'')!==$contacto['id']));
+        $lista=array_values(array_filter($lista,fn($c)=>is_array($c)&&($c['_t']??0)>$ahora-172800&&($c['id']??'')!==$contacto['id']));
         array_unshift($lista,$contacto+['_t'=>$ahora]);
-        query('INSERT INTO app_state(name,value) VALUES(?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[$k,json_encode(array_slice($lista,0,50),JSON_THROW_ON_ERROR)]);
+        query('INSERT INTO app_state(name,value) VALUES(?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[$k,json_encode(array_slice($lista,0,200),JSON_THROW_ON_ERROR)]);
     }
 
-    /** Suma arriba de la primera página los creados en los últimos 30 minutos que la cuenta todavía no devuelve. */
+    /** ¿La búsqueda encuentra a este contacto? Sin acentos ni mayúsculas, por palabras, y el teléfono por sus dígitos (0414… = +58414…). */
+    private static function coincide(array $c,string $q):bool {
+        $plano=fn(string $t):string=>strtr(mb_strtolower($t),['á'=>'a','é'=>'e','í'=>'i','ó'=>'o','ú'=>'u','ü'=>'u','ñ'=>'n']);
+        $texto=$plano(implode(' ',array_map('strval',array_filter([$c['name']??'',$c['email']??'',$c['phone']??'']))));
+        $palabras=array_filter(preg_split('/\s+/u',$plano($q))?:[]);
+        if($palabras!==[]&&array_reduce($palabras,fn($ok,$p)=>$ok&&str_contains($texto,$p),true))return true;
+        $dq=ltrim(preg_replace('/\D/','',$q),'0');$dt=preg_replace('/\D/','',(string)($c['phone']??''));
+        return strlen($dq)>=4&&$dt!==''&&str_contains($dt,$dq);
+    }
+
+    /** Suma arriba de la primera página los creados en las últimas 48 horas que la cuenta todavía no devuelve. */
     public function conCreados(array $connection,array $r,array $membership,?string $search):array {
         if((int)($r['page']??1)!==1||!is_array($r['items']??null))return $r;
         $raw=query('SELECT value FROM app_state WHERE name=?',['creados:'.(int)$connection['id']])->fetchColumn();
@@ -32,9 +42,9 @@ final class ContactDirectory {
         $restringido=($membership['capabilities']['assignedDataOnly']??false)===true;$yo=$membership['external_user_id']??null;
         $hay=array_flip(array_column($r['items'],'id'));$q=mb_strtolower(trim((string)$search));$suma=[];
         foreach($lista as $c){
-            if(!is_array($c)||!is_string($c['id']??null)||isset($hay[$c['id']])||($c['_t']??0)<time()-1800)continue;
+            if(!is_array($c)||!is_string($c['id']??null)||isset($hay[$c['id']])||($c['_t']??0)<time()-172800)continue;
             if($restringido&&($c['assignedTo']??null)!==$yo)continue;
-            if($q!==''&&!str_contains(mb_strtolower(implode(' ',array_filter([$c['name']??'',$c['email']??'',$c['phone']??'']))),$q))continue;
+            if($q!==''&&!self::coincide($c,$q))continue;
             unset($c['_t']);$suma[]=$c+['companyName'=>null,'assignedName'=>$this->member($connection,$c['assignedTo']??null)];
         }
         if($suma===[])return $r;

@@ -1,5 +1,8 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.3 · El contacto nuevo se encuentra al instante en cualquier búsqueda (8 dic, pedido del usuario):**
+- Un contacto creado desde Ágora sale de inmediato en Contactos y en todos los buscadores de contacto (tareas, contratos, etc.), aunque la cuenta todavía no lo incluya en sus búsquedas. Ahora se recuerda 48 horas (antes 30 minutos) y la búsqueda lo encuentra sin acentos, por cualquier palabra del nombre, por correo o por teléfono en cualquier formato (0414…, 414…, +58414…).
+
 **Novedades 2.46.2 · Reporte del equipo de ASOCIM: envíos lentos, contactos nuevos que no aparecían y «No leídas» (8 dic):**
 - **Enviar un mensaje ya no espera en fila.** Todas las consultas a la cuenta de una subcuenta iban de una en una para todo el equipo; un envío esperaba detrás de las Bandejas abiertas de las demás personas (de ahí los 10 a 15 segundos). Ahora enviar y marcar leído pasan directo. La Bandeja también hace menos consultas por carga.
 - **El contacto recién creado aparece enseguida en Contactos** (también para preparar y enviar un contrato). La cuenta tarda un rato en incluir un contacto nuevo en sus búsquedas; Ágora ahora lo recuerda 30 minutos y lo muestra arriba de la lista mientras tanto. Quien ve solo lo suyo lo ve si está asignado a su usuario.
