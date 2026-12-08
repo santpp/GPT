@@ -2002,6 +2002,11 @@
     container.agoraLiveInstance = instance;
     const active = () => container.agoraLiveInstance === instance && container.dataset.view === "inbox";
     container.innerHTML = skeleton("list", 7);
+    const phone = matchMedia("(max-width: 600px)");
+    const viewport = window.visualViewport;
+    const pageSize = 8;
+    let listPage = 0;
+    let arrangeChat = null;
     try {
       let say = function(text = "") {
         autoStatus.textContent = text;
@@ -2046,8 +2051,22 @@
         if (visible.length && !listEl.dataset.painted) setTimeout(() => {
           listEl.dataset.painted = "1";
         }, 1200);
-        $("#live-list").innerHTML = visible.map((c) => `<button class="conversation-item live-conversation ${selected?.id === c.id ? "selected" : ""}${recordatorios.has(c.id) ? " con-rec" : ""}" data-live-id="${esc7(c.id)}" aria-label="Abrir conversación de ${esc7(name(c))}" aria-pressed="${selected?.id === c.id}"><span class="avatar">${esc7(initials(c))}</span><span class="conversation-info"><header><strong>${esc7(name(c))}</strong><time title="${esc7(date(c.lastMessageDate))}">${esc7(when(c.lastMessageDate))}</time></header><p>${esc7(c.lastMessageBody || "Sin vista previa")}</p><footer><span class="channel">${channelChip(c.lastMessageType)}</span>${recordatorioDe(c.id) ? `<span class="rec-chip" title="Recordatorio de seguimiento">${esc7(cuandoTexto(recordatorioDe(c.id).at))}</span>` : ""}${filter === "waiting" && stamp(c) ? `<span class="waiting${Date.now() - stamp(c) > 36e5 ? " late" : ""}">Espera ${waited(c)}</span>` : ""}${Number(c.unreadCount) > 0 ? `<b class="unread">${Number(c.unreadCount)}<span class="sr-only"> pendientes</span></b>` : ""}</footer>${team ? `<small class="live-assignee${c.assignedTo ? "" : " none"}">${c.assignedTo ? `Responsable: ${esc7(team[c.assignedTo] || "otra persona del equipo")}` : "Sin asignar"}</small>` : ""}</span></button>`).join("") || (listLoading ? skeleton("list", 7) : '<p class="empty">No hay conversaciones con este filtro.</p>');
-        if (hasMore) $("#live-list").insertAdjacentHTML("beforeend", `<button id="live-more" class="live-more"${loadingMore ? " disabled" : ""}>${loadingMore ? "Cargando…" : "Cargar más conversaciones"}</button>`);
+        const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
+        listPage = Math.min(listPage, pageCount - 1);
+        const shown = phone.matches ? visible.slice(listPage * pageSize, (listPage + 1) * pageSize) : visible;
+        $("#live-list").innerHTML = shown.map((c) => `<button class="conversation-item live-conversation ${selected?.id === c.id ? "selected" : ""}${recordatorios.has(c.id) ? " con-rec" : ""}" data-live-id="${esc7(c.id)}" data-unread="${Number(c.unreadCount) > 0}" aria-label="Abrir conversación de ${esc7(name(c))}" aria-pressed="${selected?.id === c.id}"><span class="avatar">${esc7(initials(c))}</span><span class="conversation-info"><header><strong>${esc7(name(c))}</strong><time title="${esc7(date(c.lastMessageDate))}">${esc7(when(c.lastMessageDate))}</time></header><p>${esc7(c.lastMessageBody || "Sin vista previa")}</p><footer><span class="channel">${channelChip(c.lastMessageType)}</span>${recordatorioDe(c.id) ? `<span class="rec-chip" title="Recordatorio de seguimiento">${esc7(cuandoTexto(recordatorioDe(c.id).at))}</span>` : ""}${filter === "waiting" && stamp(c) ? `<span class="waiting${Date.now() - stamp(c) > 36e5 ? " late" : ""}">Espera ${waited(c)}</span>` : c.lastMessageDirection === "inbound" ? '<span class="waiting live-phone-state">Por responder</span>' : ""}${Number(c.unreadCount) > 0 ? `<b class="unread">${Number(c.unreadCount)}<span class="sr-only"> pendientes</span></b>` : ""}</footer>${team ? `<small class="live-assignee${c.assignedTo ? "" : " none"}">${c.assignedTo ? `Responsable: ${esc7(team[c.assignedTo] || "otra persona del equipo")}` : "Sin asignar"}</small>` : ""}</span></button>`).join("") || (listLoading ? skeleton("list", 7) : '<p class="empty">No hay conversaciones con este filtro.</p>');
+        const pager = $("#live-phone-pages");
+        pager.hidden = !phone.matches || (pageCount === 1 && !hasMore);
+        if (!pager.hidden) {
+          const begin = listPage * pageSize + 1;
+          pager.innerHTML = `<button type="button" data-prev ${listPage === 0 ? "disabled" : ""}>Anterior</button><span>${visible.length ? `${begin}–${begin + shown.length - 1}` : ""}</span><button type="button" data-next ${loadingMore || (listPage + 1 >= pageCount && !hasMore) ? "disabled" : ""}>${loadingMore ? "Cargando…" : "Siguiente"}</button>`;
+          pager.querySelector("[data-prev]").onclick = () => { listPage--; list(); };
+          pager.querySelector("[data-next]").onclick = () => {
+            if (listPage + 1 < pageCount) { listPage++; list(); }
+            else page_more(true);
+          };
+        }
+        if (!phone.matches && hasMore) $("#live-list").insertAdjacentHTML("beforeend", `<button id="live-more" class="live-more"${loadingMore ? " disabled" : ""}>${loadingMore ? "Cargando…" : "Cargar más conversaciones"}</button>`);
         container.querySelectorAll("[data-live-id]").forEach((b) => b.onclick = () => open(conversations.find((c) => c.id === b.dataset.liveId)));
         const more = $("#live-more");
         if (more) more.onclick = () => page_more();
@@ -2057,7 +2076,15 @@
           const hint = $("#live-window-hint");
           if (hint) hint.hidden = !(chatChannel === "WhatsApp" && windowClosed());
         });
-        log.innerHTML = [...messages.values()].sort((a, b) => (Date.parse(a.dateAdded) || 0) - (Date.parse(b.dateAdded) || 0)).map((m) => {
+        const bubbles = $("#live-bubbles");
+        const ordered = [...messages.values()].sort((a, b) => (Date.parse(a.dateAdded) || 0) - (Date.parse(b.dateAdded) || 0));
+        const dayLabel = new Intl.DateTimeFormat("es", { dateStyle: "long" });
+        let previousDay = "";
+        bubbles.innerHTML = ordered.map((m) => {
+          const time = Date.parse(m.dateAdded);
+          const day = Number.isFinite(time) ? dayLabel.format(time) : "";
+          const divider = day && day !== previousDay ? `<div class="live-chat-day">${esc7(day)}</div>` : "";
+          if (day) previousDay = day;
           const files = attachmentsOf(m);
           const body = m.body ? esc7(m.body) : files.length ? "" : "Mensaje sin texto";
           const failed = ["failed", "undelivered", "opt_out"].includes(m.status);
@@ -2066,7 +2093,7 @@
           const dmButton = dm && m.direction !== "outbound" ? `<button type="button" class="reply-dm" data-dm="${dm}">Responder como DM</button>` : "";
           const por = m.direction === "outbound" ? hiloQuien(m, HILO.nombres.get(select.value)) : null; // 2.40.0 · quién lo envió, escrito
           const porTxt = por ? `<span class="msg-por msg-por-${por.tipo}">${por.tipo === "auto" ? ICONO_AUTO : ""}${esc7(por.txt)}${por.flujo ? ` · ${esc7(por.flujo)}` : ""}</span>` : "";
-          return `<div class="bubble ${m.direction === "outbound" ? "out" : ""}${failed ? " failed" : ""}" data-mid="${esc7(m.id)}">${porTxt}${tag}${body}${dmButton}${files.length ? `<div class="live-attachments">${files.map(attachmentMarkup).join("")}</div>` : ""}${quienMarkup(m)}${statusMarkup(m, date(m.dateAdded))}</div>`;
+          return `${divider}<div class="bubble ${m.direction === "outbound" ? "out" : ""}${failed ? " failed" : ""}" data-mid="${esc7(m.id)}">${porTxt}${tag}${body}${dmButton}${files.length ? `<div class="live-attachments">${files.map(attachmentMarkup).join("")}</div>` : ""}${quienMarkup(m)}${statusMarkup(m, date(m.dateAdded))}</div>`;
         }).join("") || '<p class="empty">No hay mensajes disponibles.</p>';
         bindAttachments(log);
         log.querySelectorAll("[data-dm]").forEach((button) => button.onclick = () => {
@@ -2087,15 +2114,14 @@
         if (messages.size && !log.dataset.painted) setTimeout(() => {
           log.dataset.painted = "1";
         }, 1200);
-        const ordered = [...messages.values()].sort((a, b) => (Date.parse(a.dateAdded) || 0) - (Date.parse(b.dateAdded) || 0));
         // Agora New App 2.40.1 · el recorrido se abre en una ventana desde la ficha («Recorrido»); aquí solo se guarda lo cargado.
         hiloUltimo = { conn: select.value, convId: selected?.id, ordered, incompleto: !!cursor };
         if (ordered.length) { const convId = selected?.id; hiloNombres(select.value, () => { if (active() && selected?.id === convId) renderMessages(); }); }
         const firstComment = ordered.length && commentTypes[ordered[0].messageType] ? ordered[0] : null;
         const anyComment = firstComment ? null : ordered.find((m) => commentTypes[m.messageType]);
-        if (anyComment && log.innerHTML.indexOf('class="empty"') < 0) {
+        if (anyComment && bubbles.innerHTML.indexOf('class="empty"') < 0) {
           const net = commentTypes[anyComment.messageType];
-          log.insertAdjacentHTML("afterbegin", `<p class="origin-note">Este contacto también comentó en una publicación de ${net}. Tu respuesta se envía como mensaje directo.</p>`);
+          bubbles.insertAdjacentHTML("afterbegin", `<p class="origin-note">Este contacto también comentó en una publicación de ${net}. Tu respuesta se envía como mensaje directo.</p>`);
         }
         log.querySelectorAll("[data-retry]").forEach((button) => button.onclick = () => {
           const original = messages.get(button.dataset.retry);
@@ -2510,9 +2536,28 @@
         layout.classList.remove("contact-open");
         // Agora New App 2.34.4 · En el teléfono la conversación es una pantalla: «atrás» (gesto o botón del teléfono) vuelve a la lista.
         if (matchMedia("(max-width: 1000px)").matches && !location.hash.startsWith("#/") && !history.state?.agChat) history.pushState({ ...(history.state || {}), agChat: 1 }, "", location.href);
-        $("#live-messages").innerHTML = `<header class="live-chat-header"><button id="live-back" aria-label="Volver a conversaciones">${UI_ICONS.back}</button><span class="avatar">${esc7(initials(c))}</span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div>${canWin() ? '<button id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true">✓</span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span><span class="sr-only">¿Venta ganada?</span></button><button id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true">✕</span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>' : ""}<button id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/></svg></span><span class="rec-text">Recordar</span></button><button id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button><button id="live-contact-toggle" class="assign-button" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button></header><div id="live-rec" class="live-rec" role="status" hidden></div><div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div><div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"></div>${composer(c)}`;
+        $("#live-messages").innerHTML = `<header class="live-chat-header"><button id="live-back" aria-label="Volver a conversaciones">${UI_ICONS.back}<span class="live-back-text">Volver</span></button><span class="avatar">${esc7(initials(c))}</span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div>${canWin() ? '<button id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true">✓</span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span><span class="sr-only">¿Venta ganada?</span></button><button id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true">✕</span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>' : ""}<button id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/></svg></span><span class="rec-text">Recordar</span></button><button id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button><button id="live-contact-toggle" class="assign-button" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button></header><div class="live-phone-top"></div><div id="live-rec" class="live-rec" role="status" hidden></div><div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div><div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>${composer(c)}`;
+        const panel = $("#live-messages");
+        const header = $(".live-chat-header");
+        const back = $("#live-back");
+        const top = $(".live-phone-top");
+        const historyActions = $(".live-history-actions");
+        const log = $("#live-log");
+        arrangeChat = () => {
+          if (phone.matches && back.parentElement !== top) {
+            top.append(back);
+            panel.prepend(top);
+            log.prepend(historyActions);
+            log.after(header);
+          } else if (!phone.matches && back.parentElement !== header) {
+            header.prepend(back);
+            panel.prepend(header);
+            log.before(historyActions);
+          }
+          resizeChat();
+        };
+        arrangeChat();
         {
-          const log = $("#live-log");
           let stick = true, lastHeight = log.clientHeight;
           // Si el cuadro cambia de alto (un aviso, el teclado), el navegador mueve el desplazamiento solo: eso no es la persona subiendo.
           log.addEventListener("scroll", () => {
@@ -2528,8 +2573,11 @@
           clearTimeout(pollTimer);
           document.body.classList.remove("agora-focus");
           layout.classList.remove("chat-open", "contact-open");
+          resizeChat();
           say();
-          if (!matchMedia("(max-width: 1000px)").matches) $("#live-search").focus();
+          if (phone.matches && selected) {
+            $(`[data-live-id="${CSS.escape(selected.id)}"]`)?.focus({ preventScroll: true });
+          } else if (!matchMedia("(max-width: 1000px)").matches) $("#live-search").focus();
         };
         window.agoraChatAtras = () => { if (!document.body.contains(layout) || !layout.classList.contains("chat-open")) return false; cerrarChat(); return true; };
         $("#live-back").onclick = () => { if (history.state?.agChat) history.back(); else cerrarChat(); };
@@ -2598,8 +2646,22 @@
       const me = await request2("me");
       const { items } = await request2("workspace/connections");
       if (!active()) return;
-      container.innerHTML = `<div class="live-toolbar"><p id="live-feedback" class="live-feedback" role="status"></p><label>Mostrar<select id="live-limit" aria-label="Cantidad de conversaciones"><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></label></div><p id="live-auto-status" class="live-auto-status" role="status" hidden></p><div class="live-inbox-layout"><section class="live-sidebar" aria-label="Lista de conversaciones"><label class="search"><span aria-hidden="true">⌕</span><input id="live-search" type="search" placeholder="Buscar nombre, teléfono, correo o mensaje" aria-label="Buscar en conversaciones cargadas"></label><div class="tabs"><button data-live-filter="all" class="active" aria-pressed="true">Todas</button><button data-live-filter="unread" aria-pressed="false">No leídas</button><button data-live-filter="waiting" aria-pressed="false" title="Conversaciones donde lo último lo escribió el cliente">Sin respuesta</button><button data-live-filter="mine" aria-pressed="false" id="live-filter-mine" hidden>Mías</button><span class="live-channel-filters" id="live-channel-filters"></span><span id="live-count"></span></div><div id="live-list"></div></section><section id="live-messages" aria-label="Conversación"><p class="empty">Selecciona una conversación para consultar su historial.</p></section><aside id="live-contact-panel" class="live-contact-panel" aria-label="Ficha del contacto"></aside></div>`;
+      container.innerHTML = `<div class="live-toolbar"><p id="live-feedback" class="live-feedback" role="status"></p><label>Mostrar<select id="live-limit" aria-label="Cantidad de conversaciones"><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></label></div><p id="live-auto-status" class="live-auto-status" role="status" hidden></p><div class="live-inbox-layout"><section class="live-sidebar" aria-label="Lista de conversaciones"><label class="search"><span aria-hidden="true">⌕</span><input id="live-search" type="search" placeholder="Buscar nombre, teléfono, correo o mensaje" aria-label="Buscar en conversaciones cargadas"></label><div class="tabs"><button data-live-filter="all" class="active" aria-pressed="true">Todas</button><button data-live-filter="unread" aria-pressed="false">No leídas</button><button data-live-filter="waiting" aria-pressed="false" title="Conversaciones donde lo último lo escribió el cliente">Sin respuesta</button><button data-live-filter="mine" aria-pressed="false" id="live-filter-mine" hidden>Mías</button><span class="live-channel-filters" id="live-channel-filters"></span><span id="live-count"></span></div><div id="live-list"></div><nav id="live-phone-pages" aria-label="Páginas de conversaciones" hidden></nav></section><section id="live-messages" aria-label="Conversación"><p class="empty">Selecciona una conversación para consultar su historial.</p></section><aside id="live-contact-panel" class="live-contact-panel" aria-label="Ficha del contacto"></aside></div>`;
       const $ = (s) => container.querySelector(s), limit = $("#live-limit"), feedback = $("#live-feedback"), layout = $(".live-inbox-layout");
+      const resizeChat = () => {
+        if (viewport && phone.matches && layout.classList.contains("chat-open") && Math.abs(viewport.scale - 1) < .02) {
+          layout.style.setProperty("--chat-height", `${viewport.height}px`);
+          layout.style.setProperty("--chat-offset", `${viewport.offsetTop}px`);
+        } else {
+          layout.style.removeProperty("--chat-height");
+          layout.style.removeProperty("--chat-offset");
+        }
+      };
+      const changePhone = () => {
+        listPage = 0;
+        arrangeChat?.();
+        list();
+      };
       const mineButton = $("#live-filter-mine");
       if (mineButton && me?.user?.identity_type === "external") mineButton.hidden = false;
       const select = { get value() {
@@ -2665,10 +2727,16 @@
         clearTimeout(chatTimer);
         clearTimeout(pollTimer);
         clearTimeout(pulseTimer);
+        phone.removeEventListener("change", changePhone);
+        viewport?.removeEventListener("resize", resizeChat);
+        viewport?.removeEventListener("scroll", resizeChat);
         document.removeEventListener("visibilitychange", wake);
         window.removeEventListener("online", wake);
         window.removeEventListener("offline", wake);
       };
+      phone.addEventListener("change", changePhone);
+      viewport?.addEventListener("resize", resizeChat);
+      viewport?.addEventListener("scroll", resizeChat);
       document.addEventListener("visibilitychange", wake);
       window.addEventListener("online", wake);
       window.addEventListener("offline", wake);
@@ -2705,7 +2773,7 @@
       };
       const loadTags = () => request2(`workspace/tags?connectionId=${encodeURIComponent(select.value)}`).then((r) => asList6(r.items));
       let listLoading = false;
-      async function page_more() {
+      async function page_more(advance = false) {
         if (loadingMore || !nextCursor) return;
         loadingMore = true;
         list();
@@ -2716,6 +2784,7 @@
           const known = new Set(conversations.map((c) => c.id));
           const added = asList6(data.items).filter((c) => !known.has(c.id));
           conversations = conversations.concat(added);
+          if (advance === true && added.length) listPage++;
           nextCursor = data.nextCursor || null;
           hasMore = data.hasMore === true && !!nextCursor && added.length > 0;
           feedback.textContent = `${conversations.length} de ${data.total} conversaciones`;
@@ -2736,7 +2805,7 @@
         if (!refresh) {
           retry.hidden = true;
           $("#live-chat-status").textContent = older ? "Cargando mensajes anteriores…" : "";
-          if (!older && !messages.size) $("#live-log").innerHTML = skeleton("chat");
+          if (!older && !messages.size) $("#live-bubbles").innerHTML = skeleton("chat");
         }
         try {
           const r = await request2(`workspace/messages?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(conversation)}${previous ? "&lastMessageId=" + encodeURIComponent(previous) : ""}${fresh ? "&refresh=1" : ""}`);
@@ -3253,9 +3322,12 @@
           chatNeedsRefresh = false;
           chatGeneration++;
           selected = null;
+          listPage = 0;
+          arrangeChat = null;
           conversations = [];
           list();
-          layout.classList.remove("chat-open");
+          layout.classList.remove("chat-open", "contact-open");
+          resizeChat();
           $("#live-messages").innerHTML = '<p class="empty">Selecciona una conversación para consultar su historial.</p>';
           feedback.textContent = "";
         }

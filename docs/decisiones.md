@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.6 · Bandeja móvil (usuario, 8 dic):** chat a pantalla completa con «Volver» arriba y las acciones de contacto junto a la respuesta. Historial con desplazamiento propio y lista móvil paginada. Se reutilizan los SVG existentes.
+
 - **2.46.5 · ASOCIM (usuario, 8 dic):** observaciones opcionales en el PDF, al lado del resumen de pago y antes del cierre. Se conserva el documento que ya se envió.
 
 - **2.46.4 · Contratos de StreamingNet (usuario, 8 dic):** plantilla propia seleccionable por la agencia en Módulos. Número de contrato, de factura o recibo y de abonado solo se llenan a mano, son opcionales y quedan en blanco en el PDF si la persona no los edita.

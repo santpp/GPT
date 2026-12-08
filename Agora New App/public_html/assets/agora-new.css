@@ -1901,3 +1901,83 @@ main#app .agency-shell :is(.btn, .agency-actions .btn) { padding-top: 0; padding
 main#app .agency-shell .agency-actions .btn { padding-left: 16px; padding-right: 16px; }
 main#app .agency-shell :is(.agency-tipo, .agency-meta span) { letter-spacing: -.0075em; }
 main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
+
+/* 2.46.6 · Bandeja móvil. La conversación tiene su propia pantalla y conserva las acciones del contacto. */
+#view.ag :where(.live-phone-top,.live-back-text,.live-phone-state,#live-phone-pages){display:none}
+#view.ag #live-bubbles{display:contents}
+@media (max-width:600px){
+  #view.ag[data-view="inbox"]{touch-action:pan-y}
+  #view.ag[data-view="inbox"] :is(input,textarea,select){font-size:16px!important}
+  #view.ag[data-view="inbox"] .live-sidebar .search{min-height:44px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+  #view.ag[data-view="inbox"] .live-sidebar .tabs{gap:5px}
+  #view.ag[data-view="inbox"] .live-sidebar .tabs button{min-height:40px;padding-inline:9px;border-radius:20px}
+  #view.ag[data-view="inbox"] .live-sidebar .tabs button.active{background:var(--ag-2);color:white}
+  #view.ag[data-view="inbox"] .live-sidebar .tabs button[data-live-filter="unread"]:not(.active){color:var(--brand);background:var(--brand-soft)}
+  #view.ag[data-view="inbox"] .live-sidebar .tabs button[data-live-filter="waiting"]:not(.active){color:var(--warn);background:var(--warn-bg)}
+  #view.ag[data-view="inbox"] #live-list{margin:0;padding:0;gap:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+  #view.ag[data-view="inbox"] .live-conversation{padding:10px 11px;gap:9px;border-radius:0}
+  #view.ag[data-view="inbox"] .live-conversation + .live-conversation{border-top:1px solid var(--line)}
+  #view.ag[data-view="inbox"] .live-conversation[data-unread="true"]{background:var(--brand-soft);box-shadow:inset 3px 0 var(--brand)}
+  #view.ag[data-view="inbox"] .live-conversation .avatar{width:37px;height:37px;flex-shrink:0;background:var(--fill-3);color:var(--ink)}
+  #view.ag[data-view="inbox"] .live-conversation[data-unread="true"] .avatar{background:var(--surface);color:var(--brand)}
+  #view.ag[data-view="inbox"] .conversation-info strong{font-size:16px;font-weight:700}
+  #view.ag[data-view="inbox"] .conversation-info p{font-size:14px;line-height:1.3;-webkit-line-clamp:1;margin:2px 0 4px}
+  #view.ag[data-view="inbox"] .conversation-info footer{justify-content:flex-start;flex-wrap:wrap;gap:5px}
+  #view.ag[data-view="inbox"] .conversation-info footer .unread{margin-inline-start:auto}
+  #view.ag[data-view="inbox"] .live-phone-state{display:inline-flex}
+  #view.ag #live-phone-pages:not([hidden]){display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+  #view.ag #live-phone-pages button{min-height:44px;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--ink)}
+  #view.ag #live-phone-pages button:disabled{opacity:.55}
+  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) #live-messages{
+    top:var(--chat-offset,0px)!important;bottom:auto!important;height:var(--chat-height,100dvh);
+    background:var(--surface);padding-top:0;overscroll-behavior:none;touch-action:pan-y;animation:none!important;transform:none!important;opacity:1!important
+  }
+  body:has(#view.ag .live-inbox-layout.chat-open:not(.contact-open)){overscroll-behavior:none}
+  body:has(#view.ag .live-inbox-layout.chat-open:not(.contact-open)) :is(#tb,#tabbar){visibility:hidden}
+  #view.ag .live-phone-top{display:flex;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;border-bottom:1px solid var(--line);background:var(--surface)}
+  #view.ag .live-phone-top #live-back{align-items:center;gap:5px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:24px;color:var(--ink);background:var(--fill-3);font-size:15px;font-weight:680}
+  #view.ag .live-phone-top .live-back-text{display:inline}
+  #view.ag .live-phone-top svg{width:18px;height:18px}
+  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) #live-log{
+    padding:11px 12px;gap:8px;touch-action:pan-y;scrollbar-width:thin;
+    background:radial-gradient(ellipse at 87% 1%,color-mix(in srgb,var(--brand) 6%,transparent),transparent 58%),var(--fill-3)
+  }
+  #view.ag #live-log .live-history-actions{padding:0;justify-content:center;flex:none}
+  #view.ag #live-log .live-history-actions p:empty{display:none}
+  #view.ag #live-log .bubble{max-width:88%;font-size:15.5px;line-height:1.36;border:1px solid var(--line);box-shadow:0 2px 6px #282e490a;padding:8px 11px}
+  #view.ag #live-log .bubble.out{border-color:color-mix(in srgb,var(--brand) 18%,var(--line))}
+  #view.ag #live-log .bubble.failed{border-color:var(--bad)}
+  #view.ag #live-log .bubble time{margin-top:4px}
+  #view.ag #live-messages .live-chat-header{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 7px;padding:5px 12px 4px;border-top:1px solid var(--line);border-bottom:0;background:var(--surface)}
+  #view.ag #live-messages .live-chat-header > div{grid-column:1/3;grid-row:1;min-width:0}
+  #view.ag #live-messages .live-chat-header h2{font-size:16px;font-weight:720}
+  #view.ag #live-messages .live-chat-header p{margin:0;font-size:12px}
+  #view.ag #live-messages .live-chat-header button{min-height:44px;border-radius:11px}
+  #view.ag #live-contact-toggle{grid-row:1;grid-column:3;justify-self:end}
+  #view.ag #live-recordar{grid-row:1;grid-column:4;justify-self:end;min-width:44px}
+  #view.ag #live-messages #live-contact-toggle .assign-text{display:inline}
+  #view.ag #live-messages #live-recordar .rec-text{display:none}
+  #view.ag #live-messages #live-won{grid-row:2;grid-column:1/3;background:var(--ok-bg);border:1px solid color-mix(in srgb,var(--ok) 22%,var(--line))}
+  #view.ag #live-messages #live-lost{grid-row:2;grid-column:3/5;border:1px solid color-mix(in srgb,var(--bad) 22%,var(--line))}
+  #view.ag #live-messages .live-chat-header :is(#live-won,#live-lost) .won-long{display:inline!important}
+  #view.ag #live-messages .live-chat-header :is(#live-won,#live-lost) .won-short{display:none!important}
+  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) .live-composer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:0 12px calc(7px + env(safe-area-inset-bottom));border-top:0}
+  #view.ag .live-composer > #live-channel-row{grid-column:1;grid-row:1;min-width:0;margin-bottom:4px}
+  #view.ag .live-composer > :is(#live-subject-slot,#live-window-hint,#live-template-slot,#live-send-status){grid-column:1/-1}
+  #view.ag .live-composer > #live-subject-slot{grid-row:2}
+  #view.ag .live-composer > #live-window-hint{grid-row:3;margin-bottom:5px;padding:6px 9px;line-height:1.25}
+  #view.ag .live-composer > #live-template-slot{grid-row:4}
+  #view.ag .live-composer > #live-send-status{grid-row:6}
+  #view.ag .live-composer > :is(#live-subject-slot,#live-template-slot,#live-send-status):empty{display:none}
+  #view.ag .live-composer .channel-list{top:auto;bottom:calc(100% + 6px)}
+  #view.ag .live-composer #live-reply{grid-column:1;grid-row:5;min-height:46px;height:46px;padding:10px;resize:none}
+  #view.ag .live-composer .live-composer-actions{display:contents}
+  #view.ag .live-composer #live-channel-name{display:none}
+  #view.ag .live-composer #live-template-toggle:not([hidden]){grid-column:2;grid-row:1;align-self:start;min-height:34px}
+  #view.ag .live-composer #live-send{grid-column:2;grid-row:5;align-self:end;min-height:46px}
+  #view.ag .live-composer.template-mode .live-composer-actions{display:none}
+}
+#view.ag .live-chat-day{display:none}
+@media (max-width:600px){
+  #view.ag .live-chat-day{display:block;align-self:center;flex:none;padding:3px 9px;border-radius:20px;background:var(--surface);color:var(--muted);font-size:12px;font-weight:650}
+}

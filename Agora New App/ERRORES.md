@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.6 · Bandeja móvil:** el historial recupera espacio cuando se abre una conversación. El cuadro de respuesta acompaña al teclado y sus campos usan 16 px para evitar el zoom automático de iOS.
+
 - **2.46.5 · ASOCIM:** el convenio guardaba las observaciones, pero el PDF no las imprimía. Se incorporan al documento y a la huella al emitir una versión nueva. Los envíos previos conservan su PDF y su huella.
 
 - **2.46.4 · StreamingNet:** su contrato se puede crear y firmar con los tres identificadores en blanco. La plantilla no toma números de la venta ni de la serie de contratos de otras subcuentas.

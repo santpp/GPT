@@ -2,6 +2,10 @@
 
 # Roadmap de Ágora Workspace
 
+## ERP móvil (8 de diciembre de 2026)
+
+- **2.46.6 · Primera etapa aplicada:** Bandeja con ocho conversaciones por página, prioridad visual para no leídas y chat a pantalla completa con acciones al pie. Los demás módulos móviles están en revisión visual.
+
 ## Avances de Contratos (8 de diciembre de 2026)
 
 - **ERP 2.46.4 · StreamingNet.** Plantilla propia seleccionable desde Agencia. Los tres identificadores son manuales y opcionales. Se verificaron creación, edición, borrado y firma con datos ficticios en escritorio y teléfono.

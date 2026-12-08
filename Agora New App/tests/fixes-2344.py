@@ -7,7 +7,7 @@ En el ordenador no cambia nada. Requiere la API local. Uso: python3 tests/fixes-
 import os,sys
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
 from playwright.sync_api import sync_playwright
-M="""()=>{const r=s=>{const e=document.querySelector(s);if(!e||!e.offsetParent&&getComputedStyle(e).position!=='fixed')return null;const b=e.getBoundingClientRect();return [Math.round(b.top),Math.round(b.bottom)]};return {y:scrollY,h:innerHeight,header:r('.live-chat-header'),back:r('#live-back'),log:r('#live-log'),composer:r('.live-composer'),send:r('#live-send'),pos:getComputedStyle(document.querySelector('#live-messages')).position}}"""
+M="""()=>{const r=s=>{const e=document.querySelector(s);if(!e||!e.offsetParent&&getComputedStyle(e).position!=='fixed')return null;const b=e.getBoundingClientRect();return [Math.round(b.top),Math.round(b.bottom)]};return {y:scrollY,h:innerHeight,header:r('.live-phone-top'),back:r('#live-back'),log:r('#live-log'),composer:r('.live-composer'),send:r('#live-send'),pos:getComputedStyle(document.querySelector('#live-messages')).position}}"""
 def abrir(pg):
     pg.goto(B+'/bandeja');pg.wait_for_timeout(3500)
     pg.evaluate("document.getElementById('layer')&&(document.getElementById('layer').innerHTML='')")

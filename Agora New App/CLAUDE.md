@@ -182,6 +182,11 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 - **Tasas:** `Fiscal/Tasas::FUENTES` (BCV, BCV_EUR, USDT). Automáticas en `agora_fiscal_fx`; a mano: BCV en `agora_fiscal_tasas`, las otras en `agora_fiscal_tasas_ref` (migración 008). Columnas nuevas de documentos (`ref_json`, `due_time`) las agrega `Esquema::columnas()` (MySQL 8 no tiene «ADD COLUMN IF NOT EXISTS»).
 - Imprenta digital: SERDIMPRE, sin conexión todavía (el número de control se registra a mano). Tasa BCV: la trae `bin/worker.php`; también se puede escribir a mano.
 
+## Bandeja móvil (2.46.6)
+
+- A 600 px o menos, `renderLiveInbox()` en `agora-modulos.js` pagina la lista de ocho en ocho y coloca el botón original «Volver» arriba del chat. El historial tiene su propio desplazamiento. Los controles originales se reubican al pie y conservan sus permisos y manejadores.
+- `visualViewport` ajusta el alto visible al escribir. La prueba `tests/fixes-2466.py` cubre 360 y 390 px, ficha, retorno, paginación y escritorio con una cuenta simulada. Queda por comprobar el gesto de zoom en un iPhone real.
+
 ## Contratos · StreamingNet y ASOCIM (2.46.4–2.46.5)
 
 - **StreamingNet (2.46.4).** Activa Contratos y selecciona su plantilla en **Agencia → Subcuenta → Módulos**. «Número de contrato», «Número de factura o recibo» y «Número de abonado» empiezan vacíos, se pueden completar o borrar en «Editar contrato» y son opcionales para crear y firmar. La venta y el contador `contratos.numero` quedan fuera de ese flujo.
