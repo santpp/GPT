@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.12 (8 dic 2026):** se reprodujo el error 520 en la búsqueda de contactos. El buscador repite una vez la consulta y conserva lo escrito si el servicio sigue sin responder.
+
 **2.46.11 (8 dic 2026):** se reprodujeron dos rechazos 400 documentados al crear una oportunidad: duplicado en el embudo y responsable sin acceso. La prueba de Contactos verificó el aviso, la recuperación y la apertura del formulario de una venta nueva con la cuenta simulada.
 
 **2.46.10 (8 dic 2026):** nuevas tarjetas para Inicio y submódulos en móvil. Las acciones comerciales se verifican en la cabecera y el historial sigue ocupando el centro de la conversación.

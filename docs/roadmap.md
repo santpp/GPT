@@ -12,11 +12,13 @@
 
 ## Avances de Contratos (8 de diciembre de 2026)
 
+- **ERP 2.46.12 · Búsqueda de contactos.** Un fallo temporal se reintenta una vez. Si persiste, queda la consulta y se puede seguir con los datos ingresados a mano.
+
 - **ERP 2.46.9 · ASOCIM.** El nombre del representante coincide con la ficha al abrir el formulario del convenio, incluso si hay un resultado de búsqueda desactualizado.
 - **ERP 2.46.8 · ASOCIM.** El nombre corregido en la ficha se refleja al buscar el contacto o registrar la venta. El PDF usa el nombre del estudiante o representante que aparece en el formulario.
 - **ERP 2.46.4 · StreamingNet.** Plantilla propia seleccionable desde Agencia. Los tres identificadores son manuales y opcionales. Se verificaron creación, edición, borrado y firma con datos ficticios en escritorio y teléfono.
 - **ERP 2.46.5 · ASOCIM.** Observaciones editables y visibles en el PDF, al lado del resumen de pago. Se verificaron los saltos de línea, el PDF del enlace, la copia firmada y la compatibilidad con versiones anteriores.
-- **Entrega.** La rama `ccr-78b82221-4a0crl` tiene 2.46.11 y el ZIP con su `.sha256`. Pendientes la instalación y la verificación en producción. En StreamingNet, se selecciona la plantilla desde Agencia después de instalar.
+- **Entrega.** La rama `ccr-78b82221-4a0crl` tiene 2.46.12 y el ZIP con su `.sha256`. Pendientes la instalación y la verificación en producción. En StreamingNet, se selecciona la plantilla desde Agencia después de instalar.
 
 ## Próximo (actualizado el 2 de diciembre de 2026)
 

@@ -602,15 +602,28 @@ V.contactos = {
       `<form class="search-row" data-form="buscar-agora" novalidate><label class="fld">Contacto<span class="search-in">${icon('search')}<input type="search" name="consulta" value="${esc(st.consulta)}" placeholder="Nombre, correo o teléfono" autocomplete="off" enterkeyhint="search" autofocus></span></label><button class="btn btn-cta" type="submit">Buscar</button></form>${body}`);
   },
 };
+const falloTemporalContactos = error => [502, 503, 504, 520, 521, 522, 523, 524].includes(error.status);
+async function consultarContactosConvenio(consulta) {
+  const epoch = NAV_EPOCH;
+  const buscar = () => api('ghl/contactos/buscar', {method: 'POST', body: {consulta}});
+  try { return await buscar(); }
+  catch (error) {
+    if (!falloTemporalContactos(error)) throw error;
+    await new Promise(resolve => setTimeout(resolve, 350));
+    checkContext(epoch);
+    return buscar();
+  }
+}
 async function buscarAgora(consulta) {
   const st = state.contactos;
+  if (st.buscando) return;
   st.consulta = consulta.trim();
   if (st.consulta.length < 2) { st.error = 'Escribe al menos dos letras.'; repaint(); return; }
-  st.buscando = true; st.error = ''; repaint();
-  try { const d = await api('ghl/contactos/buscar', {method: 'POST', body: {consulta: st.consulta}}); st.resultados = d.contactos || []; st.aviso = d.aviso || ''; }
-  catch (x) { st.error = x.message; st.resultados = null; }
+  st.buscando = true; st.error = ''; st.aviso = ''; repaint();
+  try { const d = await consultarContactosConvenio(st.consulta); st.resultados = d.contactos || []; st.aviso = d.aviso || ''; }
+  catch (x) { st.error = falloTemporalContactos(x) ? 'La búsqueda no respondió. Pulsa «Buscar» para reintentar.' : x.message; st.resultados = null; }
   st.buscando = false;
-  if (R.view === 'contactos') repaint();
+  if (R.view === 'contactos' && state.contactos === st) repaint();
 }
 function fichaCliente(k) {
   const c = clientes().find(x => x.k === k); if (!c) return;
@@ -883,13 +896,16 @@ const nvBuscando = q => `<div class="nv-busca" role="status" aria-live="polite">
     <span class="nv-busca-lupa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg></span></div>
   <p>Buscando <b>«${esc(q)}»</b> en la cuenta</p></div>`;
 async function buscarNuevo(consulta) {
-  const s = state.nuevo; s.consulta = consulta.trim();
+  const s = state.nuevo;
+  if (s.buscando) return;
+  s.consulta = consulta.trim();
   if (s.consulta.length < 2) { s.error = 'Escribe al menos dos letras.'; repaint(); return; }
   s.buscando = true; s.error = ''; s.aviso = ''; repaint();
   const minimo = new Promise(r => setTimeout(r, NV_BUSCA_MIN)); // la animación dura al menos 3 s…
-  try { const d = await api('ghl/contactos/buscar', {method: 'POST', body: {consulta: s.consulta}}); await minimo; s.resultados = d.contactos || []; s.aviso = d.aviso || ''; } // …y termina cuando llegó la respuesta
-  catch (x) { await minimo; s.error = x.message; s.resultados = null; }
-  s.buscando = false; if (R.view === 'nuevo') { repaint(); $('[data-pick]')?.focus({preventScroll: true}); }
+  try { const d = await consultarContactosConvenio(s.consulta); await minimo; s.resultados = d.contactos || []; s.aviso = d.aviso || ''; } // …y termina cuando llegó la respuesta
+  catch (x) { await minimo; s.error = falloTemporalContactos(x) ? 'La búsqueda no respondió. Vuelve a buscar o elige «Escribir los datos a mano».' : x.message; s.resultados = null; }
+  s.buscando = false;
+  if (R.view === 'nuevo' && state.nuevo === s && !s.elegido) { repaint(); $('[data-pick]')?.focus({preventScroll: true}); }
 }
 let calcT = 0, calcSeq = 0;
 /** 2.36.0 · Cuerpo del cálculo con inscripción, descuento y viernes (4 cuotas). */
@@ -5066,7 +5082,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.11').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.12').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

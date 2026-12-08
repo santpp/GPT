@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.12 · Nuevo convenio:** el 520 dejaba un aviso técnico. La búsqueda intenta recuperarse una vez y muestra un mensaje en español si vuelve a fallar. Prueba `tests/fixes-24612.py`.
+
 - **2.46.11 · Nueva venta:** un error 400 genérico ocultaba las reglas de duplicados y permisos del embudo y aplicaba una pausa a la cuenta. Los códigos conocidos ahora se explican en español y no generan una pausa adicional a la de cuota.
 
 - **2.46.10 · Chat móvil:** las acciones comerciales quedan visibles en la cabecera mientras se desplaza el historial o se escribe la respuesta.

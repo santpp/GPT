@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.12 · Búsqueda en Contratos (8 dic):** la búsqueda se reintenta una vez ante un fallo temporal. Si persiste, «Nuevo convenio» conserva la consulta y muestra cómo volver a buscar o ingresar los datos a mano.
+
 **Novedades 2.46.11 · Venta ganada (8 dic):** el primer paso informa si el contacto ya tiene una oportunidad en el embudo o si el responsable necesita acceso. Si hay una sola oportunidad abierta visible en ese embudo, se ofrece usarla. Estos rechazos no interrumpen la conexión cuando queda cuota.
 
 **Novedades 2.46.10 · Inicio y chat móvil (8 dic):** cifras en tarjetas independientes, accesos a módulos con sus íconos y colores de Ágora y «Venta ganada» y «Lead perdido» arriba en la cabecera.
