@@ -500,7 +500,7 @@ const PER = 25;
 V.contratos = {
   need: () => DATA.contratos ? Promise.resolve() : loadContratos(),
   render() {
-    if (this.error) return head('Convenios de pago', 'Contratos') + failed(this.error);
+    if (this.error) return head(esStreamingNet() ? 'Contratos de servicios' : 'Convenios de pago', 'Contratos') + failed(this.error);
     if (!DATA.contratos) return loading('Convenios de pago');
     const st = state.contratos, all = DATA.contratos;
     const n = e => all.filter(c => c.estado === e).length;
@@ -513,9 +513,9 @@ V.contratos = {
     let rows = all.filter(c => pasa(c) && (!q || norm(c.cliente + ' ' + c.correo).includes(q)));
     rows = sortRows(rows, st);
     const page = rows.slice(st.p * PER, st.p * PER + PER);
-    const acts = can('editar') ? `<a class="btn btn-cta" href="${href('/contratos/nuevo')}">${icon('plus')}Nuevo convenio</a>` : '';
+    const acts = can('editar') ? `<a class="btn btn-cta" href="${href('/contratos/nuevo')}">${icon('plus')}${nuevoContratoTxt()}</a>` : '';
     const lede = ME.rol === 'ADMIN' ? 'Todos los convenios de la subcuenta, del más reciente al más antiguo.' : 'Ves solo los convenios que tienes asignados.';
-    if (!all.length) return head('Convenios de pago', 'Contratos', lede, acts) + panel('Aún no hay contratos', '', `<p class="empty"><b>Todavía no hay convenios</b>${can('editar') ? 'Crea el primero con «Nuevo convenio» y elige un contacto de la cuenta.' : 'Cuando te asignen uno, aparecerá aquí.'}${can('editar') ? `<br><a class="btn btn-cta" href="${href('/contratos/nuevo')}">${icon('plus')}Nuevo convenio</a>` : ''}</p>`);
+    if (!all.length) return head(esStreamingNet() ? 'Contratos de servicios' : 'Convenios de pago', 'Contratos', lede, acts) + panel('Aún no hay contratos', '', `<p class="empty"><b>${esStreamingNet() ? 'Todavía no hay contratos' : 'Todavía no hay convenios'}</b>${can('editar') ? `Crea el primero con «${nuevoContratoTxt()}» y elige un contacto de la cuenta.` : 'Cuando te asignen uno, aparecerá aquí.'}${can('editar') ? `<br><a class="btn btn-cta" href="${href('/contratos/nuevo')}">${icon('plus')}${nuevoContratoTxt()}</a>` : ''}</p>`);
     const cols = [
       {k: 'cliente', l: 'Cliente', sort: 1, f: (v, r) => `<span class="who-cell"><b>${esc(v)}</b><small>${esc(r.correo)}</small></span>`},
       {k: 'estado', l: 'Estado', sort: 1, f: (v, r) => chip(v, r.visto)},
@@ -624,7 +624,7 @@ function nuevoCon({contacto, buscar}) {
     2.38.3 · Pregunta «¿Enviar el convenio/contrato?» y, si sí, el formulario va en una ventana que lo crea y lo envía de una vez. */
 function convenioDesdeVenta(b, venta) {
   if (!moduleAllowed('convenios') || !puedeMod('convenios', 'crear') || !can('editar') || !plContrato()) return;
-  const obj = esIeso() ? 'contrato' : 'convenio', nombre = b?.cliente?.nombre || 'el cliente';
+  const obj = esIeso() || esStreamingNet() ? 'contrato' : 'convenio', nombre = b?.cliente?.nombre || 'el cliente';
   setTimeout(() => {
     const m = openModal(modalHead(`¿Enviar el ${obj}?`) + `<p style="margin:0">La venta quedó registrada. ¿Le enviamos ahora el ${obj} a <b>${esc(nombre)}</b> para que lo firme? Sus datos ya van puestos.</p><div class="form-ft"><button class="btn" type="button" data-close>Ahora no</button><button class="btn btn-cta" type="button" data-ok>Sí, ${can('enviar') ? 'enviarlo' : 'prepararlo'}</button></div>`);
     m.querySelector('[data-ok]').onclick = () => ctVentaModal(b, venta);
@@ -637,6 +637,7 @@ function ctCuerpo(f, c, venta, form) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.correo.trim())) return {error: 'Escribe un correo válido: por ahí le llega el enlace para firmar.'};
   const cliente = {...(c?.id ? {contact_id: String(c.id)} : {}), nombre: f.nombre.trim(), cedula: f.cedula.trim(), telefono: f.telefono.trim(), correo: f.correo.trim()};
   const extra = {observaciones: (f.observaciones || '').trim(), ...(venta ? {venta} : {})};
+  if (esStreamingNet()) return {body: {cliente, streamingnet: snLeer(form), ...extra}};
   if (esIeso()) { const r = iesoLeer(form); if (r.error) return r; return {body: {cliente, ieso: r.ieso, ...extra}}; }
   const cuota = montoTexto(f.cuota);
   if (!/^\d+(\.\d{1,2})?$/.test(cuota) || !(num(cuota) > 0)) return {error: 'La cuota mensual debe ser un monto mayor que cero, con hasta dos decimales.'};
@@ -650,7 +651,7 @@ function ctCuerpo(f, c, venta, form) {
 }
 /** 2.38.3 · Ventana con el formulario del convenio/contrato, ya llenado con la venta: «Crear y enviar». */
 function ctVentaModal(b, venta) {
-  const s = nuevoInicial(), f = s.f, c = b.cliente || {}, obj = esIeso() ? 'contrato' : 'convenio', envia = can('enviar');
+  const s = nuevoInicial(), f = s.f, c = b.cliente || {}, obj = esIeso() || esStreamingNet() ? 'contrato' : 'convenio', envia = can('enviar');
   const contacto = {id: b.contactoId || null, nombre: c.nombre || '', correo: c.correo || '', telefono: c.telefono || '', cedula: c.documento || ''};
   Object.assign(f, {nombre: contacto.nombre, cedula: contacto.cedula, correo: contacto.correo, telefono: contacto.telefono});
   if (b.cobro === 'recurrente' && (!b.frecuencia || /mens/i.test(String(b.frecuencia)))) { f.cuota = String(b.monto ?? '').replace('.', ','); if (+b.cuotas >= 1 && +b.cuotas <= 20) f.meses = String(b.cuotas); }
@@ -658,14 +659,14 @@ function ctVentaModal(b, venta) {
   const fld = (k, l, {type = 'text', hint = '', mode = '', ph = ''} = {}) => `<label class="fld">${l}<input name="${k}" type="${type}" value="${esc(f[k])}" ${mode ? `inputmode="${mode}"` : ''} placeholder="${esc(ph)}" autocomplete="off">${hint ? `<small class="hint">${hint}</small>` : ''}</label>`;
   const sel = (k, l, opts) => `<label class="fld">${l}<select name="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(f[k]) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   const viernes = () => `<fieldset class="nv-viernes" data-ctv-viernes ${f.cuotasPorMes === '4' ? '' : 'hidden'}><legend>Viernes del mes</legend><div class="nv-v">${[1, 2, 3, 4, 5].map(n => `<label><input type="checkbox" name="viernes" value="${n}" ${f.viernes.includes(n) ? 'checked' : ''}><span>${['1.º', '2.º', '3.º', '4.º', '5.º'][n - 1]} viernes</span></label>`).join('')}</div><small class="hint">Elige cuatro.</small></fieldset>`;
-  const plan = esIeso()
+  const plan = esStreamingNet() ? snCampos() : esIeso()
     ? iesoCampos({plan: f.plan, af: [], cuota: f.cuota, afiliacion: f.afiliacion, inicio: f.inicio})
     : `<p class="h4" style="margin:6px 0 0">Plan de pago</p>
       <div class="grid g2">${fld('cuota', 'Cuota mensual ($)', {mode: 'decimal', ph: '150,00'})}${fld('meses', 'Meses', {type: 'number', mode: 'numeric', ph: '12', hint: 'De 1 a 20 meses.'})}</div>
       <div class="grid g2">${sel('anio', 'Año de inicio', anios().map(y => [y, y]))}${sel('mes', 'Mes de inicio', MESES.map((m, i) => [i + 1, cap(m)]))}</div>
       ${sel('cuotasPorMes', 'Cuotas por mes', [['1', '1 cuota (vence el 30)'], ['2', '2 cuotas (15 y 30)'], ['4', '4 cuotas (viernes)']])}${viernes()}
       <div class="grid g2">${fld('inscripcion', 'Valor de la inscripción ($)', {mode: 'decimal', ph: '0'})}${fld('descuento', 'Descuento 1.ª cuota (%)', {mode: 'decimal', ph: '0'})}</div>`;
-  const m = openModal(modalHead(`${esIeso() ? 'Contrato de afiliación' : 'Convenio de pago'}`, envia ? `Revisa los datos: al terminar le llega al cliente por correo el enlace para firmar.` : 'Revisa los datos: queda como borrador para que alguien con permiso lo envíe.')
+  const m = openModal(modalHead(tituloContrato(plContrato()), envia ? `Revisa los datos: al terminar le llega al cliente por correo el enlace para firmar.` : 'Revisa los datos: queda como borrador para que alguien con permiso lo envíe.')
     + `<form class="form ct-venta" data-ctv novalidate>
       <div class="grid g2">${fld('nombre', esIeso() ? 'Nombre y apellido del titular' : 'Nombre completo')}${fld('cedula', esIeso() ? 'C.I.' : 'Cédula', {ph: 'V-12345678'})}</div>
       <div class="grid g2">${fld('correo', 'Correo', {type: 'email', hint: 'Por aquí le llega el enlace para firmar.'})}${fld('telefono', 'Teléfono', {type: 'tel', mode: 'tel', ph: '+58 414 0000000'})}</div>
@@ -677,6 +678,7 @@ function ctVentaModal(b, venta) {
   const form = m.querySelector('form'), err = m.querySelector('.fld-err'), tot = m.querySelector('[data-ctv-total]');
   let seq = 0, t = 0;
   const total = () => { clearTimeout(t); t = setTimeout(async () => {
+    if (esStreamingNet()) return;
     if (esIeso()) { const x = iesoTotal(f.cuota, f.afiliacion); tot.textContent = x ? `Total del año: ${money(x)} (afiliación + 12 cuotas).` : ''; return; }
     const cuota = montoTexto(f.cuota), meses = parseInt(f.meses, 10), n = ++seq;
     if (!cuota || !(num(cuota) > 0) || !meses) { tot.textContent = ''; return; }
@@ -728,6 +730,25 @@ const anios = () => { const y = new Date().getFullYear(); return [y, y + 1]; };
 /* ---------- 2.37.0 · Plantilla de contrato de la subcuenta (la elige la agencia): asocim | ieso | null ---------- */
 const plContrato = () => ESPACIO?.plantillaContrato || null;
 const esIeso = () => plContrato() === 'ieso';
+const esStreamingNet = () => plContrato() === 'streamingnet';
+const tituloContrato = formato => ({streamingnet: 'Contrato de servicios', ieso: 'Contrato de afiliación'})[formato] || 'Convenio de pago';
+const nuevoContratoTxt = () => esStreamingNet() ? 'Nuevo contrato' : 'Nuevo convenio';
+const snNumeros = [['numero', 'Número de contrato'], ['factura', 'Número de factura o recibo'], ['abonado', 'Número de abonado']];
+const snCampos = (x = {}) => {
+  const campo = (k, l, max, extra = '') => `<label class="fld">${l}<input name="sn_${k}" value="${esc(x[k] ?? '')}" maxlength="${max}" autocomplete="off" ${extra}></label>`;
+  return `<fieldset class="ie-af"><legend>Identificadores opcionales</legend>
+    <div class="grid g2">${snNumeros.map(([k, l]) => campo(k, l, 20)).join('')}</div>
+    </fieldset>
+    <div class="grid g2">${campo('fecha', 'Fecha de afiliación', 10, 'type="date"')}${campo('representante', 'Cédula del representante', 40)}</div>
+    <div class="grid g2">${campo('direccion', 'Edificio, casa, local o piso', 140)}${campo('gps', 'Coordenadas GPS', 60)}</div>
+    <div class="grid g2">${campo('instalacion', 'Tarifa de instalación ($)', 14, 'inputmode="decimal"')}${campo('mensualidad', 'Mensualidad base ($)', 14, 'inputmode="decimal"')}
+    ${campo('puntos', 'Puntos adicionales internos ($)', 14, 'inputmode="decimal"')}
+    <label class="fld">Respaldo de equipo (ONT)<select name="sn_ont"><option value="">Sin indicar</option><option value="si" ${x.ont === 'si' ? 'selected' : ''}>Sí</option><option value="no" ${x.ont === 'no' ? 'selected' : ''}>No</option></select></label></div>`;
+};
+const snLeer = form => Object.fromEntries([...new FormData(form)].filter(([k]) => k.startsWith('sn_')).map(([k, v]) => {
+  const clave = k.slice(3), valor = v.trim();
+  return [clave, ['instalacion', 'mensualidad', 'puntos'].includes(clave) ? montoTexto(valor) : valor];
+}));
 const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /** Campos propios del contrato de IESO (formulario nuevo y «Editar cálculo»). x = {plan, numero, af:[{n,c}], cuota, afiliacion, inicio}. */
 function iesoCampos(x) { // 2.38.0 · el N.º de contrato lo pone el sistema (correlativo por subcuenta), no se escribe
@@ -760,7 +781,7 @@ V.nuevo = {
     const back = `<a class="back" href="${href('/contratos')}">${icon('chevL')}Contratos</a>`;
     const step1 = c
       ? `<div class="chosen"><span class="ini">${esc(initials(c.nombre))}</span><span class="tx"><b>${esc(c.mano ? 'Datos escritos a mano' : c.nombre || 'Sin nombre')}</b><small>${esc(c.mano ? 'Sin contacto de la cuenta' : [c.correo, c.telefono, c.cedula].filter(Boolean).join(' · ') || 'Sin datos de contacto')}</small></span><button class="btn btn-sm" type="button" data-cambiar>Cambiar</button></div>`
-      : `<p class="src" style="margin:0 0 12px">Busca al alumno o representante entre los contactos de la cuenta. Si no aparece, escribe sus datos a mano.</p>
+      : `<p class="src" style="margin:0 0 12px">Busca ${esStreamingNet() ? 'al titular' : 'al alumno o representante'} entre los contactos de la cuenta. Si no aparece, escribe sus datos a mano.</p>
         <p class="src" style="margin:0 0 10px"><button class="lnk-btn" type="button" data-nv-mano>Escribir los datos a mano</button></p>
         <form class="search-row" data-form="buscar-nuevo" novalidate><label class="fld">Contacto<span class="search-in">${icon('search')}<input type="search" name="consulta" value="${esc(s.consulta)}" placeholder="Nombre, correo o teléfono" autocomplete="off" enterkeyhint="search" autofocus></span></label><button class="btn btn-cta" type="submit">Buscar</button></form>
         ${s.error ? `<div class="note-gold">${esc(s.error)}</div>` : ''}${s.aviso ? `<div class="note-gold">${esc(s.aviso)}</div>` : ''}
@@ -768,18 +789,18 @@ V.nuevo = {
     const fld = (k, l, {type = 'text', hint = '', mode = '', ph = '', req} = {}) => `<label class="fld">${l}${req ? '' : ''}<input name="${k}" type="${type}" value="${esc(f[k])}" ${mode ? `inputmode="${mode}"` : ''} placeholder="${esc(ph)}" autocomplete="off">${hint ? `<small class="hint">${hint}</small>` : ''}</label>`;
     const sel = (k, l, opts) => `<label class="fld">${l}<select name="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(f[k]) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
     if (!plContrato()) return back + head('Contratos', 'Nuevo convenio') + panel('Falta la plantilla de contrato', '', '<p class="src" style="margin:0">Esta subcuenta todavía no tiene plantilla de contrato. La elige la agencia en Agencia → Subcuenta → Módulos.</p>');
-    if (esIeso()) {
+    if (esIeso() || esStreamingNet()) {
       const x = {plan: f.plan, numero: f.numero, af: [0, 1, 2].map(i => ({n: f[`af${i}n`], c: f[`af${i}c`]})), cuota: f.cuota, afiliacion: f.afiliacion, inicio: f.inicio};
       const step2i = `<form class="form" data-form="nuevo" novalidate>
         <p class="h4" style="margin:0">Titular</p>
-        <div class="grid g2">${fld('nombre', 'Nombre y apellido')}${fld('cedula', 'C.I.', {ph: 'V-12345678'})}</div>
+        <div class="grid g2">${fld('nombre', esStreamingNet() ? 'Razón social o nombre completo' : 'Nombre y apellido')}${fld('cedula', esStreamingNet() ? 'C.I. o R.I.F.' : 'C.I.', {ph: 'V-12345678'})}</div>
         <div class="grid g2">${fld('correo', 'Correo', {type: 'email', hint: 'Por aquí le llega el enlace para firmar.'})}${fld('telefono', 'Teléfono', {type: 'tel', mode: 'tel', ph: '+58 414 0000000'})}</div>
-        ${iesoCampos(x)}
+        ${esStreamingNet() ? snCampos(Object.fromEntries(Object.entries(f).filter(([k]) => k.startsWith('sn_')).map(([k, v]) => [k.slice(3), v]))) : iesoCampos(x)}
         <label class="fld">Observaciones<textarea name="observaciones" rows="2" maxlength="500" placeholder="Opcional. No va en el contrato.">${esc(f.observaciones)}</textarea></label>
         <p class="fld-err" role="alert">${esc(s.errorForm)}</p>
         <div class="form-ft"><a class="btn" href="${href('/contratos')}">Cancelar</a><button class="btn btn-cta" type="submit" ${s.guardando ? 'disabled' : ''}>${s.guardando ? '<span class="spin" aria-hidden="true"></span>Creando…' : 'Crear contrato'}</button></div>
       </form>`;
-      return back + head('Contratos', 'Nuevo contrato de afiliación')
+      return back + head('Contratos', esStreamingNet() ? 'Nuevo contrato de servicios' : 'Nuevo contrato de afiliación')
         + `<div class="grid g-side"><div class="grid">
           ${panel(`<span class="step ${c ? 'done' : ''}">${c ? '✓' : '1'}</span>Busca al titular`, '', step1)}
           ${panel('<span class="step">2</span>Datos del contrato', c ? '' : 'Primero elige el contacto.', step2i, '', c ? '' : 'is-off')}
@@ -805,6 +826,7 @@ V.nuevo = {
         </div><aside class="sticky" id="nv-sum">${this.summary()}</aside></div>`;
   },
   summary() {
+    if (esStreamingNet()) return '';
     if (esIeso()) {
       const f = state.nuevo.f, tot = iesoTotal(f.cuota, f.afiliacion), c = num(montoTexto(f.cuota)), a = num(montoTexto(f.afiliacion));
       const afs = f.plan === 'familiar' ? [0, 1, 2].filter(i => (f[`af${i}n`] || '').trim()).length : 0;
@@ -851,6 +873,7 @@ function calcular() {
   clearTimeout(calcT);
   calcT = setTimeout(async () => {
     const s = state.nuevo; if (!s) return; const f = s.f, seq = ++calcSeq;
+    if (esStreamingNet()) return;
     if (esIeso()) { paintSum(); return; } // 2.37.0: el total de IESO se calcula aquí mismo
     const cuota = montoTexto(f.cuota), meses = parseInt(f.meses, 10);
     if (!cuota || !(num(cuota) > 0) || !meses) { s.calc = null; s.calcErr = ''; paintSum(); return; }
@@ -869,7 +892,7 @@ async function crearConvenio(btn) {
   s.guardando = true; busy(btn, true, 'Creando…'); err('');
   try {
     const {uid} = await api('contratos', {method: 'POST', body: r.body});
-    DATA.contratos = null; state.nuevo = null; toast(esIeso() ? 'Contrato creado como borrador.' : 'Convenio creado como borrador.');
+    DATA.contratos = null; state.nuevo = null; toast(esIeso() || esStreamingNet() ? 'Contrato creado como borrador.' : 'Convenio creado como borrador.');
     go('/contratos/' + uid);
   } catch (x) { s.guardando = false; busy(btn, false); err(x.message); }
 }
@@ -891,15 +914,16 @@ V.detalle = {
     const back = `<a class="back" href="${href('/contratos')}">${icon('chevL')}Contratos</a>`;
     if (this.error) return back + failed(this.error);
     const d = DATA.detalle[R.uid]; if (!d) return back + loading();
-    const k = d.calculo, q = k.cuotas || [], t = terminosDe(d), e = d.estado;
+    const k = d.calculo, q = k.cuotas || [], e = d.estado, sn = d.formato === 'streamingnet';
+    const t = sn ? null : terminosDe(d);
     const meta = ESTADO[e] || {l: e};
     const acts = [];
     if (e === 'BORRADOR' && can('enviar')) acts.push(`<button class="btn btn-cta" type="button" data-act="enviar">${icon('send')}Preparar enlace para el cliente</button>`);
     if (e === 'ENVIADO' && d.enlace) acts.push(`<button class="btn btn-tint" type="button" data-copy="${esc(d.enlace)}">${icon('split')}Copiar enlace</button>`);
-    if (can('editar') && e !== 'FIRMADO') acts.push(`<button class="btn" type="button" data-act="editar">${icon('edit')}Editar cálculo</button>`);
+    if (can('editar') && (!sn || puedeMod('convenios', 'editar')) && e !== 'FIRMADO') acts.push(`<button class="btn" type="button" data-act="editar">${icon('edit')}${sn ? 'Editar contrato' : 'Editar cálculo'}</button>`);
     if (e === 'BORRADOR' && d.version === 1 && can('editar')) acts.push(`<button class="btn btn-danger" type="button" data-act="eliminar">Eliminar borrador</button>`);
     const est = {
-      BORRADOR: ['gray', 'edit', 'Revisa el cálculo y el convenio antes de enviar. Al enviar, se genera el enlace de firma para compartirlo con el cliente.'],
+      BORRADOR: ['gray', 'edit', sn ? 'Revisa el contrato antes de preparar el enlace de firma.' : 'Revisa el cálculo y el convenio antes de enviar. Al enviar, se genera el enlace de firma para compartirlo con el cliente.'],
       ENVIADO: vistoDe(d) ? ['warn', 'eye', `El cliente abrió el enlace el ${fstamp(vistoDe(d))} y todavía no ha firmado.`] : ['info', 'clock', 'El enlace está activo y el cliente todavía no lo ha abierto.'],
       FIRMADO: ['ok', 'check', (() => { const cp = d.copias; if (!cp) return 'Está firmado.'; const c = cp.cliente?.enviado, x = cp.ejecutivo?.enviado; return `Está firmado. ${c ? 'El documento firmado y su certificado de firma le llegaron al cliente por correo.' : 'El correo con el documento firmado no le llegó al cliente: descárgalo aquí y compártelo.'}${cp.ejecutivo ? (x ? ' También le llegaron a quien lo lleva.' : ' A quien lo lleva no le salió el correo.') : ''}`; })()],
       REVOCADA: ['bad', 'warn', 'Este enlace fue revocado. Edita el cálculo para crear una versión nueva y enviarla otra vez.'],
@@ -920,8 +944,8 @@ V.detalle = {
     const pdfSrc = e === 'BORRADOR' ? 'previa' : d.pdfs?.firmado ? 'firmado' : d.pdfs?.enviado ? 'enviado' : '';
     const conv = convPorCorreo(d.cliente.correo).filter(x => x.uid !== d.uid);
     const ie = d.formato === 'ieso';
-    return back + head(`${ie ? 'Contrato de afiliación' : 'Convenio de pago'} · versión ${int(d.version)}`, esc(d.cliente.nombre), `${esc(d.cliente.correo)} · ${chip(e, vistoDe(d))}`, acts.join(''))
-      + `<div class="grid g-hero">
+    return back + head(`${tituloContrato(d.formato)} · versión ${int(d.version)}`, esc(d.cliente.nombre), `${esc(d.cliente.correo)} · ${chip(e, vistoDe(d))}`, acts.join(''))
+      + (sn ? panel('Identificadores', '', kv(snNumeros.map(([k, l]) => [l, esc(d.streamingnet[k] || '—')]))) : `<div class="grid g-hero">
         <section class="hero"><div><p class="t-label">Total a pagar</p><p class="t-hero" style="margin:10px 0 0">${esc(money(k.total_a_pagar))}</p>
           <p class="f">${int(q.length)} cuota${q.length === 1 ? '' : 's'} · ${esc(money(t.cuota.replace(',', '.')))} al mes durante ${int(t.meses)} mes${t.meses === 1 ? '' : 'es'}</p></div>
           <div class="goal"><dl class="kv sum"><dt>${ie ? '12 cuotas' : 'Precio del curso'}</dt><dd>${esc(money(k.precio_curso))}</dd>${(k.cargos || []).map(c => `<dt>${esc(c.concepto)}</dt><dd>${esc(money(c.monto))}</dd>`).join('')}<dt class="tot">Total a pagar</dt><dd class="tot">${esc(money(k.total_a_pagar))}</dd></dl></div></section>
@@ -930,22 +954,23 @@ V.detalle = {
           ${metric('Versión', int(d.version), d.version > 1 ? 'Las anteriores quedan en el registro' : 'Primera versión')}
           ${metric('Primera cuota', q[0] ? esc(money(q[0].monto)) : '—', q[0] ? 'Vence el ' + esc(fday(q[0].vencimiento)) : '')}
           ${metric('Última cuota', q.length ? esc(fday(q[q.length - 1].vencimiento)) : '—', ie ? `Plan ${d.ieso?.plan === 'familiar' ? 'familiar' : 'individual'} · N.º ${esc(d.numero || d.ieso?.numero || '—')}${d.ieso?.afiliados?.length ? ` · ${int(d.ieso.afiliados.length)} afiliado${d.ieso.afiliados.length === 1 ? '' : 's'}` : ''}` : `Descuento 1.ª cuota: ${esc(d.descuento || '0')} %`)}
-        </div></div>
-      <div class="grid g2 mt">
+        </div></div>`)
+      + `<div class="grid g2 mt">
         ${panel('Cliente', e === 'BORRADOR' ? 'Puedes corregirlo mientras sea borrador.' : 'El PDF enviado no cambia.', kv([['Nombre', esc(d.cliente.nombre)], ['Cédula', esc(d.cliente.cedula || '—')], ['Teléfono', esc(d.cliente.telefono || '—')], ['Correo', esc(d.cliente.correo)]]) + (conv.length ? `<p class="f-note">${int(conv.length)} convenio${conv.length === 1 ? '' : 's'} más con este correo · <a href="${href('/con-convenio')}" data-ficha-correo="${esc(d.cliente.correo)}">Ver ficha</a></p>` : ''), e === 'BORRADOR' && can('editar') ? `<button class="btn btn-sm" type="button" data-act="cliente">${icon('edit')}Corregir datos</button>` : '')}
         ${panel('Enlace de firma', '', enlace)}
       </div>
-      <div class="mt">${panel('Convenio', e === 'BORRADOR' ? 'Así quedará el convenio con los datos de este borrador. Se conserva la versión al preparar su enlace.' : 'El documento de esta versión.', (pdfBtns.length ? `<div class="acts pdf-acts">${pdfBtns.join('')}${pdfSrc ? `<button class="btn btn-sm" type="button" data-pdf-toggle aria-expanded="${state.detalle.verPdf}">${icon(state.detalle.verPdf ? 'eyeOff' : 'eye')}${state.detalle.verPdf ? 'Ocultar vista previa' : 'Ver vista previa'}</button>` : ''}</div>` : '<p class="muted" style="margin:0">Todavía no hay un PDF para este convenio.</p>') + (state.detalle.verPdf && pdfSrc ? `<agora-pdf class="pdf-vista" src="/api/contratos/${d.uid}/pdf/${pdfSrc}?workspace=${encodeURIComponent(ws.current())}&h=${pdfHuella(d)}"></agora-pdf>` : ''))}</div>
-      <div class="mt">${panel('Cuotas', `${int(q.length)} pago${q.length === 1 ? '' : 's'} · ${t.cuotas_por_mes === 1 ? 'una al mes' : t.cuotas_por_mes + ' al mes'}`, table([{k: 'numero', l: 'Cuota', n: 1, f: int}, {k: 'vencimiento', l: 'Vence', f: v => esc(fday(v))}, {k: 'mes', l: 'Mes del curso', n: 1, f: int}, {k: 'monto', l: 'Monto', n: 1, f: v => esc(money(v))}], q, {empty: 'Sin cuotas.'}))}</div>`;
+      <div class="mt">${panel(sn ? 'Contrato' : 'Convenio', sn ? '' : e === 'BORRADOR' ? 'Así quedará el convenio con los datos de este borrador. Se conserva la versión al preparar su enlace.' : 'El documento de esta versión.', (pdfBtns.length ? `<div class="acts pdf-acts">${pdfBtns.join('')}${pdfSrc ? `<button class="btn btn-sm" type="button" data-pdf-toggle aria-expanded="${state.detalle.verPdf}">${icon(state.detalle.verPdf ? 'eyeOff' : 'eye')}${state.detalle.verPdf ? 'Ocultar vista previa' : 'Ver vista previa'}</button>` : ''}</div>` : '<p class="muted" style="margin:0">Todavía no hay un PDF para este convenio.</p>') + (state.detalle.verPdf && pdfSrc ? `<agora-pdf class="pdf-vista" src="/api/contratos/${d.uid}/pdf/${pdfSrc}?workspace=${encodeURIComponent(ws.current())}&h=${pdfHuella(d)}"></agora-pdf>` : ''))}</div>
+      ${sn ? '' : `<div class="mt">${panel('Cuotas', `${int(q.length)} pago${q.length === 1 ? '' : 's'} · ${t.cuotas_por_mes === 1 ? 'una al mes' : t.cuotas_por_mes + ' al mes'}`, table([{k: 'numero', l: 'Cuota', n: 1, f: int}, {k: 'vencimiento', l: 'Vence', f: v => esc(fday(v))}, {k: 'mes', l: 'Mes del curso', n: 1, f: int}, {k: 'monto', l: 'Monto', n: 1, f: v => esc(money(v))}], q, {empty: 'Sin cuotas.'}))}</div>`}`;
   },
 };
 /** 2.39.1 · Huella de los datos del convenio: cambia si se edita el borrador, para no mostrar una vista previa vieja. */
 function pdfHuella(d) {
-  const t = JSON.stringify([d.estado, d.version, d.contractVersion, d.calculo, d.cliente, d.observaciones, d.descuento, d.pdfs]);
+  const t = JSON.stringify([d.estado, d.version, d.contractVersion, d.calculo, d.cliente, d.observaciones, d.descuento, d.streamingnet, d.pdfs]);
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
 function editarCalculo(d) {
+  if (d.formato === 'streamingnet') return editarStreamingNet(d);
   if (d.formato === 'ieso') return editarIeso(d);
   const t = terminosDe(d), nueva = d.estado !== 'BORRADOR';
   const s = openModal(modalHead('Editar cálculo', nueva ? 'Este convenio ya se envió: al guardar se crea una versión nueva y el enlace anterior deja de servir.' : 'Los cambios se guardan en este borrador.') + `<form class="form" data-form="editar" novalidate>
@@ -971,6 +996,22 @@ function editarCalculo(d) {
       closeModal(); DATA.contratos = null; await loadDetalle(d.uid, true); loadContratos(true).catch(() => {});
       toast(nueva ? `Versión ${r.version} creada como borrador.` : 'Cálculo guardado.'); repaint();
     } catch (x) { busy(b, false); err.textContent = x.message; }
+  };
+}
+function editarStreamingNet(d) {
+  const nueva = d.estado !== 'BORRADOR';
+  const modal = openModal(modalHead('Editar contrato', nueva ? 'Al guardar se crea un borrador de una versión nueva y se desactiva el enlace anterior.' : '') + `<form class="form" novalidate>
+    ${snCampos(d.streamingnet)}
+    <p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${nueva ? 'Crear versión nueva' : 'Guardar cambios'}</button></div></form>`, {wide: true});
+  const form = modal.querySelector('form');
+  form.onsubmit = async ev => {
+    ev.preventDefault(); const boton = form.querySelector('[type=submit]'); busy(boton, true, 'Guardando…');
+    try {
+      const r = await api(`contratos/${d.uid}/editar`, {method: 'POST', body: snLeer(form)});
+      closeModal(); DATA.contratos = null; await loadDetalle(d.uid, true); loadContratos(true).catch(() => {});
+      toast(nueva ? `Versión ${r.version} creada como borrador.` : 'Contrato guardado.'); repaint();
+    } catch (x) { busy(boton, false); form.querySelector('.fld-err').textContent = x.message; }
   };
 }
 /** 2.37.0 · «Editar cálculo» de un contrato de IESO: plan, afiliados, cuota, afiliación y primera cuota. */
@@ -4982,7 +5023,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.3').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.4').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

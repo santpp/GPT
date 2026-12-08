@@ -29,13 +29,17 @@
   const c = d.convenio, k = d.calculo, m = d.marca || {}, dato = (t, v, cls = '') => `<div${cls ? ` class="${cls}"` : ''}><dt>${esc(t)}</dt><dd>${esc(v)}</dd></div>`;
   if (m.logo) { const i = new Image(); i.alt = m.nombre || ''; i.src = m.logo; $('#marca').append(i); } else if (m.nombre) $('#marca').innerHTML = `<b>${esc(m.nombre)}</b>`;
   if (m.color) document.documentElement.style.setProperty('--marca', m.color);
-  const titulo = c?.titulo || 'Convenio de pago', obj = c?.formato === 'ieso' ? 'contrato' : 'convenio', empresa = m.nombre || c?.empresa || '';
+  const titulo = c?.titulo || 'Convenio de pago', obj = ['ieso', 'streamingnet'].includes(c?.formato) ? 'contrato' : 'convenio', empresa = m.nombre || c?.empresa || '';
   $('#titulo').textContent = titulo; document.title = titulo + ' · Firma';
-  $('#firmarTxt').textContent = 'Firmar el ' + obj; $('#acepto').textContent = `Leí el ${obj}, confirmo mis datos y acepto las condiciones y el calendario de pagos.`;
+  $('#firmarTxt').textContent = 'Firmar el ' + obj; $('#acepto').textContent = c?.formato === 'streamingnet' ? 'Leí el contrato, confirmo mis datos y acepto sus condiciones.' : `Leí el ${obj}, confirmo mis datos y acepto las condiciones y el calendario de pagos.`;
   $('#verTxt').textContent = `Leer el ${obj} completo (PDF)`;
   $('#quien').innerHTML = empresa ? `<b>${esc(empresa)}</b> te envió este ${obj}, ${esc(String(d.cliente || '').split(' ')[0])}.` : esc(d.cliente);
   const usd = v => '$ ' + String(v).replace('.', ',');
-  if (c?.formato === 'ieso') {
+  if (c?.formato === 'streamingnet') {
+    $('#datos').innerHTML = dato('Titular', c.nombre) + dato('C.I. / R.I.F.', c.cedula)
+      + [['Mensualidad', c.mensualidad && usd(c.mensualidad)], ['Número de contrato', c.numero], ['Número de factura o recibo', c.factura], ['Número de abonado', c.abonado]]
+        .filter(([, valor]) => valor).map(([label, valor]) => dato(label, valor)).join('');
+  } else if (c?.formato === 'ieso') {
     $('#datos').innerHTML = dato('Total del año', usd(c.total)) + dato('Cuota mensual', usd(c.cuota) + ' × 12') + dato('Afiliación', usd(c.afiliacion)) + dato('Titular', c.nombre) + dato('C.I.', c.cedula) + dato('Plan', c.plan) + (c.numero ? dato('Contrato N.º', c.numero) : '')
       + (c.afiliados?.length ? `<div class="ancho"><dt>Afiliados</dt><dd><ul class="lista">${c.afiliados.map(a => `<li>${esc(a.nombre)} · C.I. ${esc(a.cedula)}</li>`).join('')}</ul></dd></div>` : '');
   } else if (c) {

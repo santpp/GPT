@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.4 · Contratos de StreamingNet (usuario, 8 dic):** plantilla propia seleccionable por la agencia en Módulos. Número de contrato, de factura o recibo y de abonado solo se llenan a mano, son opcionales y quedan en blanco en el PDF si la persona no los edita.
+
 Detalle que antes vivía en `CLAUDE.md` (se movió aquí el 18 nov 2026 para que cada mensaje cueste menos).
 **Léelo por partes**: antes de tocar un módulo, busca aquí su nombre (por ejemplo «Estudiantes», «Tablero», «Contratos», «snippets»).
 Al cerrar una versión, anota aquí las decisiones nuevas del usuario y el detalle técnico; en `CLAUDE.md` solo lo que aplica a todo.

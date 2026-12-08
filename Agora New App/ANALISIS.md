@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.4 (8 dic 2026):** se incorpora el contrato de servicios de StreamingNet dentro de Contratos, con los tres identificadores opcionales y manuales.
+
 ## Estado (2.14.0 · 20 de noviembre de 2026)
 
 | | |

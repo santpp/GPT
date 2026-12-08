@@ -12,6 +12,7 @@ final class Plantillas {
  /** id → nombre que ve la agencia, datos fijos de la empresa que pide (se escriben una vez al elegirla). */
  public const LISTA=[
   'asocim'=>['nombre'=>'ASOCIM · Convenio de pago (educación)','titulo'=>'Convenio de pago','datos'=>[]],
+  'streamingnet'=>['nombre'=>'StreamingNet · Contrato de servicios','titulo'=>'Contrato de servicios','datos'=>[]],
   'ieso'=>['nombre'=>'IESO · Contrato de afiliación odontológica','titulo'=>'Contrato de afiliación','datos'=>[]], // 2.38.0: sin datos de registro (usuario)
  ];
  public static function opciones():array{$o=[];foreach(self::LISTA as $id=>$p)$o[]=['id'=>$id,'nombre'=>$p['nombre'],'datos'=>array_map(fn($k,$v)=>['clave'=>$k,'nombre'=>$v],array_keys($p['datos']),$p['datos'])];return $o;}

@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.4 · StreamingNet:** su contrato se puede crear y firmar con los tres identificadores en blanco. La plantilla no toma números de la venta ni de la serie de contratos de otras subcuentas.
+
 - **2.46.3 · Buscar un contacto recién creado no siempre lo encontraba** (pedido del usuario: «tiene que incluir al contacto en la búsqueda de inmediato»): `conCreados` comparaba el texto tal cual (con acentos y el teléfono con su formato) y solo 30 minutos. Ahora `ContactDirectory::coincide()` compara sin acentos, por palabras y por dígitos del teléfono, durante 48 horas. Entregado sin pruebas automáticas, a pedido del usuario (se comprobó la comparación con ejemplos).
 
 - **2.46.2 · Reporte del equipo (ASOCIM):** (1) enviar tardaba 10 a 15 s: `GhlGateway::execute` toma un candado por subcuenta (hasta 6 s de espera) y los envíos hacían fila detrás de las lecturas de todo el equipo; ahora `MessageSender` y `markRead` usan `$urgente` (sin candado) y `InboxPropias` pide menos (TTL 180 s, máx. 3 conversaciones, 30 min de frescura). (2-4) el contacto creado desde Ágora no salía en Contactos: la búsqueda de la cuenta tarda en indexarlo; `ContactDirectory::recordarCreado/conCreados` lo muestra 30 min desde `app_state`. (6) responder no quitaba «No leídas»: tras enviar se marca leída en el índice y en la cuenta (después de responder al navegador). (5) ya cubierto por 2.46.0. Entregado sin pruebas, a pedido del usuario.
