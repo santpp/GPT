@@ -337,7 +337,10 @@ if($path==='/api/workspace/contacts'&&$method==='GET'){
     // Agora New App 2.8.17: «Entraron» hoy / 7 días / 30 días (fecha de alta en la cuenta, en la zona del dispositivo).
     $since=in_array($_GET['since']??'',['hoy','7d','30d'],true)?$_GET['since']:null;
     $zone=is_string($_GET['tz']??null)&&in_array($_GET['tz'],DateTimeZone::listIdentifiers(),true)?$_GET['tz']:'UTC';
-    try{respond($since?(new ContactDirectory())->recientes($connection,$search,$membership,$since,$zone,$page):(new ContactDirectory())->get($connection,$search,$membership,($_GET['refresh']??'')==='1',$page));}
+    try{$dir=new ContactDirectory();$r=$since?$dir->recientes($connection,$search,$membership,$since,$zone,$page):$dir->get($connection,$search,$membership,($_GET['refresh']??'')==='1',$page);
+        // Agora New App 2.46.2: los recién creados aparecen aunque la búsqueda de la cuenta todavía no los traiga.
+        try{$r=$dir->conCreados($connection,$r,$membership,is_string($search)?$search:null);}catch(Throwable $e){}
+        respond($r);}
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La lista está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudo consultar la lista de contactos. Revisa el permiso de contactos.','code'=>'contacts_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'La lista recibida no tiene el formato esperado.','code'=>'contacts_invalid_response'],424);}
@@ -521,6 +524,12 @@ if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $met
             catch(FlowProblem $e){if($e->retryAfter)header('Retry-After: '.$e->retryAfter);respond(['error'=>$e->getMessage(),'code'=>$e->reason,'retryAfter'=>$e->retryAfter],$e->httpStatus);}
         }
         try {$enviado=(new MessageSender())->send($connection,$contact,$entrada);
+            // Agora New App 2.46.2: quien responde ya leyó: la conversación deja de salir en «No leídas» (en Ágora al instante y en la cuenta justo después).
+            try{query('UPDATE conversation_index SET payload=JSON_SET(payload,\'$.unreadCount\',0),unread_count=0 WHERE connection_id=? AND conversation_id=?',[$id,$record['id']]);}catch(Throwable $e){}
+            $leer=$record;register_shutdown_function(function()use($connection,$leer){
+                if(function_exists('litespeed_finish_request'))@litespeed_finish_request();elseif(function_exists('fastcgi_finish_request'))@fastcgi_finish_request();
+                try{(new InboxFeed())->markRead($connection,$leer);}catch(Throwable $e){}
+            });
             $mid=$enviado['messageId']??null;$autor=$GLOBALS['motorPuente']['autor']??null;
             if(is_string($mid)&&$mid!==''&&is_array($autor)&&$autor['nombre']!==''){try{query('INSERT IGNORE INTO message_authors(connection_id,message_id,author_name,external_user_id,erp_user_id) VALUES(?,?,?,?,?)',[$id,$mid,mb_substr($autor['nombre'],0,120),$membership['self_id']??null,$autor['id']]);}catch(Throwable $e){error_log('Agora autores: '.get_class($e));}}
             respond($enviado);}

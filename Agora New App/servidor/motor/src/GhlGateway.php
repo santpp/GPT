@@ -20,10 +20,11 @@ final class GhlGateway {
     private const LOCK_WAIT=6;
     public function __construct(private readonly ?Closure $factory=null) {}
     /** Agora New App 2.7.1 · $soft: una lectura opcional (redes) que la cuenta rechaza con 4xx no pausa la subcuenta ni cuenta como fallo. */
-    public function execute(array $connection,Closure $operation,bool $disableOnForbidden=true,bool $soft=false):array {
+    public function execute(array $connection,Closure $operation,bool $disableOnForbidden=true,bool $soft=false,bool $urgente=false):array {
         $id=(int)$connection['id'];$key='agora-api:'.$id;
         // Screens read several things at once; waiting our turn beats refusing.
-        if((int)query('SELECT GET_LOCK(?,?)',[$key,self::LOCK_WAIT])->fetchColumn()!==1)throw new GhlCooldown(2);
+        // Agora New App 2.46.2: lo urgente (enviar un mensaje, marcar leído) no hace fila detrás de las lecturas de todo el equipo.
+        if(!$urgente&&(int)query('SELECT GET_LOCK(?,?)',[$key,self::LOCK_WAIT])->fetchColumn()!==1)throw new GhlCooldown(2);
         try {
             $fresh=query('SELECT * FROM ghl_connections WHERE id=? AND tenant_id=?',[$id,$connection['tenant_id']])->fetch();
             if(!$fresh || !hash_equals($fresh['token_ciphertext'],$connection['token_ciphertext']))throw new GhlCooldown(2);
@@ -51,7 +52,7 @@ final class GhlGateway {
                 query('UPDATE ghl_sync_state SET request_not_before=?,last_http_status=?,last_error=?,quota=?,failures=failures+1,enabled=IF(?,FALSE,enabled) WHERE connection_id=?',[$pause,$status,$code,json_encode($quota,JSON_THROW_ON_ERROR),(int)($status===401||($status===403&&$disableOnForbidden)),$id]);
                 throw $error;
             }
-        } finally {query('SELECT RELEASE_LOCK(?)',[$key]);}
+        } finally {if(!$urgente)query('SELECT RELEASE_LOCK(?)',[$key]);}
     }
     private function quota(GhlClient $client):array {
         $out=[];

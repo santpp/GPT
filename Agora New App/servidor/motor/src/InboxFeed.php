@@ -233,7 +233,7 @@ final class InboxFeed {
     }
 
     public function markRead(array $connection,array $conversation):void {
-        $this->gateway->execute($connection,fn(GhlClient $client)=>$client->markConversationRead($conversation['id'],$connection['location_id']),false);
+        $this->gateway->execute($connection,fn(GhlClient $client)=>$client->markConversationRead($conversation['id'],$connection['location_id']),false,false,true);
         query('UPDATE conversation_index SET payload=JSON_SET(payload,\'$.unreadCount\',0),unread_count=0,content_hash=NULL,content_changed_at=CURRENT_TIMESTAMP(3) WHERE connection_id=? AND conversation_id=?',[$connection['id'],$conversation['id']]);
     }
 }

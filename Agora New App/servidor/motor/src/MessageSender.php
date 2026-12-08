@@ -87,7 +87,7 @@ final class MessageSender {
             if(!$attempt)query("INSERT INTO message_send_attempts(connection_id,request_id,conversation_id,request_hash,state) VALUES(?,?,?,?,'sending')",[$id,$request,$conversationId,$hash]);
             else query("UPDATE message_send_attempts SET state='sending',error_code=NULL WHERE connection_id=? AND request_id=?",[$id,$request]);
             try {
-                $data=$this->gateway->execute($connection,fn(GhlClient $client)=>$client->sendMessage($payload));
+                $data=$this->gateway->execute($connection,fn(GhlClient $client)=>$client->sendMessage($payload),true,false,true);
                 if(!is_string($data['messageId']??null)||!preg_match('/^[A-Za-z0-9_-]{1,100}$/D',$data['messageId'])||($data['conversationId']??null)!==$conversationId)throw new RuntimeException('Unconfirmed send response');
                 $delivery=in_array($data['status']??null,['pending','delivered','read','failed'],true)?$data['status']:'pending';
                 query("UPDATE message_send_attempts SET state='accepted',message_id=?,delivery_status=?,error_code=NULL WHERE connection_id=? AND request_id=?",[$data['messageId'],$delivery,$id,$request]);

@@ -1,5 +1,11 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.2 · Reporte del equipo de ASOCIM: envíos lentos, contactos nuevos que no aparecían y «No leídas» (8 dic):**
+- **Enviar un mensaje ya no espera en fila.** Todas las consultas a la cuenta de una subcuenta iban de una en una para todo el equipo; un envío esperaba detrás de las Bandejas abiertas de las demás personas (de ahí los 10 a 15 segundos). Ahora enviar y marcar leído pasan directo. La Bandeja también hace menos consultas por carga.
+- **El contacto recién creado aparece enseguida en Contactos** (también para preparar y enviar un contrato). La cuenta tarda un rato en incluir un contacto nuevo en sus búsquedas; Ágora ahora lo recuerda 30 minutos y lo muestra arriba de la lista mientras tanto. Quien ve solo lo suyo lo ve si está asignado a su usuario.
+- **Responder quita la conversación de «No leídas».** Al contestar desde Ágora, la conversación queda leída en Ágora al instante y en la cuenta justo después (sin demorar el envío).
+- Leads asignados que solo veía la Directora: arreglado en 2.46.0 (la Bandeja sigue al responsable del contacto). Si el servidor aún tiene una versión anterior, se arregla al instalar esta.
+
 **Novedades 2.46.1 · La pantalla de mantenimiento se quita sola cuando el servidor vuelve (8 dic, reporte del usuario):**
 - Tras una caída del servidor, la pantalla «Oops! Algo ocurre» se quedaba puesta aunque el servidor ya estuviera arriba, y «Reintentar» no la quitaba. Ahora la comprobación responde en cuanto la base de datos contesta (sin pasar por la sesión ni por el resto del arranque) y, si aun así falla, se prueba también la ruta de salud del servidor. Si el servidor responde, la pantalla se quita y la página se recarga.
 

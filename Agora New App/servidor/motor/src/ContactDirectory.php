@@ -15,6 +15,34 @@ final class ContactDirectory {
 
     public function __construct(private readonly GhlGateway $gateway=new GhlGateway()) {}
 
+    /** Agora New App 2.46.2 · Un contacto recién creado desde Ágora (la búsqueda de la cuenta tarda en incluirlo). */
+    public static function recordarCreado(int $connection,array $contacto):void {
+        $k='creados:'.$connection;$raw=query('SELECT value FROM app_state WHERE name=?',[$k])->fetchColumn();
+        $lista=is_string($raw)?(json_decode($raw,true)?:[]):[];$ahora=time();
+        $lista=array_values(array_filter($lista,fn($c)=>is_array($c)&&($c['_t']??0)>$ahora-1800&&($c['id']??'')!==$contacto['id']));
+        array_unshift($lista,$contacto+['_t'=>$ahora]);
+        query('INSERT INTO app_state(name,value) VALUES(?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[$k,json_encode(array_slice($lista,0,50),JSON_THROW_ON_ERROR)]);
+    }
+
+    /** Suma arriba de la primera página los creados en los últimos 30 minutos que la cuenta todavía no devuelve. */
+    public function conCreados(array $connection,array $r,array $membership,?string $search):array {
+        if((int)($r['page']??1)!==1||!is_array($r['items']??null))return $r;
+        $raw=query('SELECT value FROM app_state WHERE name=?',['creados:'.(int)$connection['id']])->fetchColumn();
+        $lista=is_string($raw)?(json_decode($raw,true)?:[]):[];if($lista===[])return $r;
+        $restringido=($membership['capabilities']['assignedDataOnly']??false)===true;$yo=$membership['external_user_id']??null;
+        $hay=array_flip(array_column($r['items'],'id'));$q=mb_strtolower(trim((string)$search));$suma=[];
+        foreach($lista as $c){
+            if(!is_array($c)||!is_string($c['id']??null)||isset($hay[$c['id']])||($c['_t']??0)<time()-1800)continue;
+            if($restringido&&($c['assignedTo']??null)!==$yo)continue;
+            if($q!==''&&!str_contains(mb_strtolower(implode(' ',array_filter([$c['name']??'',$c['email']??'',$c['phone']??'']))),$q))continue;
+            unset($c['_t']);$suma[]=$c+['companyName'=>null,'assignedName'=>$this->member($connection,$c['assignedTo']??null)];
+        }
+        if($suma===[])return $r;
+        $r['items']=array_merge($suma,$r['items']);
+        if(is_numeric($r['total']??null))$r['total']=(int)$r['total']+count($suma);
+        return $r;
+    }
+
     public function get(array $connection,?string $search,array $membership,bool $refresh=false,int $page=1):array {
         $query=self::search($search);
         $page=max(1,min(self::MAX_PAGE,$page));

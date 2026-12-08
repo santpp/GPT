@@ -15,9 +15,9 @@ require_once __DIR__.'/GhlGateway.php';
  *  - abrir una conversación (mensajes, ficha, enviar) se permite si el contacto es suyo.
  */
 final class InboxPropias {
-    private const TTL=60;          // segundos que vale la lista de contactos propios
-    private const PEDIR=8;         // conversaciones que se piden a la cuenta por carga, como máximo
-    private const FRESCO=300;      // una conversación vista hace menos de esto no se vuelve a pedir
+    private const TTL=180;         // segundos que vale la lista de contactos propios
+    private const PEDIR=3;         // conversaciones que se piden a la cuenta por carga, como máximo
+    private const FRESCO=1800;     // una conversación vista hace menos de esto no se vuelve a pedir
 
     public function __construct(private readonly GhlGateway $gateway=new GhlGateway()) {}
 

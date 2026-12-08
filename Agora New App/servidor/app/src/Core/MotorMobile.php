@@ -258,6 +258,8 @@ final class MotorMobile {
   $id=(string)($r['contact']['id']??'');if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$id))Http::fail('La cuenta no confirmó el contacto. Búscalo en Contactos antes de repetirlo.',424);
   // La lista de contactos se guarda un minuto: se suelta para que el nuevo aparezca enseguida.
   try{\query('DELETE FROM directory_cache WHERE connection_id=?',[$tenant]);}catch(\Throwable){}
+  // 2.46.2 · La búsqueda de la cuenta tarda en incluir un contacto nuevo: se recuerda aquí 30 minutos y la lista lo muestra.
+  try{require_once dirname(__DIR__,3).'/motor/src/ContactDirectory.php';\ContactDirectory::recordarCreado((int)$tenant,['id'=>$id,'name'=>$payload['name'],'email'=>$payload['email']??null,'phone'=>$payload['phone']??null,'assignedTo'=>$payload['assignedTo']??null,'dateAdded'=>gmdate('Y-m-d\\TH:i:s\\Z'),'tags'=>[]]);}catch(\Throwable $e){error_log('Contacto creado sin recordar: '.get_class($e));}
   $a->audit('contacto.creado','contacto',$id,['conTelefono'=>$tel!=='','conCorreo'=>$correo!=='']);
   return ['ok'=>true,'id'=>$id,'nombre'=>$payload['name']];
  }
