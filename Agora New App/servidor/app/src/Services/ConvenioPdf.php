@@ -55,7 +55,7 @@ final class ConvenioPdf {
    $out[]=['tabla',$this->filas($n)];return;
   }
   if($tag==='p'){$st=$n->getAttribute('style');$runs=[];$this->runs($n,false,$runs);
-   $out[]=['p',$runs,'titulo'=>str_contains($cl,' c '),'centro'=>str_contains($st,'center'),'negrita'=>str_contains($st,'700'),'lista'=>$lista,'arriba'=>preg_match('/margin-top:\s*([\d.]+)in/',$st,$m)?(float)$m[1]*72:0];}
+   $out[]=['p',$runs,'titulo'=>str_contains($cl,' c '),'centro'=>str_contains($st,'center'),'negrita'=>str_contains($st,'700'),'lista'=>$lista,'resumenPago'=>str_contains($cl,' resumen-pago '),'arriba'=>preg_match('/margin-top:\s*([\d.]+)in/',$st,$m)?(float)$m[1]*72:0];}
  }
  private function runs(\DOMNode $n,bool $neg,array &$runs):void{
   foreach($n->childNodes as $h){
@@ -90,6 +90,7 @@ final class ConvenioPdf {
     if($b['titulo']){$this->y+=12;$this->cabe(self::INTER*4.5);} // 2.39.1 · el título va con al menos 3 líneas de su cláusula
     $this->y+=$b['arriba'];
     $runs=$b['negrita']||$b['titulo']?array_map(fn($r)=>is_array($r)?[$r[0],true]:$r,$b[1]):$b[1];
+    if($b['resumenPago']&&($v['observaciones']??'')!==''){$this->resumenConObservaciones($runs,$v['observaciones']);break;}
     $this->parrafo($runs,$b['lista']?14.4:0,$b['centro']);$this->y+=$b['titulo']?1:5.8;break;
    case 'firma':$this->cajaFirma($b[1]);break;
    case 'tabla':$this->tabla($b[1]);break;
@@ -129,6 +130,34 @@ final class ConvenioPdf {
    $this->y+=$inter;
   }
   return count($lineas);
+ }
+ private function resumenConObservaciones(array $pago,string $texto):void{
+  $w=300;$x=self::L+self::ANCHO-$w;$tam=9.4;$inter=13;$margen=9;$cabecera=23;
+  $ancho=$w-2*$margen;$lineas=[];
+  foreach(preg_split('/\R/u',$texto) as $parrafo){
+   foreach($this->medirLineas($parrafo,false,$tam,$ancho) as $linea){
+    $parte='';
+    foreach(mb_str_split($linea) as $letra){
+     if(PdfLienzo::ancho($parte.$letra,false,$tam)>$ancho){$lineas[]=$parte;$parte='';}
+     $parte.=$letra;
+    }
+    $lineas[]=$parte;
+   }
+  }
+  $maximo=(int)floor((self::ABAJO-self::ARRIBA-$cabecera-$margen)/$inter);
+  foreach(array_chunk($lineas,$maximo) as $i=>$grupo){
+   $alto=$cabecera+count($grupo)*$inter+$margen;
+   $this->cabe(max($alto,3*self::INTER));
+   $y=$this->y;$finPago=$y;
+   if($i===0){
+    $this->parrafo($pago,0,false,self::TAM,self::INTER,self::L,$x-self::L-12,false);
+    $finPago=$this->y;
+   }
+   $this->c->rect($x,$y,$w,$alto,null,[187,187,187]);
+   $this->c->texto($x+$margen,$y+15,[['OBSERVACIONES',true]],$tam);
+   foreach($grupo as $j=>$linea)$this->c->texto($x+$margen,$y+$cabecera+$tam+$j*$inter,[[$linea,false]],$tam);
+   $this->y=max($finPago,$y+$alto)+5.8;
+  }
  }
  private function cajaFirma(string $tipo,?float $x=null,?float $w=null,float $h=36):void{
   $w??=151.2;$x??=self::L+self::ANCHO-$w;

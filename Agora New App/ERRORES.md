@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.5 · ASOCIM:** el convenio guardaba las observaciones, pero el PDF no las imprimía. Se incorporan al documento y a la huella al emitir una versión nueva. Los envíos previos conservan su PDF y su huella.
+
 - **2.46.4 · StreamingNet:** su contrato se puede crear y firmar con los tres identificadores en blanco. La plantilla no toma números de la venta ni de la serie de contratos de otras subcuentas.
 
 - **2.46.3 · Buscar un contacto recién creado no siempre lo encontraba** (pedido del usuario: «tiene que incluir al contacto en la búsqueda de inmediato»): `conCreados` comparaba el texto tal cual (con acentos y el teléfono con su formato) y solo 30 minutos. Ahora `ContactDirectory::coincide()` compara sin acentos, por palabras y por dígitos del teléfono, durante 48 horas. Entregado sin pruebas automáticas, a pedido del usuario (se comprobó la comparación con ejemplos).

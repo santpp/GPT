@@ -636,7 +636,7 @@ function ctCuerpo(f, c, venta, form) {
   if (!f.nombre.trim() || !f.cedula.trim()) return {error: 'El nombre y la cédula son obligatorios.'};
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.correo.trim())) return {error: 'Escribe un correo válido: por ahí le llega el enlace para firmar.'};
   const cliente = {...(c?.id ? {contact_id: String(c.id)} : {}), nombre: f.nombre.trim(), cedula: f.cedula.trim(), telefono: f.telefono.trim(), correo: f.correo.trim()};
-  const extra = {observaciones: (f.observaciones || '').trim(), ...(venta ? {venta} : {})};
+  const extra = {observaciones: (form.elements.observaciones?.value || f.observaciones || '').trim(), ...(venta ? {venta} : {})};
   if (esStreamingNet()) return {body: {cliente, streamingnet: snLeer(form), ...extra}};
   if (esIeso()) { const r = iesoLeer(form); if (r.error) return r; return {body: {cliente, ieso: r.ieso, ...extra}}; }
   const cuota = montoTexto(f.cuota);
@@ -671,6 +671,7 @@ function ctVentaModal(b, venta) {
       <div class="grid g2">${fld('nombre', esIeso() ? 'Nombre y apellido del titular' : 'Nombre completo')}${fld('cedula', esIeso() ? 'C.I.' : 'Cédula', {ph: 'V-12345678'})}</div>
       <div class="grid g2">${fld('correo', 'Correo', {type: 'email', hint: 'Por aquí le llega el enlace para firmar.'})}${fld('telefono', 'Teléfono', {type: 'tel', mode: 'tel', ph: '+58 414 0000000'})}</div>
       ${plan}
+      ${plContrato() === 'asocim' ? observacionesConvenio() : ''}
       <p class="ct-total" data-ctv-total aria-live="polite"></p>
       <p class="fld-err" role="alert"></p>
       <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${envia ? `${icon('send')}Crear y enviar` : `Crear ${obj}`}</button></div>
@@ -732,6 +733,7 @@ const plContrato = () => ESPACIO?.plantillaContrato || null;
 const esIeso = () => plContrato() === 'ieso';
 const esStreamingNet = () => plContrato() === 'streamingnet';
 const tituloContrato = formato => ({streamingnet: 'Contrato de servicios', ieso: 'Contrato de afiliación'})[formato] || 'Convenio de pago';
+const observacionesConvenio = (texto = '') => `<label class="fld">Observaciones<textarea name="observaciones" rows="3" maxlength="500" placeholder="Opcional. Aparece en el PDF del convenio.">${esc(texto)}</textarea></label>`;
 const nuevoContratoTxt = () => esStreamingNet() ? 'Nuevo contrato' : 'Nuevo convenio';
 const snNumeros = [['numero', 'Número de contrato'], ['factura', 'Número de factura o recibo'], ['abonado', 'Número de abonado']];
 const snCampos = (x = {}) => {
@@ -815,7 +817,7 @@ V.nuevo = {
         <div class="seg-fld">Cuotas por mes${seg('cpm', [['1', '1 cuota'], ['2', '2 cuotas'], ['4', '4 cuotas']], f.cuotasPorMes, 'Cuotas por mes')}<small class="hint" style="font-weight:400">1 cuota vence el 30; 2 cuotas, el 15 y el 30; 4 cuotas, los viernes.</small></div>
         ${f.cuotasPorMes === '4' ? `<fieldset class="nv-viernes"><legend>Viernes del mes</legend><div class="nv-v">${[1, 2, 3, 4, 5].map(n => `<label><input type="checkbox" name="viernes" value="${n}" ${f.viernes.includes(n) ? 'checked' : ''}><span>${['1.º', '2.º', '3.º', '4.º', '5.º'][n - 1]} viernes</span></label>`).join('')}</div><small class="hint">Elige cuatro. Si el mes no tiene 5.º viernes, esa cuota vence el último día del mes.</small></fieldset>` : ''}
         <div class="grid g2">${fld('inscripcion', 'Valor de la inscripción ($)', {mode: 'decimal', ph: '0'})}${fld('descuento', 'Descuento 1.ª cuota (%)', {mode: 'decimal', ph: '0'})}</div>
-        <label class="fld">Observaciones<textarea name="observaciones" rows="2" maxlength="500" placeholder="Opcional. No va en el convenio.">${esc(f.observaciones)}</textarea></label>
+        ${observacionesConvenio(f.observaciones)}
         <p class="fld-err" role="alert">${esc(s.errorForm)}</p>
         <div class="form-ft"><a class="btn" href="${href('/contratos')}">Cancelar</a><button class="btn btn-cta" type="submit" ${s.guardando ? 'disabled' : ''}>${s.guardando ? '<span class="spin" aria-hidden="true"></span>Creando…' : 'Crear convenio'}</button></div>
       </form>`;
@@ -978,6 +980,7 @@ function editarCalculo(d) {
     <div class="grid g2"><label class="fld">Año de inicio<select name="anio">${[...new Set([...anios(), t.anio])].sort().map(y => `<option ${y === t.anio ? 'selected' : ''}>${y}</option>`).join('')}</select></label><label class="fld">Mes de inicio<select name="mes">${MESES.map((m, i) => `<option value="${i + 1}" ${i + 1 === t.mes ? 'selected' : ''}>${cap(m)}</option>`).join('')}</select></label></div>
     <div class="seg-fld">Cuotas por mes${seg('cpm-e', [['1', '1 cuota'], ['2', '2 cuotas'], ['4', '4 cuotas']], String(t.cuotas_por_mes), 'Cuotas por mes')}</div>
     <div class="grid g2"><label class="fld">Valor de la inscripción ($)<input name="inscripcion" inputmode="decimal" value="${esc(t.inscripcion)}"></label><label class="fld">Descuento 1.ª cuota (%)<input name="descuento" inputmode="decimal" value="${esc(t.descuento)}"></label></div>
+    ${d.formato === 'asocim' ? observacionesConvenio(d.observaciones) : ''}
     <p class="fld-err" role="alert"></p>
     <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${nueva ? 'Crear versión nueva' : 'Guardar cálculo'}</button></div></form>`);
   const form = s.querySelector('form');
@@ -992,7 +995,7 @@ function editarCalculo(d) {
     const cpm = form.querySelector('[data-seg="cpm-e"] .is-on')?.dataset.v || '1';
     const b = form.querySelector('[type=submit]'); busy(b, true, 'Guardando…');
     try {
-      const r = await api(`contratos/${d.uid}/editar`, {method: 'POST', body: {cuota, meses: Number(fd.get('meses')), anio: Number(fd.get('anio')), mes: Number(fd.get('mes')), cuotas_por_mes: Number(cpm), ...(cpm === '4' && d.calculo.terminos?.viernes ? {viernes: d.calculo.terminos.viernes} : {}), cargos: [{concepto: 'Inscripción', monto: ins}, ...otros], descuento: m(fd.get('descuento')) || '0'}});
+      const r = await api(`contratos/${d.uid}/editar`, {method: 'POST', body: {cuota, meses: Number(fd.get('meses')), anio: Number(fd.get('anio')), mes: Number(fd.get('mes')), cuotas_por_mes: Number(cpm), ...(cpm === '4' && d.calculo.terminos?.viernes ? {viernes: d.calculo.terminos.viernes} : {}), cargos: [{concepto: 'Inscripción', monto: ins}, ...otros], descuento: m(fd.get('descuento')) || '0', ...(fd.has('observaciones') ? {observaciones: fd.get('observaciones')} : {})}});
       closeModal(); DATA.contratos = null; await loadDetalle(d.uid, true); loadContratos(true).catch(() => {});
       toast(nueva ? `Versión ${r.version} creada como borrador.` : 'Cálculo guardado.'); repaint();
     } catch (x) { busy(b, false); err.textContent = x.message; }
@@ -5023,7 +5026,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.4').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.5').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

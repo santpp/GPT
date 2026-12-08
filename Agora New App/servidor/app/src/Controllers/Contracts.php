@@ -63,6 +63,8 @@ final class Contracts {
    if(!in_array($d['estado'],['BORRADOR','ENVIADO']))Http::fail('Estado incompatible para generar enlace.',409);
    // 2.36.0 · Al enviar se fijan quién lo envía (va en «POR ASOCIM C.A») y la fecha del cierre (Maracay, hora de Caracas).
    if($d['estado']==='BORRADOR'||!isset($d['envio']))$d['envio']=['staff'=>(string)($this->auth->user['name']??''),'fecha'=>(new \DateTimeImmutable('now',new \DateTimeZone('America/Caracas')))->format('Y-m-d')];
+   // Las versiones ya enviadas conservan el contenido y la huella de su PDF original.
+   if(self::asocim($d)&&$d['estado']==='BORRADOR')$d['observacionesEnPdf']=true;
    $d['estado']='ENVIADO';$this->revoke($id);$token=bin2hex(random_bytes(32));$expires=gmdate('Y-m-d H:i:s',time()+7*86400);
    $this->db->run('INSERT INTO agora_signatures(token_hash,tenant_id,contract_uid,contract_version,document_hash,expires_at) VALUES(?,?,?,?,?,?)',[hash('sha256',$token),$this->auth->tenant,$id,$d['contractVersion'],self::huella($d),$expires]);$this->r->save('contract',$id,$d,$d['cliente']['nombre'].' '.$d['cliente']['correo'],$d['estado']);
    // 2.20.0 · El enlace se envía por correo al cliente, desde la propia subcuenta (respaldo: Correo de Ágora). Si no sale, queda para compartirlo a mano.
@@ -206,7 +208,9 @@ final class Contracts {
   return ['estudiante_nombre'=>mb_strtoupper((string)$d['cliente']['nombre']),'estudiante_cedula'=>(string)preg_replace('/\D/','',(string)$d['cliente']['cedula']),'estudiante_telefono'=>(string)($d['cliente']['telefono']??''),
    'meses'=>(string)$meses,'meses_texto'=>self::palabras(min(99,$meses)),'precio_curso'=>self::dinero(self::cents($k['precio_curso'])),'cuota_mensual'=>self::dinero($cuota),'inscripcion'=>self::dinero($ins),
    'mora'=>'10,00','mora_palabras'=>'DIEZ DÓLARES AMERICANOS','descuento_primera'=>$desc===''?'0':$desc,'modalidad'=>self::modalidad($cpm),'staff_nombre'=>(string)($d['envio']['staff']??$staff),
-   'fecha_dia'=>(string)(int)$f->format('j'),'fecha_mes'=>self::MESES[(int)$f->format('n')-1],'fecha_anio'=>$f->format('Y'),'cronograma'=>$cr];
+   'fecha_dia'=>(string)(int)$f->format('j'),'fecha_mes'=>self::MESES[(int)$f->format('n')-1],'fecha_anio'=>$f->format('Y'),'cronograma'=>$cr]
+   + ((($d['estado']??'')==='BORRADOR'||!empty($d['observacionesEnPdf']))&&($d['observaciones']??'')!==''
+    ? ['observaciones'=>$d['observaciones']] : []);
  }
  /** PDF del convenio. Con $firmado y la firma guardada, lleva la firma del cliente en sus tres lugares. */
  public static function pdf(array $d,bool $firmado=false,string $staff='',?string $logo=null,string $empresa='',bool $conCertificado=true):string{

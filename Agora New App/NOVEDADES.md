@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.5 · Observaciones en el PDF de ASOCIM (8 dic):** el cuadro vuelve junto al resumen de pago, antes del cierre y las firmas. Se puede escribir al crear o editar el convenio y conserva los saltos de línea.
+
 **Novedades 2.46.4 · Contrato de servicios de StreamingNet (8 dic):** la agencia puede elegir su plantilla. Número de contrato, de factura o recibo y de abonado se quedan en blanco por defecto y el ejecutivo puede completarlos o borrarlos al editar. El PDF conserva las ocho páginas originales.
 
 **Novedades 2.46.3 · El contacto nuevo se encuentra al instante en cualquier búsqueda (8 dic, pedido del usuario):**
