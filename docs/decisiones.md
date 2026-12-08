@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.9 · ASOCIM (usuario, 8 dic):** el nombre debe coincidir con la ficha al llenar el convenio. Se lee la ficha por su identificador al seleccionar un resultado. Desde «Con convenio» se cargan los datos del representante que muestra esa ficha.
+
 - **2.46.8 · ASOCIM (usuario, 8 dic):** el nombre escrito en la ficha debe llegar a la parte del estudiante o representante en el convenio. La búsqueda y el contexto de Ventas usan el nombre actualizado. Al guardar el convenio se toman los datos que la persona ve en el formulario.
 
 - **2.46.7 · ERP móvil (usuario, 8 dic):** aplicar el rediseño a los demás módulos y a Agencia. En el chat, «Volver», el nombre y «Ficha» van arriba. Las acciones de oportunidad siguen junto a la respuesta.

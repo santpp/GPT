@@ -1,5 +1,6 @@
 # Agora New App · lista de errores
 
+- **2.46.9 · Contratos:** el formulario podía mostrar el nombre anterior de un resultado de búsqueda o llevar a otra ficha del mismo correo. Ahora lee la ficha elegida por su identificador.
 - **2.46.8 · ASOCIM:** guardar solo «Nombre completo» en la ficha podía dejar los componentes anteriores en la cuenta y trasladar ese nombre al convenio. Se sincroniza el nombre y al crear el convenio se toman los datos visibles del formulario.
 - **2.46.7 · Vista móvil:** se reduce el desborde lateral y la altura de tablas y tarjetas. El nombre y «Ficha» vuelven a la cabecera del chat a pantalla completa.
 

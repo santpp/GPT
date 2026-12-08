@@ -189,6 +189,7 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 
 ## Contratos · StreamingNet y ASOCIM (2.46.4–2.46.5)
 
+- **2.46.9 · Datos al abrir el formulario.** Contratos consulta `workspace/record` por el ID del resultado al seleccionarlo. «Nuevo convenio» desde «Con convenio» toma `cliente` del último convenio de la ficha con `loadDetalle`, para conservar al titular o representante aunque comparta correo con un contacto. Prueba `tests/fixes-2469.py`.
 - **2.46.8 · Nombre del representante.** Si se cambia «Nombre completo» en la ficha, `ContactActions` sincroniza los componentes del nombre. `ContactProfile::nombre` da prioridad a nombre y apellido frente al alias que puede devolver la búsqueda. Lo usan la ficha, `ContactDirectory` y `Ventas::contextoCuenta`. `ctCuerpo` lee la identidad directamente del formulario al enviar, también en el modal desde Ventas. El nombre del representante queda en el lado del cliente y el del ejecutivo en el lado de ASOCIM. Prueba `tests/fixes-2468.py`.
 
 - **StreamingNet (2.46.4).** Activa Contratos y selecciona su plantilla en **Agencia → Subcuenta → Módulos**. «Número de contrato», «Número de factura o recibo» y «Número de abonado» empiezan vacíos, se pueden completar o borrar en «Editar contrato» y son opcionales para crear y firmar. La venta y el contador `contratos.numero` quedan fuera de ese flujo.

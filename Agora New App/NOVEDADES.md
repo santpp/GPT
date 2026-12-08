@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.9 · Nombre al llenar el convenio (8 dic):** el formulario carga el nombre de la ficha seleccionada antes de que el ejecutivo empiece a llenar los demás datos. Desde «Con convenio» conserva los datos del representante que muestra la ficha.
+
 **Novedades 2.46.8 · Nombre del representante en ASOCIM (8 dic):** el nombre corregido en la ficha se refleja en Contratos y al registrar la venta. «Nombre completo del estudiante o representante» identifica el dato que se imprime en su parte del convenio.
 
 **Novedades 2.46.7 · ERP móvil (8 dic):** Inicio y módulos en tarjetas compactas de dos columnas, cifras con jerarquía y color por sección, gráficos más contenidos, tablas livianas y paginación móvil. Arriba del chat quedan «Volver», el nombre y «Ficha». Las acciones comerciales y la respuesta siguen abajo.

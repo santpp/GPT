@@ -571,7 +571,7 @@ V.contactos = {
       {k: 'pendientes', l: 'Por firmar', n: 1, sort: 1, f: v => v ? `<b class="strong">${int(v)}</b>` : '0'},
       {k: 'estado', l: 'Último estado', f: v => chip(v)},
       {k: 'ultimo', l: 'Último convenio', sort: 1, f: v => `<span title="${esc(fstamp(v))}">${esc(when(v))}</span>`},
-      {k: 'k', l: '', cls: 'act', f: (v, r) => `<button class="btn btn-sm" type="button" data-ficha="${esc(r.k)}">${icon('user')}<span>Ficha</span></button>${can('editar') ? `<button class="btn btn-sm btn-tint" type="button" data-nuevo-correo="${esc(r.correo)}" data-nuevo-nombre="${esc(r.nombre)}">${icon('plus')}<span>Convenio</span></button>` : ''}`},
+      {k: 'k', l: '', cls: 'act', f: (v, r) => `<button class="btn btn-sm" type="button" data-ficha="${esc(r.k)}">${icon('user')}<span>Ficha</span></button>${can('editar') ? `<button class="btn btn-sm btn-tint" type="button" data-nuevo-ficha="${esc(r.uid)}">${icon('plus')}<span>Convenio</span></button>` : ''}`},
     ];
     if (!list.length) return `<section class="panel">` + `<p class="empty"><b>Todavía no hay personas con convenio</b>${can('editar') ? `Busca un contacto en la cuenta y crea su primer convenio.<br><button class="btn btn-cta" type="button" data-tab="agora">${icon('search')}Buscar en la cuenta</button>` : ''}</p></section>`; /* 2.41.0 · sin repetir el título de la pantalla */
     return `<div class="grid g4">
@@ -617,15 +617,32 @@ function fichaCliente(k) {
   const lista = [...c.lista].sort((a, b) => String(b.creado_en).localeCompare(String(a.creado_en)));
   const s = openModal(modalHead(esc(c.nombre), esc(c.correo)) + `<div class="grid g3" style="gap:10px">${metric('Convenios', int(c.total))}${metric('Firmados', int(c.n.FIRMADO))}${metric('Por firmar', int(c.n.ENVIADO))}</div>
     <h4 class="h4">Sus convenios</h4><ul class="mini-list">${lista.map(x => `<li><a href="${href('/contratos/' + x.uid)}"><span><b>Versión ${int(x.version)}</b><small>Creado ${esc(fdate(x.creado_en))}</small></span>${chip(x.estado)}</a></li>`).join('')}</ul>
-    <div class="form-ft"><button class="btn" type="button" data-close>Cerrar</button>${can('editar') ? `<button class="btn btn-cta" type="button" data-nuevo-correo="${esc(c.correo)}" data-nuevo-nombre="${esc(c.nombre)}">${icon('plus')}Nuevo convenio</button>` : ''}</div>`);
+    <div class="form-ft"><button class="btn" type="button" data-close>Cerrar</button>${can('editar') ? `<button class="btn btn-cta" type="button" data-nuevo-ficha="${esc(c.uid)}">${icon('plus')}Nuevo convenio</button>` : ''}</div>`);
   s.querySelectorAll('a').forEach(a => a.addEventListener('click', () => closeModal(true)));
 }
-/* Abrir Nuevo convenio con el contacto ya elegido (desde la cuenta) o con la búsqueda lista (desde un cliente con convenio) */
-function nuevoCon({contacto, buscar}) {
+/* Abrir Nuevo convenio con el mismo cliente de la ficha. */
+function nuevoCon(contacto) {
   state.nuevo = nuevoInicial();
-  if (contacto) elegirContacto(contacto);
-  if (buscar) { state.nuevo.consulta = buscar; state.nuevo.autoBuscar = true; }
+  elegirContacto(contacto);
   closeAll(); go('/contratos/nuevo');
+}
+let consultaFichaConvenio = 0;
+async function conFichaConvenio(boton, leer, alElegir) {
+  const solicitud = ++consultaFichaConvenio, origen = R, dialogo = modal;
+  const vigente = () => solicitud === consultaFichaConvenio && R === origen && modal === dialogo && boton.isConnected;
+  busy(boton, true, 'Leyendo ficha…');
+  try {
+    const cliente = await leer();
+    if (vigente()) alElegir(cliente);
+  } catch (x) {
+    if (vigente()) toast('No se pudo leer la ficha. Inténtalo de nuevo o escribe los datos a mano desde Contratos.');
+  } finally { if (boton.isConnected) busy(boton, false); }
+}
+async function contactoParaConvenio(c) {
+  const {contact} = await api(`workspace/record?contactId=${encodeURIComponent(c.id)}&refresh=1`);
+  if (!contact || String(contact.id) !== String(c.id)) throw new Error('Ficha no disponible.');
+  return {id: c.id, nombre: contact.name || [contact.firstName, contact.lastName].filter(Boolean).join(' '),
+    correo: contact.email, telefono: contact.phone, cedula: contact.cedula ?? c.cedula};
 }
 
 /* ---------- Nuevo convenio ---------- */
@@ -729,7 +746,7 @@ function montoTexto(x) {
 }
 function nuevoInicial() {
   const d = new Date(), next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-  return {consulta: '', resultados: null, aviso: '', buscando: false, error: '', elegido: null, autoBuscar: false,
+  return {consulta: '', resultados: null, aviso: '', buscando: false, error: '', elegido: null,
     f: {nombre: '', cedula: '', correo: '', telefono: '', plan: 'individual', numero: '', afiliacion: '10', inicio: hoyISO(), af0n: '', af0c: '', af1n: '', af1c: '', af2n: '', af2c: '', cuota: '', meses: '12', anio: String(next.getFullYear()), mes: String(next.getMonth() + 1), cuotasPorMes: '1', viernes: [1, 2, 3, 4], inscripcion: '0', descuento: '0', observaciones: ''}, venta: null,
     calc: null, calcErr: '', guardando: false, errorForm: ''};
 }
@@ -855,7 +872,6 @@ V.nuevo = {
   },
   mounted(app) {
     const s = state.nuevo;
-    if (s?.autoBuscar) { s.autoBuscar = false; buscarNuevo(s.consulta); return; }
     if (s?.elegido && !s.calc && !s.calcErr) calcular();
   },
 };
@@ -1551,9 +1567,23 @@ document.addEventListener('click', e => {
   if ((el = c('[data-ficha]'))) { fichaCliente(el.dataset.ficha); return; }
   if ((el = c('[data-ficha-correo]'))) { e.preventDefault(); const k = norm(el.dataset.fichaCorreo); fichaCliente(k); return; }
   if ((el = c('[data-ver-correo]'))) { Object.assign(state.contratos, {q: el.dataset.verCorreo, estado: '', p: 0}); go('/contratos'); return; }
-  if ((el = c('[data-nuevo-correo]'))) { nuevoCon({buscar: el.dataset.nuevoCorreo || el.dataset.nuevoNombre}); return; }
-  if ((el = c('[data-crear]'))) { const r = state.contactos.resultados?.find(x => x.id === el.dataset.crear); if (r) nuevoCon({contacto: r}); return; }
-  if ((el = c('[data-pick]'))) { elegirContacto(state.nuevo.resultados[+el.dataset.pick]); repaint(); calcular(); $('[data-form="nuevo"] [name="cedula"]')?.focus({preventScroll: true}); return; }
+  if ((el = c('[data-nuevo-ficha]'))) {
+    conFichaConvenio(el, async () => {
+      const {cliente} = await loadDetalle(el.dataset.nuevoFicha, true);
+      return {...cliente, id: cliente.contact_id};
+    }, nuevoCon); return;
+  }
+  if ((el = c('[data-crear]'))) {
+    const r = state.contactos.resultados?.find(x => x.id === el.dataset.crear);
+    if (r) conFichaConvenio(el, () => contactoParaConvenio(r), nuevoCon);
+    return;
+  }
+  if ((el = c('[data-pick]'))) {
+    const r = state.nuevo.resultados[+el.dataset.pick];
+    conFichaConvenio(el, () => contactoParaConvenio(r), cliente => {
+      elegirContacto(cliente); repaint(); calcular(); $('[data-form="nuevo"] [name="cedula"]')?.focus({preventScroll: true});
+    }); return;
+  }
   if (c('[data-cambiar]')) { state.nuevo.elegido = null; state.nuevo.calc = null; repaint(); return; }
   if (c('[data-nv-mano]')) { elegirContacto({id: null, nombre: '', correo: '', telefono: '', cedula: '', mano: true}); repaint(); $('[data-form="nuevo"] [name="nombre"]')?.focus({preventScroll: true}); return; }
   if (c('[data-pdf-toggle]')) { state.detalle.verPdf = !state.detalle.verPdf; repaint(); return; }
@@ -5035,7 +5065,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.8').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.9').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
