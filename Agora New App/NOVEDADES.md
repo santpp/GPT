@@ -1,5 +1,8 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.1 · La pantalla de mantenimiento se quita sola cuando el servidor vuelve (8 dic, reporte del usuario):**
+- Tras una caída del servidor, la pantalla «Oops! Algo ocurre» se quedaba puesta aunque el servidor ya estuviera arriba, y «Reintentar» no la quitaba. Ahora la comprobación responde en cuanto la base de datos contesta (sin pasar por la sesión ni por el resto del arranque) y, si aun así falla, se prueba también la ruta de salud del servidor. Si el servidor responde, la pantalla se quita y la página se recarga.
+
 **Novedades 2.46.0 · Bandeja con reasignaciones e Inicio de agencia como el del colega (7 dic, pedido del usuario):**
 - **Arreglo en Mensajes (Bandeja): conversaciones de leads reasignados que no aparecían.** Cuando la administración le pasa a un ejecutivo un contacto que ya tenía conversación, la cuenta tarda en cambiar el responsable de esa conversación (a veces hasta que llega un mensaje nuevo). La Bandeja del ejecutivo se pedía con ese dato y por eso no le aparecía. Ahora **la Bandeja de quien ve solo lo suyo sigue al responsable del contacto**: le aparecen las conversaciones de sus contactos con todo su historial (en su lugar por fecha), las puede abrir, contestar y escribirles desde la ficha; y al quitarle un contacto, esa conversación sale de su Bandeja y ya no la puede abrir.
 - **Inicio de agencia como el del colega:** sin riel lateral, tarjetas de subcuentas sin «Entrar», «Descargar informe», sin el botón «Guía», «Administrar» sin engrane, títulos, chips de estado y etiquetas con sus medidas.

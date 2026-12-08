@@ -4713,8 +4713,10 @@
   var isApi = (url) => String(url).includes(base());
   var isProbe = (url) => /(?:status|health)(?:\?|$)/.test(String(url));
   async function probe() {
+    // 2.46.1 · Si /status falla pero /health responde bien, el servidor está arriba: se quita la pantalla.
+    try { const h = await nativeFetch(base() + "health?t=" + Date.now(), { cache: "no-store" }); if (h.ok) { const d = await h.json().catch(() => null); if (d && d.status === "ok") { lastDetail = null; return "ok"; } } } catch {}
     try {
-      const r = await nativeFetch(base() + "status", { cache: "no-store" });
+      const r = await nativeFetch(base() + "status?t=" + Date.now(), { cache: "no-store" });
       if (!r.ok) {
         try { const d = await r.clone().json(); lastDetail = d && d.problema ? d : null; } catch { lastDetail = { problema: "El servidor respondió " + r.status + " en /api/status.", paso: r.status === 404 ? "La API no está enrutada: revisa que public_html/.htaccess esté subido y reinicia OpenLiteSpeed (systemctl restart lsws)." : "" }; }
         return "down";

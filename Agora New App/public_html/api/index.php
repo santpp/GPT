@@ -42,8 +42,11 @@ try{
  if($pruebas){try{\Agora\Core\Pruebas::preparar($db,$config);}catch(\Throwable $e){error_log('Agora '.$requestId.' pruebas '.$e->getMessage());$setup('pruebas','Modo pruebas: no se pudo preparar la base SQLite.','Revisa el log de PHP del sitio (referencia '.$requestId.'). Para empezar de cero, borra servidor/storage/agora-pruebas.sqlite.');}}
  if($probe&&$method==='GET'&&$path==='status'&&$pruebas){header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode(['maintenance'=>false,'modo'=>'pruebas','usuario'=>'admin','clave'=>\Agora\Core\Pruebas::CLAVE],JSON_UNESCAPED_UNICODE);exit;}
  // Agora New App: las migraciones nuevas se aplican solas (idempotentes, con bloqueo y checksum) si la base ya está instalada.
- if(!$pruebas){try{$ultima=basename((string)(array_slice(glob(dirname(__DIR__,2).'/servidor/app/database/migrations/*.sql')?:[],-1)[0]??'005_enlaces.sql'));if(!$db->one('SELECT 1 ok FROM agora_schema WHERE version=?',[$ultima]))\Agora\Core\Installer::migrate($db);}catch(\PDOException $e){}} // 2.9.0: la última migración que exista, no un nombre fijo
+ if(!$pruebas){try{$ultima=basename((string)(array_slice(glob(dirname(__DIR__,2).'/servidor/app/database/migrations/*.sql')?:[],-1)[0]??'005_enlaces.sql'));if(!$db->one('SELECT 1 ok FROM agora_schema WHERE version=?',[$ultima]))\Agora\Core\Installer::migrate($db);}catch(\Throwable $e){error_log('Agora '.$requestId.' migrar '.get_class($e).' '.$e->getMessage());}} // 2.9.0: la última migración que exista, no un nombre fijo
  if($probe){try{$db->one('SELECT 1 FROM agora_tenants LIMIT 1');}catch(\PDOException $e){$setup('migraciones','La base de datos está vacía o incompleta.','Abre /install.php (primera vez) o ejecuta: php servidor/bin/migrate.php');}}
+ // 2.46.1 · /api/status responde aquí, sin sesión ni nada más: si la base contesta, el servidor está arriba y la pantalla
+ // de mantenimiento se quita sola (antes un tropiezo al armar la sesión la dejaba puesta aunque el servidor ya funcionara).
+ if($probe&&$path==='status'){header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode(['maintenance'=>false]);exit;}
  $api=new \Agora\Controllers\Api($db,$config);
  if(!in_array($method,['GET','POST','PUT','DELETE'],true))\Agora\Core\Http::fail('Método no permitido.',405);
  // 2.32.0 · Si nueva.agoradigital.app apunta aquí, la cuenta sigue mandando a esta dirección los avisos que eran de Mobile.
