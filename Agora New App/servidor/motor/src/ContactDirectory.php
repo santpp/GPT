@@ -2,6 +2,7 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
 declare(strict_types=1);
 require_once __DIR__.'/GhlGateway.php';
+require_once __DIR__.'/ContactProfile.php';
 
 /**
  * The contacts screen of one account. An assigned-only member sees only the
@@ -173,8 +174,7 @@ final class ContactDirectory {
             $id=self::identifier($contact['id']??null);
             if($id===null)continue;
             if(isset($contact['locationId'])&&$contact['locationId']!==$connection['location_id'])continue;
-            $name=self::text($contact['contactName']??$contact['name']??null,190)
-                ??trim((self::text($contact['firstName']??null,90)??'').' '.(self::text($contact['lastName']??null,90)??''));
+            $name=ContactProfile::nombre($contact);
             $tags=[];
             if(is_array($contact['tags']??null))foreach(array_slice($contact['tags'],0,20) as $tag){$tag=self::text($tag,100);if($tag!==null)$tags[]=$tag;}
             $items[]=[

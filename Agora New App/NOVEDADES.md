@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.8 · Nombre del representante en ASOCIM (8 dic):** el nombre corregido en la ficha se refleja en Contratos y al registrar la venta. «Nombre completo del estudiante o representante» identifica el dato que se imprime en su parte del convenio.
+
 **Novedades 2.46.7 · ERP móvil (8 dic):** Inicio y módulos en tarjetas compactas de dos columnas, cifras con jerarquía y color por sección, gráficos más contenidos, tablas livianas y paginación móvil. Arriba del chat quedan «Volver», el nombre y «Ficha». Las acciones comerciales y la respuesta siguen abajo.
 
 **Novedades 2.46.6 · Bandeja móvil (8 dic):** lista compacta con páginas de ocho conversaciones, estados visibles y chat a pantalla completa. Arriba queda «Volver». El nombre, «Ficha» y las acciones comerciales quedan junto a la respuesta. El historial se desplaza por separado.

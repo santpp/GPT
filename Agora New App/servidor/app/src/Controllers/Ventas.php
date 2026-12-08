@@ -169,12 +169,14 @@ final class Ventas {
   if(!$mio||($o['assignedTo']??null)!==$mio)Http::fail('Esa oportunidad no está asignada a ti.',403);
  }
  private function contextoCuenta(string $opId,?array $venta):array{
+  require_once dirname(__DIR__,3).'/motor/src/ContactProfile.php';
   $t=(int)$this->auth->tenant;$r=\Agora\Core\MotorMobile::oportunidadCuenta($this->db,$this->auth->config,$t,$opId);$o=$r['op'];$ct=$r['contacto']??[];$this->soloSuya($o);
   $venta??=$this->ventaDeOportunidad($opId);
   $owner=\Agora\Core\MotorMobile::usuarioDe($this->db,$t,is_string($o['assignedTo']??null)?$o['assignedTo']:null);
   $cid=(string)($ct['id']??($o['contactId']??''));
-  $op=['id'=>$opId,'name'=>(string)($o['name']??''),'contactId'=>$cid,'contactName'=>(string)($ct['contactName']??$ct['name']??($o['contact']['name']??'')),'monetaryValue'=>$o['monetaryValue']??0,'status'=>(string)($o['status']??''),'ownerId'=>$owner,'enCuenta'=>true];
-  $contacto=$ct?['id'=>$cid,'name'=>(string)($ct['contactName']??$ct['name']??''),'firstName'=>$ct['firstName']??'','lastName'=>$ct['lastName']??'','email'=>$ct['email']??'','phone'=>$ct['phone']??'','address1'=>$ct['address1']??'','city'=>$ct['city']??'','companyName'=>$ct['companyName']??'','documento'=>'']:null;
+  $nombre=\ContactProfile::nombre($ct);
+  $op=['id'=>$opId,'name'=>(string)($o['name']??''),'contactId'=>$cid,'contactName'=>$nombre!==''?$nombre:(string)($o['contact']['name']??''),'monetaryValue'=>$o['monetaryValue']??0,'status'=>(string)($o['status']??''),'ownerId'=>$owner,'enCuenta'=>true];
+  $contacto=$ct?['id'=>$cid,'name'=>$nombre,'firstName'=>$ct['firstName']??'','lastName'=>$ct['lastName']??'','email'=>$ct['email']??'','phone'=>$ct['phone']??'','address1'=>$ct['address1']??'','city'=>$ct['city']??'','companyName'=>$ct['companyName']??'','documento'=>'']:null;
   $catalogo=$this->db->setting($t,'catalogo.productos',['rubros'=>[],'productos'=>[]]);
   return ['oportunidad'=>$op,'contacto'=>$contacto,'venta'=>$venta,'enCuenta'=>true,'catalogo'=>['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]],
    'perfil'=>$this->db->setting($t,'cuenta.perfil',null),'vendedores'=>$this->vendedores(),'yo'=>(int)$this->auth->user['id'],'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()];

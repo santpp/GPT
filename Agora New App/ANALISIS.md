@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.8 (8 dic 2026):** verificación del nombre actualizado en la ficha, la búsqueda de contactos, el contexto de la venta y el PDF de ASOCIM con una cuenta ficticia.
+
 **2.46.7 (8 dic 2026):** rediseño móvil aplicado a Inicio, módulos, submódulos y Agencia con los datos, permisos e íconos del ERP.
 
 **2.46.6 (8 dic 2026):** primera etapa del rediseño móvil del ERP aplicada a Bandeja y chat.

@@ -1,5 +1,6 @@
 # Agora New App · lista de errores
 
+- **2.46.8 · ASOCIM:** guardar solo «Nombre completo» en la ficha podía dejar los componentes anteriores en la cuenta y trasladar ese nombre al convenio. Se sincroniza el nombre y al crear el convenio se toman los datos visibles del formulario.
 - **2.46.7 · Vista móvil:** se reduce el desborde lateral y la altura de tablas y tarjetas. El nombre y «Ficha» vuelven a la cabecera del chat a pantalla completa.
 
 - **2.46.6 · Bandeja móvil:** el historial recupera espacio cuando se abre una conversación. El cuadro de respuesta acompaña al teclado y sus campos usan 16 px para evitar el zoom automático de iOS.

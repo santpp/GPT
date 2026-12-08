@@ -642,9 +642,10 @@ function convenioDesdeVenta(b, venta) {
 window.agoraConvenioVenta = convenioDesdeVenta; // 2.38.3 · la usan las pruebas y cualquier pantalla que registre una venta
 /** Cuerpo de «crear convenio/contrato» desde los datos f (mismo formato del formulario). Devuelve {body} o {error}. */
 function ctCuerpo(f, c, venta, form) {
-  if (!f.nombre.trim() || !f.cedula.trim()) return {error: 'El nombre y la cédula son obligatorios.'};
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.correo.trim())) return {error: 'Escribe un correo válido: por ahí le llega el enlace para firmar.'};
-  const cliente = {...(c?.id ? {contact_id: String(c.id)} : {}), nombre: f.nombre.trim(), cedula: f.cedula.trim(), telefono: f.telefono.trim(), correo: f.correo.trim()};
+  const {nombre, cedula, telefono, correo} = Object.fromEntries(new FormData(form));
+  const cliente = {...(c?.id ? {contact_id: String(c.id)} : {}), nombre: nombre.trim(), cedula: cedula.trim(), telefono: telefono.trim(), correo: correo.trim()};
+  if (!cliente.nombre || !cliente.cedula) return {error: 'El nombre y la cédula son obligatorios.'};
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cliente.correo)) return {error: 'Escribe un correo válido: por ahí le llega el enlace para firmar.'};
   const extra = {observaciones: (form.elements.observaciones?.value || f.observaciones || '').trim(), ...(venta ? {venta} : {})};
   if (esStreamingNet()) return {body: {cliente, streamingnet: snLeer(form), ...extra}};
   if (esIeso()) { const r = iesoLeer(form); if (r.error) return r; return {body: {cliente, ieso: r.ieso, ...extra}}; }
@@ -655,8 +656,7 @@ function ctCuerpo(f, c, venta, form) {
   if (!/^\d+(\.\d{1,2})?$/.test(ins)) return {error: 'La inscripción debe ser un monto, o 0.'};
   if (!/^\d+(\.\d{1,2})?$/.test(des) || +des > 100) return {error: 'El descuento va de 0 a 100 %.'};
   if (f.cuotasPorMes === '4' && f.viernes.length !== 4) return {error: 'Con 4 cuotas, elige cuatro viernes del mes.'};
-  return {body: {cliente, curso: {cuota_mensual: cuota, meses, mes_inicio: `${f.anio}-${String(f.mes).padStart(2, '0')}`, cuotas_por_mes: Number(f.cuotasPorMes), ...(f.cuotasPorMes === '4' ? {viernes: f.viernes} : {}), inscripcion: ins, descuento: des},
-    ...extra, responsable: {nombre: ME.nombre || '', correo: ME.correo || ''}}};
+  return {body: {cliente, curso: {cuota_mensual: cuota, meses, mes_inicio: `${f.anio}-${String(f.mes).padStart(2, '0')}`, cuotas_por_mes: Number(f.cuotasPorMes), ...(f.cuotasPorMes === '4' ? {viernes: f.viernes} : {}), inscripcion: ins, descuento: des}, ...extra}};
 }
 /** 2.38.3 · Ventana con el formulario del convenio/contrato, ya llenado con la venta: «Crear y enviar». */
 function ctVentaModal(b, venta) {
@@ -677,7 +677,7 @@ function ctVentaModal(b, venta) {
       <div class="grid g2">${fld('inscripcion', 'Valor de la inscripción ($)', {mode: 'decimal', ph: '0'})}${fld('descuento', 'Descuento 1.ª cuota (%)', {mode: 'decimal', ph: '0'})}</div>`;
   const m = openModal(modalHead(tituloContrato(plContrato()), envia ? `Revisa los datos: al terminar le llega al cliente por correo el enlace para firmar.` : 'Revisa los datos: queda como borrador para que alguien con permiso lo envíe.')
     + `<form class="form ct-venta" data-ctv novalidate>
-      <div class="grid g2">${fld('nombre', esIeso() ? 'Nombre y apellido del titular' : 'Nombre completo')}${fld('cedula', esIeso() ? 'C.I.' : 'Cédula', {ph: 'V-12345678'})}</div>
+      <div class="grid g2">${fld('nombre', plContrato() === 'asocim' ? 'Nombre completo del estudiante o representante' : 'Nombre y apellido del titular')}${fld('cedula', esIeso() ? 'C.I.' : 'Cédula', {ph: 'V-12345678'})}</div>
       <div class="grid g2">${fld('correo', 'Correo', {type: 'email', hint: 'Por aquí le llega el enlace para firmar.'})}${fld('telefono', 'Teléfono', {type: 'tel', mode: 'tel', ph: '+58 414 0000000'})}</div>
       ${plan}
       ${plContrato() === 'asocim' ? observacionesConvenio() : ''}
@@ -818,7 +818,7 @@ V.nuevo = {
         </div><aside class="sticky" id="nv-sum">${this.summary()}</aside></div>`;
     }
     const step2 = `<form class="form" data-form="nuevo" novalidate>
-        <div class="grid g2">${fld('nombre', 'Nombre completo')}${fld('cedula', 'Cédula', {ph: 'V-12345678'})}</div>
+        <div class="grid g2">${fld('nombre', 'Nombre completo del estudiante o representante')}${fld('cedula', 'Cédula', {ph: 'V-12345678'})}</div>
         <div class="grid g2">${fld('correo', 'Correo', {type: 'email', hint: 'Por aquí le llega el enlace para firmar.'})}${fld('telefono', 'Teléfono', {type: 'tel', mode: 'tel', ph: '+58 414 0000000'})}</div>
         <p class="h4" style="margin:6px 0 0">Plan de pago</p>
         <div class="grid g2">${fld('cuota', 'Cuota mensual ($)', {mode: 'decimal', ph: '150,00'})}${fld('meses', 'Meses', {type: 'number', mode: 'numeric', ph: '12', hint: 'De 1 a 20 meses.'})}</div>
@@ -1048,7 +1048,7 @@ function editarIeso(d) {
 function corregirCliente(d) {
   const c = d.cliente;
   const s = openModal(modalHead('Corregir datos', 'Solo mientras el convenio es borrador. El correo nuevo es el que recibe el enlace para firmar.') + `<form class="form" data-form="cliente" novalidate>
-    <label class="fld">Nombre completo<input name="nombre" value="${esc(c.nombre)}" autofocus></label>
+    <label class="fld">${d.formato === 'asocim' ? 'Nombre completo del estudiante o representante' : 'Nombre completo'}<input name="nombre" value="${esc(c.nombre)}" autocomplete="off" autofocus></label>
     <div class="grid g2"><label class="fld">Cédula<input name="cedula" value="${esc(c.cedula)}"></label><label class="fld">Teléfono<input name="telefono" value="${esc(c.telefono)}" inputmode="tel"></label></div>
     <label class="fld">Correo<input name="correo" type="email" value="${esc(c.correo)}"></label>
     <p class="fld-err" role="alert"></p><div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Guardar datos</button></div></form>`);
@@ -5035,7 +5035,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.7').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.8').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

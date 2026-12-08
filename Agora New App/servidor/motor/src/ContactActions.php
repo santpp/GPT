@@ -69,6 +69,13 @@ final class ContactActions {
             if(!is_string($value)||mb_strlen(trim($value))>$max)throw new ActionProblem('invalid_contact_fields',422,'Revisa los datos de la ficha: hay un campo demasiado largo o con un formato inesperado.');
             $payload[$field]=trim($value);
         }
+        // Agora New App · La ficha permite corregir el nombre completo. La cuenta actualiza la identidad a partir de nombre y apellido.
+        if(($payload['name']??'')!==''&&!isset($payload['firstName'],$payload['lastName'])) {
+            [$nombre,$apellido]=preg_split('/\s+/u',$payload['name'],2)+[1=>''];
+            $payload+=['firstName'=>$nombre,'lastName'=>$apellido];
+            if(mb_strlen($payload['firstName'])>self::FIELDS['firstName']||mb_strlen($payload['lastName'])>self::FIELDS['lastName'])
+                throw new ActionProblem('invalid_contact_fields',422,'Escribe el nombre y el apellido en sus campos separados.');
+        }
         if(($payload['email']??'')!==''&&!filter_var($payload['email'],FILTER_VALIDATE_EMAIL))throw new ActionProblem('invalid_contact_email',422,'El correo no tiene un formato válido.');
         if(($payload['phone']??'')!==''&&!preg_match('/^\+?[0-9 ()\-.]{5,60}$/D',$payload['phone']))throw new ActionProblem('invalid_contact_phone',422,'El teléfono sólo puede tener números y los signos + ( ) - . y espacios.');
         // The account publishes no birth-date format for writing, so only a plain
