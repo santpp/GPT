@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+- **2.46.23 · Entrar como.** El ERP verifica el contexto de la pestaña en cada escritura. Aplica los permisos y el alcance de la persona representada y registra al dueño como autor.
+
 **2.46.22 (9 dic 2026).** Las escrituras explícitas pasan por la cuenta. Las altas usan POST y las actualizaciones usan el PUT del proveedor. El ERP conserva sus registros de ventas y auditoría con los cambios confirmados.
 
 **2.46.21 (9 dic 2026).** Las búsquedas de texto no leen ni escriben copias de resultados. El índice operativo de Bandeja se prepara al abrir un resultado. La lista general y las fichas mantienen sus flujos propios.

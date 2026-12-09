@@ -84,6 +84,7 @@ final class Agency {
  private static function detalleLegible(mixed $d):string{
   if(!is_array($d))return '';$t=[];
   if(isset($d['detalle'])&&is_string($d['detalle'])&&!preg_match('/^[\[{]/',$d['detalle']))$t[]=$d['detalle'];
+  if(is_string($d['actuandoComo']['nombre']??null))$t[]='Actuó como '.$d['actuandoComo']['nombre'];
   if(!empty($d['tokenCambiado']))$t[]='Se cambió el token de la cuenta';
   if(array_key_exists('locationId',$d))$t[]='Se revisó la subcuenta conectada';
   if(array_key_exists('companyId',$d)&&$d['companyId'])$t[]='Se registró la agencia en la cuenta';

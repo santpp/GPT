@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.22'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.23'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -35,7 +35,7 @@ final class Api {
    if($m==='POST')return \Agora\Services\Push::suscribir($this->db,$this->a->user,$b);
    if($m==='DELETE')return \Agora\Services\Push::quitar($this->db,$this->a->user,$b);}
   if($p==='push/probar'&&$m==='POST'){$this->a->requireUser();$this->a->rate('push-probar:'.$this->a->user['id'],5,600);return \Agora\Services\Push::probar($this->db,$this->config,$this->a->user);}
-  // 2.31.0 · «Entrar como» (solo dueños, solo mirar)
+  // 2.31.0 · «Entrar como» (solo dueños)
   if($p==='agency/entrar-como'&&$m==='GET')return $this->a->entrarComo('lista',[]);
   if($p==='agency/entrar-como'&&$m==='POST')return $this->a->entrarComo('iniciar',$b);
   if($p==='entrar-como/salir'&&$m==='POST')return $this->a->entrarComo('salir',[]);
@@ -46,7 +46,7 @@ final class Api {
   if($p==='profile'&&in_array($m,['GET','PUT']))return $this->u->profile($m,$b);
   if($p==='ui/texts'&&in_array($m,['GET','PUT','DELETE']))return $this->ag->texts($m,$b);
   if($p==='workspace/connections'&&$m==='GET')return ['items'=>array_map(fn($t)=>['id'=>(int)$t['id'],'name'=>$t['subaccount'],'currency'=>$t['currency']],$this->a->tenants()),'reason'=>null];
-  if($p==='workspace/active'&&$m==='POST'){$id=Http::integer($b['connectionId']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id);$this->db->run('UPDATE agora_sessions SET active_tenant_id=? WHERE token_hash=?',[$id,$this->a->session['token_hash']]);return ['ok'=>true,'accountId'=>$id];}
+  if($p==='workspace/active'&&$m==='POST'){$id=Http::integer($b['connectionId']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id);if(!$this->a->viewer)$this->db->run('UPDATE agora_sessions SET active_tenant_id=? WHERE token_hash=?',[$id,$this->a->session['token_hash']]);return ['ok'=>true,'accountId'=>$id];}
   // 2.14.0 · Correo de Ágora: por qué subcuenta salen los correos del ERP. Solo el dueño (Master).
   if($p==='agency/correo'&&in_array($m,['GET','PUT'],true))return $this->ag->correo($m,$b);
   if($p==='agency/correo/probar'&&$m==='POST')return $this->ag->correoProbar();

@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.23 · Entrar como impedía guardar.** Las operaciones permitidas por el rol representado se guardan desde la vista delegada. Si vence la sesión o cambia en otra pestaña, el ERP pide recargar antes de guardar.
+
 - **2.46.22 · Contactos y Oportunidades.** Las escrituras del CRM requieren conexión en producción. Si la cuenta rechaza el monto, el ERP conserva el importe anterior y no confirma la venta nueva.
 
 - **2.46.21 · Búsquedas.** Una consulta de texto no usa ni guarda copias locales de resultados. La cuenta determina las coincidencias y el orden. Si está en pausa, Ágora respeta la espera indicada.

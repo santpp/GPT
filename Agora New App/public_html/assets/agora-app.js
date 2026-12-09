@@ -2552,10 +2552,10 @@ navigator.serviceWorker?.addEventListener('message', e => {
   if (d.type === 'agora-aviso') { NOTIF.enCurso = false; notifCargar(); }
   if (d.type === 'agora-ir' && typeof d.path === 'string' && /^\/[A-Za-z0-9/_-]{0,120}$/.test(d.path)) go(d.path);
 });
-/* 2.31.0 · «Entrar como» (solo dueños): mirar Ágora como una persona de la subcuenta. Solo mirar: el servidor no deja guardar nada mientras dura. */
+/* «Entrar como»: operar con los permisos de la persona de la subcuenta. */
 function entrarComo(u) {
   if (!esSuperAdmin()) return;
-  const s = openModal(modalHead('Entrar como ' + esc(u.nombre), esc(ROLES_SISTEMA[u.rol]?.l || u.rol)) + `<div class="form"><p class="dialog-copy">Vas a ver Ágora exactamente como la ve <b>${esc(u.nombre)}</b>: sus módulos, sus permisos y sus datos. Es solo para mirar: mientras dure no se puede guardar ni enviar nada. Queda anotado en la auditoría y termina solo a las 2 horas.</p><p class="fld-err" role="alert"></p><div class="form-ft"><span class="grow"></span><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn btn-cta" data-vc-ir>${icon('eye')}Entrar como ${esc(u.nombre)}</button></div></div>`);
+  const s = openModal(modalHead('Entrar como ' + esc(u.nombre), esc(ROLES_SISTEMA[u.rol]?.l || u.rol)) + `<div class="form"><p class="dialog-copy">Podrás ver y usar los módulos de <b>${esc(u.nombre)}</b> con sus permisos y datos. Cada acción queda registrada a tu nombre en la auditoría. Puedes volver a tu cuenta en cualquier momento. La sesión termina después de 2 horas.</p><p class="fld-err" role="alert"></p><div class="form-ft"><span class="grow"></span><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn btn-cta" data-vc-ir>${icon('eye')}Entrar como ${esc(u.nombre)}</button></div></div>`);
   s.querySelector('[data-vc-ir]').onclick = async e => {
     const b = e.currentTarget; busy(b, true, 'Entrando…');
     try { await agoraApi('agency/entrar-como', {method: 'POST', body: {userId: u.id, tenantId: window.agoraWorkspace?.()}}); location.href = '/centro'; }
@@ -2567,8 +2567,16 @@ function vcFranja() {
   document.body.classList.toggle('viendo-como', !!v);
   if (!v) { bar?.remove(); return; }
   if (!bar) { bar = document.createElement('div'); bar.id = 'vc-bar'; bar.setAttribute('role', 'status'); document.body.prepend(bar); }
-  bar.innerHTML = `<span>${icon('eye')}Estás viendo Ágora como <b>${esc(v.nombre)}</b> · ${esc(ROLES_SISTEMA[v.rol]?.l || v.rol)} · ${esc(v.subcuenta)}. Solo mirar.</span><button type="button" class="btn btn-sm" data-vc-salir>Salir</button>`;
-  bar.querySelector('[data-vc-salir]').onclick = async e => { busy(e.currentTarget, true, 'Saliendo…'); try { await agoraApi('entrar-como/salir', {method: 'POST', body: {}}); } catch {} location.href = '/usuarios'; };
+  bar.innerHTML = `<span>${icon('eye')}Estás actuando como <b>${esc(v.nombre)}</b> · ${esc(ROLES_SISTEMA[v.rol]?.l || v.rol)} · ${esc(v.subcuenta)}</span><button type="button" class="btn btn-sm" data-vc-salir>Volver a mi cuenta</button>`;
+  bar.querySelector('[data-vc-salir]').onclick = async e => {
+    const boton = e.currentTarget;
+    busy(boton, true, 'Saliendo…');
+    try { await agoraApi('entrar-como/salir', {method: 'POST', body: {}}); location.href = '/usuarios'; }
+    catch (error) {
+      if (error.status === 409) { location.reload(); return; }
+      busy(boton, false); toast(error.message);
+    }
+  };
 }
 async function bootAgora() {
   if (!AG_READY) return;
@@ -5107,7 +5115,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.22').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.23').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

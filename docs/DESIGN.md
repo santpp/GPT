@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.22 (9 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.23 (9 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -263,7 +263,7 @@ Duraciones: 0,25–0,45 s con `var(--ease)`. **Toda animación nueva debe apagar
 
 ## 8. Texto (microcopia)
 
-- Español neutro, tuteo, frases cortas. Verbos concretos («Enviar mensaje», «Mover a…», «Volver a mi vista»).
+- Español neutro, tuteo, frases cortas. Verbos concretos («Enviar mensaje», «Mover a…», «Volver a mi cuenta»).
 - Los errores dicen **qué pasó y qué hacer**, sin códigos técnicos ni nombres de servicios.
 - Cifras con el formato de `format.js` (`1.730,50 $`).
 - Nada de «Oops» salvo la pantalla de mantenimiento (ya existente).
@@ -313,7 +313,7 @@ Duraciones: 0,25–0,45 s con `var(--ease)`. **Toda animación nueva debe apagar
 | Datos | Solo lo asignado | Toda la subcuenta | Todas las subcuentas |
 | Asignar, «Entrar como», mantenimiento | No | Asignar | Todo |
 
-Al diseñar una pantalla, comprueba las tres vistas. «Entrar como» (Mi cuenta) muestra la de cualquier usuario en solo lectura.
+Al diseñar una pantalla, comprueba las tres vistas. En el ERP, «Entrar como» permite al dueño ver y usar los módulos de la persona elegida con su rol, permisos y alcance. La franja superior identifica a la persona y ofrece «Volver a mi cuenta». La auditoría muestra al dueño como autor e indica a quién representaba.
 
 ## 9 sexies. Pantallas y rutas
 
@@ -417,7 +417,7 @@ Reutiliza estos textos tal cual. Si necesitas uno nuevo, sigue el mismo tono y a
 | Cargar más | **Ver más** → mientras carga, «Cargando…» |
 | Quitar filtros | **Quitar filtros** |
 | Aplazar un aviso | **Ahora no** |
-| Volver | **Volver a mi vista** («Entrar como») · flecha ← (atrás) |
+| Volver | **Volver a mi cuenta** («Entrar como») · flecha ← (atrás) |
 | Cargando | «Cargando…» · «Cargando mensajes anteriores…» · «Moviendo…» · «Abriendo la ficha…» |
 | Lista vacía (no hay nada) | «Todavía no tienes contactos asignados.» · «Esta cuenta todavía no tiene conversaciones.» |
 | Lista vacía (no coincide) | «Ningún contacto coincide con esa búsqueda.» · «Nada coincide» (dentro de una etapa) |
@@ -427,7 +427,7 @@ Reutiliza estos textos tal cual. Si necesitas uno nuevo, sigue el mismo tono y a
 | Pausa por cuota | «*La lista* está en espera para respetar la cuota.» + reintentar solo |
 | Sin permiso | «Tu usuario no tiene permiso para *consultar oportunidades*.» |
 | Asignado a otra persona | «Este contacto está asignado a otra persona.» |
-| Solo lectura («Entrar como») | «Estás viendo Ágora como otra persona: sólo puedes mirar.» |
+| Actuación («Entrar como») | «Estás actuando como [nombre]» · rol y subcuenta · «Volver a mi cuenta» |
 | Responsable en la bandeja (solo quien ve toda la subcuenta) | «Responsable: Ana Ventas» · «Sin asignar» (rojo) · «Responsable: otra persona del equipo» |
 | Hora de actualización | «Actualizado a las 10:00» (vendedor) · «Cifras de la cuenta · actualizado a las 10:00» (propietaria) |
 | Instalar la app | «**Ágora no está instalada en este teléfono.** Instálala para abrirla con un toque y recibir un aviso cada vez que te escribe un cliente.» |
@@ -448,7 +448,7 @@ Botones: verbo en infinitivo y sin punto. Mensajes de estado: frase completa con
 | Un 0 cuando falta el dato | Parece real y engaña | «La cuenta no devolvió este dato» |
 | Contar «lo tuyo» filtrando entre los últimos de la cuenta | Salen menos de los que hay | Pedir a la cuenta ya filtrado por responsable |
 | Nombres técnicos o de la plataforma en pantalla | Rompe la marca y confunde | Glosario (§13) |
-| Mostrar códigos de acceso, tokens o claves a otra persona | Seguridad: permitiría entrar como otro | «Entrar como» en solo lectura |
+| Mostrar códigos de acceso, tokens o claves a otra persona | Seguridad: permitiría entrar como otro | Gestionar el acceso y los dispositivos desde la cuenta propia |
 | Animaciones sin versión «movimiento reducido» | Marean a algunas personas | `@media(prefers-reduced-motion:reduce)` |
 | Muelles, grano, texturas, asimetrías decorativas | Herramienta de trabajo: prima leer rápido | Descartado expresamente |
 | Pantallas en blanco mientras carga | Parece colgado | Esqueleto (`skeleton()`) |

@@ -12,10 +12,12 @@ final class Auth {
   if(is_string($token)&&preg_match('/^[a-f0-9]{64}$/D',$token)){
    $s=$db->one('SELECT s.*,u.auth_version AS current_version,u.active FROM agora_sessions s JOIN agora_users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP()',[hash('sha256',$token)]);
    if($s&&$s['active']&&(int)$s['auth_version']===(int)$s['current_version']){$this->session=$s;$this->user=$db->one('SELECT * FROM agora_users WHERE id=?',[$s['user_id']]);
-    // 2.31.0 · «Entrar como»: un dueño mira Ágora como una persona de una subcuenta (solo mirar; api/index.php rechaza toda escritura).
+    // «Entrar como»: la sesión sigue siendo del dueño y los permisos son los de la persona representada.
     if($this->user&&in_array($this->user['role'],['MASTER','SUPERADMIN'],true)){try{$v=$db->one('SELECT * FROM agora_view_as WHERE token_hash=? AND owner_id=? AND expires_at>UTC_TIMESTAMP()',[$s['token_hash'],$this->user['id']]);
      $t=$v?$db->one("SELECT * FROM agora_users WHERE id=? AND local_tenant_id=? AND active=1 AND role NOT IN ('MASTER','SUPERADMIN')",[$v['user_id'],$v['tenant_id']]):null;
-     if($t){$this->viewer=$this->user;$this->user=$t;$this->viendo=$v;}}catch(\PDOException){}}
+     if($t&&($this->user['role']==='MASTER'||$db->one('SELECT 1 FROM agora_assignments WHERE user_id=? AND tenant_id=?',[$this->user['id'],$v['tenant_id']]))){
+      $this->viewer=$this->user;$this->user=$t;$this->viendo=$v;
+     }}catch(\PDOException){}}
     // 2.34.2 · Última sesión: se anota el uso (no solo la entrada con clave), como mucho cada 5 minutos. Con «Entrar como», cuenta el dueño.
     $quien=$this->viewer??$this->user;
     if($quien&&(empty($quien['last_seen_at'])||strtotime($quien['last_seen_at'].' UTC')<time()-300)){try{$db->run('UPDATE agora_users SET last_seen_at=UTC_TIMESTAMP() WHERE id=?',[$quien['id']]);}catch(\PDOException){}}
@@ -103,15 +105,37 @@ final class Auth {
  public function me():array{$u=$this->requireUser();$p=$this->publicUser($u);return $p+['viendoComo'=>$this->viendoComo(),'csrf'=>$this->csrf(),'activeTenantId'=>$u['local_tenant_id']?(int)$u['local_tenant_id']:null,'user'=>['id'=>(int)$u['id'],'name'=>$u['name'],'email'=>$u['email'],'role'=>in_array($u['role'],['MASTER','SUPERADMIN','ADMIN'])?'administrator':'member','capabilities'=>['viewConversations'=>true,'sendMessages'=>!in_array($u['role'],['USUARIO','CONSULTA','VISOR']),'assignedDataOnly'=>$this->assignedOnly()]]];}
  public function viendoComo():?array{
   if(!$this->viewer)return null;$t=$this->db->one('SELECT name,subaccount FROM agora_tenants WHERE id=?',[(int)$this->viendo['tenant_id']]);
-  return ['dueno'=>$this->viewer['name'],'nombre'=>$this->user['name'],'correo'=>$this->user['email'],'rol'=>$this->user['role'],'subcuenta'=>$t['subaccount']??$t['name']??'','hasta'=>gmdate('c',strtotime($this->viendo['expires_at'].' UTC'))];
+  return ['dueno'=>$this->viewer['name'],'nombre'=>$this->user['name'],'correo'=>$this->user['email'],'rol'=>$this->user['role'],'subcuenta'=>$t['subaccount']??$t['name']??'','hasta'=>gmdate('c',strtotime($this->viendo['expires_at'].' UTC')),'contexto'=>$this->contextoActuacion($this->viendo)];
  }
+ private function contextoActuacion(array $v):string{
+  return hash_hmac('sha256',implode('|',[$this->session['token_hash'],$v['tenant_id'],$v['user_id'],$v['contexto']??$v['started_at'],$v['expires_at']]),$this->config['app_key']);
+ }
+ /** Vincula la escritura a la vista que la inició, incluso si vence o se cambia en otra pestaña. */
+ public function exigirContextoActuacion(string $path,array $b):void{
+  $recibido=$_SERVER['HTTP_X_AGORA_ACTUACION']??'';
+  if(!$this->viewer){if($recibido!=='')Http::fail('Esta sesión de «Entrar como» terminó. Recarga antes de guardar.',409);return;}
+  if(!hash_equals($this->contextoActuacion($this->viendo),$recibido))Http::fail('La vista de «Entrar como» cambió. Recarga antes de guardar.',409);
+  if(preg_match('~^(login|clave|biometria|passkeys|push|devices|team-login)(/|$)~',$path)
+   ||$path==='workspace/usuarios/clave-temporal'||$path==='usuarios/clave'||$path==='workspace/usuarios/clave'
+   ||(preg_match('~^(workspace/)?usuarios(/|$)~',$path)&&(isset($b['clave'])||($b['acceso']??'')==='clave'))
+   ||($path==='profile'&&array_key_exists('correo',$b)&&$b['correo']!==$this->user['email']))
+   Http::fail('Vuelve a tu cuenta para gestionar el acceso o los dispositivos.',403);
+ }
+ public function auditarActuacion(string $path,string $method,int $status,string $referencia):void{
+  if(!$this->viewer)return;
+  // El motor puede responder directamente sin pasar por la auditoría de un controlador del ERP.
+  $this->audit('entrar_como.accion','usuario',(string)$this->user['id'],
+   ['detalle'=>$status<400?'Acción confirmada con los permisos de la persona representada':'La operación devolvió un error',
+    'ruta'=>$path,'metodo'=>$method,'estado'=>$status,'referencia'=>$referencia]);
+ }
+
  /** 2.31.0 · «Entrar como» (solo dueños): las personas de una subcuenta, empezar y salir. Siempre queda anotado. */
  public function entrarComo(string $accion,array $b):array{
   if($accion==='salir'){
    if(!$this->viewer)return ['ok'=>true];
    $quien=$this->user;$this->db->run('DELETE FROM agora_view_as WHERE token_hash=?',[$this->session['token_hash']]);
    $this->user=$this->viewer;$this->viewer=null;$this->tenant=(int)$this->viendo['tenant_id'];$this->viendo=null;
-   $this->audit('entrar_como.fin','usuario',(string)$quien['id'],['detalle'=>'Dejó de ver Ágora como '.$quien['name']]);return ['ok'=>true];
+   $this->audit('entrar_como.fin','usuario',(string)$quien['id'],['detalle'=>'Dejó de actuar como '.$quien['name']]);return ['ok'=>true];
   }
   if($this->viewer)Http::fail('Ya estás viendo Ágora como otra persona. Sal primero.',409);
   $this->agency();$tid=Http::integer($b['tenantId']??$_GET['tenantId']??0,1,PHP_INT_MAX);$this->authorizeTenant($tid,true);
@@ -120,10 +144,11 @@ final class Auth {
   $uid=Http::integer($b['userId']??0,1,PHP_INT_MAX);
   $t=$this->db->one("SELECT id,name FROM agora_users WHERE id=? AND local_tenant_id=? AND active=1 AND role NOT IN ('MASTER','SUPERADMIN')",[$uid,$tid]);
   if(!$t)Http::fail('Esa persona no está activa en esta subcuenta (o es un dueño).',404);
-  $this->db->run('DELETE FROM agora_view_as WHERE token_hash=?',[$this->session['token_hash']]);
-  $this->db->run('INSERT INTO agora_view_as(token_hash,owner_id,user_id,tenant_id,expires_at) VALUES(?,?,?,?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL 2 HOUR))',[$this->session['token_hash'],$this->user['id'],$uid,$tid]);
-  $this->tenant=$tid;$this->audit('entrar_como.inicio','usuario',(string)$uid,['detalle'=>'Empezó a ver Ágora como '.$t['name'].' (solo mirar)']);
-  return ['ok'=>true,'tenantId'=>$tid];
+  $v=['user_id'=>$uid,'tenant_id'=>$tid,'expires_at'=>gmdate('Y-m-d H:i:s',time()+7200),'contexto'=>bin2hex(random_bytes(16))];
+  $this->db->run('INSERT INTO agora_view_as(token_hash,owner_id,user_id,tenant_id,expires_at,contexto) VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id),tenant_id=VALUES(tenant_id),expires_at=VALUES(expires_at),started_at=UTC_TIMESTAMP(),contexto=VALUES(contexto)',
+   [$this->session['token_hash'],$this->user['id'],$uid,$tid,$v['expires_at'],$v['contexto']]);
+  $this->tenant=$tid;$this->audit('entrar_como.inicio','usuario',(string)$uid,['detalle'=>'Empezó a actuar como '.$t['name']]);
+  return ['ok'=>true,'tenantId'=>$tid,'contextoActuacion'=>$this->contextoActuacion($v)];
  }
  public function login(array $b):array{
   if(defined('AGORA_MODO_PRUEBAS')&&is_string($b['correo']??null)&&!str_contains($b['correo'],'@'))$b['correo']=trim($b['correo']).'@agora.test'; // modo pruebas: «admin» = admin@agora.test
@@ -250,6 +275,11 @@ final class Auth {
   $this->user=$u;$this->audit('clave.restablecida','sesion',(string)$u['id']);$this->user=null;
   return ['ok'=>true];
  }
- public function logout():array{if($this->session)$this->db->run('DELETE FROM agora_sessions WHERE token_hash=?',[$this->session['token_hash']]);$this->cookie('agora_session','',time()-3600);return ['ok'=>true];}
- public function audit(string $action,string $module,string $target='',array $detail=[]):void{$this->db->run('INSERT INTO agora_audit(tenant_id,actor_id,actor_name,action,module,target,details,ip) VALUES(?,?,?,?,?,?,?,?)',[$this->tenant,$this->user['id']??null,$this->user['name']??'Sistema',$action,$module,$target,DB::json($detail),substr($_SERVER['REMOTE_ADDR']??'CLI',0,45)]);}
+ public function logout():array{if($this->viewer)$this->entrarComo('salir',[]);if($this->session)$this->db->run('DELETE FROM agora_sessions WHERE token_hash=?',[$this->session['token_hash']]);$this->cookie('agora_session','',time()-3600);return ['ok'=>true];}
+ public function audit(string $action,string $module,string $target='',array $detail=[]):void{
+  $actor=$this->viewer??$this->user;
+  if($this->viewer)$detail['actuandoComo']=['id'=>(int)$this->user['id'],'nombre'=>$this->user['name'],'rol'=>$this->user['role']];
+  $this->db->run('INSERT INTO agora_audit(tenant_id,actor_id,actor_name,action,module,target,details,ip) VALUES(?,?,?,?,?,?,?,?)',
+   [$this->tenant??($this->viendo?(int)$this->viendo['tenant_id']:null),$actor['id']??null,$actor['name']??'Sistema',$action,$module,$target,DB::json($detail),substr($_SERVER['REMOTE_ADDR']??'CLI',0,45)]);
+ }
 }
