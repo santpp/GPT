@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.18 · PDF de ASOCIM.** El recuadro de firma breve se coloca antes del primer párrafo para que aparezca en la primera página del PDF.
+
 - **2.46.17 · StreamingNet.** El estado firmado permite editar los tres identificadores opcionales. Se conserva el bloqueo de los campos firmados y de la edición en ASOCIM e IESO.
 
 - **2.46.15 · Ganadas.** Los controles, cifras y datos de cada venta tienen estilos propios del panel. Se elimina el nombre del contacto repetido cuando ya forma parte del título automático.

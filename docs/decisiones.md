@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.18 · ASOCIM (usuario, 9 dic).** Mover a la primera página el recuadro de firma que aparecía en la segunda. Conservar las firmas posteriores y el certificado.
+
 - **2.46.17 · Contratos firmados (usuario, 9 dic).** Solo StreamingNet admite cambios administrativos tras la firma, limitados a contrato, factura o recibo y abonado. La ficha distingue la copia administrativa del original firmado con certificado.
 - **2.46.16 · Llamadas (usuario, 9 dic).** El ícono va junto a «Lead perdido» en el chat y en la cabecera de la ficha. El teléfono proviene de la ficha conectada. Android decide si ofrece selección de SIM.
 

@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.18 · Firma de ASOCIM (9 dic).** El recuadro que salía en la segunda página pasa a la primera, después del encabezado. Se conservan las firmas de la cláusula 9, del cierre y el certificado.
+
 **Novedades 2.46.17 · StreamingNet (9 dic).** Después de firmar, el ejecutivo puede completar, corregir o borrar los números de contrato, de factura o recibo y de abonado. Los cambios se reflejan en la ficha y en una copia administrativa sin firma. El PDF firmado y su certificado quedan disponibles.
 
 **Novedades 2.46.16 · Llamadas (9 dic).** El ícono de teléfono abre el marcador con el número de la ficha desde la Bandeja o Contactos. En Android con dos SIM se puede configurar «Preguntar siempre» para elegir la línea en cada llamada.

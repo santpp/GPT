@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.18 (9 dic 2026).** Firma de portada de ASOCIM ubicada en `recursos/convenio/plantilla.html`. La prueba verifica la imagen en la primera página, las dos firmas restantes, el certificado y la huella.
+
 **2.46.17 (9 dic 2026).** StreamingNet guarda los cambios administrativos en `streamingnetPosfirma`. El documento firmado, su certificado y su enlace siguen usando los datos firmados. El historial registra los campos editados.
 
 **2.46.16 (9 dic 2026).** El botón del chat se habilita con la respuesta de la ficha y refleja cambios de teléfono o de «No contactar». El enlace entrega el número al sistema mediante `tel:`. La elección de SIM depende del dispositivo.
