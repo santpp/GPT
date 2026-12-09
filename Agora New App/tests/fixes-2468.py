@@ -89,23 +89,25 @@ with sync_playwright() as pw:
             subprocess.run(['pdftoppm', '-f', '1', '-l', '1', '-r', '144', '-singlefile', '-png', '-',
                             str(out / 'asocim-nombre-representante')], input=pdf, check=True)
 
-        # La escritura sí llega a la cuenta, pero su respuesta no trae los nombres
-        # y la primera lectura falla. Verificar de nuevo solo debe leer.
+        # El guardado queda confirmado incluso si ambas lecturas posteriores fallan.
         page.goto(BASE + '/contactos')
         page.locator('#ag-entrada').wait_for(state='hidden')
         page.locator('[data-contact="k1"]').click()
         page.locator('#record-edit').click()
-        escrituras = []
-        verificar = False
+        escrituras, lecturas = [], []
+        rechazar = True
 
         def simular_lectura_tardia(route):
             if route.request.method == 'POST':
+                if rechazar:
+                    return route.fulfill(status=400, json={'error': 'action_rejected'})
                 escrituras.append(route.request.post_data_json)
                 response = route.fetch()
                 data = response.json()
                 data.pop('confirmedName', None)
                 route.fulfill(response=response, json=data)
-            elif 'refresh=1' in route.request.url and not verificar:
+            elif 'refresh=1' in route.request.url:
+                lecturas.append(route.request.url)
                 route.fulfill(status=503, json={'error': 'Lectura temporalmente indisponible'})
             else:
                 route.continue_()
@@ -113,13 +115,17 @@ with sync_playwright() as pw:
         page.route('**/api/workspace/record?*', simular_lectura_tardia)
         form.locator('[name="lastName"]').fill('Núñez Confirmado')
         form.locator('#live-save-contact').click()
-        expect(form.locator('#live-contact-status')).to_contain_text('La cuenta recibió el guardado.')
+        expect(form.locator('#live-contact-status')).to_have_attribute('data-state', 'error')
+        expect(form.locator('[name="lastName"]')).to_have_value('Núñez Confirmado')
         if CAPTURAS:
-            page.screenshot(path=out / 'ficha-verificar.png', animations='disabled')
-        verificar = True
-        form.get_by_role('button', name='Verificar ficha').click()
+            page.screenshot(path=out / 'ficha-error.png', animations='disabled')
+        rechazar = False
+        form.locator('#live-save-contact').click()
         expect(page.locator('.record-header h2')).to_have_text('Gabriel Núñez Confirmado')
-        assert len(escrituras) == 1 and escrituras[0]['fields'] == {'lastName': 'Núñez Confirmado'}
+        expect(page.locator('#record-save-status')).to_have_text('Ficha actualizada en la cuenta.')
+        expect(page.get_by_role('button', name='Verificar ficha')).to_have_count(0)
+        assert len(lecturas) == 2 and len(escrituras) == 1
+        assert escrituras[0]['fields'] == {'lastName': 'Núñez Confirmado'}
         if CAPTURAS:
             page.screenshot(path=out / 'ficha-guardada.png', animations='disabled')
     finally:
@@ -131,4 +137,4 @@ with sync_playwright() as pw:
                                               'plantilla': prev['plantilla']}, 'PUT')
         browser.close()
 
-print('PASS ASOCIM: guardado confirmado, verificación sin repetir la escritura, búsqueda, contexto de venta y PDF.')
+print('PASS ASOCIM: guardado confirmado, lectura automática sin repetir la escritura, búsqueda, contexto de venta y PDF.')

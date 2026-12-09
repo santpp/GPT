@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.14 · Fichas.** Elimina el paso manual de verificación. Si la escritura se acepta y la lectura se demora, se consulta de nuevo y se muestran los cambios aceptados. Los rechazos conservan la edición.
+
 - **2.46.13 · Contactos y Bandeja:** se quita el tercer campo de nombre y se confirma el guardado. Si la lectura se retrasa, «Verificar ficha» consulta los cambios sin volver a escribir.
 
 - **2.46.12 · Nuevo convenio:** el 520 dejaba un aviso técnico. La búsqueda intenta recuperarse una vez y muestra un mensaje en español si vuelve a fallar. Prueba `tests/fixes-24612.py`.

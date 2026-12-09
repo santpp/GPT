@@ -168,9 +168,6 @@ html,body,button,input,select,textarea{font-family:var(--font-text)}
 #view.ag .live-assignee.none{color:var(--brand);font-weight:600}
 #view.ag .live-more{display:block;width:calc(100% - 24px);min-height:44px;margin:12px;padding:10px;border:1px solid var(--line);border-radius:12px;font:600 13px/1.2 var(--font-text);color:var(--brand);background:var(--surface,#fff);cursor:pointer}
 #view.ag .live-more:disabled{color:var(--muted);cursor:default}
-#view.ag .records-record.opening{animation:agora-ficha-in .32s ease both}
-@keyframes agora-ficha-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){#view.ag .records-record.opening{animation:none}}
 /* Embudos: filtros, etapas plegables y tarjetas compactas */
 #view.ag .board-selects{flex-wrap:wrap;justify-content:flex-start;align-items:flex-end;gap:12px}
 #view.ag .board-selects label{flex:1 1 180px;max-width:320px}
@@ -2188,3 +2185,30 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 #view.ag .contact-save{position:sticky;bottom:0;z-index:2;justify-content:flex-end;padding:10px 0;background:var(--surface);border-top:1px solid var(--line)}
 #view.ag #live-contact-status{flex:1 0 100%;margin:0;color:var(--ink);font-weight:600}
 #view.ag #live-contact-status:empty{display:none}
+
+/* Fichas de Contactos y Bandeja */
+#view.ag :is(.records-record.opening,.contact-open .live-contact-panel){
+  --ficha-from:translateX(16px);
+  animation:agora-ficha-in .24s cubic-bezier(.2,.8,.2,1) backwards
+}
+#view.ag :is(.records-record,.live-contact-panel).ficha-closing{
+  animation:agora-ficha-out .15s ease-in both;
+  pointer-events:none
+}
+@media(max-width:600px){
+  #view.ag :is(.records-record.opening,.contact-open .live-contact-panel){--ficha-from:translateY(14px)}
+}
+@keyframes agora-ficha-in{from{opacity:0;transform:var(--ficha-from)}}
+@keyframes agora-ficha-out{to{opacity:0;transform:var(--ficha-from,translateY(14px))}}
+@media(prefers-reduced-motion:reduce){
+  #view.ag :is(.records-record.opening,.contact-open .live-contact-panel,.records-record.ficha-closing,.live-contact-panel.ficha-closing){animation:none}
+}
+#view.ag .ficha-feedback{
+  width:fit-content;margin:8px 0;padding:7px 11px;border-radius:10px;
+  background:var(--fill-2,var(--fill));color:var(--ink);font-weight:600;line-height:1.35
+}
+#view.ag .ficha-feedback:empty{display:none}
+#view.ag .ficha-feedback[data-state="success"]{background:var(--ok-bg,#e7f6ec);color:var(--ok,#18794e)}
+#view.ag .ficha-feedback[data-state="error"]{background:var(--bad-bg,#fdecee);color:var(--bad,#b42318)}
+#view.ag #live-contact-status[data-state="success"]{color:var(--ok,#18794e)}
+#view.ag #live-contact-status[data-state="error"]{color:var(--bad,#b42318)}

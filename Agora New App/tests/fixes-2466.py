@@ -99,7 +99,9 @@ with sync_playwright() as pw:
             p.locator('.live-chat-header #live-won').wait_for()
             p.set_viewport_size({'width': width, 'height': height})
             p.locator('.live-phone-top #live-won').wait_for()
-        p.locator('#live-contact-toggle').click()
+        p.locator('#live-contact-toggle').evaluate('el => el.click()')
+        panel = p.locator('#live-contact-panel')
+        expect(panel).to_have_css('animation-name', 'agora-ficha-in')
         p.locator('#live-profile-close').wait_for()
         if width == 390:
             p.locator('#live-edit-contact').click()
@@ -119,7 +121,11 @@ with sync_playwright() as pw:
             apellido.fill(original)
             formulario.locator('#live-save-contact').click()
             expect(formulario).to_have_count(0)
-        p.locator('#live-profile-close').click()
+        if OUT and width == 390:
+            p.screenshot(path=Path(OUT) / 'ficha-bandeja-movil.png', animations='disabled')
+        p.locator('#live-profile-close').evaluate('el => el.click()')
+        expect(p.locator('#live-contact-panel')).to_be_hidden()
+        expect(p.locator('#live-contact-toggle')).to_have_attribute('aria-expanded', 'false')
         p.locator('#live-back').click()
         rows.first.wait_for()
         assert p.locator('#live-messages').is_hidden() and urlparse(p.url).path == '/bandeja'
@@ -138,6 +144,44 @@ with sync_playwright() as pw:
     assert p.locator('.live-phone-top').is_hidden() and p.locator('#live-phone-pages').is_hidden()
     assert rows.first.is_visible() and p.locator('.live-chat-header').is_visible()
     assert p.locator('#live-messages').evaluate("(el) => getComputedStyle(el).position") != 'fixed'
+    p.locator('#live-contact-toggle').click()
+    expect(p.locator('#live-contact-panel')).to_have_css('animation-name', 'agora-ficha-in')
+    p.locator('#live-profile-close').click()
+    expect(p.locator('#live-contact-panel')).to_be_hidden()
+    # La actividad muestra el error junto al formulario y permite reintentar.
+    activity = {'canEdit': True, 'tasks': [], 'notes': [], 'appointments': []}
+    rechazar_nota = True
+    notas_enviadas = []
+    p.route('**/api/workspace/activity?*', lambda route: route.fulfill(json=activity))
+
+    def nota(route):
+        if rechazar_nota:
+            return route.fulfill(status=400, json={'error': 'action_rejected'})
+        notas_enviadas.append(route.request.post_data_json['body'])
+        activity['notes'] = [{'body': notas_enviadas[-1]}]
+        return route.fulfill(json={'ok': True})
+
+    p.route('**/api/workspace/activity/note?*', nota)
+    p.reload()
+    p.locator('#live-list .live-conversation').first.click()
+    p.locator('#live-contact-toggle').click()
+    p.get_by_text('+ Agregar observación', exact=True).click()
+    p.locator('#live-note-body').fill('Observación de prueba')
+    p.locator('#live-note-form button').click()
+    expect(p.locator('#live-activity-status')).to_have_attribute('data-state', 'error')
+    expect(p.locator('#live-note-body')).to_have_value('Observación de prueba')
+    rechazar_nota = False
+    p.locator('#live-note-form button').click()
+    expect(p.locator('#live-activity-status')).to_have_text('Observación guardada.')
+    expect(p.locator('.live-note')).to_have_text('Observación de prueba')
+    assert notas_enviadas == ['Observación de prueba']
+    p.locator('#live-profile-close').click()
+    expect(p.locator('#live-contact-panel')).to_be_hidden()
+    p.emulate_media(reduced_motion='reduce')
+    p.locator('#live-contact-toggle').click()
+    expect(p.locator('#live-contact-panel')).to_have_css('animation-name', 'none')
+    if OUT:
+        p.screenshot(path=Path(OUT) / 'ficha-bandeja-escritorio.png', animations='disabled')
     browser.close()
 
 print('PASS Bandeja real: paginación móvil, chat a 360/390 px, ficha, acciones comerciales, retorno y escritorio.')

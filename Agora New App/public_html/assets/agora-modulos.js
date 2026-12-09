@@ -1353,65 +1353,102 @@
    <div class="tag-add"><label class="sr-only" for="live-new-tag">Añadir etiqueta</label><input id="live-new-tag" maxlength="100" placeholder="Nueva etiqueta"><button type="button" id="live-add-tag">Añadir</button></div></fieldset>
   <div class="contact-save"><p id="live-contact-status" role="status"></p><button type="button" class="link-button" data-cancel-edit>Cancelar</button><button class="primary" id="live-save-contact">Guardar ficha</button></div></form>`;
   }
-  function bindContactSave(form, contact, tags, write, read, done, friendlyError) {
+  function saveFeedback(node, message, state = "pending") {
+    if (!node) return;
+    node.classList.add("ficha-feedback");
+    node.dataset.state = state;
+    node.textContent = message;
+  }
+  function fichaToast(message) {
+    window.dispatchEvent(new CustomEvent("agora:toast", {detail: message}));
+  }
+  async function closeFicha(layout, panel, openClass) {
+    if (panel.classList.contains("ficha-closing")) return false;
+    panel.classList.add("ficha-closing");
+    await Promise.allSettled(panel.getAnimations().map(animation => animation.finished));
+    if (!panel.isConnected || !panel.classList.contains("ficha-closing")) return false;
+    layout.classList.remove(openClass);
+    panel.classList.remove("ficha-closing");
+    return true;
+  }
+  function animateFichaContent(panel, focusSelector) {
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      panel.animate([{opacity: .68, translate: "0 6px"}, {opacity: 1, translate: "0 0"}],
+        {duration: 180, easing: "ease-out"});
+    }
+    panel.querySelector(focusSelector)?.focus();
+  }
+  function bindContactSave(form, contact, tags, write, read, done, friendlyError, directory, assignees) {
     const button = form.querySelector("#live-save-contact");
     const status = form.querySelector("#live-contact-status");
-    let accepted = null;
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (button.disabled) return;
-      const fields = accepted ?? readContactForm(form, contact);
-      if (!Object.keys(fields).length && !tags.added.length && !tags.dropped.length) {
-        status.textContent = "No hay cambios que guardar.";
+      const fields = readContactForm(form, contact);
+      const addTags = [...tags.added], removeTags = [...tags.dropped];
+      if (!Object.keys(fields).length && !addTags.length && !removeTags.length) {
+        saveFeedback(status, "No hay cambios que guardar.", "info");
         return;
       }
-      button.disabled = true;
-      status.textContent = accepted ? "Verificando la ficha…" : "Guardando en la cuenta…";
       const controls = [...form.querySelectorAll("input:enabled, select:enabled, textarea:enabled, button:enabled")];
       controls.forEach(control => control.disabled = true);
+      button.textContent = "Guardando…";
+      saveFeedback(status, "Guardando en la cuenta…");
+      let result;
       try {
-        let fresh;
-        if (!accepted) {
-          const result = await write({fields, addTags: tags.added, removeTags: tags.dropped, requestId: crypto.randomUUID().replace(/-/g, "")});
-          accepted = fields;
-          if (result.confirmedName) {
-            const names = result.confirmedName;
-            fresh = {contact: {...contact, ...names, name: [names.firstName, names.lastName].filter(Boolean).join(" ") || "Contacto"}};
-          }
-        }
-        if (!form.isConnected) return;
-        if (!fresh) {
-          status.textContent = "Guardado recibido. Verificando la ficha…";
-          fresh = await read();
-          const comparable = (key, value) => {
-            const text = String(value ?? "").trim();
-            if (key === "phone") return text.replace(/\D/g, "");
-            if (key === "email") return text.toLowerCase();
-            return text;
-          };
-          const matches = ({contact: saved}) => {
-            const savedTags = new Set((saved.tags || []).map(tag => tag.toLowerCase()));
-            return Object.entries(fields).every(([key, value]) => key === "customFields" || comparable(key, saved[key]) === comparable(key, value))
-              && tags.added.every(tag => savedTags.has(tag.toLowerCase())) && tags.dropped.every(tag => !savedTags.has(tag.toLowerCase()));
-          };
-          if (!matches(fresh)) {
-            await new Promise(resolve => setTimeout(resolve, 600));
-            if (!form.isConnected) return;
-            fresh = await read();
-            if (!matches(fresh)) throw new Error("La ficha aún no refleja los cambios.");
-          }
-        }
-        if (form.isConnected && done(fresh)) window.dispatchEvent(new CustomEvent("agora:toast", {detail: "Ficha actualizada en la cuenta."}));
+        result = await write({fields, addTags, removeTags, requestId: crypto.randomUUID().replace(/-/g, "")});
       } catch (error) {
-        if (!form.isConnected) return;
-        status.textContent = accepted ? "La cuenta recibió el guardado. La ficha aún no se pudo verificar." : friendlyError(error);
-        button.textContent = accepted ? "Verificar ficha" : "Reintentar guardado";
-      } finally {
-        button.disabled = false;
-        controls.forEach(control => {
-          if (!accepted || control.matches("#live-edit-cancel, [data-cancel-edit]")) control.disabled = false;
-        });
+        controls.forEach(control => control.disabled = false);
+        button.textContent = "Reintentar guardado";
+        saveFeedback(status, friendlyError(error), "error");
+        return;
       }
+      if (!form.isConnected) return;
+      saveFeedback(status, "Ficha guardada. Actualizando los datos visibles…", "success");
+      button.textContent = "Guardado";
+      const success = "Ficha actualizada en la cuenta.";
+      fichaToast(success);
+      const {customFields = [], ...standard} = fields;
+      const saved = {...contact, ...standard, ...result.confirmedName};
+      if ("firstName" in standard || "lastName" in standard) saved.name = [saved.firstName, saved.lastName].filter(Boolean).join(" ") || "Contacto";
+      if ("address1" in standard) saved.address = standard.address1;
+      if ("assignedTo" in standard) saved.assignedName = asList2(assignees).find(user => user.id === saved.assignedTo)?.name || "";
+      saved.tags = asList2(contact.tags).filter(tag => !removeTags.includes(tag)).concat(addTags);
+      const custom = new Map(asList2(contact.customFields).map(field => [field.id, field]));
+      for (const {id, value} of customFields) {
+        const name = asList2(directory).find(field => field.id === id)?.name;
+        custom.set(id, {...custom.get(id), id, name, label: name, checked: value === true,
+          values: Array.isArray(value) ? value : [], value: Array.isArray(value) ? value.join(", ") : typeof value === "boolean" ? (value ? "Sí" : "") : value});
+      }
+      saved.customFields = [...custom.values()];
+      let fresh;
+      if (!result.confirmedName) {
+        const comparable = (key, value) => {
+          const text = String(value ?? "").trim();
+          if (key === "phone") return text.replace(/\D/g, "");
+          if (key === "email") return text.toLowerCase();
+          return text;
+        };
+        for (const delay of [0, 650]) {
+          if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+          if (!form.isConnected) return;
+          const candidate = await read().catch(() => null);
+          if (!candidate?.contact) continue;
+          const current = candidate.contact;
+          const same = Object.entries(standard).every(([key, value]) => comparable(key, current[key]) === comparable(key, value));
+          const currentTags = asList2(current.tags).map(tag => tag.toLowerCase());
+          const sameTags = addTags.every(tag => currentTags.includes(tag.toLowerCase())) && removeTags.every(tag => !currentTags.includes(tag.toLowerCase()));
+          const sameCustom = customFields.every(({id}) => {
+            const field = asList2(current.customFields).find(item => item.id === id);
+            return comparable("", field?.value) === comparable("", custom.get(id).value);
+          });
+          if (same && sameTags && sameCustom) {
+            fresh = candidate;
+            break;
+          }
+        }
+      }
+      if (form.isConnected) done(fresh || {contact: saved}, success);
     };
   }
   function readContactForm(form, contact) {
@@ -1673,7 +1710,7 @@
         const st = root.querySelector(`[data-op-etapa-st="${CSS.escape(id)}"]`), antes = item?.pipelineStageId || "";
         if (!sel.value || sel.value === antes) return;
         sel.disabled = true;
-        if (st) { st.className = "op-etapa-st"; st.textContent = "Cambiando la etapa…"; }
+        saveFeedback(st, "Cambiando la etapa…");
         try {
           const body = { pipelineStageId: sel.value, requestId: crypto.randomUUID().replace(/-/g, "") };
           try {
@@ -1682,18 +1719,19 @@
             // La cuenta pide espaciar las escrituras: si la espera es corta, se espera el turno y se intenta una vez más.
             const espera = Number(error.retryAfter) || 0;
             if (error.status !== 429 || espera < 1 || espera > 20) throw error;
-            if (st) st.textContent = `Esperando turno de la cuenta (${espera} s)…`;
+            saveFeedback(st, `Esperando turno de la cuenta (${espera} s)…`);
             await new Promise((r) => setTimeout(r, espera * 1e3 + 300));
             if (!sel.isConnected) return;
             await guardar(id, body);
           }
           if (item) { item.pipelineStageId = sel.value; item.stageName = sel.selectedOptions[0]?.textContent || item.stageName; }
           window.dispatchEvent(new Event("agora:opportunity-edited"));
-          if (st) { st.className = "op-etapa-st ok"; st.textContent = "Etapa cambiada."; }
+          saveFeedback(st, "Etapa cambiada.", "success");
+          fichaToast("Etapa cambiada.");
           alGuardar?.(id);
         } catch (error) {
           sel.value = antes;
-          if (st) { st.className = "op-etapa-st mal"; st.textContent = friendly(error); }
+          saveFeedback(st, friendly(error), "error");
         } finally {
           sel.disabled = false;
         }
@@ -2395,7 +2433,7 @@
           sessionStorage.setItem(storageKey, requestId);
           const button = form.querySelector("button.primary");
           button.disabled = true;
-          result.textContent = "Asignando…";
+          saveFeedback(result, "Asignando…");
           try {
             const done = await request2(`workspace/assign?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(c.id)}`, "POST", me.csrf, { assignedTo: target, requestId });
             sessionStorage.removeItem(storageKey);
@@ -2409,7 +2447,7 @@
             }
           } catch (error) {
             if (["assign_forbidden", "unknown_assignee", "invalid_contact"].includes(error.code)) sessionStorage.removeItem(storageKey);
-            result.textContent = friendly(error);
+            saveFeedback(result, friendly(error), "error");
             button.disabled = false;
           }
         };
@@ -2559,7 +2597,7 @@
         return `<div class="live-opportunity"><h3>${esc7(item.name || "Oportunidad sin nombre")}</h3>${rows2.map(([label, value]) => label === "Etapa" ? filaEtapa(item, canEdit, esc7) : `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}${canEdit ? `<button class="live-opportunity-edit" data-edit-opportunity="${esc7(item.id)}">Editar oportunidad</button>` : ""}</div>`;
       }, opportunitySection = function(opportunities, editor = {}) {
         if (!opportunities) return '<span class="muted">Cargando oportunidades…</span>';
-        if (opportunities.error) return `<span class="muted">${esc7(opportunities.error)}</span>`;
+        if (opportunities.error) return `<span class="muted">${esc7(opportunities.error)}</span>${editor.notice ? `<p class="ficha-feedback" data-state="success" role="status">${esc7(editor.notice)}</p>` : ""}`;
         const items2 = asList6(opportunities.items);
         const canEdit = opportunities.canEdit === true;
         if (editor.open) return (editor.pipelines ? opportunityForm({ pipelines: editor.pipelines.pipelines, assignees: editor.pipelines.assignees, opportunity: editor.open === "new" ? null : items2.find((item) => item.id === editor.open) || null }) : '<span class="muted">Cargando embudos…</span>') + (editor.notice ? `<span class="muted">${esc7(editor.notice)}</span>` : "");
@@ -2568,22 +2606,23 @@
         if (!items2.length || !opportunities.active) return `<span class="muted">${opportunities.restricted ? "Sin oportunidades asignadas a ti." : "Este contacto no tiene oportunidades."}</span>${add}${notice}`;
         const others = items2.filter((item) => item.id !== opportunities.active.id);
         return opportunityCard(opportunities.active, canEdit) + (others.length ? `<details class="live-opportunity-all"><summary>Ver todas las oportunidades (${items2.length})</summary>${others.map((item) => opportunityCard(item, canEdit)).join("")}</details>` : "") + (opportunities.partial ? '<span class="muted">Se muestran las oportunidades más recientes de este contacto.</span>' : "") + add + notice;
-      }, activitySection = function(activity) {
+      }, activitySection = function(activity, notice = "") {
+        const status = `<p id="live-activity-status" class="ficha-feedback" data-state="success" role="status">${esc7(notice)}</p>`;
         if (!activity) return '<span class="muted">Cargando actividad…</span>';
-        if (activity.error) return `<span class="muted">${esc7(activity.error)}</span>`;
+        if (activity.error) return `<span class="muted">${esc7(activity.error)}</span>${status}`;
         activity = { ...activity, tasks: asList6(activity.tasks), notes: asList6(activity.notes), appointments: asList6(activity.appointments) };
         const tasks = activity.tasks.length ? activity.tasks.map((task) => `<div class="live-task${task.completed ? " done" : ""}"><button data-task="${esc7(task.id)}" data-completed="${task.completed ? 1 : 0}"${activity.canEdit ? "" : " disabled"} aria-label="${task.completed ? "Reabrir tarea" : "Completar tarea"}">${task.completed ? "☑" : "☐"}</button><div><strong>${esc7(task.title)}</strong>${task.body ? `<p>${esc7(task.body)}</p>` : ""}<small>${esc7([dayOnly(task.dueDate), task.assignedName].filter(Boolean).join(" · ") || "Sin fecha")}</small></div></div>`).join("") : '<span class="muted">Sin tareas para este contacto.</span>';
         const notes = activity.notes.length ? activity.notes.map((note) => `<div class="live-note"><p>${esc7(note.body)}</p><small>${esc7([date(note.dateAdded), note.authorName].filter(Boolean).join(" · "))}</small></div>`).join("") : '<span class="muted">Sin observaciones para este contacto.</span>';
         const appointments = !activity.appointmentsVisible ? '<span class="muted">Tu usuario no tiene el módulo de citas activo.</span>' : activity.appointments.length ? activity.appointments.map((item) => `<div class="live-appointment"><strong>${esc7(item.title)}</strong><small>${esc7([date(item.startTime), item.statusLabel, item.assignedName, item.address].filter(Boolean).join(" · "))}</small></div>`).join("") : '<span class="muted">Sin citas para este contacto.</span>';
-        const forms = activity.canEdit ? `<div class="live-quick-actions"><details><summary>+ Crear tarea</summary><form id="live-task-form"><label class="sr-only" for="live-task-title">Título de la tarea</label><input id="live-task-title" maxlength="190" placeholder="Título de la tarea" required><label class="sr-only" for="live-task-due">Vencimiento</label><input id="live-task-due" type="date" required><label class="sr-only" for="live-task-body">Detalle</label><textarea id="live-task-body" maxlength="2000" rows="2" placeholder="Detalle (opcional)"></textarea><button class="primary">Crear tarea</button></form></details><details><summary>+ Agregar observación</summary><form id="live-note-form"><label class="sr-only" for="live-note-body">Nota</label><textarea id="live-note-body" maxlength="5000" rows="3" placeholder="Escribe una observación…" required></textarea><button class="primary">Guardar observación</button></form></details><p id="live-activity-status" role="status"></p></div>` : '<p id="live-activity-status" role="status"></p>';
-        return `<div class="section-label">Tareas</div><div class="live-tasks">${tasks}</div><div class="section-label">Observaciones</div><div class="live-notes">${notes}</div><div class="section-label">Citas</div><div class="live-appointments">${appointments}</div>${forms}`;
+        const forms = activity.canEdit ? `<div class="live-quick-actions"><details><summary>+ Crear tarea</summary><form id="live-task-form"><label class="sr-only" for="live-task-title">Título de la tarea</label><input id="live-task-title" maxlength="190" placeholder="Título de la tarea" required><label class="sr-only" for="live-task-due">Vencimiento</label><input id="live-task-due" type="date" required><label class="sr-only" for="live-task-body">Detalle</label><textarea id="live-task-body" maxlength="2000" rows="2" placeholder="Detalle (opcional)"></textarea><button class="primary">Crear tarea</button></form></details><details><summary>+ Agregar observación</summary><form id="live-note-form"><label class="sr-only" for="live-note-body">Nota</label><textarea id="live-note-body" maxlength="5000" rows="3" placeholder="Escribe una observación…" required></textarea><button class="primary">Guardar observación</button></form></details></div>` : "";
+        return `<div class="section-label">Tareas</div><div class="live-tasks">${tasks}</div><div class="section-label">Observaciones</div><div class="live-notes">${notes}</div><div class="section-label">Citas</div><div class="live-appointments">${appointments}</div>${status}${forms}`;
       }, contactProfile = function(profile2, labels = {}, opportunities = null, activity = null, editor = {}) {
         const details = [["Teléfono", profile2.phone], ["Correo", profile2.email], ["Empresa", profile2.companyName], ["Sitio web", profile2.website], ["Fuente", profile2.source], ["Responsable", profile2.assignedName], ["Última actividad", date(profile2.lastActivity)], ["Alta", date(profile2.dateAdded)], ["Nacimiento", profile2.dateOfBirth], ["Zona horaria", profile2.timezone], ["Dirección", profile2.address], ["No contactar", profile2.dnd ? "Sí" : null]].filter(([, value]) => value);
         const phone = String(profile2.phone || "").replace(/[^0-9+]/g, "");
-        return `<header class="live-profile-header"><div class="lp-quien"><span class="avatar" aria-hidden="true">${esc7(String(profile2.name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase())}</span><div><h2>${esc7(profile2.name)}</h2><p>${esc7(profile2.phone || profile2.email || "Sin datos de contacto")}</p></div></div><div class="live-profile-controls">${profile2.canEdit ? '<button id="live-edit-contact">Editar</button>' : ""}<button id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header>${profile2.email ? `<div class="live-profile-actions"><a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">Escribir por correo</a></div>` : ""}<div class="live-profile-details">${details.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}</div><div class="section-label">Etiquetas</div><div class="live-profile-tags">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${(() => {
+        return `<header class="live-profile-header"><div class="lp-quien"><span class="avatar" aria-hidden="true">${esc7(String(profile2.name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase())}</span><div><h2>${esc7(profile2.name)}</h2><p>${esc7(profile2.phone || profile2.email || "Sin datos de contacto")}</p></div></div><div class="live-profile-controls">${profile2.canEdit ? '<button id="live-edit-contact">Editar</button>' : ""}<button id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header><p id="live-profile-status" role="status"></p>${profile2.email ? `<div class="live-profile-actions"><a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">Escribir por correo</a></div>` : ""}<div class="live-profile-details">${details.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}</div><div class="section-label">Etiquetas</div><div class="live-profile-tags">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${(() => {
           const filled2 = asList6(profile2.customFields).filter((field) => field.value !== "" && field.value != null);
           return filled2.length ? groupByFolder(filled2, editor.directory ? editor.directory() : []).map((g) => `<div class="folder-title">${esc7(g.title)}</div>` + g.items.map((field) => `<div><span>${esc7(labels[field.id] || field.label)}</span><strong>${esc7(field.value)}</strong></div>`).join("")).join("") : '<span class="muted">Sin campos con valor</span>';
-        })()}</div><div class="section-label">Oportunidad activa</div><div class="live-profile-opportunities">${opportunitySection(opportunities, editor)}</div><div class="live-profile-activity">${activitySection(activity)}</div>`;
+        })()}</div><div class="section-label">Oportunidad activa</div><div class="live-profile-opportunities">${opportunitySection(opportunities, editor)}</div><div class="live-profile-activity">${activitySection(activity, editor.activityNotice)}</div>`;
       }, open = function(c) {
         selected = c;
         chatNeedsRefresh = false;
@@ -2597,7 +2636,7 @@
         layout.classList.remove("contact-open");
         // Agora New App 2.34.4 · En el teléfono la conversación es una pantalla: «atrás» (gesto o botón del teléfono) vuelve a la lista.
         if (matchMedia("(max-width: 1000px)").matches && !location.hash.startsWith("#/") && !history.state?.agChat) history.pushState({ ...(history.state || {}), agChat: 1 }, "", location.href);
-        $("#live-messages").innerHTML = `<header class="live-chat-header"><button id="live-back" aria-label="Volver a conversaciones">${UI_ICONS.back}<span class="live-back-text">Volver</span></button><span class="avatar">${esc7(initials(c))}</span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div>${canWin() ? '<button id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true">✓</span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span><span class="sr-only">¿Venta ganada?</span></button><button id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true">✕</span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>' : ""}<button id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/></svg></span><span class="rec-text">Recordar</span></button><button id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button><button id="live-contact-toggle" class="assign-button" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button></header><header class="live-phone-top"><div class="live-phone-actions" role="group" aria-label="Acciones de la conversación"></div></header><div id="live-rec" class="live-rec" role="status" hidden></div><div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div><div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>${composer(c)}`;
+        $("#live-messages").innerHTML = `<header class="live-chat-header"><button id="live-back" aria-label="Volver a conversaciones">${UI_ICONS.back}<span class="live-back-text">Volver</span></button><span class="avatar">${esc7(initials(c))}</span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div>${canWin() ? '<button id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true">✓</span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span><span class="sr-only">¿Venta ganada?</span></button><button id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true">✕</span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>' : ""}<button id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/></svg></span><span class="rec-text">Recordar</span></button><button id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button><button id="live-contact-toggle" aria-expanded="false" aria-controls="live-contact-panel" class="assign-button" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button></header><header class="live-phone-top"><div class="live-phone-actions" role="group" aria-label="Acciones de la conversación"></div></header><div id="live-rec" class="live-rec" role="status" hidden></div><div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div><div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>${composer(c)}`;
         const panel = $("#live-messages");
         const header = $(".live-chat-header");
         const back = $("#live-back");
@@ -2650,7 +2689,19 @@
         };
         window.agoraChatAtras = () => { if (!document.body.contains(layout) || !layout.classList.contains("chat-open")) return false; cerrarChat(); return true; };
         $("#live-back").onclick = () => { if (history.state?.agChat) history.back(); else cerrarChat(); };
-        $("#live-contact-toggle").onclick = () => layout.classList.toggle("contact-open");
+        $("#live-contact-toggle").onclick = () => {
+          const panel = $("#live-contact-panel");
+          if (panel.classList.contains("ficha-closing")) {
+            panel.classList.remove("ficha-closing");
+            return;
+          }
+          if (layout.classList.contains("contact-open")) cerrarFichaChat();
+          else {
+            layout.classList.add("contact-open");
+            $("#live-contact-toggle").setAttribute("aria-expanded", "true");
+            panel.querySelector("#live-profile-close, #live-edit-cancel")?.focus({preventScroll: true});
+          }
+        };
         const recordar = $("#live-recordar");
         if (recordar) recordar.onclick = () => recordatorioDialog(c);
         pintarRecordatorio(c);
@@ -3124,6 +3175,13 @@
         return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat("es", { dateStyle: "medium" }).format(d);
       };
       const asList6 = (value) => Array.isArray(value) ? value : [];
+      async function cerrarFichaChat() {
+        if (await closeFicha(layout, $("#live-contact-panel"), "contact-open")) {
+          const toggle = $("#live-contact-toggle");
+          toggle?.setAttribute("aria-expanded", "false");
+          toggle?.focus({preventScroll: true});
+        }
+      }
       async function loadContact(c, version) {
         const panel2 = $("#live-contact-panel");
         panel2.innerHTML = skeleton("lines", 6);
@@ -3135,12 +3193,13 @@
             bindEditorExtras(panel2, data.contact, tags, () => {
               editing = false;
               show2();
+              animateFichaContent(panel2, "#live-edit-contact");
             });
             const query = `connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}`;
             bindContactSave(form, data.contact, tags,
               payload => request2(`workspace/activity/contact?${query}`, "POST", me.csrf, payload),
               () => request2(`workspace/contact?${query}&refresh=1`),
-              fresh => {
+              (fresh, notice) => {
                 if (!active() || version !== chatGeneration) return false;
                 data.contact = fresh.contact;
                 data.contact.canEdit = (fresh.canEdit ?? data.canEdit) === true;
@@ -3148,10 +3207,11 @@
                 const title = $("#live-messages h2");
                 if (title) title.textContent = name(c);
                 list();
+                contactNotice = notice;
                 editing = false;
                 show2();
-                return true;
-              }, friendly);
+                animateFichaContent(panel2, "#live-edit-contact");
+              }, friendly, data.fields, data.assignees);
           };
           const data = await request2(`workspace/contact?connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}`);
           if (!active() || version !== chatGeneration) return;
@@ -3170,7 +3230,7 @@
           }, bindOpportunities = () => {
           };
           const bind = () => {
-            $("#live-profile-close").onclick = () => layout.classList.remove("contact-open");
+            $("#live-profile-close").onclick = () => cerrarFichaChat();
             const ctrl = panel2.querySelector(".live-profile-controls");
             // Agora New App 2.40.1 · «Recorrido» de la conversación, en la ficha (pedido del usuario).
             if (ctrl && !ctrl.querySelector("#live-hilo-abrir")) {
@@ -3183,13 +3243,15 @@
             }
             const edit2 = $("#live-edit-contact");
             if (edit2) edit2.onclick = () => {
+              contactNotice = "";
               editing = true;
               show2();
+              animateFichaContent(panel2, "#live-edit-cancel");
             };
             bindActivity();
             bindOpportunities();
           };
-          let labels = Object.fromEntries(asList6(data.fields).map((field) => [field.id, field.name])), opportunities = null, activity = null, editing = false;
+          let contactNotice = "", labels = Object.fromEntries(asList6(data.fields).map((field) => [field.id, field.name])), opportunities = null, activity = null, editing = false;
           const editor = { open: null, pipelines: null, notice: "", directory: () => asList6(data.fields) };
           data.contact.canEdit = data.canEdit === true;
           const show2 = () => {
@@ -3200,6 +3262,7 @@
               return;
             }
             panel2.innerHTML = contactProfile(data.contact, labels, opportunities, activity, editor);
+            saveFeedback(panel2.querySelector("#live-profile-status"), contactNotice, "success");
             bind();
           };
           let tags = { added: [], dropped: [] };
@@ -3216,45 +3279,58 @@
             }
             show2();
           };
-          const act = async (path, payload, pending, done) => {
+          let activitySaving = false;
+          const act = async (anchor, path, payload, pending, done) => {
+            if (activitySaving) return;
+            activitySaving = true;
             const status = $("#live-activity-status");
-            if (status) status.textContent = pending;
-            const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(path + JSON.stringify(payload)));
-            const storageKey = "agora-action:" + c.id + ":" + Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
-            const requestId = sessionStorage.getItem(storageKey) || crypto.randomUUID().replace(/-/g, "");
-            sessionStorage.setItem(storageKey, requestId);
+            if (status) anchor.after(status);
+            saveFeedback(status, pending);
+            const controls = [...panel2.querySelectorAll(".live-profile-activity :is(button,input,textarea):enabled")];
+            controls.forEach(control => control.disabled = true);
+            let storageKey;
             try {
+              const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(path + JSON.stringify(payload)));
+              storageKey = "agora-action:" + c.id + ":" + Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+              const requestId = sessionStorage.getItem(storageKey) || crypto.randomUUID().replace(/-/g, "");
+              sessionStorage.setItem(storageKey, requestId);
               await request2(`workspace/activity/${path}?${query}`, "POST", me.csrf, { ...payload, requestId });
               sessionStorage.removeItem(storageKey);
+              if (!active() || version !== chatGeneration) return;
+              editor.activityNotice = done;
+              saveFeedback(status, done, "success");
+              fichaToast(done);
               await reload();
-              const settled = $("#live-activity-status");
-              if (settled) settled.textContent = done;
             } catch (error) {
-              if (["action_rejected", "invalid_note", "invalid_task", "invalid_due_date", "invalid_task_id", "invalid_task_state", "action_forbidden"].includes(error.code)) sessionStorage.removeItem(storageKey);
-              const failed = $("#live-activity-status");
-              if (failed) failed.textContent = friendly(error);
+              if (storageKey && ["action_rejected", "invalid_note", "invalid_task", "invalid_due_date", "invalid_task_id", "invalid_task_state", "action_forbidden"].includes(error.code)) sessionStorage.removeItem(storageKey);
+              saveFeedback(status, friendly(error), "error");
+            } finally {
+              activitySaving = false;
+              controls.forEach(control => control.disabled = false);
             }
           };
           bindActivity = () => {
-            panel2.querySelectorAll("[data-task]").forEach((button) => button.onclick = async () => {
-              panel2.querySelectorAll("[data-task]").forEach((other) => other.disabled = true);
-              await act("task-state", { taskId: button.dataset.task, completed: button.dataset.completed !== "1" }, "Actualizando tarea…", "Tarea actualizada.");
-            });
+            panel2.querySelectorAll("[data-task]").forEach((button) => button.onclick = () =>
+              act(button.closest(".live-task"), "task-state", { taskId: button.dataset.task, completed: button.dataset.completed !== "1" }, "Actualizando tarea…", "Tarea actualizada."));
             const taskForm = $("#live-task-form");
-            if (taskForm) taskForm.onsubmit = async (event) => {
+            if (taskForm) taskForm.onsubmit = (event) => {
               event.preventDefault();
               const title = $("#live-task-title").value.trim(), due = $("#live-task-due").value, body = $("#live-task-body").value.trim();
-              if (!title || !due) return;
-              taskForm.querySelector("button").disabled = true;
-              await act("task", { title, dueDate: due, ...body ? { body } : {} }, "Creando tarea…", "Tarea creada.");
+              if (!title || !due) {
+                saveFeedback($("#live-activity-status"), "Escribe un título y una fecha para la tarea.", "error");
+                return;
+              }
+              act(taskForm, "task", { title, dueDate: due, ...body ? { body } : {} }, "Creando tarea…", "Tarea creada.");
             };
             const noteForm = $("#live-note-form");
-            if (noteForm) noteForm.onsubmit = async (event) => {
+            if (noteForm) noteForm.onsubmit = (event) => {
               event.preventDefault();
               const body = $("#live-note-body").value.trim();
-              if (!body) return;
-              noteForm.querySelector("button").disabled = true;
-              await act("note", { body }, "Guardando observación…", "Observación guardada.");
+              if (!body) {
+                saveFeedback($("#live-activity-status"), "Escribe una observación.", "error");
+                return;
+              }
+              act(noteForm, "note", { body }, "Guardando observación…", "Observación guardada.");
             };
           };
           const openEditor = async (which) => {
@@ -3274,6 +3350,7 @@
           };
           const saveOpportunity = async (form) => {
             const status = form.querySelector("[data-status]"), save2 = form.querySelector("[data-save]");
+            if (save2.disabled) return;
             const target = editor.open === "new" ? null : asList6(opportunities?.items).find((item) => item.id === editor.open) || null;
             const payload = readOpportunityForm(form, target);
             if (!payload.name && !target) {
@@ -3285,7 +3362,7 @@
               return;
             }
             save2.disabled = true;
-            status.textContent = "Guardando la oportunidad…";
+            saveFeedback(status, "Guardando la oportunidad…");
             const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(editor.open + JSON.stringify(payload)));
             const storageKey = "agora-opportunity:" + c.id + ":" + Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
             const requestId = sessionStorage.getItem(storageKey) || crypto.randomUUID().replace(/-/g, "");
@@ -3294,6 +3371,10 @@
             try {
               await request2(where, "POST", me.csrf, { ...payload, requestId });
               sessionStorage.removeItem(storageKey);
+              if (!active() || version !== chatGeneration) return;
+              editor.notice = "Oportunidad guardada.";
+              saveFeedback(status, editor.notice, "success");
+              fichaToast(editor.notice);
               window.dispatchEvent(new Event("agora:opportunity-edited"));
               try {
                 opportunities = await request2(`workspace/opportunities?connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}&refresh=1`);
@@ -3302,12 +3383,11 @@
               }
               if (!active() || version !== chatGeneration) return;
               editor.open = null;
-              editor.notice = "Oportunidad guardada.";
               show2();
             } catch (error) {
               if (["action_rejected", "invalid_opportunity_name", "invalid_opportunity_value", "unknown_pipeline", "unknown_stage", "unknown_assignee", "assignee_forbidden", "invalid_status", "nothing_to_change", "action_forbidden"].includes(error.code)) sessionStorage.removeItem(storageKey);
               const failed = panel2.querySelector("[data-status]");
-              if (failed) failed.textContent = friendly(error);
+              saveFeedback(failed, friendly(error), "error");
               const button = panel2.querySelector("[data-save]");
               if (button) button.disabled = false;
             }
@@ -3360,7 +3440,10 @@
             show2();
           })();
         } catch (error) {
-          if (active() && version === chatGeneration) panel2.innerHTML = `<p class="empty">${esc7(friendly(error))}</p>`;
+          if (active() && version === chatGeneration) {
+            panel2.innerHTML = `<header class="live-profile-header"><h2>Ficha</h2><button id="live-profile-close" aria-label="Cerrar ficha">×</button></header><p class="empty">${esc7(friendly(error))}</p>`;
+            panel2.querySelector("#live-profile-close").onclick = () => cerrarFichaChat();
+          }
         }
       }
       async function load(preserve = false) {
@@ -3643,14 +3726,14 @@
       container.querySelectorAll('[data-contact]').forEach(button=>button.onclick=()=>open(button.dataset.contact));
     }
 
-    let record=null,editing=false,tags={added:[],dropped:[]},ops=null,opsAviso='',notas=null,notasAviso='',notaBorrador='';
+    let record=null,editing=false,contactNotice='',tags={added:[],dropped:[]},ops=null,opsAviso='',notas=null,notasAviso='',notaBorrador='';
     const canWrite=()=>{const c=workspace.me?.user?.capabilities||{};return c.viewConversations!==false&&c.sendMessages!==false};
 
     async function open(contactId){
-      selected=contactId;editing=false;record=null;
+      selected=contactId;editing=false;record=null;contactNotice='';
       layout.classList.add('record-open');
       container.querySelectorAll('[data-contact]').forEach(b=>b.classList.toggle('selected',b.dataset.contact===contactId));
-      const panel=$('#contact-record');panel.classList.remove('opening');void panel.offsetWidth;panel.classList.add('opening');
+      const panel=$('#contact-record');panel.classList.remove('opening','ficha-closing');void panel.offsetWidth;panel.classList.add('opening');
       $('#contact-record').innerHTML='<p class="empty">Abriendo la ficha…</p>';
       try{
         const data=await request(`workspace/record?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(contactId)}`);
@@ -3699,10 +3782,10 @@
     }
     function notasHtml(){
       if(!notas)return '<span class="muted">Cargando observaciones…</span>';
-      if(notas.error)return `<span class="muted">${esc(notas.error)}</span>`;
+      if(notas.error)return `<span class="muted">${esc(notas.error)}</span>${notasAviso?`<p class="ficha-feedback" data-state="success" role="status">${esc(notasAviso)}</p>`:''}`;
       const lista=asList(notas.notes);
       const fecha=v=>{const d=new Date(v);return isNaN(d)?'':d.toLocaleString('es',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})};
-      const form=notas.canEdit===true?`<form class="rec-nota" id="record-nota-form"><label class="sr-only" for="record-nota">Nueva observación</label><textarea id="record-nota" maxlength="5000" rows="3" placeholder="Escribe una observación sobre este contacto…">${esc(notaBorrador)}</textarea><div class="rec-nota-pie"><span class="muted" id="record-nota-cuenta"></span><button class="primary" id="record-nota-guardar" type="submit">Guardar observación</button></div><p class="live-feedback" id="record-nota-status" role="status">${esc(notasAviso)}</p></form>`:'';
+      const form=notas.canEdit===true?`<form class="rec-nota" id="record-nota-form"><label class="sr-only" for="record-nota">Nueva observación</label><textarea id="record-nota" maxlength="5000" rows="3" placeholder="Escribe una observación sobre este contacto…">${esc(notaBorrador)}</textarea><div class="rec-nota-pie"><span class="muted" id="record-nota-cuenta"></span><button class="primary" id="record-nota-guardar" type="submit">Guardar observación</button></div><p class="ficha-feedback" data-state="success" id="record-nota-status" role="status">${esc(notasAviso)}</p></form>`:'';
       const items=lista.length?lista.map(n=>`<div class="live-note"><p>${esc(n.body)}</p><small>${esc([fecha(n.dateAdded),n.authorName].filter(Boolean).join(' · '))}</small></div>`).join(''):'<span class="muted">Sin observaciones para este contacto.</span>';
       return form+`<div class="live-notes">${items}</div>`;
     }
@@ -3715,17 +3798,17 @@
       const contar=()=>{notaBorrador=area.value;const n=area.value.trim().length;cuenta.textContent=n>4500?`${n} de 5.000`:'';boton.disabled=!n};contar();
       area.oninput=contar;
       form.onsubmit=async e=>{
-        e.preventDefault();const texto=area.value.trim();if(!texto)return;const id=selected;
-        const st=form.querySelector('#record-nota-status');boton.disabled=true;area.disabled=true;st.textContent='Guardando observación…';
+        e.preventDefault();const texto=area.value.trim();if(!texto||boton.disabled)return;const id=selected;
+        const st=form.querySelector('#record-nota-status');boton.disabled=true;area.disabled=true;saveFeedback(st,'Guardando observación…');
         const body={body:texto,requestId:crypto.randomUUID().replace(/-/g,'')};
         const enviar=()=>request(`workspace/activity/note?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(id)}`,'POST',body);
         try{
           try{await enviar()}catch(error){const espera=Number(error.retryAfter)||0;if(error.status!==429||espera<1||espera>20)throw error;st.textContent=`Esperando turno de la cuenta (${espera} s)…`;await new Promise(r=>setTimeout(r,espera*1e3+300));await enviar()}
           if(!active()||selected!==id)return;
-          notaBorrador='';notasAviso='Observación guardada.';await cargarNotas(id,true);
+          notaBorrador='';notasAviso='Observación guardada.';saveFeedback(st,notasAviso,'success');fichaToast(notasAviso);await cargarNotas(id,true);
         }catch(error){
           if(!active()||selected!==id)return;
-          st.textContent=friendly(error);boton.disabled=false;area.disabled=false;
+          saveFeedback(st,friendly(error),'error');boton.disabled=false;area.disabled=false;
           if(error.status===401)window.dispatchEvent(new Event('agora:logout'));
         }
       };
@@ -3738,18 +3821,18 @@
         if(panel.querySelector('#live-contact-form'))return;
         panel.innerHTML=contactForm(contact,asList(record.fields),asList(record.assignees));
         tags=bindTagEditor(panel,contact,loadTags);
-        bindEditorExtras(panel,contact,tags,()=>{editing=false;show()});
+        bindEditorExtras(panel,contact,tags,()=>{editing=false;show();animateFichaContent(panel,'#record-edit')});
         const id=selected, query=`connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(id)}`;
         bindContactSave(panel.querySelector('#live-contact-form'), contact, tags,
           payload=>request(`workspace/record?${query}`,'POST',payload),
           ()=>request(`workspace/record?${query}&refresh=1`),
-          fresh=>{
-            if(!active()||selected!==id)return false;
-            record={...record,...fresh};editing=false;show();
+          (fresh,notice)=>{
+            if(!active()||selected!==id)return;
+            record={...record,...fresh};contactNotice=notice;editing=false;show();
+            animateFichaContent(panel,'#record-edit');
             const row=container.querySelector(`[data-contact="${CSS.escape(id)}"] strong`);
             if(row)row.textContent=fresh.contact.name;
-            return true;
-          },friendly);
+          },friendly,record.fields,record.assignees);
         return;
       }
       const details=DETAILS.map(([key,label])=>contact[key]?`<div><span>${esc(label)}</span><strong>${esc(contact[key])}</strong></div>`:'').join('')
@@ -3764,6 +3847,7 @@
         <div><h2>${esc(contact.name)}</h2><p>${esc(contact.email||contact.phone||'Sin datos de contacto')}</p></div>
         <div class="record-actions">${canWrite()?'<button class="primary" id="record-message">Enviar mensaje</button>':''}${canWrite()&&window.agoraGanar?'<button class="secondary" id="record-win">¿Venta ganada?</button>':''}${record.canEdit?'<button class="secondary" id="record-edit">Editar ficha</button>':''}</div>
        </header>
+       <p id="record-save-status" role="status"></p>
        ${contact.dnd?'<p class="record-flag">Marcado como no contactar.</p>':''}
        <div class="record-columns">
         <div><div class="section-label">Datos</div><div class="live-profile-details">${details}</div></div>
@@ -3773,10 +3857,16 @@
        <div class="record-ops-sec"><div class="section-label">Oportunidades</div><div class="live-profile-opportunities" id="record-ops">${opsHtml()}</div></div>
        <div class="record-notas-sec"><div class="section-label">Observaciones</div><div id="record-notas">${notasHtml()}</div></div>
        <p id="record-status" class="live-feedback" role="status"></p>`;
+      saveFeedback(panel.querySelector('#record-save-status'),contactNotice,'success');
       pintarOps();pintarNotas();
-      panel.querySelector('#record-back').onclick=()=>{layout.classList.remove('record-open')};
+      panel.querySelector('#record-back').onclick=async()=>{
+        if(await closeFicha(layout,panel,'record-open')){
+          panel.classList.remove('opening');
+          container.querySelector(`[data-contact="${CSS.escape(selected)}"]`)?.focus({preventScroll:true});
+        }
+      };
       const edit=panel.querySelector('#record-edit');
-      if(edit)edit.onclick=()=>{editing=true;show()};
+      if(edit)edit.onclick=()=>{contactNotice='';editing=true;show();animateFichaContent(panel,'#live-edit-cancel')};
       // Agora New App 2.12.13: «¿Venta ganada?» también en la ficha del contacto (mismo paso que la Bandeja).
       const win=panel.querySelector('#record-win');
       if(win)win.onclick=async()=>{

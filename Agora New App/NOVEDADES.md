@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.14 · Fichas (9 dic).** Ágora confirma el guardado al recibir la respuesta de la cuenta y actualiza la ficha automáticamente. Observaciones, tareas y oportunidades tienen avisos de guardado y error. La ficha y su edición incorporan transiciones en móvil y escritorio.
+
 **Novedades 2.46.13 · Editar ficha (8 dic):** Nombre y Apellido son los únicos campos de nombre. El guardado muestra su estado y permite verificar la ficha sin repetir un guardado aceptado.
 
 **Novedades 2.46.12 · Búsqueda en Contratos (8 dic):** la búsqueda se reintenta una vez ante un fallo temporal. Si persiste, «Nuevo convenio» conserva la consulta y muestra cómo volver a buscar o ingresar los datos a mano.

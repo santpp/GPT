@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.14 (9 dic 2026).** La ficha diferencia la respuesta de la escritura y la actualización de los datos visibles. Validado con lecturas fallidas de la cuenta simulada.
+
 **2.46.13 (8 dic 2026):** edición de ficha con Nombre y Apellido y confirmación de la cuenta. Las lecturas en segundo plano conservan el formulario abierto.
 
 **2.46.12 (8 dic 2026):** se reprodujo el error 520 en la búsqueda de contactos. El buscador repite una vez la consulta y conserva lo escrito si el servicio sigue sin responder.

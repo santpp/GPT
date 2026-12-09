@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.14 · Fichas (9 dic).** Confirmación al guardar y actualización automática en Contactos y Bandeja. Estados visibles para las acciones de la ficha y transiciones que respetan la preferencia de movimiento reducido.
+
 - **2.46.13 · Editar ficha (usuario, 8 dic):** conservar Nombre y Apellido y mostrar feedback de guardado y verificación.
 
 - **2.46.12 · Contratos (usuario, 8 dic):** gestionar el 520 al buscar un contacto. Repetir una vez la búsqueda ante un fallo temporal y mantener la opción de cargar los datos a mano.
