@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.15 · Oportunidades → Ganadas.** Usa el panel `.won-dashboard` con tarjetas y paginación local. El filtro por vendedor depende de los permisos de la cuenta y sigue usando el mismo servicio.
+
 - **2.46.14 · Fichas.** Nombre y Apellido se guardan desde el mismo formulario de Contactos y Bandeja. La confirmación de la escritura aparece al recibir la respuesta. Si las lecturas posteriores fallan, se muestran los cambios aceptados. Observaciones, tareas y oportunidades usan avisos de guardado. Las transiciones respetan movimiento reducido.
 
 Se carga junto con el `CLAUDE.md` de la raíz (reglas generales, Git, entregas, roadmap). Aquí está lo propio del ERP y **cómo se desarrolla**. El historial de decisiones está en `../docs/decisiones.md` (busca el nombre del módulo antes de tocarlo). Si algo choca con lo que pide el usuario, manda el usuario.

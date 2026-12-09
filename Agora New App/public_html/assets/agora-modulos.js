@@ -3931,72 +3931,128 @@
     return data;
   }
   async function renderWon(pane, active = () => true) {
-    const connection = workspace.current();
-    let period = (/* @__PURE__ */ new Date()).toISOString().slice(0, 7), seller = "", data = null, generation = 0;
-    pane.innerHTML = `<div class="won-toolbar"><label>Mes<select id="won-month">${monthOptions2(period)}</select></label><label id="won-seller-box" hidden>Vendedor<select id="won-seller"><option value="">Todos</option></select></label></div><div id="won-summary"></div><div id="won-list">${skeleton("list", 5)}</div>`;
-    const $ = (s) => pane.querySelector(s);
-    async function load() {
+    const connection = workspace.current(), now = new Date(), pageSize = 8;
+    let period = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    let seller = "", data = null, generation = 0, page = 0;
+    pane.innerHTML = `<section class="won-dashboard" aria-label="Ventas ganadas">
+      <div class="won-toolbar"><label>Mes<select id="won-month">${monthOptions2(period)}</select></label><label id="won-seller-box" hidden>Vendedor<select id="won-seller"><option value="">Todos</option></select></label></div>
+      <div id="won-summary"></div>
+      <section class="won-results" aria-labelledby="won-list-title">
+        <h2 id="won-list-title" tabindex="-1">Detalle de ventas</h2>
+        <div id="won-list"></div>
+        <nav class="won-pages" aria-label="Páginas de ventas" hidden></nav>
+      </section>
+    </section>`;
+    const dashboard = pane.querySelector(".won-dashboard");
+    const current = () => active() && dashboard.isConnected;
+    const $ = (s) => dashboard.querySelector(s);
+    async function load({filterChanged = false} = {}) {
       const mine = ++generation;
+      if (filterChanged) {
+        $("#won-summary").replaceChildren();
+        $(".won-pages").hidden = true;
+        $("#won-list").innerHTML = skeleton("list", 3);
+      }
       try {
         const d = await request4(`workspace/won?connectionId=${encodeURIComponent(connection)}&period=${period}${seller ? "&seller=" + encodeURIComponent(seller) : ""}`);
-        if (!active() || mine !== generation) return;
+        if (!current() || mine !== generation) return;
         data = d;
         paint();
       } catch (error) {
-        if (active() && mine === generation) {
-          $("#won-summary").innerHTML = "";
-          $("#won-list").innerHTML = `<p class="empty">${esc9(friendly(error))}</p>`;
-        }
+        if (!current() || mine !== generation) return;
+        $("#won-summary").replaceChildren();
+        $(".won-pages").hidden = true;
+        $("#won-list").innerHTML = `<p class="won-state" role="status">${esc9(friendly(error))}</p><button type="button" class="btn" data-won-retry>Volver a cargar</button>`;
+        $("[data-won-retry]").onclick = () => load({filterChanged: true});
       }
     }
     function paint() {
       const t = data.totals;
-      $("#won-summary").innerHTML = `<div class="won-stats"><div><span>Ventas ganadas</span><strong>${number(t.count)}</strong></div><div><span>Monto vendido</span><strong>${esc9(money(t.sum) || "—")}</strong></div><div class="${t.missing ? "bad" : ""}"><span>Sin monto</span><strong>${number(t.missing)}</strong></div></div>${data.partial ? '<p class="won-note">Hay muchas ventas en estos meses, así que puede faltar alguna de las más antiguas.</p>' : ""}`;
+      const note = data.items.length < t.count ? `Se muestran ${number(data.items.length)} de ${number(t.count)} ventas.` :
+        data.partial ? "Pueden faltar algunas de las ventas más antiguas de este período." : "";
+      $("#won-summary").innerHTML = `<dl class="won-stats">
+        <div class="won-stat won-stat-total"><dt>Monto vendido</dt><dd>${esc9(money(t.sum) || "—")}</dd></div>
+        <div class="won-stat"><dt>Ventas ganadas</dt><dd>${number(t.count)}</dd></div>
+        <div class="won-stat${t.missing ? " won-stat-pending" : ""}"><dt>Sin monto</dt><dd>${number(t.missing)}</dd></div>
+      </dl>${note ? `<p class="won-note">${note}</p>` : ""}`;
       const box = $("#won-seller-box");
-      if (data.canSeeAll && data.bySeller.length) {
-        box.hidden = false;
+      box.hidden = !data.canSeeAll || !data.bySeller.length;
+      if (!box.hidden) {
         $("#won-seller").innerHTML = '<option value="">Todos</option>' + data.bySeller.map((b) => `<option value="${esc9(b.id ?? "none")}"${seller === (b.id ?? "none") ? " selected" : ""}>${esc9(b.name)} · ${b.count}${b.missing ? ` (${b.missing} sin monto)` : ""}</option>`).join("");
-      } else box.hidden = true;
-      const rows2 = data.items.map((item) => {
-        const contact = item.contactName && item.contactName !== item.name ? item.contactName : null;
-        const meta = [contact, item.assignedName || (item.assignedTo ? null : "Sin responsable"), dateLabel(item.wonAt)].filter(Boolean).join(" · ");
-        return `<article class="won-row${item.missing ? " missing" : ""}" data-won-id="${esc9(item.id)}">
-        <div class="won-row-info"><strong>${esc9(item.name || "Venta ganada")}</strong><small>${item.missing ? '<b class="won-miss">Sin monto</b>' + (meta ? " · " : "") : ""}${esc9(meta)}</small></div>
-        ${item.missing ? data.canEdit ? `<form class="won-inline" data-won-form="${esc9(item.id)}"><div class="won-field"><label class="sr-only" for="wv-${esc9(item.id)}">Monto</label><span class="won-currency" aria-hidden="true">${symbol()}</span><input id="wv-${esc9(item.id)}" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0,00" autocomplete="off"><button class="primary won-save">Guardar</button></div></form>` : "" : `<strong class="won-amount">${esc9(money(item.value) || "—")}</strong>`}
-        <p class="won-inline-status" role="status"></p></article>`;
-      }).join("");
-      $("#won-list").innerHTML = rows2 || '<p class="empty">No hay ventas ganadas en este mes.</p>';
-      pane.querySelectorAll("[data-won-form]").forEach((form) => form.onsubmit = (e) => save2(e, form));
-    }
-    async function save2(event, form) {
-      event.preventDefault();
-      const id = form.dataset.wonForm, input = form.querySelector("input"), button = form.querySelector("button"), status = form.closest(".won-row").querySelector(".won-inline-status");
-      const value = Number(input.value);
-      if (!(value > 0)) {
-        status.textContent = "Escribe un monto mayor que cero.";
-        return;
       }
+      paintPage();
+    }
+    function paintPage() {
+      const pages = Math.ceil(data.items.length / pageSize);
+      page = Math.min(page, Math.max(0, pages - 1));
+      const rows = data.items.slice(page * pageSize, (page + 1) * pageSize).map(item => {
+        const title = item.name || "Venta ganada";
+        const contact = item.contactName;
+        const clean = value => String(value).trim().toLocaleLowerCase("es");
+        const showContact = contact && clean(contact) !== clean(title) && clean(contact) !== clean(title.replace(/^Venta\s*[·:–-]\s*/i, ""));
+        const assignee = item.assignedName || (item.assignedTo ? "" : "Sin responsable");
+        const date = dateLabel(item.wonAt);
+        return `<article class="won-sale${item.missing ? " won-sale-pending" : ""}" data-won-id="${esc9(item.id)}">
+          <div class="won-sale-info">
+            <h3>${esc9(title)}</h3>
+            ${showContact ? `<p class="won-sale-contact">${esc9(contact)}</p>` : ""}
+            <div class="won-sale-meta">${assignee ? `<span>${esc9(assignee)}</span>` : ""}${date ? `<span>${esc9(date)}</span>` : ""}</div>
+          </div>
+          ${item.missing ? '<span class="won-sale-badge">Sin monto</span>' : `<strong class="won-sale-amount">${esc9(money(item.value) || "—")}</strong>`}
+          ${item.missing && data.canEdit ? `<form class="won-sale-form" data-won-form="${esc9(item.id)}">
+            <label for="wv-${esc9(item.id)}">Monto <span>(${symbol()})</span></label>
+            <div><input id="wv-${esc9(item.id)}" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="0,00" autocomplete="off"><button type="submit" class="btn btn-cta">Guardar</button></div>
+            <p class="won-inline-status" role="status"></p>
+          </form>` : ""}
+        </article>`;
+      }).join("");
+      $("#won-list").innerHTML = rows || '<p class="won-state">No hay ventas ganadas para estos filtros.</p>';
+      const nav = $(".won-pages");
+      nav.hidden = pages <= 1;
+      nav.innerHTML = pages > 1 ? `<button class="btn" type="button" data-won-page="-1"${page === 0 ? " disabled" : ""}>Anterior</button><span aria-live="polite">${page + 1} de ${pages}</span><button class="btn" type="button" data-won-page="1"${page + 1 === pages ? " disabled" : ""}>Siguiente</button>` : "";
+      nav.querySelectorAll("[data-won-page]").forEach(button => button.onclick = () => {
+        page += Number(button.dataset.wonPage);
+        paintPage();
+        $("#won-list-title").focus();
+        $("#won-list-title").scrollIntoView({block: "nearest"});
+      });
+      dashboard.querySelectorAll("[data-won-form]").forEach(form => form.onsubmit = event => save(event, form));
+    }
+    async function save(event, form) {
+      event.preventDefault();
+      const id = form.dataset.wonForm, input = form.querySelector("input"), button = form.querySelector("button");
+      const status = form.querySelector(".won-inline-status"), value = input.valueAsNumber;
+      const savedPeriod = period, savedSeller = seller;
+      if (button.disabled || !input.reportValidity() || !(value > 0)) return;
       button.disabled = true;
-      status.textContent = "Guardando…";
+      input.disabled = true;
+      status.dataset.state = "pending";
+      status.textContent = "Guardando monto…";
       try {
-        await request4(`workspace/opportunity/edit?connectionId=${encodeURIComponent(connection)}&opportunityId=${encodeURIComponent(id)}`, "POST", { monetaryValue: value, requestId: crypto.randomUUID().replace(/-/g, "") });
-        window.dispatchEvent(new Event("agora:opportunity-edited"));
-        await load();
+        await request4(`workspace/opportunity/edit?connectionId=${encodeURIComponent(connection)}&opportunityId=${encodeURIComponent(id)}`, "POST", {monetaryValue: value, requestId: crypto.randomUUID().replace(/-/g, "")});
       } catch (error) {
         button.disabled = false;
+        input.disabled = false;
+        status.dataset.state = "error";
         status.textContent = friendly(error);
+        return;
       }
+      window.dispatchEvent(new Event("agora:opportunity-edited"));
+      if (!current()) return;
+      window.dispatchEvent(new CustomEvent("agora:toast", {detail: "Monto guardado."}));
+      if (period === savedPeriod && seller === savedSeller) await load();
     }
-    $("#won-month").onchange = (e) => {
+    $("#won-month").onchange = e => {
       period = e.target.value;
-      $("#won-list").innerHTML = skeleton("list", 5);
-      load();
+      page = 0;
+      load({filterChanged: true});
     };
-    $("#won-seller").onchange = (e) => {
+    $("#won-seller").onchange = e => {
       seller = e.target.value;
-      load();
+      page = 0;
+      load({filterChanged: true});
     };
-    await load();
+    await load({filterChanged: true});
   }
 
   // agora/board.js

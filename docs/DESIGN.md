@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.14 (9 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.15 (9 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -193,6 +193,8 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 **Venta ganada (2.46.11).** El primer paso muestra debajo de los campos si hay una oportunidad duplicada o falta acceso al embudo. «Usar oportunidad existente» cambia la selección cuando hay una sola oportunidad abierta visible para ese embudo. «Continuar con la venta» confirma la selección.
 
 **Editar ficha (2.46.14).** Nombre y Apellido son los campos editables. El estado aparece junto a la acción y la confirmación queda visible en la ficha. Al abrir o cerrar la ficha hay un desplazamiento breve con fundido. La edición y el retorno a la ficha usan una transición corta. La preferencia de movimiento reducido desactiva estas transiciones.
+
+**Oportunidades → Ganadas (2.46.15).** El monto vendido tiene una tarjeta granate sobre las cifras secundarias en móvil. Cada venta separa título, responsable, fecha y monto. Los casos sin monto usan el color de advertencia. La lista muestra hasta ocho ventas por página.
 
 ## 5. Forma, espacio y toque
 

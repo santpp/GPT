@@ -2212,3 +2212,60 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 #view.ag .ficha-feedback[data-state="error"]{background:var(--bad-bg,#fdecee);color:var(--bad,#b42318)}
 #view.ag #live-contact-status[data-state="success"]{color:var(--ok,#18794e)}
 #view.ag #live-contact-status[data-state="error"]{color:var(--bad,#b42318)}
+
+/* Oportunidades · Ganadas. El panel tiene sus propios estilos en todos los tamaños. */
+#opp-pane:has(.won-dashboard){margin-top:16px}
+.won-dashboard{display:grid;gap:16px;min-width:0}
+.won-dashboard [hidden]{display:none}
+.won-dashboard .won-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;max-width:560px;margin:0}
+.won-dashboard .won-toolbar label{display:grid;gap:5px;color:var(--muted);font:600 13px/1.3 var(--font-text);min-width:0}
+.won-dashboard .won-toolbar label[hidden]{display:none}
+.won-dashboard .won-toolbar select{width:100%;min-width:0;min-height:44px;margin:0;padding:8px 34px 8px 12px;border:1px solid var(--line);border-radius:12px;background-color:var(--surface);color:var(--ink);font:600 16px/1.25 var(--font-text);text-overflow:ellipsis}
+.won-dashboard .won-stats{display:grid;grid-template-columns:1.55fr 1fr 1fr;gap:10px;margin:0}
+.won-dashboard .won-stats>.won-stat{min-width:0;display:grid;align-content:space-between;gap:9px;padding:15px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:none}
+.won-dashboard .won-stat dt{font:600 13px/1.25 var(--font-text);color:var(--muted)}
+.won-dashboard .won-stat dd{margin:0;color:var(--ink);font:700 clamp(23px,3vw,34px)/1.08 var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
+.won-dashboard .won-stats>.won-stat-total{--won-total-bg:color-mix(in srgb,var(--ag-1) 78%,#2d0817);background:var(--won-total-bg);border-color:var(--won-total-bg);color:#fff}
+.won-dashboard .won-stat-total :is(dt,dd){color:inherit}
+.won-dashboard .won-stats>.won-stat-pending{background:var(--warn-bg);border-color:var(--warn-solid,var(--line))}
+.won-dashboard .won-stat-pending dd{color:var(--warn)}
+.won-dashboard .won-note{margin:8px 0 0;color:var(--muted);font-size:13px}
+.won-dashboard #won-list-title{margin:0 0 10px;color:var(--ink);font:700 19px/1.2 var(--font-display);scroll-margin-top:85px}
+.won-dashboard #won-list{display:grid;gap:8px}
+.won-dashboard .won-sale{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px;padding:13px 15px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
+.won-dashboard .won-sale-info{min-width:0;overflow-wrap:anywhere}
+.won-dashboard .won-sale h3{margin:0;color:var(--ink);font:700 15px/1.3 var(--font-text)}
+.won-dashboard .won-sale-contact{margin:3px 0 0;font-size:13px;color:var(--ink)}
+.won-dashboard .won-sale-meta{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;margin-top:5px;color:var(--muted);font-size:12px}
+.won-dashboard .won-sale-meta span+span{border-inline-start:1px solid var(--line);padding-inline-start:10px}
+.won-dashboard .won-sale-amount{color:var(--brand);font-weight:750;font-size:16px;font-variant-numeric:tabular-nums;text-align:right;max-width:15ch;overflow-wrap:anywhere}
+.won-dashboard .won-sale-pending{border-color:var(--warn-solid,var(--line))}
+.won-dashboard .won-sale-badge{align-self:start;padding:4px 8px;border-radius:99px;background:var(--warn-bg);color:var(--warn);font:700 12px/1.2 var(--font-text)}
+.won-dashboard .won-sale-form{grid-column:1/-1;display:grid;gap:5px;margin:3px 0 0;padding-top:9px;border-top:1px solid var(--line)}
+.won-dashboard .won-sale-form label{margin:0;color:var(--ink);font-size:13px;font-weight:600}
+.won-dashboard .won-sale-form label span{color:var(--muted)}
+.won-dashboard .won-sale-form>div{display:grid;grid-template-columns:minmax(0,130px) auto;justify-content:start;gap:8px}
+.won-dashboard .won-sale-form input{margin:0;min-width:0;width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--fill);color:var(--ink);font-size:16px}
+.won-dashboard .won-sale-form .btn{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.won-dashboard .won-sale-form .btn:disabled{opacity:.6}
+.won-dashboard .won-sale-form :is(input,button),.won-dashboard .won-pages .btn{min-height:44px}
+.won-dashboard .won-inline-status{margin:0;color:var(--muted);font-size:13px}
+.won-dashboard .won-inline-status:empty{display:none}
+.won-dashboard .won-inline-status[data-state=error]{color:var(--bad)}
+.won-dashboard .won-state{margin:0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted)}
+.won-dashboard [data-won-retry]{justify-self:start}
+.won-dashboard .won-pages{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;color:var(--muted);font-size:13px}
+.won-dashboard .won-pages[hidden]{display:none}
+@media(max-width:600px){
+  .won-dashboard{gap:14px}
+  .won-dashboard .won-toolbar{grid-template-columns:1fr}
+  .won-dashboard .won-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .won-dashboard .won-stats>.won-stat{padding:10px 12px;gap:6px;border-radius:13px}
+  .won-dashboard .won-stats>.won-stat-total{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px}
+  .won-dashboard .won-stat-total dd{text-align:right;max-width:14ch}
+  .won-dashboard .won-sale{padding:11px 12px}
+  .won-dashboard .won-sale-amount{max-width:12ch;font-size:14px}
+}
+@media(max-width:600px){
+  main#app[data-erp-view="ag_board"]:has(.won-dashboard) .mod-h .t-label{display:none}
+}

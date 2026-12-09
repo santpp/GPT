@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.15 (9 dic 2026).** Ganadas usa los filtros y permisos del mismo servicio. La pantalla pagina los resultados cargados y conserva el flujo de edición de montos.
+
 **2.46.14 (9 dic 2026).** La ficha diferencia la respuesta de la escritura y la actualización de los datos visibles. Validado con lecturas fallidas de la cuenta simulada.
 
 **2.46.13 (8 dic 2026):** edición de ficha con Nombre y Apellido y confirmación de la cuenta. Las lecturas en segundo plano conservan el formulario abierto.

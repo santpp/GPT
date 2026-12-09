@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.15 · Oportunidades ganadas (9 dic).** Monto vendido en primer plano, tarjetas con el detalle de cada venta y páginas de ocho resultados. Los filtros y el guardado de montos tienen un diseño adaptado al teléfono.
+
 **Novedades 2.46.14 · Fichas (9 dic).** Ágora confirma el guardado al recibir la respuesta de la cuenta y actualiza la ficha automáticamente. Observaciones, tareas y oportunidades tienen avisos de guardado y error. La ficha y su edición incorporan transiciones en móvil y escritorio.
 
 **Novedades 2.46.13 · Editar ficha (8 dic):** Nombre y Apellido son los únicos campos de nombre. El guardado muestra su estado y permite verificar la ficha sin repetir un guardado aceptado.

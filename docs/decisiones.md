@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.15 · Oportunidades → Ganadas (9 dic).** Priorizar monto vendido, separar las cifras y presentar las ventas en tarjetas compactas. Mantener el filtro por mes y por vendedor según el rol.
+
 - **2.46.14 · Fichas (9 dic).** Confirmación al guardar y actualización automática en Contactos y Bandeja. Estados visibles para las acciones de la ficha y transiciones que respetan la preferencia de movimiento reducido.
 
 - **2.46.13 · Editar ficha (usuario, 8 dic):** conservar Nombre y Apellido y mostrar feedback de guardado y verificación.
