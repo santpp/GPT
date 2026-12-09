@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.17 · StreamingNet.** El estado firmado permite editar los tres identificadores opcionales. Se conserva el bloqueo de los campos firmados y de la edición en ASOCIM e IESO.
+
 - **2.46.15 · Ganadas.** Los controles, cifras y datos de cada venta tienen estilos propios del panel. Se elimina el nombre del contacto repetido cuando ya forma parte del título automático.
 
 - **2.46.14 · Fichas.** Elimina el paso manual de verificación. Si la escritura se acepta y la lectura se demora, se consulta de nuevo y se muestran los cambios aceptados. Los rechazos conservan la edición.

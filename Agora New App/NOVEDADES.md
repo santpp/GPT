@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.17 · StreamingNet (9 dic).** Después de firmar, el ejecutivo puede completar, corregir o borrar los números de contrato, de factura o recibo y de abonado. Los cambios se reflejan en la ficha y en una copia administrativa sin firma. El PDF firmado y su certificado quedan disponibles.
+
 **Novedades 2.46.16 · Llamadas (9 dic).** El ícono de teléfono abre el marcador con el número de la ficha desde la Bandeja o Contactos. En Android con dos SIM se puede configurar «Preguntar siempre» para elegir la línea en cada llamada.
 
 **Novedades 2.46.15 · Oportunidades ganadas (9 dic).** Monto vendido en primer plano, tarjetas con el detalle de cada venta y páginas de ocho resultados. Los filtros y el guardado de montos tienen un diseño adaptado al teléfono.

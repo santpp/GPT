@@ -34,7 +34,7 @@ final class Contracts {
    'terminos'=>['cuota'=>self::money($monthly),'meses'=>$months,'anio'=>$year,'mes'=>$month,'cuotas_por_mes'=>$per,'viernes'=>$per===4?$viernes:null,'descuento'=>self::money($discount)]];
  }
  public function listing():array{$p=$this->r->page('contract');$rows=array_map(fn($d)=>['uid'=>$d['uid'],'cliente'=>$d['cliente']['nombre'],'correo'=>$d['cliente']['correo'],'estado'=>$d['estado'],'version'=>$d['contractVersion'],'creado_en'=>$d['creado_en'],'visto'=>($d['visto']['version']??0)==$d['contractVersion']?$d['visto']['en']:null],$p['items']);return ['contratos'=>$rows]+$p;}
- public function detail(string $id):array{$d=$this->r->payload($this->r->get('contract',$id));$d['version']=$d['contractVersion'];$d['pdfs']=['enviado'=>$d['estado']!=='BORRADOR','firmado'=>$d['estado']==='FIRMADO'];$d['enlace']=null;$d['enlace_guardable']=true;
+ public function detail(string $id):array{$d=$this->r->payload($this->r->get('contract',$id));$d['version']=$d['contractVersion'];$d['pdfs']=['enviado'=>$d['estado']!=='BORRADOR','firmado'=>$d['estado']==='FIRMADO','administrativo'=>self::tienePosfirma($d)];$d['enlace']=null;$d['enlace_guardable']=true;
   if(isset($d['signature']['imagen'])){$d['signature']['conImagen']=true;unset($d['signature']['imagen']);} // la imagen solo va en el PDF
   return $d;}
  private static function cliente(mixed $c):array{if(!is_array($c))Http::fail('Cliente inválido.');
@@ -54,7 +54,7 @@ final class Contracts {
  public function mutate(string $id,string $action,array $b):array{
   $this->auth->write();$row=$this->r->get('contract',$id,true);$d=$this->r->payload($row);unset($d['version']);
   if($action==='cliente'){if($d['estado']!=='BORRADOR')Http::fail('Solo puedes editar un borrador.',409);$d['cliente']=self::cliente($b)+array_intersect_key($d['cliente'],['contact_id'=>1]);}
-  elseif($action==='editar'){if($d['estado']==='FIRMADO')Http::fail('Un convenio firmado es inmutable; crea otro convenio.',409);if($d['estado']!=='BORRADOR')$d['contractVersion']++;
+  elseif($action==='editar'){if($d['estado']==='FIRMADO')return $this->editarPosfirma($id,$d,$b);if($d['estado']!=='BORRADOR')$d['contractVersion']++;
    if(self::streamingNet($d))$d['streamingnet']=self::datosStreamingNet(array_replace($d['streamingnet'],$b));
    elseif(self::ieso($d)){$d['calculo']=self::calculoIeso($b);$d['ieso']=self::iesoDatos($b,(string)($d['numero']??$d['ieso']['numero']??''));}else $d['calculo']=self::calculate($b);$d['descuento']=$d['calculo']['terminos']['descuento'];if(array_key_exists('observaciones',$b))$d['observaciones']=Http::text($b,'observaciones',500,false);$d['estado']='BORRADOR';unset($d['envio']);$this->revoke($id);}
   elseif($action==='revocar'){if($d['estado']==='FIRMADO')Http::fail('El convenio ya fue firmado.',409);$this->revoke($id);$d['estado']='REVOCADA';}
@@ -81,6 +81,28 @@ final class Contracts {
   }else Http::fail('Acción desconocida.',404);
   $this->r->save('contract',$id,$d,$d['cliente']['nombre'].' '.$d['cliente']['correo'],$d['estado']);return ['ok'=>true,'version'=>$d['contractVersion']];
  }
+ private const SN_IDENTIFICADORES=['numero'=>20,'factura'=>20,'abonado'=>20];
+ private static function tienePosfirma(array $d):bool{
+  return self::streamingNet($d)&&$d['estado']==='FIRMADO'&&!empty($d['streamingnetPosfirma']);
+ }
+ /** Los identificadores administrativos quedan fuera de los datos que cubre la firma. */
+ private function editarPosfirma(string $id,array $d,array $b):array{
+  if(!self::streamingNet($d))Http::fail('Un convenio firmado es inmutable; crea otro convenio.',409);
+  if(array_diff_key($b,self::SN_IDENTIFICADORES))Http::fail('Después de firmar solo puedes editar los identificadores de StreamingNet.',409);
+  $firmados=array_intersect_key($d['streamingnet'],self::SN_IDENTIFICADORES);
+  $anteriores=array_replace($firmados,$d['streamingnetPosfirma']??[]);
+  $actuales=$anteriores;
+  foreach(array_intersect_key(self::SN_IDENTIFICADORES,$b) as $k=>$max)$actuales[$k]=Http::text($b,$k,$max,false);
+  $cambios=array_diff_assoc($actuales,$anteriores);
+  if($cambios){
+   $posfirma=array_diff_assoc($actuales,$firmados);
+   if($posfirma)$d['streamingnetPosfirma']=$posfirma;
+   else unset($d['streamingnetPosfirma']);
+   $this->r->save('contract',$id,$d,$d['cliente']['nombre'].' '.$d['cliente']['correo'],$d['estado']);
+   $this->auth->audit('contrato.identificadores_posfirma','contract',$id,['campos'=>array_keys($cambios)]);
+  }
+  return ['ok'=>true,'version'=>$d['contractVersion']];
+ }
  private function revoke(string $id):void{$this->db->run('UPDATE agora_signatures SET revoked_at=UTC_TIMESTAMP() WHERE tenant_id=? AND contract_uid=? AND revoked_at IS NULL',[$this->auth->tenant,$id]);}
  /** Documento de los convenios anteriores a 2.36.0 (texto simple). */
  public static function document(array $d):string{$lines=['AGORA DIGITAL | Convenio de pago','Referencia: '.$d['uid'].' | Version: '.$d['contractVersion'],'Cliente: '.$d['cliente']['nombre'],'Identificacion: '.$d['cliente']['cedula'],'Correo: '.$d['cliente']['correo'],'Total USD: '.$d['calculo']['total_a_pagar'],'Calendario de cuotas:'];foreach($d['calculo']['cuotas'] as $q)$lines[]=$q['numero'].' | '.$q['vencimiento'].' | USD '.$q['monto'];foreach($d['calculo']['cargos'] as $c)$lines[]=$c['concepto'].' | USD '.$c['monto'];$lines[]='El cliente confirma los datos y acepta el calendario de pagos mostrado.';if(isset($d['signature'])){$lines[]='Aceptado por: '.$d['signature']['name'];$lines[]='Fecha UTC: '.$d['signature']['at'];$lines[]='Documento previo SHA-256: '.$d['signature']['documentHash'];}return Pdf::make($lines);}
@@ -92,7 +114,7 @@ final class Contracts {
  private static function esContrato(array $d):bool{return self::ieso($d)||self::streamingNet($d);}
  private static function datosStreamingNet(array $b):array{
   $x=[];
-  foreach(['numero'=>20,'factura'=>20,'abonado'=>20,'fecha'=>10,'representante'=>40,'direccion'=>140,'gps'=>60,'ont'=>2] as $k=>$max)$x[$k]=Http::text($b,$k,$max,false);
+  foreach(self::SN_IDENTIFICADORES+['fecha'=>10,'representante'=>40,'direccion'=>140,'gps'=>60,'ont'=>2] as $k=>$max)$x[$k]=Http::text($b,$k,$max,false);
   if($x['fecha']!==''&&(!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$x['fecha'],$m)||!checkdate((int)$m[2],(int)$m[3],(int)$m[1])))Http::fail('Revisa la fecha de afiliación.');
   if(!in_array($x['ont'],['','si','no'],true))Http::fail('Revisa el respaldo de equipo.');
   foreach(['instalacion','mensualidad','puntos'] as $k){
@@ -255,6 +277,12 @@ final class Contracts {
  /** PDF para la pantalla: previa (borrador, con quien lo mira como remitente), enviado (sin firma) o firmado. */
  public function pdfDe(string $id,string $tipo):never{
   $d=$this->r->payload($this->r->get('contract',$id));if($tipo==='firmado'&&$d['estado']!=='FIRMADO')Http::fail('No existe documento firmado.',404);
+  if($tipo==='administrativo'){
+   if(!self::tienePosfirma($d))Http::fail('No hay una copia administrativa para este contrato.',404);
+   $d['streamingnet']=array_replace($d['streamingnet'],$d['streamingnetPosfirma']);
+   self::cabecerasPdf();header('Content-Disposition: inline; filename="contrato-copia-administrativa-'.$id.'.pdf"');
+   echo StreamingNetPdf::generar($d,null,null,true);exit;
+  }
   self::cabecerasPdf();header('Content-Disposition: inline; filename="'.(self::streamingNet($d)?'contrato':'convenio').'-'.$id.'.pdf"');
   echo self::pdf($d,$tipo==='firmado',(string)($this->auth->user['name']??''),Plantillas::logoSubcuenta($this->db,(int)$this->auth->tenant),(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[(int)$this->auth->tenant])['name']??''));exit;
  }

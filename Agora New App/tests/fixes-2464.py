@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 BASE = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8090')
@@ -30,7 +30,7 @@ def login(ctx, usuario, clave=CLAVE):
     return api(ctx, 'login', 'POST', {'correo': usuario, 'clave': clave}).json()
 
 
-def pdf_check(pdf, paginas, presentes=()):
+def pdf_check(pdf, paginas, presentes=(), administrativo=False):
     with TemporaryDirectory() as d:
         path = Path(d) / 'contrato.pdf'
         path.write_bytes(pdf)
@@ -40,8 +40,9 @@ def pdf_check(pdf, paginas, presentes=()):
     assert 'TELECOMUNICACIONES' in texto and 'Titular de Prueba' in texto
     for valor in CAMPOS.values():
         assert (valor in texto) == (valor in presentes), valor
-    if paginas == 9:
-        assert 'Certificado de firma electrónica' in texto
+    assert ('Certificado de firma electrónica' in texto) == (paginas == 9)
+    if administrativo:
+        assert texto.count('Copia administrativa sin firma') == paginas
 
 
 def captura(page, nombre, *, completa=True):
@@ -140,8 +141,74 @@ with sync_playwright() as pw:
         firma.locator('#finPdf').wait_for()
         pdf_firmado = api(escritorio.request, ruta + '/pdf/firmado', workspace=ws).body()
         pdf_check(pdf_firmado, 9)
-        api(escritorio.request, ruta + '/editar', 'POST', CAMPOS, workspace=ws, status=409)
+        token = enlace.rsplit('#', 1)[1]
+        copia_cliente = api(firma.request, 'sign/pdf?token=' + token).body()
+        pdf_check(copia_cliente, 9)
+        original = api(escritorio.request, ruta, workspace=ws).json()
+        api(escritorio.request, ruta + '/pdf/administrativo', workspace=ws, status=404)
+        api(consulta, ruta + '/editar', 'POST', CAMPOS, workspace=ws, status=403)
+        api(escritorio.request, ruta + '/editar', 'POST', {'numero': 'INVÁLIDO', 'mensualidad': '45'}, workspace=ws, status=409)
+        api(escritorio.request, ruta + '/editar', 'POST', {'numero': '0' * 21}, workspace=ws, status=422)
+
+        phone.reload()
+        phone.get_by_role('button', name='Editar identificadores').click()
+        assert phone.locator('input[name^="sn_"]').count() == 3
+        for k, valor in CAMPOS.items():
+            campo = phone.locator(f'input[name="sn_{k}"]')
+            assert campo.input_value() == '' and campo.get_attribute('required') is None
+            campo.fill(valor)
+        captura(phone, 'streamingnet-posfirma-edicion.png', completa=False)
+        phone.get_by_role('button', name='Guardar identificadores').click()
+        expect(phone.locator('#toast')).to_have_text('Identificadores guardados.')
+        administrativo = phone.get_by_role('link', name='PDF administrativo sin firma')
+        expect(administrativo).to_be_visible()
+        for valor in CAMPOS.values():
+            expect(phone.get_by_text(valor, exact=True)).to_be_visible()
+        datos = api(escritorio.request, ruta, workspace=ws).json()
+        assert datos['estado'] == 'FIRMADO' and datos['version'] == original['version']
+        assert datos['signature'] == original['signature'] and datos['streamingnet'] == original['streamingnet']
+        assert datos['streamingnetPosfirma'] == CAMPOS
+        assert api(escritorio.request, ruta + '/pdf/firmado', workspace=ws).body() == pdf_firmado
+        assert api(firma.request, 'sign/pdf?token=' + token).body() == copia_cliente
+        pdf_administrativo = phone.request.get(BASE + administrativo.get_attribute('href'))
+        assert pdf_administrativo.ok
+        pdf_check(pdf_administrativo.body(), 8, CAMPOS.values(), administrativo=True)
+        if CAPTURAS:
+            (Path(CAPTURAS) / 'streamingnet-copia-administrativa.pdf').write_bytes(pdf_administrativo.body())
+            (Path(CAPTURAS) / 'streamingnet-original-firmado.pdf').write_bytes(pdf_firmado)
+
+        api(escritorio.request, ruta + '/editar', 'POST', {'factura': ''}, workspace=ws)
+        datos = api(escritorio.request, ruta, workspace=ws).json()
+        assert datos['streamingnetPosfirma'] == {k: v for k, v in CAMPOS.items() if k != 'factura'}
+        api(escritorio.request, ruta + '/editar', 'POST', {k: '' for k in CAMPOS}, workspace=ws)
+        api(escritorio.request, ruta + '/pdf/administrativo', workspace=ws, status=404)
+        assert api(escritorio.request, ruta + '/pdf/firmado', workspace=ws).body() == pdf_firmado
+
+        # Firmar ambas plantillas en la misma subcuenta y comprobar que el bloqueo depende del formato guardado.
+        png = firma.evaluate("""() => {
+            const c = document.createElement('canvas');
+            c.width = 200; c.height = 60;
+            const x = c.getContext('2d');
+            x.lineWidth = 3; x.moveTo(5, 40); x.lineTo(175, 20); x.stroke();
+            return c.toDataURL('image/png');
+        }""")
+        cliente = {'nombre': 'Titular de Prueba', 'cedula': 'V-12345678', 'correo': 'titular@example.test'}
+        otros = {
+            'asocim': {'curso': {'mes_inicio': '2026-12', 'cuota_mensual': '25', 'meses': 2}},
+            'ieso': {'ieso': {'plan': 'individual', 'inicio': '2026-12-01', 'cuota': '20'}},
+        }
+        for formato, terminos in otros.items():
+            api(owner, 'agency/accounts/modulos', 'PUT', {**activar, 'plantilla': {'id': formato, 'datos': {}}})
+            otro_uid = api(escritorio.request, 'contratos', 'POST', {'cliente': cliente, **terminos}, workspace=ws).json()['uid']
+            otro = 'contratos/' + otro_uid
+            otro_token = api(escritorio.request, otro + '/enlace', 'POST', {}, workspace=ws).json()['enlace'].rsplit('#', 1)[1]
+            api(firma.request, 'sign', 'POST', {'token': otro_token, 'accept': True, 'name': cliente['nombre'], 'firma': png})
+            api(escritorio.request, otro + '/editar', 'POST', CAMPOS, workspace=ws, status=409)
+            api(escritorio.request, otro + '/pdf/administrativo', workspace=ws, status=404)
+            phone.goto(BASE + '/' + otro)
+            expect(phone.get_by_role('heading', name=cliente['nombre'])).to_be_visible()
+            expect(phone.locator('[data-act="editar"]')).to_have_count(0)
         assert not errores, errores
-        print('PASS StreamingNet: crear y firmar en blanco, editar y borrar como ejecutivo, consulta bloqueada, PDF de 8 páginas y certificado.')
+        print('PASS StreamingNet: edición posfirma restringida, PDF administrativo, original y enlace intactos, ASOCIM e IESO bloqueados.')
     finally:
         api(owner, 'agency/accounts/modulos', 'PUT', {'id': ws, 'apagados': prev['apagados'], 'plantilla': prev['plantilla']})

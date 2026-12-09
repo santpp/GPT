@@ -6,13 +6,17 @@ namespace Agora\Services;
 final class StreamingNetPdf {
  public const PLANTILLA=__DIR__.'/../../recursos/contratos/streamingnet/v3.json';
 
- public static function generar(array $d,?string $firma,?array $certificado):string{
+ public static function generar(array $d,?string $firma,?array $certificado,bool $administrativo=false):string{
   $c=new PdfLienzo();
   $plantilla=json_decode(file_get_contents(self::PLANTILLA),true,512,JSON_THROW_ON_ERROR);
   $c->registrarFondos($plantilla['objetos']);
   foreach($plantilla['paginas'] as $fondo){
    $c->pagina();
    $c->fondo($fondo);
+   if($administrativo){
+    $c->rect(0,0,PdfLienzo::W,21,[255,255,255]);
+    $c->texto(32,14,[['Copia administrativa sin firma',true]],8,[122,11,42]);
+   }
   }
   $c->irA(0);
   $x=$d['streamingnet'];$cliente=$d['cliente'];

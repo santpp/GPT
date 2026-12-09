@@ -1,6 +1,6 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
-- **Contratos firmados (usuario, 9 dic).** Solo StreamingNet admite edición posterior a la firma. El ERP todavía bloquea esa acción para todos los contratos firmados.
+- **2.46.17 · Contratos firmados (usuario, 9 dic).** Solo StreamingNet admite cambios administrativos tras la firma, limitados a contrato, factura o recibo y abonado. La ficha distingue la copia administrativa del original firmado con certificado.
 - **2.46.16 · Llamadas (usuario, 9 dic).** El ícono va junto a «Lead perdido» en el chat y en la cabecera de la ficha. El teléfono proviene de la ficha conectada. Android decide si ofrece selección de SIM.
 
 - **2.46.15 · Oportunidades → Ganadas (9 dic).** Priorizar monto vendido, separar las cifras y presentar las ventas en tarjetas compactas. Mantener el filtro por mes y por vendedor según el rol.

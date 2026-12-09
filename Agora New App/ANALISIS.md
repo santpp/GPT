@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.17 (9 dic 2026).** StreamingNet guarda los cambios administrativos en `streamingnetPosfirma`. El documento firmado, su certificado y su enlace siguen usando los datos firmados. El historial registra los campos editados.
+
 **2.46.16 (9 dic 2026).** El botón del chat se habilita con la respuesta de la ficha y refleja cambios de teléfono o de «No contactar». El enlace entrega el número al sistema mediante `tel:`. La elección de SIM depende del dispositivo.
 
 **2.46.15 (9 dic 2026).** Ganadas usa los filtros y permisos del mismo servicio. La pantalla pagina los resultados cargados y conserva el flujo de edición de montos.
