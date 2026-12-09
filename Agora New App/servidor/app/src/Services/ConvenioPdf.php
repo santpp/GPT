@@ -15,7 +15,8 @@ namespace Agora\Services;
 final class ConvenioPdf {
  private const AZUL=[26,16,112],NARANJA=[232,85,43],GRIS=[242,242,242],TINTA=[17,17,17],BORDE=[34,34,34];
  private const L=44.6,ANCHO=522.8,ARRIBA=136.8,ABAJO=718.0,TAM=10.0,INTER=16.2;
- private PdfLienzo $c;private float $y=0;private array $img=[];private ?string $firma=null;private string $firmadoEl='';
+ private const FIRMA_PORTADA_Y=695.0,FIRMA_ANCHO=151.2,FIRMA_ALTO=36.0;
+ private PdfLienzo $c;private float $y=0,$limite=self::ABAJO;private array $img=[];private ?string $firma=null;private string $firmadoEl='';
  public static function dir():string{return dirname(__DIR__,2).'/recursos/convenio';}
  /** @param ?string $firmaPng imagen de la firma del cliente; $firmadoEl texto con la fecha de la firma. */
  public static function generar(array $v,?string $firmaPng=null,string $firmadoEl='',?string $logo=null,?array $cert=null):string{$x=new self();return $x->armar($v,$firmaPng,$firmadoEl,$logo,$cert);}
@@ -48,7 +49,7 @@ final class ConvenioPdf {
   if(!$n instanceof \DOMElement)return;$cl=self::clase($n);$tag=strtolower($n->tagName);
   if($tag==='img'||str_contains($cl,' encabezado ')||str_contains($cl,' pie '))return;
   if($tag==='div'&&str_contains($cl,' lista ')){foreach($n->childNodes as $h)$this->nodo($h,$out,true);return;}
-  if($tag==='div'&&str_contains($cl,' firma ')){$out[]=['firma',str_contains($cl,'firma-estudiante')?'ancha':'corta'];return;}
+  if($tag==='div'&&str_contains($cl,' firma ')){$out[]=['firma'];return;}
   if($tag==='table'){
    if(str_contains($cl,'cronograma')){$out[]=['cronograma',$this->filas($n)[0]??[]];return;}
    if($n->getElementsByTagName('div')->length){$out[]=['cierre'];return;}
@@ -72,15 +73,17 @@ final class ConvenioPdf {
   if($primera){$this->c->texto(self::L+129.6,72,[['ACUERDO PRIVADO DE PRESTACIÓN DE SERVICIOS',true]],12.4);$this->c->texto(self::L+129.6,90,[['EDUCATIVOS (CONVENIO DE PAGO)',true]],12.4);}
   $this->c->linea(self::L,115.2,self::L+self::ANCHO,115.2,self::AZUL,2.2);
   $this->y=self::ARRIBA;
+  $this->limite=$primera?self::FIRMA_PORTADA_Y-10:self::ABAJO;
  }
  private function pie(int $i,int $n):void{
+  if($i===1)$this->dibujarCajaFirma(self::FIRMA_PORTADA_Y);
   $t1='ACADEMIC & SOCIOCULTURAL INSTITUTE OF MODERN LANGUAGES RIF: J-50207138-5';$t2='Av. Las Delicias, Qta. Nro. 02 urb. La Soledad, Maracay, Estado Aragua';
   foreach([[$t1,744.5],[$t2,753.0]] as [$t,$y])$this->c->texto(306-PdfLienzo::ancho($t,true,6.6)/2,$y,[[$t,true]],6.6,self::AZUL);
   $this->c->rect(0,760.3,612,31.7,self::NARANJA);$this->c->rect(460.8,760.3,151.2,31.7,self::AZUL);
   $this->c->texto(36,779,[['Contacto: +58 4243580404 · www.asocimidiomas.com · @asocim_',false]],7,[255,255,255]);
   $num="$i / $n";$this->c->texto(612-18-PdfLienzo::ancho($num,false,6.5),784,[[$num,false]],6.5,[255,255,255]);
  }
- private function cabe(float $alto):void{if($this->y+$alto>self::ABAJO)$this->nueva();}
+ private function cabe(float $alto):void{if($this->y+$alto>$this->limite)$this->nueva();}
  /* ---------- Bloques ---------- */
  private function bloque(array $b,array $v):void{
   switch($b[0]){
@@ -92,7 +95,9 @@ final class ConvenioPdf {
     $runs=$b['negrita']||$b['titulo']?array_map(fn($r)=>is_array($r)?[$r[0],true]:$r,$b[1]):$b[1];
     if($b['resumenPago']&&($v['observaciones']??'')!==''){$this->resumenConObservaciones($runs,$v['observaciones']);break;}
     $this->parrafo($runs,$b['lista']?14.4:0,$b['centro']);$this->y+=$b['titulo']?1:5.8;break;
-   case 'firma':$this->cajaFirma($b[1]);break;
+   case 'firma':
+    $this->y+=8.6;$this->cabe(self::FIRMA_ALTO+8.6);
+    $this->dibujarCajaFirma($this->y);$this->y+=self::FIRMA_ALTO+8.6;break;
    case 'tabla':$this->tabla($b[1]);break;
    case 'cierre':$this->cierre($v);break;
    case 'cronograma':$this->cronograma($b[1],$v['cronograma']??[]);break;
@@ -118,7 +123,7 @@ final class ConvenioPdf {
   if($lin)$lineas[]=[$lin,false];
   // 2.39.1 · Sin líneas sueltas: si el párrafo no cabe entero, al menos dos líneas a cada lado del salto (o entero en la página nueva).
   $corte=-1;$n=count($lineas);
-  if($paginar){$caben=(int)floor((self::ABAJO-$this->y)/$inter+1e-6);
+  if($paginar){$caben=(int)floor(($this->limite-$this->y)/$inter+1e-6);
    if($caben<$n&&$caben>0){if($caben<2||$n<=3)$corte=0;elseif($n-$caben<2)$corte=$n-2;}}
   foreach($lineas as $i=>[$l,$just]){
    if($i===$corte)$this->nueva();elseif($paginar)$this->cabe($inter);
@@ -159,13 +164,11 @@ final class ConvenioPdf {
    $this->y=max($finPago,$y+$alto)+5.8;
   }
  }
- private function cajaFirma(string $tipo,?float $x=null,?float $w=null,float $h=36):void{
-  $w??=151.2;$x??=self::L+self::ANCHO-$w;
-  if($x===self::L+self::ANCHO-$w){$this->y+=8.6;$this->cabe($h+8.6);}
-  $this->c->rect($x,$this->y,$w,$h,[255,255,255],[187,187,187],0.75);
-  $this->dibujarFirma($x,$this->y,$w,$h);
-  $this->c->texto($x+$w-4-PdfLienzo::ancho('Firma',false,7),$this->y+$h-4,[['Firma',false]],7,[153,153,153]);
-  $this->y+=$h+8.6;
+ private function dibujarCajaFirma(float $y):void{
+  $w=self::FIRMA_ANCHO;$h=self::FIRMA_ALTO;$x=self::L+self::ANCHO-$w;
+  $this->c->rect($x,$y,$w,$h,[255,255,255],[187,187,187],0.75);
+  $this->dibujarFirma($x,$y,$w,$h);
+  $this->c->texto($x+$w-4-PdfLienzo::ancho('Firma',false,7),$y+$h-4,[['Firma',false]],7,[153,153,153]);
  }
  private array $medFirma=[];
  private function dibujarFirma(float $x,float $y,float $w,float $h):void{
@@ -214,7 +217,7 @@ final class ConvenioPdf {
   $hf=$filas?max(22,160/count($filas)):22; // 2.39.1 · con pocos meses, filas más altas para que quepan sello, firma y nombre
   $this->cabe(min(60+$hf*count($filas),self::ABAJO-self::ARRIBA));$enc();$ini=$this->y;
   foreach($filas as $f){
-   if($this->y+$hf>self::ABAJO){$this->admon($xa,$wa,$ini,$this->y);$this->nueva();$enc();$ini=$this->y;}
+   if($this->y+$hf>$this->limite){$this->admon($xa,$wa,$ini,$this->y);$this->nueva();$enc();$ini=$this->y;}
    $x=self::L;foreach([[$f['n'],false],[$f['mes'],false],[$f['anio'],false],[$f['modalidad_mes'],true]] as $i=>[$t,$n]){$w=self::ANCHO*$anchos[$i];$this->c->rect($x,$this->y,$w,$hf,null,self::BORDE);$t=(string)$t;$this->c->texto($x+($w-PdfLienzo::ancho($t,$n,$tam))/2,$this->y+$hf/2+3.6,[[$t,$n]],$tam);$x+=$w;}
    $this->y+=$hf;
   }

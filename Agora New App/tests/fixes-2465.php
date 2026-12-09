@@ -53,7 +53,11 @@ $pdfFirmado=Contracts::pdf($enviado,true,'',null,'ASOCIM');
 $firmado=textoPdf($pdfFirmado);
 $primera=textoPdf($pdfFirmado,1);
 comprobar(preg_match('/^\s*Firma\s*$/m',$primera)===1,'La firma corta está en la primera página.');
-comprobar(strpos($primera,'Firma')<strpos($primera,'Yo,'),'La firma de portada va antes de las cláusulas.');
+$etiqueta=strpos($primera,'Firma');
+$clausulas=strrpos($primera,'CLÁUSULA');
+$pie=strpos($primera,'Av. Las Delicias');
+comprobar($clausulas!==false&&$pie!==false&&$clausulas<$etiqueta&&$etiqueta<$pie,
+ 'La firma de portada va al final de la primera página, justo antes del pie.');
 comprobar(preg_match('/^\s*Firma\s*$/m',textoPdf($pdfFirmado,2))===0,'Se retiró el cuadro de firma de la segunda página.');
 $archivo=tempnam(sys_get_temp_dir(),'asocim-firma-');
 try{

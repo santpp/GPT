@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.19 · ASOCIM (usuario, 9 dic).** Colocar el recuadro breve abajo a la derecha, justo antes del pie de la primera página.
+
 - **2.46.18 · ASOCIM (usuario, 9 dic).** Mover a la primera página el recuadro de firma que aparecía en la segunda. Conservar las firmas posteriores y el certificado.
 
 - **2.46.17 · Contratos firmados (usuario, 9 dic).** Solo StreamingNet admite cambios administrativos tras la firma, limitados a contrato, factura o recibo y abonado. La ficha distingue la copia administrativa del original firmado con certificado.

@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.19 · Firma de ASOCIM (9 dic).** El recuadro de firma breve va al final de la primera página, justo encima del pie.
+
 **Novedades 2.46.18 · Firma de ASOCIM (9 dic).** El recuadro que salía en la segunda página pasa a la primera, después del encabezado. Se conservan las firmas de la cláusula 9, del cierre y el certificado.
 
 **Novedades 2.46.17 · StreamingNet (9 dic).** Después de firmar, el ejecutivo puede completar, corregir o borrar los números de contrato, de factura o recibo y de abonado. Los cambios se reflejan en la ficha y en una copia administrativa sin firma. El PDF firmado y su certificado quedan disponibles.

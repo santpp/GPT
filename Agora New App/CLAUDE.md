@@ -1,6 +1,6 @@
 # Contexto para Claude · Agora New App (ERP)
 
-- **2.46.18 · Firma de portada en ASOCIM.** El cuadro breve del estudiante va después del encabezado en `servidor/app/recursos/convenio/plantilla.html`. El PDF se renderiza así al descargarlo de nuevo. La posición del recuadro no interviene en la huella de los datos. Prueba `tests/fixes-2465.php`.
+- **2.46.19 · Firma en la primera página de ASOCIM.** `ConvenioPdf` dibuja el cuadro breve al final, justo encima del pie, y reserva su altura al paginar. Al descargar de nuevo se ve el diseño actualizado. `tests/fixes-2465.php` comprueba la posición, las otras firmas, el certificado y la huella.
 
 - **2.46.16 · Llamadas.** Bandeja y Contactos comparten el acceso al marcador con el teléfono de la ficha. Requiere un número válido, permiso para contactar y que la ficha permita contacto. La selección de SIM está a cargo del sistema del teléfono.
 
