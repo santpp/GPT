@@ -21,6 +21,7 @@ with sync_playwright() as pw:
     assert login.ok, login.status
     ws = login.json()['activeTenantId']
     p = ctx.new_page()
+    p.set_default_timeout(12000)
     control = pw.request.new_context(extra_http_headers={'Authorization': 'Bearer pit-pruebas-locales'})
 
     def regla(valor):
@@ -44,8 +45,9 @@ with sync_playwright() as pw:
         assert iniciales.get('o0') == 'open', iniciales
         regla('duplicados')
         p.goto(BASE + '/contactos')
+        p.locator('#ag-entrada').wait_for(state='hidden', timeout=25000)
+        p.get_by_role('searchbox', name='Buscar contactos').fill('Lucía Fernández')
         p.locator('[data-contact="k0"]').click()
-        p.locator('#ag-entrada').wait_for(state='hidden')
         p.locator('#record-win').click()
         form = p.locator('.vgw-form')
         elegir = form.locator('[name="op"]')
@@ -92,6 +94,10 @@ with sync_playwright() as pw:
         datos = contexto.value.json()
         assert datos['oportunidad']['id'] == uid and datos['oportunidad']['status'] == 'won'
         assert datos['contacto']['id'] == 'k0' and not datos['venta']
+        ganada = control.get(FAKE + f'/opportunities/{uid}').json()['opportunity']
+        assert ganada['status'] == 'won' and ganada['assignedTo'] == 'u-paola'
+        if OUT:
+            p.screenshot(path=Path(OUT) / 'venta-ganada-responsable.png', animations='disabled')
     finally:
         regla('')
         if uid:

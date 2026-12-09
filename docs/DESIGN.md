@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.24 (9 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.25 (9 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -186,6 +186,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **Al abrir el formulario (2.46.9).** El nombre y los demás datos se rellenan desde la ficha seleccionada. El formulario permite corregirlos antes de crear el convenio.
 - **Buscar contacto (2.46.21).** Mantener la animación mientras se consulta la cuenta o se espera turno. Mostrar las coincidencias que devuelve la cuenta. Si la lectura falla, conservar el término y el acceso a la carga manual en Contratos.
 - **Cambios de CRM (2.46.22).** El botón envía el cambio al confirmar y espera la respuesta. Si la cuenta pide esperar o rechaza el cambio, el formulario conserva los datos y muestra el motivo.
+- **Venta ganada (2.46.25).** Al confirmar, la oportunidad toma el responsable del lead y queda ganada en la cuenta. El ejecutivo puede elegir una oportunidad abierta de un lead suyo desde el diálogo de cierre. El formulario muestra el vendedor correspondiente.
 - **Eliminar usuario (2.46.24).** El diálogo pide elegir si se reasignan los leads creados en los últimos 14 días y luego resolver la operación de confirmación. Si se elige el reparto, muestra el total confirmado y las pausas de la cuenta. La baja termina después de la confirmación de la cuenta conectada. Los textos de la interfaz dicen «la cuenta» o «cuenta conectada».
 - **Verificación.** Comprueba StreamingNet con los tres campos vacíos y con números escritos a mano, en escritorio y teléfono. En ASOCIM, compara el PDF con una nota de varias líneas y con el campo vacío. Verifica la vista previa, el PDF del enlace y el PDF firmado.
 

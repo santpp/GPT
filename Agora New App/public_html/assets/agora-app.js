@@ -5125,7 +5125,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.24').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.25').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -8015,7 +8015,7 @@ window.agoraGanar = async function ({connection, conversationId, contactId, nomb
   let found, pipes;
   try {
     [found, pipes] = await Promise.all([
-      agoraApi(`workspace/opportunities?connectionId=${q(connection)}&conversationId=${q(conversationId)}`),
+      agoraApi(`workspace/opportunities?connectionId=${q(connection)}&${conversationId ? 'conversationId=' + q(conversationId) : 'contactId=' + q(contactId)}&paraGanar=1`),
       agoraApi(`workspace/pipelines?connectionId=${q(connection)}`)]);
   } catch (e) { caja.innerHTML = `<p class="fld-err" role="alert">${esc(e.message)}</p><div class="form-ft"><button class="btn" type="button" data-close>Cerrar</button></div>`; return; }
   const lista = x => Array.isArray(x) ? x : (x?.items || []);
@@ -8040,7 +8040,7 @@ window.agoraGanar = async function ({connection, conversationId, contactId, nomb
     const op = form.op.value, previo = abiertas.find(o => o.id === op), valor = previo && Number(previo.monetaryValue) > 0 ? Number(previo.monetaryValue) : 0;
     if (op === 'new' && !embudos.length) { err.textContent = 'Esta cuenta no tiene embudos donde guardar la venta.'; return; }
     const cuerpo = op === 'new' ? {name: form.nombre.value.trim() || 'Venta · ' + nombre, pipelineId: form.embudo?.value || embudos[0].id, status: 'won', monetaryValue: valor}
-      : {status: 'won', monetaryValue: valor, claimIfUnassigned: true};
+      : {status: 'won', monetaryValue: valor};
     const ruta = op === 'new' ? `workspace/opportunity/new?connectionId=${q(connection)}&contactId=${q(contactId)}` : `workspace/opportunity/edit?connectionId=${q(connection)}&opportunityId=${q(op)}`;
     const boton = form.querySelector('[type=submit]'); busy(boton, true, 'Guardando…'); limpiarError();
     try {

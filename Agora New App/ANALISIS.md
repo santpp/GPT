@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+- **2.46.25 · Venta ganada.** Se valida la identidad del contacto y la asignación de la oportunidad en la respuesta de la cuenta.
+
 - **2.46.24 · Baja de usuarios.** Se verifica el alcance de la cuenta en vivo y se asignan primero los leads opcionales. Se conserva el avance por baja hasta la confirmación de la cuenta conectada.
 
 - **2.46.23 · Entrar como.** El ERP verifica el contexto de la pestaña en cada escritura. Aplica los permisos y el alcance de la persona representada y registra al dueño como autor.

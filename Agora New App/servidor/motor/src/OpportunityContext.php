@@ -8,7 +8,7 @@ require_once __DIR__.'/PipelineDirectory.php';
  * Opportunity context for one contact inside the conversation. The contact id
  * comes only from a conversation the member is allowed to see, the account's
  * locationId is checked on every record, and an assigned-only member sees only
- * the opportunities assigned to them.
+ * the opportunities assigned to them and the open opportunities of their own lead when closing it.
  */
 final class OpportunityContext {
     private const STATUSES=['open'=>'Abierta','won'=>'Ganada','lost'=>'Perdida','abandoned'=>'Abandonada'];
@@ -16,12 +16,13 @@ final class OpportunityContext {
 
     public function __construct(private readonly GhlGateway $gateway=new GhlGateway(),private readonly ?PipelineDirectory $pipelines=null) {}
 
-    public function get(array $connection,string $contactId,array $membership,bool $refresh=false):array {
+    public function get(array $connection,string $contactId,array $membership,bool $refresh=false,bool $paraGanar=false):array {
         if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contactId))throw new InvalidArgumentException('Invalid contact id');
         [$records,$names]=$this->read($connection,$contactId,$refresh);
         $restricted=($membership['capabilities']['assignedDataOnly']??false)===true;
         $assignee=$membership['external_user_id']??null;
-        $visible=$restricted?array_values(array_filter($records,fn(array $record):bool=>$record['assignedTo']!==null&&$record['assignedTo']===$assignee)):$records;
+        $visible=$restricted?array_values(array_filter($records,fn(array $record):bool=>
+            ($assignee!==null&&$record['assignedTo']===$assignee)||($paraGanar&&$record['status']==='open'))):$records;
         $items=array_map(fn(array $record):array=>$this->present($record,$names,$connection),$visible);
         return [
             'active'=>$items===[]?null:$items[$this->activeIndex($items)],

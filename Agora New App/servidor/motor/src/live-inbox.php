@@ -187,10 +187,10 @@ if(preg_match('~^/api/workspace/opportunity/(new|edit|status)$~',$path,$opportun
             if(!is_string($contactId)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contactId))respond(['error'=>'Contacto inválido'],422);
             // The contact must exist in this very account before anything is opened for it.
             require_once __DIR__.'/ContactProfile.php';
-            $owner=(new ContactProfile())->get($connection,$contactId);
+            $owner=(new ContactProfile())->get($connection,$contactId,($input['status']??null)==='won');
             if(($membership['capabilities']['assignedDataOnly']??false)===true&&$owner['assignedTo']!==($membership['external_user_id']??null))
                 respond(['error'=>'Este contacto no está asignado a ti.'],403);
-            respond($actions->create($connection,$contactId,$membership,$input));
+            respond($actions->create($connection,$contactId,$membership,$input,$owner));
         }
         $opportunityId=$_GET['opportunityId']??'';
         if(!is_string($opportunityId)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$opportunityId))respond(['error'=>'Oportunidad inválida'],422);
@@ -372,7 +372,15 @@ if($path==='/api/workspace/opportunities'&&$method==='GET'){
     $contactId=$record['contactId']??'';if(!is_string($contactId)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contactId))respond(['error'=>'La conversación no contiene un contacto válido'],422);
     }
     require_once __DIR__.'/OpportunityContext.php';
-    try{respond((new OpportunityContext())->get($connection,$contactId,$membership,($_GET['refresh']??'')==='1'));}
+    try{
+        $paraGanar=false;
+        if(($_GET['paraGanar']??'')==='1'&&($membership['capabilities']['editOpportunities']??false)&&($membership['capabilities']['assignedDataOnly']??false)){
+            require_once __DIR__.'/ContactProfile.php';
+            $contact=(new ContactProfile())->get($connection,$contactId,true);
+            $paraGanar=!empty($membership['external_user_id'])&&$contact['assignedTo']===$membership['external_user_id'];
+        }
+        respond((new OpportunityContext())->get($connection,$contactId,$membership,($_GET['refresh']??'')==='1',$paraGanar));
+    }
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Las oportunidades están en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudieron consultar las oportunidades. Revisa el permiso de oportunidades.','code'=>'opportunities_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'Las oportunidades recibidas no tienen el formato esperado.','code'=>'opportunities_invalid_response'],424);}

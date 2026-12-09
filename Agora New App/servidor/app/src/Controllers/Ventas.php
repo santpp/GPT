@@ -161,17 +161,18 @@ final class Ventas {
   foreach($this->db->all("SELECT uid,data,version FROM agora_records WHERE tenant_id=? AND kind='venta' AND data LIKE ? LIMIT 5",[$this->auth->tenant,'%"oportunidadId":"'.$opId.'"%']) as $r){$d=json_decode($r['data'],true);if(is_array($d)&&($d['oportunidadId']??'')===$opId){$d['id']=$r['uid'];$d['version']=(int)$r['version'];return $d;}}
   return null;
  }
- /** Quien solo ve lo suyo solo toca oportunidades asignadas a su usuario de la cuenta. */
- private function soloSuya(array $o):void{
+ /** Una persona con alcance propio puede cerrar una oportunidad abierta de un lead suyo. */
+ private function soloSuya(array $o,array $contacto):void{
   if(!$this->auth->assignedOnly())return;
   $mio=(new \Agora\Services\UserLinks($this->db))->forUser((int)$this->auth->tenant,['id'=>$this->auth->user['id'],'email'=>$this->auth->user['email']])['id']??null;
-  if(!$mio||($o['assignedTo']??null)!==$mio)Http::fail('Esa oportunidad no está asignada a ti.',403);
+  if(!$mio||(($o['assignedTo']??null)!==$mio&&!(($o['status']??null)==='open'&&($contacto['assignedTo']??null)===$mio)))Http::fail('Esa oportunidad no está asignada a ti.',403);
  }
  private function contextoCuenta(string $opId,?array $venta):array{
   require_once dirname(__DIR__,3).'/motor/src/ContactProfile.php';
-  $t=(int)$this->auth->tenant;$r=\Agora\Core\MotorMobile::oportunidadCuenta($this->db,$this->auth->config,$t,$opId);$o=$r['op'];$ct=$r['contacto']??[];$this->soloSuya($o);
+  $t=(int)$this->auth->tenant;$r=\Agora\Core\MotorMobile::oportunidadCuenta($this->db,$this->auth->config,$t,$opId);$o=$r['op'];$ct=$r['contacto']??[];$this->soloSuya($o,$ct);
   $venta??=$this->ventaDeOportunidad($opId);
-  $owner=\Agora\Core\MotorMobile::usuarioDe($this->db,$t,is_string($o['assignedTo']??null)?$o['assignedTo']:null);
+  $externo=($ct['assignedTo']??null)?:($o['assignedTo']??null);
+  $owner=\Agora\Core\MotorMobile::usuarioDe($this->db,$t,is_string($externo)?$externo:null);
   $cid=(string)($ct['id']??($o['contactId']??''));
   $nombre=\ContactProfile::nombre($ct);
   $op=['id'=>$opId,'name'=>(string)($o['name']??''),'contactId'=>$cid,'contactName'=>$nombre!==''?$nombre:(string)($o['contact']['name']??''),'monetaryValue'=>$o['monetaryValue']??0,'status'=>(string)($o['status']??''),'ownerId'=>$owner,'enCuenta'=>true];
@@ -183,13 +184,23 @@ final class Ventas {
  private function crearCuenta(array $b,string $opId):array{
   $t=(int)$this->auth->tenant;
   if($this->ventaDeOportunidad($opId))Http::fail('Esta oportunidad ya tiene una venta registrada. Edítala desde Ventas.',409);
-  $r=\Agora\Core\MotorMobile::oportunidadCuenta($this->db,$this->auth->config,$t,$opId);$o=$r['op'];$ct=$r['contacto']??[];$this->soloSuya($o);
+  $r=\Agora\Core\MotorMobile::oportunidadCuenta($this->db,$this->auth->config,$t,$opId,true);$o=$r['op'];$ct=$r['contacto']??[];$this->soloSuya($o,$ct);
   $ctId=(string)($ct['id']??($o['contactId']??''));
   if(isset($b['contactoId'])&&$b['contactoId']!==''&&(string)$b['contactoId']!==$ctId)Http::fail('El contacto no corresponde a la oportunidad.');
-  $owner=\Agora\Core\MotorMobile::usuarioDe($this->db,$t,is_string($o['assignedTo']??null)?$o['assignedTo']:null)??(int)$this->auth->user['id'];
+  $enlaces=new \Agora\Services\UserLinks($this->db);
+  require_once dirname(__DIR__,3).'/motor/src/OpportunityActions.php';
+  $yo=$enlaces->forUser($t,$this->auth->user)['id']??null;
+  try{$responsable=\OpportunityActions::responsableGanada($ct['assignedTo']??null,$o['assignedTo']??null,$yo);}
+  catch(\ActionProblem $e){Http::fail($e->getMessage(),$e->httpStatus);}
+  $owner=\Agora\Core\MotorMobile::usuarioDe($this->db,$t,$responsable)??(int)$this->auth->user['id'];
   $catalogo=$this->db->setting($t,'catalogo.productos',['rubros'=>[],'productos'=>[]]);
   $v=$this->leer($b,$catalogo,$owner,null);
-  $out=$this->db->transaction(function()use($v,$o,$opId,$ctId,$catalogo,$t){
+  if($v['vendedorId']!==$owner){
+   $vendedor=$this->db->one('SELECT id,email FROM agora_users WHERE id=? AND local_tenant_id=? AND active=1',[$v['vendedorId'],$t]);
+   $responsable=$vendedor?($enlaces->forUser($t,$vendedor)['id']??null):null;
+   if(!$responsable)Http::fail('Enlaza al vendedor con la cuenta antes de guardar la venta.');
+  }
+  $out=$this->db->transaction(function()use($v,$o,$opId,$ctId,$catalogo,$t,$responsable){
    if($this->ventaDeOportunidad($opId))Http::fail('Esta oportunidad ya tiene una venta registrada. Edítala desde Ventas.',409);
    $id=bin2hex(random_bytes(12));$hoy=gmdate('c');
    $venta=['id'=>$id,'fecha'=>$v['fechaVenta'],'creada'=>$hoy,'oportunidadId'=>$opId,'oportunidad'=>(string)($o['name']??''),'contactoId'=>$ctId,'oportunidadEnCuenta'=>true]+$v['datos'];
@@ -197,7 +208,7 @@ final class Ventas {
    $venta['registradaPor']=$this->auth->user['name']??'';$venta['tareas']=[];
    $this->moverStock($catalogo,$venta['productoId'],$venta['cobro']==='venta'?-$venta['cantidad']:0);
    // La existencia ya pasó la validación. Solo se confirma la venta tras la escritura en la cuenta.
-   \Agora\Core\MotorMobile::ganarEnCuenta($this->db,$this->auth->config,$t,$opId,(float)$venta['monto'],$o);
+   \Agora\Core\MotorMobile::ganarEnCuenta($this->db,$this->auth->config,$t,$opId,(float)$venta['monto'],$o,$responsable);
    $venta['tareas']=$this->tareas($venta,$ctId);
    $venta['estado']=self::estadoDe($venta);
    $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').' · '.$venta['producto'],$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']);

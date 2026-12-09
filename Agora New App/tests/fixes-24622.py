@@ -48,10 +48,12 @@ with sync_playwright() as pw:
     api(f'workspace/record?connectionId={ws}&contactId={contacto}',
         {'fields': {'lastName': 'Confirmada'}, 'requestId': uuid4().hex})
     assert cuenta(f'/contacts/{contacto}')['contact']['lastName'] == 'Confirmada'
+    api(f'workspace/record?connectionId={ws}&contactId={contacto}',
+        {'fields': {'assignedTo': 'u-paola'}, 'requestId': uuid4().hex})
 
     nuevo = api(f'workspace/opportunity/new?connectionId={ws}&contactId={contacto}',
                 {'name': f'Oportunidad {token}', 'pipelineId': 'p1', 'pipelineStageId': 's1',
-                 'monetaryValue': 5, 'requestId': uuid4().hex})['id']
+                 'monetaryValue': 5, 'assignedTo': 'u-admin', 'requestId': uuid4().hex})['id']
     assert cuenta(f'/opportunities/{nuevo}')['opportunity']['status'] == 'open'
     api(f'workspace/opportunity/edit?connectionId={ws}&opportunityId={nuevo}',
         {'monetaryValue': 12, 'requestId': uuid4().hex})
@@ -77,12 +79,16 @@ with sync_playwright() as pw:
     cuenta(f'/__rechaza-monto?id={nuevo}')
     api('workspace/ventas', venta, status=424)
     original = cuenta(f'/opportunities/{nuevo}')['opportunity']
-    assert original['status'] == 'lost' and original['monetaryValue'] == 12
+    assert original['status'] == 'lost' and original['monetaryValue'] == 12 and original['assignedTo'] == 'u-admin'
     assert api(f'workspace/ventas/contexto?oportunidadId={nuevo}')['venta'] is None
     cuenta('/__rechaza-monto')
     creada = api('workspace/ventas', venta)['venta']
     confirmada = cuenta(f'/opportunities/{nuevo}')['opportunity']
-    assert confirmada['status'] == 'won' and confirmada['monetaryValue'] == 35
+    assert confirmada['status'] == 'won' and confirmada['monetaryValue'] == 35 and confirmada['assignedTo'] == 'u-paola'
+    ejecutivo = pw.request.new_context()
+    ejecutivo_auth = sesion(ejecutivo, 'ejecutivo1.asocim@agora.test')
+    responsable = api('me', ctx=ejecutivo, auth=ejecutivo_auth)['id']
+    assert creada['vendedorId'] == responsable
 
     cuenta(f'/__rechaza-monto?id={nuevo}')
     api('workspace/ventas', {**venta, 'id': creada['id'], 'monto': 42}, 'PUT', status=424)
@@ -90,8 +96,32 @@ with sync_playwright() as pw:
     assert cuenta(f'/opportunities/{nuevo}')['opportunity']['monetaryValue'] == 35
     cuenta('/__rechaza-monto')
 
+    def crear_oportunidad(nombre, **campos):
+        return api(f'workspace/opportunity/new?connectionId={ws}&contactId={contacto}',
+                   {'name': f'{nombre} {token}', 'pipelineId': 'p1', 'requestId': uuid4().hex, **campos})['id']
+
+    por_ganar = crear_oportunidad('En gestión', assignedTo='u-admin')
+    consulta = f'workspace/opportunities?connectionId={ws}&contactId={contacto}'
+    assert por_ganar not in {o['id'] for o in api(consulta, ctx=ejecutivo, auth=ejecutivo_auth)['items']}
+    assert por_ganar in {o['id'] for o in api(consulta + '&paraGanar=1', ctx=ejecutivo, auth=ejecutivo_auth)['items']}
+    editar = f'workspace/opportunity/edit?connectionId={ws}&opportunityId={por_ganar}'
+    api(editar, {'status': 'won', 'name': 'Edición ajena', 'requestId': uuid4().hex},
+        ctx=ejecutivo, auth=ejecutivo_auth, status=403)
+    api(editar, {'status': 'won', 'monetaryValue': 29, 'requestId': uuid4().hex}, ctx=ejecutivo, auth=ejecutivo_auth)
+    ganada = cuenta(f'/opportunities/{por_ganar}')['opportunity']
+    assert ganada['status'] == 'won' and ganada['assignedTo'] == 'u-paola' and ganada['monetaryValue'] == 29
+
+    ganada_nueva = crear_oportunidad('Ganada nueva', status='won', monetaryValue=31)
+    ganada = cuenta(f'/opportunities/{ganada_nueva}')['opportunity']
+    assert ganada['status'] == 'won' and ganada['assignedTo'] == 'u-paola'
+    por_estado = crear_oportunidad('Cambiar estado')
+    api(f'workspace/opportunity/status?connectionId={ws}&opportunityId={por_estado}',
+        {'status': 'won', 'requestId': uuid4().hex})
+    ganada = cuenta(f'/opportunities/{por_estado}')['opportunity']
+    assert ganada['status'] == 'won' and ganada['assignedTo'] == 'u-paola'
+
     sin_cuenta = pw.request.new_context()
     sin_headers = sesion(sin_cuenta, 'ejecutivo1.streamingnet@agora.test')
     api('workspace/opportunity/status', {'status': 'lost'}, status=409, ctx=sin_cuenta, auth=sin_headers)
     api('workspace/record', {'fields': {'firstName': 'Cambio'}}, status=409, ctx=sin_cuenta, auth=sin_headers)
-print('PASS escrituras en la cuenta: crear y editar contacto, crear y editar oportunidad, Lost, asignación, Won y rechazos sin venta local.')
+print('PASS escrituras en la cuenta: Won con responsable del lead al crear, cerrar y registrar una venta, alcance del ejecutivo, Lost y rechazos sin venta local.')

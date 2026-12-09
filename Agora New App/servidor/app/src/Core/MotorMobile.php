@@ -356,7 +356,7 @@ final class MotorMobile {
   }catch(\Throwable){return null;}
  }
  /** La oportunidad y su contacto, leídos de la cuenta (y guardados en el espejo). */
- public static function oportunidadCuenta(DB $erp,array $config,int $tenant,string $id):array{
+ public static function oportunidadCuenta(DB $erp,array $config,int $tenant,string $id,bool $confirmarContacto=false):array{
   if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$id))Http::fail('Oportunidad inválida.');
   $c=self::conexion($erp,$config,$tenant);$g=new \GhlGateway();$espejo=new \Agora\Services\Espejo($erp,$tenant);
   try{$op=$g->execute($c,fn(\GhlClient $cl):array=>$cl->opportunity($id),false,true)['opportunity']??null;}/* 2.12.15 · [10]: lectura suave, un 404 no pausa la subcuenta */catch(\GhlApiException $e){if($e->status===404)Http::fail('La cuenta no encuentra esa oportunidad.',404);self::falla($e,'La venta');}catch(\Throwable $e){self::falla($e,'La venta');}
@@ -364,17 +364,27 @@ final class MotorMobile {
   if(isset($op['locationId'])&&$op['locationId']!==$c['location_id'])Http::fail('Esa oportunidad no es de esta subcuenta.',403);
   $espejo->oportunidad($op);
   $ct=null;$cid=(string)($op['contactId']??($op['contact']['id']??''));
-  if($cid!==''){try{$ct=$g->execute($c,fn(\GhlClient $cl):array=>$cl->contact($cid),false)['contact']??null;if(is_array($ct))$espejo->contacto($ct);}catch(\GhlCooldown $e){self::falla($e,'La venta');}catch(\Throwable){$ct=null;}}
+  if($cid!==''){
+   try{$ct=$g->execute($c,fn(\GhlClient $cl):array=>$cl->contact($cid),false,true)['contact']??null;}
+   catch(\GhlCooldown $e){self::falla($e,'La venta');}catch(\Throwable){$ct=null;}
+   if(($ct['id']??null)!==$cid||($ct['locationId']??null)!==$c['location_id'])$ct=null;
+   if($ct)$espejo->contacto($ct);
+  }
+  if($confirmarContacto&&!$ct)Http::fail('No se pudo confirmar el responsable del lead en la cuenta.',424);
   return ['op'=>$op,'contacto'=>is_array($ct)?$ct:null];
  }
- /** La cuenta recibe estado y monto juntos para evitar una ganada sin el valor de la venta. */
- public static function ganarEnCuenta(DB $erp,array $config,int $tenant,string $id,float $monto,array $actual):void{
+ /** Confirma responsable, estado y monto en la cuenta antes de guardar la venta. */
+ public static function ganarEnCuenta(DB $erp,array $config,int $tenant,string $id,float $monto,array $actual,string $responsable):void{
   $c=self::conexion($erp,$config,$tenant);
-  $cambios=['monetaryValue'=>$monto];
+  $cambios=['monetaryValue'=>$monto,'assignedTo'=>$responsable];
   if(($actual['status']??'')!=='won')$cambios['status']='won';
   $op=self::guardarMontoCuenta($c,$id,$cambios);
+  if(($op['assignedTo']??null)!==$responsable||($op['status']??null)!=='won')Http::fail('La cuenta no confirmó la asignación y el estado de la oportunidad.',424);
   (new \Agora\Services\Espejo($erp,$tenant))->oportunidad($op+$cambios+$actual);
-  try{\query("DELETE FROM directory_cache WHERE connection_id=? AND cache_key LIKE 'won:%'",[$tenant]);}catch(\Throwable){}
+  try{
+   \query("DELETE FROM directory_cache WHERE connection_id=? AND (cache_key LIKE 'won:%' OR cache_key LIKE 'board:%')",[$tenant]);
+   \query('DELETE FROM opportunity_cache WHERE connection_id=? AND contact_id=?',[$tenant,$op['contactId']??$actual['contactId']??'']);
+  }catch(\Throwable){}
  }
  /** Corrige el monto de una oportunidad de la cuenta antes de confirmar la edición de la venta. */
  public static function montoEnCuenta(DB $erp,array $config,int $tenant,string $id,float $monto):void{

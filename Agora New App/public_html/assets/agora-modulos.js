@@ -3064,7 +3064,7 @@
         let found, pipes;
         try {
           [found, pipes] = await Promise.all([
-            request2(`workspace/opportunities?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(c.id)}`),
+            request2(`workspace/opportunities?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(c.id)}&paraGanar=1`),
             request2(`workspace/pipelines?connectionId=${encodeURIComponent(connection)}`)
           ]);
         } catch (error) {
@@ -3080,7 +3080,7 @@
           return o && typeof o.monetaryValue === "number" && o.monetaryValue > 0 ? o.monetaryValue : "";
         };
         content.innerHTML = `<h2>¿Venta ganada?</h2>
-    <p class="dialog-copy">Se marca como <b>ganada</b> y cuenta en las ventas de este mes, en el tablero y en las de quien la tiene asignada. Si no tiene a nadie, pasa a ti.</p>
+    <p class="dialog-copy">La oportunidad se marca como <b>ganada</b> y se asigna a quien lleva el lead.</p>
     <form id="win-form" class="dialog-form">
      <label>Venta<select name="opportunity">${open2.map((o) => `<option value="${esc7(o.id)}"${o.id === chosen ? " selected" : ""}>${esc7(o.name || "Oportunidad sin nombre")}${o.stageName ? " · " + esc7(o.stageName) : ""}</option>`).join("")}<option value="new"${chosen === "new" ? " selected" : ""}>+ Nueva venta</option></select></label>
      <div id="win-new" ${chosen === "new" ? "" : "hidden"}>
@@ -3109,7 +3109,7 @@
             result.textContent = "Esta cuenta no tiene embudos donde guardar la venta.";
             return;
           }
-          const payload = target === "new" ? { name: form.elements.name.value.trim() || "Venta · " + name(c), pipelineId: form.elements.pipeline?.value || pipelines[0].id, status: "won", monetaryValue: value } : { status: "won", monetaryValue: value, claimIfUnassigned: true };
+          const payload = target === "new" ? { name: form.elements.name.value.trim() || "Venta · " + name(c), pipelineId: form.elements.pipeline?.value || pipelines[0].id, status: "won", monetaryValue: value } : { status: "won", monetaryValue: value };
           const where = target === "new" ? `workspace/opportunity/new?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(c.contactId)}` : `workspace/opportunity/edit?connectionId=${encodeURIComponent(connection)}&opportunityId=${encodeURIComponent(target)}`;
           const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(where + JSON.stringify(payload)));
           const storageKey = "agora-win:" + Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -3946,14 +3946,7 @@
       if(edit)edit.onclick=()=>{contactNotice='';editing=true;show();animateFichaContent(panel,'#live-edit-cancel')};
       // Agora New App 2.12.13: «¿Venta ganada?» también en la ficha del contacto (mismo paso que la Bandeja).
       const win=panel.querySelector('#record-win');
-      if(win)win.onclick=async()=>{
-        win.disabled=true;const status=panel.querySelector('#record-status');status.textContent='Buscando sus oportunidades…';
-        try{
-          const {conversation}=await request(`workspace/contact-conversation?connectionId=${encodeURIComponent(connection)}`,'POST',{contactId:selected});
-          if(!active())return;status.textContent='';
-          window.agoraGanar({connection,conversationId:conversation.id,contactId:selected,nombre:contact.name});
-        }catch(error){status.textContent=friendly(error)}finally{win.disabled=false}
-      };
+      if(win)win.onclick=()=>window.agoraGanar({connection,contactId:selected,nombre:contact.name});
       const write=panel.querySelector('#record-message');
       if(write)write.onclick=async()=>{
         write.disabled=true;const status=panel.querySelector('#record-status');status.textContent='Abriendo la conversación…';

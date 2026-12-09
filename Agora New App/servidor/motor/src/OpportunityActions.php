@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__.'/GhlGateway.php';
 require_once __DIR__.'/PipelineDirectory.php';
 require_once __DIR__.'/ContactActions.php';
+require_once __DIR__.'/ContactProfile.php';
 
 /**
  * Creating an opportunity, editing it, moving it to another stage, changing its
@@ -20,7 +21,7 @@ final class OpportunityActions {
     public function __construct(private readonly GhlGateway $gateway=new GhlGateway(),private readonly ?PipelineDirectory $pipelines=null) {}
 
     /** Opens an opportunity for a contact the member is already allowed to see. */
-    public function create(array $connection,string $contactId,array $membership,array $input):array {
+    public function create(array $connection,string $contactId,array $membership,array $input,array $contact=[]):array {
         if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contactId))throw new ActionProblem('invalid_contact',422,'Actualiza la ficha antes de continuar.');
         $name=self::text($input['name']??null,190);
         if($name===null)throw new ActionProblem('invalid_opportunity_name',422,'Escribe un nombre de hasta 190 caracteres para la oportunidad.');
@@ -42,7 +43,7 @@ final class OpportunityActions {
         $assignee=$this->assignee($connection,$input,$membership,true);
         if(($membership['can_assign']??false)!==true&&$assignee!==''&&$assignee!==null&&$assignee!==($membership['self_id']??$membership['external_user_id']??null))throw new ActionProblem('assign_forbidden',403,'Sólo los administradores de esta subcuenta pueden elegir otro responsable.');
         if($assignee!==null&&$assignee!=='')$payload['assignedTo']=$assignee;
-        if(!isset($payload['assignedTo'])&&$payload['status']==='won'&&is_string($membership['self_id']??null))$payload['assignedTo']=$membership['self_id'];
+        if($payload['status']==='won')$payload['assignedTo']=self::responsableGanada($contact['assignedTo']??null,$payload['assignedTo']??null,$membership['self_id']??null);
         $result=$this->run($connection,$contactId,$membership,$input,'create',$payload,
             fn(GhlClient $client):array=>$client->createOpportunity($payload),$contactId);
         if(is_string($result['id']??null))self::remember($connection,$result['id'],$payload['status'],(float)($payload['monetaryValue']??0),$payload['assignedTo']??null,true);
@@ -56,7 +57,15 @@ final class OpportunityActions {
      * touch an opportunity that is not theirs.
      */
     public function update(array $connection,string $opportunityId,array $membership,array $input):array {
-        $current=$this->record($connection,$opportunityId,$membership);
+        $ganada=($input['status']??null)==='won';
+        $soloCierre=$ganada&&!array_intersect(['name','pipelineId','pipelineStageId','assignedTo'],array_keys($input));
+        $current=$this->record($connection,$opportunityId);
+        $contactId=$current['contactId']??($current['contact']['id']??null);
+        $contacto=$ganada&&self::identifier($contactId)!==null?(new ContactProfile($this->gateway))->get($connection,$contactId,true):[];
+        $yo=$membership['external_user_id']??null;
+        if(($membership['capabilities']['assignedDataOnly']??false)===true
+            &&(!$yo||($current['assignedTo']??null)!==$yo)&&!($yo&&$soloCierre&&($current['status']??null)==='open'&&($contacto['assignedTo']??null)===$yo))
+            throw new ActionProblem('opportunity_not_assigned',403,'Esa oportunidad no está asignada a ti.');
         $payload=[];
         if(array_key_exists('name',$input)) {
             $name=self::text($input['name'],190);
@@ -81,20 +90,22 @@ final class OpportunityActions {
                 $payload['assignedTo']=$assignee;
             }
         }
-        // «¿Venta ganada?»: si nadie la tenía asignada, pasa a quien la cierra,
-        // para que cuente en sus ventas del mes.
-        if(($input['claimIfUnassigned']??false)===true&&!array_key_exists('assignedTo',$payload)&&empty($current['assignedTo'])&&is_string($membership['self_id']??null))
-            $payload['assignedTo']=$membership['self_id'];
         if(array_key_exists('status',$input)) {
             $status=self::state($input['status']);
             if($status!==($current['status']??null))$payload['status']=$status;
         }
+        if($ganada)$payload['assignedTo']=self::responsableGanada($contacto['assignedTo']??null,$payload['assignedTo']??($current['assignedTo']??null),$membership['self_id']??null);
         if($payload===[])throw new ActionProblem('nothing_to_change',422,'No has cambiado nada en la oportunidad.');
         $result=$this->run($connection,$opportunityId,$membership,$input,'update',$payload,
-            fn(GhlClient $client):array=>$client->updateOpportunity($opportunityId,$payload),$current['contactId']??null);
+            fn(GhlClient $client):array=>$client->updateOpportunity($opportunityId,$payload),$contactId,$ganada);
         self::remember($connection,$opportunityId,$payload['status']??($current['status']??null),
             (float)($payload['monetaryValue']??($current['monetaryValue']??0)),$payload['assignedTo']??($current['assignedTo']??null),isset($payload['status']));
         return $result;
+    }
+
+    public static function responsableGanada(mixed $lead,mixed $oportunidad,mixed $quienCierra):string {
+        return self::identifier($lead)??self::identifier($oportunidad)??self::identifier($quienCierra)
+            ??throw new ActionProblem('won_without_assignee',422,'Asigna el lead a un ejecutivo antes de marcar la oportunidad como ganada.');
     }
 
     /**
@@ -111,10 +122,11 @@ final class OpportunityActions {
         } catch(PDOException $e) {}
     }
 
-    /** Changes only the status, through the endpoint published for it. */
+    /** A win updates the opportunity and its owner together. Other statuses use the status endpoint. */
     public function status(array $connection,string $opportunityId,array $membership,array $input):array {
-        $current=$this->record($connection,$opportunityId,$membership);
         $status=self::state($input['status']??null);
+        if($status==='won')return $this->update($connection,$opportunityId,$membership,['status'=>'won','requestId'=>$input['requestId']??null]);
+        $current=$this->record($connection,$opportunityId,$membership);
         if($status===($current['status']??null))throw new ActionProblem('nothing_to_change',422,'La oportunidad ya está en ese estado.');
         $payload=['status'=>$status];
         $result=$this->run($connection,$opportunityId,$membership,$input,'status',$payload,
@@ -124,7 +136,7 @@ final class OpportunityActions {
     }
 
     /** The opportunity as the account has it, checked against this connection. */
-    private function record(array $connection,string $opportunityId,array $membership):array {
+    private function record(array $connection,string $opportunityId,array $membership=[]):array {
         if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$opportunityId))throw new ActionProblem('invalid_opportunity',422,'Selecciona una oportunidad válida.');
         try {$response=$this->gateway->execute($connection,fn(GhlClient $client)=>$client->opportunity($opportunityId),false);}
         catch(GhlCooldown $e){throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);}
@@ -174,7 +186,7 @@ final class OpportunityActions {
      * Shared guard: permission, one attempt per key, no identical repeat while a
      * previous one is unresolved, and the stored context dropped on success.
      */
-    private function run(array $connection,string $subject,array $membership,array $input,string $action,array $payload,Closure $operation,?string $contactId):array {
+    private function run(array $connection,string $subject,array $membership,array $input,string $action,array $payload,Closure $operation,?string $contactId,bool $confirmarGanada=false):array {
         if(($membership['capabilities']['editOpportunities']??false)!==true)throw new ActionProblem('action_forbidden',403,'Tu usuario puede consultar oportunidades, pero no modificarlas.');
         if($connection['status']!=='connected')throw new ActionProblem('connection_unverified',422,'Comprueba la conexión antes de continuar.');
         $request=$input['requestId']??null;
@@ -196,6 +208,11 @@ final class OpportunityActions {
             query("INSERT INTO opportunity_action_attempts(connection_id,request_id,subject_id,action,request_hash,state) VALUES(?,?,?,?,?,'running')",[$id,$request,$subject,$action,$hash]);
             try {
                 $response=$this->gateway->execute($connection,$operation,false);
+                if($confirmarGanada||($payload['status']??null)==='won'){
+                    $saved=$response['opportunity']??[];
+                    if(self::identifier($saved['id']??null)===null||($action!=='create'&&$saved['id']!==$subject)
+                        ||($saved['status']??null)!=='won'||($saved['assignedTo']??null)!==$payload['assignedTo'])throw $this->unknown();
+                }
                 $result=self::identifier($response['opportunity']['id']??null)??($action==='create'?null:$subject);
                 query("UPDATE opportunity_action_attempts SET state='accepted',result_id=?,error_code=NULL WHERE connection_id=? AND request_id=?",[$result,$id,$request]);
                 // The panel and the board must show the new state, not what was stored.
