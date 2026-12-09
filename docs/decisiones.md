@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.24 · Baja de usuarios (usuario, 9 dic).** La baja elimina primero al usuario de la cuenta conectada y luego de Ágora. El reparto de los leads de los últimos 14 días es opcional, por turnos entre ejecutivos activos y enlazados de esa subcuenta. Una cuenta compartida con otras subcuentas requiere revisión del dueño.
+
 - **2.46.23 · Entrar como (usuario, 9 dic).** Las acciones respetan permisos y alcance de la persona representada. Cada entrada caduca a las dos horas y vincula las escrituras de esa pestaña con su sesión. La gestión del acceso personal se hace desde la cuenta propia.
 
 - **2.46.22 · CRM (usuario, 9 dic).** La acción se escribe en la cuenta al confirmar. Se respeta la cuota y se distingue una pausa de una confirmación o un rechazo.

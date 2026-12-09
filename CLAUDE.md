@@ -28,7 +28,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 ## Git y entregas
 
 - Rama de trabajo `ccr-78b82221-4a0crl`. Sube los cambios probados con `git push -u origin ccr-78b82221-4a0crl`. Espera la autorización explícita del usuario antes de actualizar `main`.
-- **Estado verificado el 9 dic 2026.** ERP 2.46.23 en la rama de trabajo, con paquete y pruebas locales. `main` sigue en 2.46.3. La instalación y la verificación en producción están pendientes.
+- **Estado verificado el 9 dic 2026.** ERP 2.46.24 en la rama de trabajo, con paquete y pruebas locales. `main` sigue en 2.46.3. La instalación y la verificación en producción están pendientes.
 - Los commits terminan con las líneas de atribución que indique el sistema. No pongas el nombre del modelo en código ni documentos.
 - Cada versión se entrega como **ZIP + `.sha256`**, se borra del repo el ZIP anterior (`git rm`) y se envía con SendUserFile. El manual PDF va aparte.
 
@@ -38,7 +38,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 |---|---|---|
 | Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android. **Soporte terminado el 2 dic 2026** | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia). **El producto activo** |
 | Dónde | Ya no sirve: nueva.agoradigital.app abre el ERP (`nueva.sh`; Mobile guardado en `public_html-mobile`) | Producción: mi.agoradigital.app y nueva.agoradigital.app (copia automática). Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
-| Versión | **1.10.39** | **2.46.23** |
+| Versión | **1.10.39** | **2.46.24** |
 | Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `public_html/assets/agora-app.js` (un archivo grande, se va a refactorizar), `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |

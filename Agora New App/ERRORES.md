@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.24 · Usuarios externos tras una baja.** Agencia y Usuarios y roles ahora usan el mismo flujo de eliminación en la cuenta conectada. Si la cuenta rechaza la operación, la baja local queda pendiente.
+
 - **2.46.23 · Entrar como impedía guardar.** Las operaciones permitidas por el rol representado se guardan desde la vista delegada. Si vence la sesión o cambia en otra pestaña, el ERP pide recargar antes de guardar.
 
 - **2.46.22 · Contactos y Oportunidades.** Las escrituras del CRM requieren conexión en producción. Si la cuenta rechaza el monto, el ERP conserva el importe anterior y no confirma la venta nueva.

@@ -7,8 +7,7 @@ use Agora\Core\{DB,Http,MotorMobile};
  * 2.22.0 · Personas de Ágora en la cuenta (pedido del usuario). Al invitar a alguien desde Usuarios y roles, Ágora la crea también
  * en la cuenta de la subcuenta con el rol y los permisos que corresponden a su rol de Ágora, y la deja enlazada. Si su correo ya
  * está en la cuenta, no se duplica: se enlaza y se le ajustan los permisos.
- * Al cambiar el rol se ajustan sus permisos; al suspenderla o borrarla de Ágora se le QUITAN los permisos en la cuenta pero no se
- * borra (decisión del usuario: «opción B», reversible y sin conversaciones huérfanas). Al reactivarla se le devuelven.
+ * Al cambiar el rol se ajustan sus permisos. Al suspenderla se le quitan y al reactivarla se le devuelven.
  * La clave de la cuenta es al azar y no se guarda ni se muestra: si la persona necesita entrar a la cuenta, usa «olvidé mi clave» allí.
  * Nunca lanza por un fallo de la cuenta: devuelve ['ok'=>false,'mensaje'=>…] para que Ágora siga y la pantalla lo diga.
  * Necesita el permiso users.write en la integración de la subcuenta.
@@ -107,7 +106,7 @@ final class UsuariosCuenta{
    return ['ok'=>true,'accion'=>'creada','sinCorreo'=>$sinCorreo,'mensaje'=>$sinCorreo?'Creada en la cuenta con los permisos de su rol y enlazada, sin correo de bienvenida de la cuenta.':'Creada en la cuenta con los permisos de su rol y enlazada.'];
   }catch(\Throwable $e){return ['ok'=>false,'accion'=>null,'mensaje'=>$this->motivo($e,'El alta')];}
  }
- /** Ajusta en la cuenta los permisos de alguien ya enlazado (cambio de rol, suspensión, reactivación o baja). Sin enlace, no hace nada. */
+ /** Ajusta en la cuenta los permisos de alguien ya enlazado. Sin enlace, no hace nada. */
  public function ajustar(int $tenant,array $u,?bool $activo=null,string $que='El cambio'):?array{
   $e=(new UserLinks($this->db))->forUser($tenant,$u);if(!$e)return null;
   $c=$this->conexion($tenant);if(!$c)return null;
@@ -115,6 +114,116 @@ final class UsuariosCuenta{
   try{$this->llamar($c,fn(\GhlClient $cl):array=>$cl->updateUser((string)$e['id'],['role'=>$rol,'type'=>'account','permissions'=>$permisos]));
    return ['ok'=>true,'mensaje'=>($activo??(bool)$u['active'])?'Permisos actualizados también en la cuenta.':'En la cuenta se le quitaron los permisos (sigue creada).'];}
   catch(\Throwable $x){return ['ok'=>false,'mensaje'=>$this->motivo($x,$que)];}
+ }
+ /** Ejecuta una tanda de la baja. Solo guarda el avance de la operación, sin copiar la lista de contactos. */
+ public function baja(int $tenant,array $u,bool $reasignar,bool $esDueno):array{
+  $id=(int)$u['id'];$llave='usuarios.baja.'.$id;$lock='agora-baja-usuario:'.$id;
+  if(!(int)($this->db->one('SELECT GET_LOCK(?,0) AS ok',[$lock])['ok']??0))Http::fail('Ya se está procesando la baja de este usuario.',409);
+  try{
+   if(!$this->db->one('SELECT id FROM agora_users WHERE id=? AND local_tenant_id=?',[$id,$tenant]))Http::fail('El usuario ya fue eliminado.',404);
+   $avance=$this->db->setting($tenant,$llave,null);
+   $enlace=$this->db->one('SELECT external_user_id FROM agora_user_links WHERE tenant_id=? AND user_id=?',[$tenant,$id]);
+   $c=$this->conexion($tenant);
+   if(!$c){
+    if($avance||$enlace||MotorMobile::conectada($this->db,$tenant)||(new UserLinks($this->db))->forUser($tenant,$u))
+     Http::fail('La cuenta no está disponible. Restablece la conexión para completar la baja.',409);
+    return $this->terminarBaja($tenant,$id,$llave,0,false);
+   }
+   if($avance&&$avance['reasignar']!==$reasignar){
+    if($avance['total']||$avance['pendiente']||isset($avance['borrando']))Http::fail('La baja ya está en curso. Elige la misma opción de reasignación para continuar.',409);
+    $avance['reasignar']=$reasignar;$this->db->saveSetting($tenant,$llave,$avance);
+   }
+   if($avance&&$avance['subcuenta']!==$c['location_id'])Http::fail('La conexión de la subcuenta cambió durante la baja.',409);
+   if($avance&&$enlace&&$avance['externo']!==$enlace['external_user_id'])Http::fail('El enlace del usuario cambió durante la baja.',409);
+   if(!$avance){
+    $ext=$enlace['external_user_id']??null;
+    if(!$ext){
+     $r=$this->llamar($c,fn(\GhlClient $cl):array=>$cl->locationUsers($c['location_id']));
+     if(!is_array($r['users']??null))Http::fail('La cuenta no confirmó la lista de usuarios.',424);
+     $coinciden=array_values(array_filter($r['users'],fn($x)=>is_array($x)&&strcasecmp((string)($x['email']??''),(string)$u['email'])===0));
+     if(count($coinciden)>1)Http::fail('Hay varias personas con ese correo. Verifica primero el enlace del usuario.',409);
+     if(!$coinciden)return $this->terminarBaja($tenant,$id,$llave,0,false);
+     $ext=$coinciden[0]['id']??null;
+    }
+    if(!is_string($ext)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$ext))Http::fail('La cuenta no confirmó la identidad de la persona.',424);
+    if($this->db->one('SELECT 1 FROM agora_user_links WHERE external_user_id=? AND user_id<>?',[$ext,$id]))
+     Http::fail('Esta persona también está enlazada a otro usuario de Ágora. Un dueño debe revisar sus accesos.',409);
+    if(!$this->verificarBaja($c,$ext,$id,$esDueno))return $this->terminarBaja($tenant,$id,$llave,0,true);
+    $avance=['externo'=>$ext,'subcuenta'=>$c['location_id'],'reasignar'=>$reasignar,'desde'=>time()-14*86400,'hasta'=>time()+1,'total'=>0,'pendiente'=>null];
+    $this->db->saveSetting($tenant,$llave,$avance);
+   }
+   if($reasignar&&!isset($avance['borrando'])){
+    if($this->repartirBaja($c,$tenant,$id,$llave,$avance))return ['ok'=>true,'pendiente'=>true,'reasignados'=>$avance['total']];
+   }
+   $ext=$avance['externo'];
+   if($this->verificarBaja($c,$ext,$id,$esDueno)){
+    $avance['borrando']=true;$this->db->saveSetting($tenant,$llave,$avance);
+    $r=$this->llamar($c,fn(\GhlClient $cl):array=>$cl->deleteUser($ext));
+    if($r!==[]&&($r['succeeded']??false)!==true)Http::fail('La cuenta no confirmó que se eliminó al usuario.',424);
+   }elseif(!isset($avance['borrando']))Http::fail('El usuario dejó de aparecer en la cuenta durante la baja. Revisa sus asignaciones.',409);
+   return $this->terminarBaja($tenant,$id,$llave,$avance['total'],true);
+  }catch(\GhlCooldown $e){
+   header('Retry-After: '.$e->retryAfter);Http::fail('La cuenta pidió una pausa. El avance se conserva.',429);
+  }catch(\GhlApiException $e){
+   if($e->status===429){header('Retry-After: '.max(30,$e->retryAfter));Http::fail('La cuenta pidió una pausa. El avance se conserva.',429);}
+   Http::fail(in_array($e->status,[401,403],true)?'La cuenta rechazó la baja por permisos. Revisa la conexión.':'La cuenta detuvo la baja. Reintenta para continuar desde el último cambio confirmado.',424);
+  }finally{$this->db->one('SELECT RELEASE_LOCK(?)',[$lock]);}
+ }
+ /** El borrado en la cuenta afecta al usuario completo. Comprueba en vivo que solo pertenezca a esta subcuenta. */
+ private function verificarBaja(array $c,string $id,int $local,bool $esDueno):bool{
+  try{$u=$this->llamar($c,fn(\GhlClient $cl):array=>$cl->user($id));}
+  catch(\GhlApiException $e){if($e->status===404)return false;throw $e;}
+  $roles=$u['roles']??[];
+  if(($u['id']??null)!==$id||($roles['type']??null)!=='account'||($roles['locationIds']??null)!==[$c['location_id']])
+   Http::fail('No se pudo confirmar que el usuario pertenezca únicamente a esta subcuenta. Un dueño debe revisar sus accesos.',409);
+  if(!$esDueno&&($roles['role']??null)!=='user')Http::fail('Solo un dueño puede eliminar a alguien de Administración en la cuenta.',403);
+  if(!empty($u['email'])&&$this->db->one('SELECT id FROM agora_users WHERE email=? AND id<>?',[$u['email'],$local]))
+   Http::fail('Ese correo corresponde a otra persona en Ágora. Verifica el enlace antes de eliminar.',409);
+  return true;
+ }
+ private function repartirBaja(array $c,int $tenant,int $id,string $llave,array &$avance):bool{
+  $origen=$avance['externo'];
+  if($avance['pendiente'])$this->confirmarReparto($c,$tenant,$llave,$avance);
+  $f=[['field'=>'assignedTo','operator'=>'eq','value'=>$origen],
+      ['field'=>'dateAdded','operator'=>'range','value'=>['gt'=>gmdate('Y-m-d\TH:i:s\Z',$avance['desde']-1),'lt'=>gmdate('Y-m-d\TH:i:s\Z',$avance['hasta'])]]];
+  $r=$this->llamar($c,fn(\GhlClient $cl):array=>$cl->searchContacts($c['location_id'],$f,1,3,null,[['field'=>'dateAdded','direction'=>'desc']]));
+  $contactos=$r['contacts']??null;
+  if(!is_array($contactos)||count($contactos)>3||(!$contactos&&(int)($r['total']??0)>0))Http::fail('La cuenta no confirmó la búsqueda de leads.',424);
+  if(!$contactos)return false;
+  $equipo=$this->db->all("SELECT id,email FROM agora_users WHERE local_tenant_id=? AND id<>? AND active=1 AND role='EJECUTIVO' ORDER BY id",[$tenant,$id]);
+  $enlaces=(new UserLinks($this->db))->forUsers($tenant,$equipo);
+  $vivos=$this->llamar($c,fn(\GhlClient $cl):array=>$cl->locationUsers($c['location_id']));
+  if(!is_array($vivos['users']??null))Http::fail('La cuenta no confirmó el equipo para el reparto.',424);
+  $destinos=array_values(array_intersect(array_diff(array_unique(array_column($enlaces,'id')),[$origen]),array_column($vivos['users'],'id')));
+  if(!$destinos)Http::fail('Hace falta al menos un ejecutivo activo y enlazado en esta subcuenta para repartir los leads.',409);
+  foreach($contactos as $ct){
+   $cid=$ct['id']??'';$fecha=strtotime((string)($ct['dateAdded']??''));
+   if(!is_string($cid)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$cid)||($ct['locationId']??null)!==$c['location_id']
+    ||($ct['assignedTo']??null)!==$origen||$fecha===false||$fecha<$avance['desde']||$fecha>=$avance['hasta'])
+    Http::fail('La cuenta devolvió un lead fuera del reparto solicitado. Se detuvo la baja.',424);
+   $destino=$destinos[$avance['total']%count($destinos)];
+   $avance['pendiente']=['id'=>$cid,'destino'=>$destino];$this->db->saveSetting($tenant,$llave,$avance);
+   $this->confirmarReparto($c,$tenant,$llave,$avance);
+  }
+  return true;
+ }
+ private function confirmarReparto(array $c,int $tenant,string $llave,array &$avance):void{
+  ['id'=>$id,'destino'=>$destino]=$avance['pendiente'];
+  $r=$this->llamar($c,fn(\GhlClient $cl):array=>$cl->contact($id));$ct=$r['contact']??[];
+  if(($ct['id']??null)!==$id||($ct['locationId']??null)!==$c['location_id'])Http::fail('La cuenta no confirmó ese lead.',424);
+  if(($ct['assignedTo']??null)===$avance['externo']){
+   $r=$this->llamar($c,fn(\GhlClient $cl):array=>$cl->updateContact($id,['assignedTo'=>$destino]));$ct=$r['contact']??[];
+   if(($ct['id']??null)!==$id||($ct['assignedTo']??null)!==$destino)Http::fail('La cuenta no confirmó la nueva asignación.',424);
+  }
+  if(($ct['assignedTo']??null)===$destino)$avance['total']++;
+  $avance['pendiente']=null;$this->db->saveSetting($tenant,$llave,$avance);
+ }
+ private function terminarBaja(int $tenant,int $id,string $llave,int $total,bool $cuenta):array{
+  $this->db->transaction(function()use($tenant,$id,$llave){
+   (new Borrado($this->db))->usuario($tenant,$id);
+   $this->db->run('DELETE FROM agora_settings WHERE tenant_id=? AND setting_key=?',[$tenant,$llave]);
+  });
+  return ['ok'=>true,'pendiente'=>false,'reasignados'=>$total,'eliminadoEnCuenta'=>$cuenta];
  }
  /**
   * 2.44.0 · Dirección con la que se crea a la persona en la cuenta para que no le llegue su correo de bienvenida.

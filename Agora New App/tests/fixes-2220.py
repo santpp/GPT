@@ -119,10 +119,10 @@ try:
                 ok(pg.evaluate('document.documentElement.scrollWidth')<=w and not pg.errs,f'{w}px: sin desborde ni errores {pg.errs[:2]}')
                 pg.close()
         finally:br.close()
-    # ---------- eliminar: opción B ----------
+    # ---------- eliminar en Ágora y en la cuenta ----------
     st,q=adm.call('workspace/usuarios/borrar/desafio','POST',{'id':r2['id']})
     st,x=adm.call('workspace/usuarios','DELETE',{'id':r2['id'],'token':q['token'],'respuesta':resolver(q['pregunta'])})
-    u=en_cuenta('carla.inv2@agora.test');ok(st==200 and u and encendidos(u)==['assignedDataOnly'],'eliminar de Ágora la deja creada en la cuenta, sin permisos (opción B)')
+    u=en_cuenta('carla.inv2@agora.test');ok(st==200 and x.get('eliminadoEnCuenta') and not u,'la baja elimina a la persona también en la cuenta')
 finally:
     limpiar();duena.call('agency/correo','PUT',{'connectionId':None});borrar_pruebas()
     ok(sql("select count(*) from agora_users where email like '%.inv%@agora.test'").strip()=='0','se borran las personas de prueba y el canal queda apagado')

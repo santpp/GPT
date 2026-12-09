@@ -123,6 +123,12 @@ class H(BaseHTTPRequestHandler):
             nu={'id':'u-n'+__import__('uuid').uuid4().hex[:10],'name':b['firstName']+' '+b['lastName'],'firstName':b['firstName'],'lastName':b['lastName'],'email':b['email'],'roles':{'type':b['type'],'role':b['role'],'locationIds':b['locationIds']},'permissions':b.get('permissions',{}),'_companyId':b['companyId'],'_lang':b.get('platformLanguage')}
             USERS.append(nu);return self.out(201,{k:v for k,v in nu.items() if not k.startswith('_')})
         mu=re.match(r'^/users/([\w-]+)$',p)
+        if mu and m in ('GET','DELETE'):
+            x=next((x for x in USERS if x['id']==mu.group(1)),None)
+            if not x:return self.out(404,{'message':'User not found'})
+            if m=='GET':return self.out(200,x)
+            USERS.remove(x)
+            return self.out(200,{'succeeded':True})
         if mu and m=='PUT':
             x=next((x for x in USERS if x['id']==mu.group(1)),None)
             if not x:return self.out(400,{'message':'User not found'})
@@ -191,9 +197,20 @@ class H(BaseHTTPRequestHandler):
             items.sort(key=lambda c:c.get('dateAdded',''),reverse=True)
             if PRUEBA_CONTRATOS and b.get('query')=='Consulta fallida':return self.out(403,{'message':'Missing scope'})
             items=casos_contratos(b.get('query',''),items)
-            return self.out(200,{'contacts':items,'total':len(items)})
+            total=len(items)
+            limit=int(b.get('pageLimit') or total or 1)
+            offset=(int(b.get('page') or 1)-1)*limit
+            return self.out(200,{'contacts':items[offset:offset+limit],'total':total})
+        if p=='/__baja-contacto' and m=='POST':
+            cid=b['id'];cto=contacto_contrato(cid,'Lead ficticio',responsable=b['assignedTo'])
+            cto['dateAdded']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-b['dias']*86400))
+            CONTACTS[cid]=cto
+            return self.out(201,cto)
+        if p=='/__baja-rechazar' and m=='POST':
+            H.baja_rechazada=b.get('id');return self.out(200,{'ok':True})
         m2=re.match(r'^/contacts/([\w-]+)$',p)
         if m2 and m2.group(1) in CONTACTS:
+            if m=='PUT' and getattr(H,'baja_rechazada',None)==m2.group(1):return self.out(403,{'message':'Missing scope'})
             if m=='PUT':CONTACTS[m2.group(1)].update({k:v for k,v in b.items() if k in('firstName','lastName','email','phone','assignedTo')});return self.out(200,{'contact':CONTACTS[m2.group(1)]})
             return self.out(200,{'contact':CONTACTS[m2.group(1)]})
         m3=re.match(r'^/contacts/([\w-]+)/tasks$',p)

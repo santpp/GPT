@@ -453,20 +453,30 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 const busy = (btn, on, label) => { if (!btn) return; if (on) { btn.dataset.l = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spin" aria-hidden="true"></span>${esc(label || 'Un momento…')}`; } else { btn.disabled = false; if (btn.dataset.l) btn.innerHTML = btn.dataset.l; } };
 /* 2.17.0 · Confirmación para lo que no tiene vuelta atrás: hay que resolver una operación aritmética.
    La pregunta la hace el servidor (firmada) y el servidor vuelve a comprobar la respuesta. */
-async function confirmarOperacion({titulo, aviso, consecuencias = [], pedir, hacer, boton = 'Eliminar'}) {
+async function confirmarOperacion({titulo, aviso, consecuencias = [], pedir, hacer, boton = 'Eliminar', campos = ''}) {
   let d; try { d = await pedir(); } catch (x) { toast(x.message); return; }
   const s = openModal(modalHead(esc(titulo)) + `<div class="op-conf"><p class="op-aviso">${aviso}</p>${consecuencias.length ? `<ul class="op-lista">${consecuencias.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+    ${campos}
     <label class="fld">Para confirmar, resuelve: <b class="op-preg">${esc(d.pregunta)}</b><input name="respuesta" inputmode="numeric" autocomplete="off" pattern="-?[0-9]*" maxlength="5" placeholder="Resultado"></label>
     <p class="fld-err" role="alert"></p><div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-danger" type="button" data-ok disabled>${esc(boton)}</button></div></div>`);
-  const inp = s.querySelector('input'), ok = s.querySelector('[data-ok]'), err = s.querySelector('.fld-err');
-  inp.focus();
-  inp.addEventListener('input', () => { ok.disabled = !/^-?\d+$/.test(inp.value.trim()); err.textContent = ''; });
+  const inp = s.querySelector('[name="respuesta"]'), ok = s.querySelector('[data-ok]'), err = s.querySelector('.fld-err');
+  const opcion = s.querySelector('select[required]');
+  (opcion || inp).focus();
+  const validar = () => { ok.disabled = (opcion && !opcion.value) || !/^-?\d+$/.test(inp.value.trim()); err.textContent = ''; };
+  inp.addEventListener('input', validar);
+  opcion?.addEventListener('change', validar);
   inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !ok.disabled) ok.click(); });
   ok.onclick = async () => {
-    busy(ok, true, 'Eliminando…');
-    try { await hacer(d.token, inp.value.trim()); closeModal(); }
+    const respuesta = inp.value.trim();
+    busy(ok, true, 'Procesando…');
+    inp.disabled = true;
+    if (opcion) opcion.disabled = true;
+    try { await hacer(d.token, respuesta, s); if (modal === s) closeModal(); }
     catch (x) {
+      if (modal !== s) return;
       busy(ok, false); err.textContent = x.message;
+      inp.disabled = false;
+      if (opcion) opcion.disabled = false;
       // una respuesta mala o vencida pide una operación nueva
       try { const n = await pedir(); d.token = n.token; d.pregunta = n.pregunta; s.querySelector('.op-preg').textContent = n.pregunta; inp.value = ''; ok.disabled = true; inp.focus(); } catch {}
     }
@@ -5115,7 +5125,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.23').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.24').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -6000,12 +6010,32 @@ function usuarioBorrar(u, {cuentaId, alTerminar} = {}) {
   confirmarOperacion({
     titulo: 'Eliminar usuario', boton: 'Eliminar usuario',
     aviso: `Vas a borrar a <b>${esc(u.nombre)}</b> (${esc(u.correo || '')}). <b>No se puede deshacer.</b> Si solo quieres que deje de entrar, usa «Suspender».`,
-    consecuencias: ['Se cierran sus sesiones y pierde el acceso.', 'Sus ventas, contratos y registros se conservan, sin responsable.', ...(!desdeAgencia && u.enlace ? ['En la cuenta sigue creada, pero sin permisos (sus conversaciones no quedan huérfanas).'] : []), 'Queda anotado en la auditoría de la subcuenta.'],
+    consecuencias: ['Si tiene usuario en la cuenta conectada, se elimina allí primero.', 'Se cierran sus sesiones en Ágora. Sus ventas y contratos se conservan.'],
+    campos: `<label class="fld">¿Reasignar los leads de los últimos 14 días?<select name="reasignar" required><option value="">Elige una opción</option><option value="si">Sí, repartir por turnos entre los ejecutivos</option><option value="no">No, eliminar sin reasignar</option></select></label><p class="bx-help" data-avance role="status" aria-live="polite"></p>`,
     pedir: () => desdeAgencia ? agoraApi('agency/users/borrar/desafio', {method: 'POST', body: {accountId: cuentaId, userId: u.id}}) : agoraApi('workspace/usuarios/borrar/desafio', {method: 'POST', body: {id: u.id}}),
-    hacer: async (token, respuesta) => {
-      if (desdeAgencia) await agoraApi('agency/users/borrar', {method: 'POST', body: {accountId: cuentaId, userId: u.id, token, respuesta}});
-      else { const r = await agoraApi('workspace/usuarios', {method: 'DELETE', body: {id: u.id, token, respuesta}}); if (r?.cuenta) { cuentaAviso(r.cuenta, `Se eliminó a ${u.nombre}.`); await alTerminar?.(); return; } }
-      toast(`Se eliminó a ${u.nombre}.`); await alTerminar?.();
+    hacer: async (token, respuesta, s) => {
+      const reasignar = s.querySelector('[name="reasignar"]').value === 'si';
+      const avance = s.querySelector('[data-avance]');
+      const path = desdeAgencia ? 'agency/users/borrar' : 'workspace/usuarios';
+      const ids = desdeAgencia ? {accountId: cuentaId, userId: u.id} : {id: u.id};
+      avance.textContent = reasignar ? 'Buscando leads para repartir…' : 'Verificando el usuario en la cuenta…';
+      let total = 0;
+      while (modal === s) {
+        try {
+          const r = await agoraApi(path, {method: desdeAgencia ? 'POST' : 'DELETE', body: {...ids, token, respuesta, reasignar}});
+          total = r.reasignados;
+          if (!r.pendiente) {
+            toast(`Se eliminó a ${u.nombre}.${reasignar ? ` Leads reasignados: ${total}.` : ''}`);
+            await alTerminar?.();
+            return;
+          }
+          avance.textContent = `Leads reasignados: ${total}. El reparto sigue en curso…`;
+        } catch (x) {
+          if (x.status !== 429 || !x.retryAfter || x.retryAfter > 30) throw x;
+          avance.textContent = `Leads reasignados: ${total}. La cuenta pidió esperar ${x.retryAfter} s…`;
+          await new Promise(resolve => setTimeout(resolve, x.retryAfter * 1000));
+        }
+      }
     },
   });
 }

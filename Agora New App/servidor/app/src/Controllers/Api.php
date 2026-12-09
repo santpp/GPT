@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.23'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.24'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -100,7 +100,7 @@ final class Api {
    $this->a->agency();$id=Http::integer($b['accountId']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id,true);$this->a->tenant=$id;$u=$this->usuarioBorrable(Http::integer($b['userId']??0,1,PHP_INT_MAX));$key=(string)$this->a->config['app_key'];
    if(str_ends_with($p,'desafio'))return \Agora\Security\Desafio::crear($key,'borrar-usuario',(string)$u['id'],(int)$this->a->user['id'])+['nombre'=>$u['name']];
    \Agora\Security\Desafio::comprobar($key,'borrar-usuario',(string)$u['id'],(int)$this->a->user['id'],$b['token']??null,$b['respuesta']??null);
-   (new \Agora\Services\Borrado($this->db))->usuario($id,(int)$u['id']);$this->a->audit('usuario.borrado','usuario',(string)$u['id'],['detalle'=>'Se borró a '.$u['name'].' ('.$u['email'].')']);return ['ok'=>true,'id'=>(int)$u['id'],'cuenta'=>$cuenta];
+   return $this->retirarUsuario($u,$b);
   }
   if($p==='agency/users'){$this->a->agency();$id=Http::integer($b['accountId']??$_GET['accountId']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id,true);$this->a->tenant=$id;if($m==='GET')return $this->u->listing(false);if($m==='POST')return $this->invitarPersona($b);/* 2.24.0: desde Agencia también por invitación, sin clave */if($m==='DELETE')return $this->u->revoke(Http::integer($b['userId']??$_GET['userId']??0,1,PHP_INT_MAX));}
   // 2.25.0 · Agencia → subcuenta: plantillas de WhatsApp (ver, guardar el número y comprobar con la cuenta).
@@ -206,9 +206,7 @@ final class Api {
   if($p==='workspace/usuarios'&&$m==='DELETE'){
    $this->a->manage();$u=$this->usuarioBorrable(Http::integer($b['id']??0,1,PHP_INT_MAX));
    \Agora\Security\Desafio::comprobar((string)$this->a->config['app_key'],'borrar-usuario',(string)$u['id'],(int)$this->a->user['id'],$b['token']??null,$b['respuesta']??null);
-   $full=$this->db->one('SELECT * FROM agora_users WHERE id=?',[$u['id']]);$cuenta=(new \Agora\Services\UsuariosCuenta($this->db,$this->config))->ajustar((int)$this->a->tenant,$full,false,'Quitarle los permisos'); // 2.22.0 · opción B: en la cuenta queda creada, sin permisos
-   (new \Agora\Services\Borrado($this->db))->usuario((int)$this->a->tenant,(int)$u['id']);
-   $this->a->audit('usuario.borrado','usuario',(string)$u['id'],['detalle'=>'Se borró a '.$u['name'].' ('.$u['email'].')']);return ['ok'=>true,'id'=>(int)$u['id'],'cuenta'=>$cuenta];
+   return $this->retirarUsuario($u,$b);
   }
   if(in_array($p,['workspace/usuarios','usuarios'])&&in_array($m,['GET','POST']))return $m==='GET'?$this->u->listing(false):$this->u->save($b,false);
   if(preg_match('~^(workspace/usuarios/(rol|estado|nombre|clave)|usuarios/(rol|clave|activar|desactivar))$~D',$p)&&$m==='POST'){if(str_ends_with($p,'activar'))$b['activo']=!str_ends_with($p,'desactivar');$r=$this->u->save($b,false,true);
@@ -341,11 +339,22 @@ final class Api {
   if($r['enviada'])$this->a->audit($tipo==='clave'?'usuario.enlace_clave':'usuario.invitacion','usuario',(string)$u['id']);return $r;
  }
  private function usuarioBorrable(int $id):array{
+  if(!in_array($this->a->user['role'],['MASTER','SUPERADMIN','ADMIN'],true))Http::fail('Solo Administración puede eliminar usuarios.',403);
   $u=$this->db->one('SELECT id,name,email,role FROM agora_users WHERE id=? AND local_tenant_id=?',[$id,(int)$this->a->tenant]);
   if(!$u)Http::fail('Usuario no encontrado en esta subcuenta.',404);
   if((int)$u['id']===(int)$this->a->user['id'])Http::fail('No puedes borrar tu propio usuario.',403);
   if($this->a->user['role']==='ADMIN'&&$u['role']==='ADMIN')Http::fail('Solo los dueños pueden borrar a alguien de Administración.',403);
   return $u;
+ }
+ private function retirarUsuario(array $u,array $b):array{
+  $reasignar=$b['reasignar']??false;
+  if(!is_bool($reasignar))Http::fail('Elige si deseas reasignar los leads.');
+  $esDueno=in_array($this->a->user['role'],['MASTER','SUPERADMIN'],true);
+  $r=(new \Agora\Services\UsuariosCuenta($this->db,$this->config))->baja((int)$this->a->tenant,$u,$reasignar,$esDueno);
+  if(!$r['pendiente'])$this->a->audit('usuario.borrado','usuario',(string)$u['id'],[
+   'detalle'=>'Se eliminó a '.$u['name'].($r['eliminadoEnCuenta']?' de Ágora y de la cuenta':' de Ágora').'. Leads reasignados: '.$r['reasignados'],
+   'reasignados'=>$r['reasignados'],'eliminadoEnCuenta'=>$r['eliminadoEnCuenta']]);
+  return $r+['id'=>(int)$u['id']];
  }
  private function buscarContactosContrato(array $b):array{
   $q=Http::text(['consulta'=>$b['consulta']??$b['q']??$b['query']??$b['busqueda']??''],'consulta',100,false);

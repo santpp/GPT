@@ -33,6 +33,8 @@ final class GhlClient {
     public function location(string $id):array {return $this->get('/locations/'.rawurlencode($id),'2021-07-28');}
     public function createUser(array $payload):array {return $this->get('/users/','2021-07-28',$payload);}
     public function updateUser(string $id,array $payload):array {return $this->put('/users/'.rawurlencode($id),'2021-07-28',$payload);}
+    public function user(string $id):array {return $this->get('/users/'.rawurlencode($id),'2021-07-28');}
+    public function deleteUser(string $id):array {return $this->get('/users/'.rawurlencode($id),'2021-07-28',null,'DELETE');}
     /** Plantillas de WhatsApp aprobadas para un número (GET /locations/{id}/templates, type=whatsapp). */
     // Agora New App 2.26.0: originId es el identificador de la subcuenta (Location ID), no el número de WhatsApp (documentación de
     // locations/templates: originId obligatorio, su ejemplo es el mismo Location ID). $type vacío = todas (SMS, correo y WhatsApp).
@@ -145,6 +147,7 @@ final class GhlClient {
             curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_TIMEOUT=>15,CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$this->token,'Version: '.$version,'Accept: application/json'],CURLOPT_HEADERFUNCTION=>function($ch,string $line):int {
                 $parts=explode(':',$line,2);if(count($parts)===2)$this->headers[strtolower(trim($parts[0]))]=trim($parts[1]);return strlen($line);
             }]);
+            if($verb!==null)curl_setopt($ch,CURLOPT_CUSTOMREQUEST,$method);
             if($payload!==null)curl_setopt_array($ch,[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$this->token,'Version: '.$version,'Accept: application/json','Content-Type: application/json']]);
             $raw=curl_exec($ch);$this->status=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
         }

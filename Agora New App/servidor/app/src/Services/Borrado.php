@@ -23,7 +23,7 @@ final class Borrado {
  }
  /** Limpia lo que cuelga de un usuario (sin borrarlo). */
  private function limpiarUsuario(int $id):void{
-  foreach(['agora_sessions','agora_access_codes','agora_trusted_devices','agora_user_links','agora_assignments','agora_idempotency','agora_widget_cache'] as $t){try{$this->db->run("DELETE FROM $t WHERE user_id=?",[$id]);}catch(\PDOException){}}
+  foreach(['agora_sessions','agora_access_codes','agora_trusted_devices','agora_user_links','agora_assignments','agora_idempotency','agora_widget_cache','agora_push_subs','agora_view_as'] as $t){try{$this->db->run("DELETE FROM $t WHERE user_id=?",[$id]);}catch(\PDOException){}}
   try{$this->db->run("DELETE FROM agora_dashboards WHERE user_id=? AND alcance<>'equipo'",[$id]);}catch(\PDOException){}
   $this->db->run('UPDATE agora_records SET owner_id=NULL WHERE owner_id=?',[$id]);
  }

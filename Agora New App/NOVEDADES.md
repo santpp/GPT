@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.24 · Baja de usuarios.** Al eliminar a un usuario, puedes repartir por turnos los leads de sus últimos 14 días. Ágora elimina primero su acceso en la cuenta conectada y después completa la baja local.
+
 - **2.46.23 · Entrar como.** Los dueños pueden trabajar como otra persona de la subcuenta. La franja indica a quién representan y permite volver a su cuenta. La auditoría identifica quién hizo el cambio.
 
 **2.46.22 · Escrituras en la cuenta (9 dic).** Crear, editar, reasignar y cambiar estado se envían al confirmar la acción. Venta ganada envía estado y monto juntos. La venta espera la aceptación de la cuenta.
