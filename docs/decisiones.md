@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.16 · Llamadas (usuario, 9 dic).** El ícono va junto a «Lead perdido» en el chat y en la cabecera de la ficha. El teléfono proviene de la ficha conectada. Android decide si ofrece selección de SIM.
+
 - **2.46.15 · Oportunidades → Ganadas (9 dic).** Priorizar monto vendido, separar las cifras y presentar las ventas en tarjetas compactas. Mantener el filtro por mes y por vendedor según el rol.
 
 - **2.46.14 · Fichas (9 dic).** Confirmación al guardar y actualización automática en Contactos y Bandeja. Estados visibles para las acciones de la ficha y transiciones que respetan la preferencia de movimiento reducido.

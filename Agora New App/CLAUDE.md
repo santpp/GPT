@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.16 · Llamadas.** Bandeja y Contactos comparten el acceso al marcador con el teléfono de la ficha. Requiere un número válido, permiso para contactar y que la ficha permita contacto. La selección de SIM está a cargo del sistema del teléfono.
+
 - **2.46.15 · Oportunidades → Ganadas.** Usa el panel `.won-dashboard` con tarjetas y paginación local. El filtro por vendedor depende de los permisos de la cuenta y sigue usando el mismo servicio.
 
 - **2.46.14 · Fichas.** Nombre y Apellido se guardan desde el mismo formulario de Contactos y Bandeja. La confirmación de la escritura aparece al recibir la respuesta. Si las lecturas posteriores fallan, se muestran los cambios aceptados. Observaciones, tareas y oportunidades usan avisos de guardado. Las transiciones respetan movimiento reducido.

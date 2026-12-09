@@ -2269,3 +2269,27 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 @media(max-width:600px){
   main#app[data-erp-view="ag_board"]:has(.won-dashboard) .mod-h .t-label{display:none}
 }
+
+/* Marcador del sistema en la Bandeja y en las fichas */
+#view.ag .ag-call{
+  display:inline-grid;place-items:center;flex:none;width:36px;height:36px;
+  padding:0;border:1px solid var(--line);border-radius:12px;
+  background:var(--fill-3);color:var(--brand);text-decoration:none
+}
+#view.ag .ag-call[hidden]{display:none}
+#view.ag .ag-call:is(:hover,:focus-visible){background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+#view.ag .ag-call svg{width:18px;height:18px}
+#view.ag .live-profile-header>.ag-call{order:2}
+@media(max-width:600px){
+  #view.ag .ag-call{width:44px;height:44px}
+  #view.ag .live-phone-actions:has(#live-won):has(#live-call:not([hidden])){
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto
+  }
+  #view.ag .live-phone-actions #live-call{grid-column:3;grid-row:1}
+  #view.ag .live-phone-actions:has(#live-call:not([hidden])) #live-recordar{grid-column:4;grid-row:1}
+  #view.ag .live-phone-top:not(:has(#live-won)):has(#live-call:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto}
+  #view.ag .live-phone-actions:not(:has(#live-won)):has(#live-call:not([hidden])){
+    grid-column:1/-1;grid-row:2;display:flex;justify-content:flex-end
+  }
+  #view.ag #contact-record .record-actions .ag-call{align-self:center}
+}

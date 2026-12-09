@@ -2022,8 +2022,21 @@
     back: svg('<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
     expand: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
     shrink: svg('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
+    phone: svg('<path d="M5 4h3.5l1.5 4.2-2.2 1.4a11 11 0 0 0 6.6 6.6l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
     contact: svg('<circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>')
   };
+
+  function contactCallHref(contact) {
+    const caps = workspace.me?.user?.capabilities || {};
+    if (caps.viewConversations === false || caps.sendMessages === false || contact?.dnd) return "";
+    const phone = String(contact?.phone ?? "").replace(/[\s().-]/g, "");
+    return /^\+?\d{6,15}$/.test(phone) ? `tel:${phone}` : "";
+  }
+  function contactCallLink(contact, id = "") {
+    const href = contactCallHref(contact);
+    if (!href && !id) return "";
+    return `<a class="ag-call" ${id ? `id="${id}"` : ""} ${href ? `href="${href}"` : "hidden"} aria-label="Llamar al contacto" title="Llamar al contacto">${UI_ICONS.phone}</a>`;
+  }
 
   // agora/live-inbox.js
   document.addEventListener("click", (e) => {
@@ -2619,7 +2632,7 @@
       }, contactProfile = function(profile2, labels = {}, opportunities = null, activity = null, editor = {}) {
         const details = [["Teléfono", profile2.phone], ["Correo", profile2.email], ["Empresa", profile2.companyName], ["Sitio web", profile2.website], ["Fuente", profile2.source], ["Responsable", profile2.assignedName], ["Última actividad", date(profile2.lastActivity)], ["Alta", date(profile2.dateAdded)], ["Nacimiento", profile2.dateOfBirth], ["Zona horaria", profile2.timezone], ["Dirección", profile2.address], ["No contactar", profile2.dnd ? "Sí" : null]].filter(([, value]) => value);
         const phone = String(profile2.phone || "").replace(/[^0-9+]/g, "");
-        return `<header class="live-profile-header"><div class="lp-quien"><span class="avatar" aria-hidden="true">${esc7(String(profile2.name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase())}</span><div><h2>${esc7(profile2.name)}</h2><p>${esc7(profile2.phone || profile2.email || "Sin datos de contacto")}</p></div></div><div class="live-profile-controls">${profile2.canEdit ? '<button id="live-edit-contact">Editar</button>' : ""}<button id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header><p id="live-profile-status" role="status"></p>${profile2.email ? `<div class="live-profile-actions"><a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">Escribir por correo</a></div>` : ""}<div class="live-profile-details">${details.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}</div><div class="section-label">Etiquetas</div><div class="live-profile-tags">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${(() => {
+        return `<header class="live-profile-header"><div class="lp-quien"><span class="avatar" aria-hidden="true">${esc7(String(profile2.name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase())}</span><div><h2>${esc7(profile2.name)}</h2><p>${esc7(profile2.phone || profile2.email || "Sin datos de contacto")}</p></div></div>${contactCallLink(profile2)}<div class="live-profile-controls">${profile2.canEdit ? '<button id="live-edit-contact">Editar</button>' : ""}<button id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header><p id="live-profile-status" role="status"></p>${profile2.email ? `<div class="live-profile-actions"><a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">Escribir por correo</a></div>` : ""}<div class="live-profile-details">${details.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}</div><div class="section-label">Etiquetas</div><div class="live-profile-tags">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${(() => {
           const filled2 = asList6(profile2.customFields).filter((field) => field.value !== "" && field.value != null);
           return filled2.length ? groupByFolder(filled2, editor.directory ? editor.directory() : []).map((g) => `<div class="folder-title">${esc7(g.title)}</div>` + g.items.map((field) => `<div><span>${esc7(labels[field.id] || field.label)}</span><strong>${esc7(field.value)}</strong></div>`).join("")).join("") : '<span class="muted">Sin campos con valor</span>';
         })()}</div><div class="section-label">Oportunidad activa</div><div class="live-profile-opportunities">${opportunitySection(opportunities, editor)}</div><div class="live-profile-activity">${activitySection(activity, editor.activityNotice)}</div>`;
@@ -2636,7 +2649,7 @@
         layout.classList.remove("contact-open");
         // Agora New App 2.34.4 · En el teléfono la conversación es una pantalla: «atrás» (gesto o botón del teléfono) vuelve a la lista.
         if (matchMedia("(max-width: 1000px)").matches && !location.hash.startsWith("#/") && !history.state?.agChat) history.pushState({ ...(history.state || {}), agChat: 1 }, "", location.href);
-        $("#live-messages").innerHTML = `<header class="live-chat-header"><button id="live-back" aria-label="Volver a conversaciones">${UI_ICONS.back}<span class="live-back-text">Volver</span></button><span class="avatar">${esc7(initials(c))}</span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div>${canWin() ? '<button id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true">✓</span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span><span class="sr-only">¿Venta ganada?</span></button><button id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true">✕</span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>' : ""}<button id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/></svg></span><span class="rec-text">Recordar</span></button><button id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button><button id="live-contact-toggle" aria-expanded="false" aria-controls="live-contact-panel" class="assign-button" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button></header><header class="live-phone-top"><div class="live-phone-actions" role="group" aria-label="Acciones de la conversación"></div></header><div id="live-rec" class="live-rec" role="status" hidden></div><div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div><div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>${composer(c)}`;
+        $("#live-messages").innerHTML = `<header class="live-chat-header"><button id="live-back" aria-label="Volver a conversaciones">${UI_ICONS.back}<span class="live-back-text">Volver</span></button><span class="avatar">${esc7(initials(c))}</span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div>${canWin() ? '<button id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true">✓</span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span><span class="sr-only">¿Venta ganada?</span></button><button id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true">✕</span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>' : ""}${contactCallLink(null, "live-call")}<button id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/></svg></span><span class="rec-text">Recordar</span></button><button id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button><button id="live-contact-toggle" aria-expanded="false" aria-controls="live-contact-panel" class="assign-button" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button></header><header class="live-phone-top"><div class="live-phone-actions" role="group" aria-label="Acciones de la conversación"></div></header><div id="live-rec" class="live-rec" role="status" hidden></div><div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div><div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>${composer(c)}`;
         const panel = $("#live-messages");
         const header = $(".live-chat-header");
         const back = $("#live-back");
@@ -2644,7 +2657,7 @@
         const identity = header.querySelector("h2").parentElement;
         const contact = $("#live-contact-toggle");
         const actions = $(".live-phone-actions");
-        const actionButtons = [$("#live-won"), $("#live-lost"), $("#live-recordar")].filter(Boolean);
+        const actionButtons = [$("#live-won"), $("#live-lost"), $("#live-call"), $("#live-recordar")].filter(Boolean);
         const focusButton = $("#live-focus");
         const historyActions = $(".live-history-actions");
         const log = $("#live-log");
@@ -3182,6 +3195,14 @@
           toggle?.focus({preventScroll: true});
         }
       }
+      function syncChatCall(contact) {
+        const link = $("#live-call");
+        if (!link) return;
+        const href = contactCallHref(contact);
+        if (href) link.setAttribute("href", href);
+        else link.removeAttribute("href");
+        link.hidden = !href;
+      }
       async function loadContact(c, version) {
         const panel2 = $("#live-contact-panel");
         panel2.innerHTML = skeleton("lines", 6);
@@ -3204,6 +3225,7 @@
                 data.contact = fresh.contact;
                 data.contact.canEdit = (fresh.canEdit ?? data.canEdit) === true;
                 c.contactName = data.contact.name;
+                syncChatCall(data.contact);
                 const title = $("#live-messages h2");
                 if (title) title.textContent = name(c);
                 list();
@@ -3215,6 +3237,7 @@
           };
           const data = await request2(`workspace/contact?connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}`);
           if (!active() || version !== chatGeneration) return;
+          syncChatCall(data.contact);
           // Agora New App 2.21.0: «Asignar» vive ahora solo en la ficha del contacto (ver bind()).
           const puedeAsignar = data.canAssign === true && asList6(data.assignees).length > 0;
           if (Array.isArray(data.channels) && data.channels.length) {
@@ -3441,6 +3464,7 @@
           })();
         } catch (error) {
           if (active() && version === chatGeneration) {
+            syncChatCall(null);
             panel2.innerHTML = `<header class="live-profile-header"><h2>Ficha</h2><button id="live-profile-close" aria-label="Cerrar ficha">×</button></header><p class="empty">${esc7(friendly(error))}</p>`;
             panel2.querySelector("#live-profile-close").onclick = () => cerrarFichaChat();
           }
@@ -3845,7 +3869,7 @@
         <button class="mobile-back" id="record-back" aria-label="Volver a la lista">←</button>
         <span class="avatar olive">${esc(initials(contact.name))}</span>
         <div><h2>${esc(contact.name)}</h2><p>${esc(contact.email||contact.phone||'Sin datos de contacto')}</p></div>
-        <div class="record-actions">${canWrite()?'<button class="primary" id="record-message">Enviar mensaje</button>':''}${canWrite()&&window.agoraGanar?'<button class="secondary" id="record-win">¿Venta ganada?</button>':''}${record.canEdit?'<button class="secondary" id="record-edit">Editar ficha</button>':''}</div>
+        <div class="record-actions">${contactCallLink(contact)}${canWrite()?'<button class="primary" id="record-message">Enviar mensaje</button>':''}${canWrite()&&window.agoraGanar?'<button class="secondary" id="record-win">¿Venta ganada?</button>':''}${record.canEdit?'<button class="secondary" id="record-edit">Editar ficha</button>':''}</div>
        </header>
        <p id="record-save-status" role="status"></p>
        ${contact.dnd?'<p class="record-flag">Marcado como no contactar.</p>':''}

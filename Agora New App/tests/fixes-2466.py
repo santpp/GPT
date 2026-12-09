@@ -2,6 +2,7 @@
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
 """Bandeja móvil con cuenta simulada y ASOCIM conectada. TEST_BASE_URL admite otro puerto local."""
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -69,7 +70,14 @@ with sync_playwright() as pw:
         assert rows.first.get_attribute('data-live-id') == primera
         if OUT and width == 390:
             p.screenshot(path=Path(OUT) / 'bandeja-erp-movil.png')
-        rows.first.click()
+        with p.expect_response(lambda r: '/api/workspace/contact?' in r.url) as perfil:
+            rows.first.click()
+        telefono = re.sub(r'[\s().-]', '', perfil.value.json()['contact']['phone'])
+        assert re.fullmatch(r'\+?\d{6,15}', telefono)
+        llamada = p.locator('#live-call')
+        expect(llamada).to_have_attribute('href', 'tel:' + telefono)
+        expect(llamada).to_be_visible()
+        assert llamada.bounding_box()['height'] >= 44
         p.locator('#live-bubbles .bubble').first.wait_for()
         p.wait_for_function('() => document.querySelector("#live-messages").getBoundingClientRect().top <= 2')
         m = medidas(p)
@@ -103,6 +111,7 @@ with sync_playwright() as pw:
         panel = p.locator('#live-contact-panel')
         expect(panel).to_have_css('animation-name', 'agora-ficha-in')
         p.locator('#live-profile-close').wait_for()
+        expect(panel.get_by_role('link', name='Llamar al contacto')).to_have_attribute('href', 'tel:' + telefono)
         if width == 390:
             p.locator('#live-edit-contact').click()
             formulario = p.locator('#live-contact-form')
@@ -182,6 +191,22 @@ with sync_playwright() as pw:
     expect(p.locator('#live-contact-panel')).to_have_css('animation-name', 'none')
     if OUT:
         p.screenshot(path=Path(OUT) / 'ficha-bandeja-escritorio.png', animations='disabled')
+    # Sin número válido o con «No contactar» no se ofrece el marcador.
+    for patch in [{'dnd': True}, {'phone': '+58 412 000 0000;ext=3'}]:
+        def perfil_inhabilitado(route):
+            response = route.fetch()
+            payload = response.json()
+            payload['contact'].update(patch)
+            route.fulfill(response=response, json=payload)
+
+        p.route('**/api/workspace/contact?*', perfil_inhabilitado)
+        p.reload()
+        p.locator('#live-list .live-conversation').first.click()
+        p.locator('#live-contact-toggle').click()
+        p.locator('#live-profile-close').wait_for()
+        expect(p.locator('#live-call')).to_be_hidden()
+        expect(p.locator('#live-contact-panel').get_by_role('link', name='Llamar al contacto')).to_have_count(0)
+        p.unroute('**/api/workspace/contact?*', perfil_inhabilitado)
     browser.close()
 
 print('PASS Bandeja real: paginación móvil, chat a 360/390 px, ficha, acciones comerciales, retorno y escritorio.')

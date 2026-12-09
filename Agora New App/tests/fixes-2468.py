@@ -41,6 +41,7 @@ with sync_playwright() as pw:
         page = context.new_page()
         page.goto(BASE + '/contactos')
         page.locator('[data-contact="k1"]').click()
+        expect(page.locator('#contact-record').get_by_role('link', name='Llamar al contacto')).to_have_attribute('href', 'tel:+584140000001')
         page.locator('#record-edit').click()
         form = page.locator('#live-contact-form')
         assert form.locator('[name="name"]').count() == 0
