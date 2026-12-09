@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.13 · Editar ficha (usuario, 8 dic):** conservar Nombre y Apellido y mostrar feedback de guardado y verificación.
+
 - **2.46.12 · Contratos (usuario, 8 dic):** gestionar el 520 al buscar un contacto. Repetir una vez la búsqueda ante un fallo temporal y mantener la opción de cargar los datos a mano.
 
 - **2.46.11 · Venta ganada desde Contactos (usuario, 8 dic):** el rechazo genérico 400 se reemplaza por motivos específicos para duplicados y acceso al embudo. Para continuar con la oportunidad existente, la persona la selecciona y confirma.

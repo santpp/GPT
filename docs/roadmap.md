@@ -1,5 +1,7 @@
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.
 
+- **ERP 2.46.13 · Ficha de contacto.** Nombre y Apellido, confirmación visible y verificación independiente.
+
 # Roadmap de Ágora Workspace
 
 - **ERP 2.46.11 · Venta ganada desde Contactos.** Avisos específicos para duplicados y acceso al embudo, con opción de seleccionar la oportunidad abierta existente. Probado con la cuenta simulada. Pendiente comprobar cuál fue el rechazo reportado en producción.
@@ -18,7 +20,7 @@
 - **ERP 2.46.8 · ASOCIM.** El nombre corregido en la ficha se refleja al buscar el contacto o registrar la venta. El PDF usa el nombre del estudiante o representante que aparece en el formulario.
 - **ERP 2.46.4 · StreamingNet.** Plantilla propia seleccionable desde Agencia. Los tres identificadores son manuales y opcionales. Se verificaron creación, edición, borrado y firma con datos ficticios en escritorio y teléfono.
 - **ERP 2.46.5 · ASOCIM.** Observaciones editables y visibles en el PDF, al lado del resumen de pago. Se verificaron los saltos de línea, el PDF del enlace, la copia firmada y la compatibilidad con versiones anteriores.
-- **Entrega.** La rama `ccr-78b82221-4a0crl` tiene 2.46.12 y el ZIP con su `.sha256`. Pendientes la instalación y la verificación en producción. En StreamingNet, se selecciona la plantilla desde Agencia después de instalar.
+- **Entrega.** La rama `ccr-78b82221-4a0crl` tiene 2.46.13 y el ZIP con su `.sha256`. Pendientes la instalación y la verificación en producción. En StreamingNet, se selecciona la plantilla desde Agencia después de instalar.
 
 ## Próximo (actualizado el 2 de diciembre de 2026)
 

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlparse
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 BASE = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8090')
 OUT = os.environ.get('SCREENSHOT_DIR')
@@ -101,6 +101,24 @@ with sync_playwright() as pw:
             p.locator('.live-phone-top #live-won').wait_for()
         p.locator('#live-contact-toggle').click()
         p.locator('#live-profile-close').wait_for()
+        if width == 390:
+            p.locator('#live-edit-contact').click()
+            formulario = p.locator('#live-contact-form')
+            assert formulario.locator('[name="name"]').count() == 0
+            apellido = formulario.locator('[name="lastName"]')
+            original = apellido.input_value()
+            nombre = formulario.locator('[name="firstName"]').input_value()
+            # La ficha ficticia conserva un correo con acento. Editar el apellido
+            # no tiene que revalidar el correo que la persona dejó como estaba.
+            assert formulario.locator('[name="email"]').evaluate('el => !el.validity.valid')
+            apellido.fill('Prueba Bandeja')
+            formulario.locator('#live-save-contact').click()
+            expect(p.locator('#toast')).to_have_text('Ficha actualizada en la cuenta.')
+            expect(p.locator('.live-phone-top h2')).to_have_text(nombre + ' Prueba Bandeja', use_inner_text=False)
+            p.locator('#live-edit-contact').click()
+            apellido.fill(original)
+            formulario.locator('#live-save-contact').click()
+            expect(formulario).to_have_count(0)
         p.locator('#live-profile-close').click()
         p.locator('#live-back').click()
         rows.first.wait_for()

@@ -1282,7 +1282,7 @@
   // agora/contact-editor.js
   var esc4 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var asList2 = (value) => Array.isArray(value) ? value : [];
-  var EDITABLE = [["name", "Nombre completo", "text"], ["firstName", "Nombre", "text"], ["lastName", "Apellido", "text"], ["email", "Correo", "email"], ["phone", "Teléfono", "tel"], ["companyName", "Empresa", "text"], ["website", "Sitio web", "url"], ["address1", "Dirección", "text"], ["city", "Ciudad", "text"], ["state", "Provincia o estado", "text"], ["postalCode", "Código postal", "text"], ["country", "País", "text"], ["source", "Fuente", "text"], ["timezone", "Zona horaria", "text"], ["dateOfBirth", "Fecha de nacimiento", "date"]];
+  var EDITABLE = [["firstName", "Nombre", "text"], ["lastName", "Apellido", "text"], ["email", "Correo", "email"], ["phone", "Teléfono", "tel"], ["companyName", "Empresa", "text"], ["website", "Sitio web", "url"], ["address1", "Dirección", "text"], ["city", "Ciudad", "text"], ["state", "Provincia o estado", "text"], ["postalCode", "Código postal", "text"], ["country", "País", "text"], ["source", "Fuente", "text"], ["timezone", "Zona horaria", "text"], ["dateOfBirth", "Fecha de nacimiento", "date"]];
   var READ_ONLY_TYPES = ["FILE_UPLOAD", "SIGNATURE"];
   function customControl(field, current2) {
     const id = esc4(field.id), name2 = esc4(field.name || "Campo personalizado"), hint = field.placeholder ? ` placeholder="${esc4(field.placeholder)}"` : "";
@@ -1317,12 +1317,12 @@
     return keys.map((k) => ({ title: k ?? (named ? "Otros campos" : "Campos personalizados"), items: groups.get(k) }));
   }
   var GROUPS = [
-    ["Contacto", ["name", "firstName", "lastName", "email", "phone"]],
+    ["Contacto", ["firstName", "lastName", "email", "phone"]],
     ["Empresa", ["companyName", "website"]],
     ["Dirección", ["address1", "city", "state", "postalCode", "country"]],
     ["Seguimiento", ["source", "timezone", "dateOfBirth"]]
   ];
-  var WIDE = ["name", "email", "address1", "website"];
+  var WIDE = ["email", "address1", "website"];
   function contactForm(profile2, directory = [], assignees = []) {
     const byKey = Object.fromEntries(EDITABLE.map((row) => [row[0], row]));
     const control = (key) => {
@@ -1346,12 +1346,73 @@
     }).join("") : '<fieldset class="contact-group"><legend>Campos personalizados</legend><span class="muted">Esta cuenta no define campos personalizados.</span></fieldset>';
     const finder = defined.length > 8 ? '<label class="field-finder"><span class="sr-only">Buscar un campo</span><input type="search" id="live-field-find" placeholder="Buscar un campo…" autocomplete="off"></label>' : "";
     const tags = asList2(profile2.tags).map((tag) => `<span class="tag">${esc4(tag)}<button type="button" data-drop-tag="${esc4(tag)}" aria-label="Quitar etiqueta ${esc4(tag)}">×</button></span>`).join("") || '<span class="muted">Sin etiquetas</span>';
-    return `<form id="live-contact-form" class="live-contact-form contact-editor"><header class="live-profile-header"><div><span class="section-label">Editar ficha</span><h2>${esc4(profile2.name)}</h2></div><button type="button" id="live-edit-cancel" aria-label="Cancelar edición">×</button></header>
+    return `<form id="live-contact-form" class="live-contact-form contact-editor" novalidate><header class="live-profile-header"><div><span class="section-label">Editar ficha</span><h2>${esc4(profile2.name)}</h2></div><button type="button" id="live-edit-cancel" aria-label="Cancelar edición">×</button></header>
   ${groups}
   ${finder}${customHtml}
   <fieldset class="contact-group"><legend>Etiquetas</legend><div class="live-profile-tags" id="live-tag-list">${tags}</div>
    <div class="tag-add"><label class="sr-only" for="live-new-tag">Añadir etiqueta</label><input id="live-new-tag" maxlength="100" placeholder="Nueva etiqueta"><button type="button" id="live-add-tag">Añadir</button></div></fieldset>
   <div class="contact-save"><p id="live-contact-status" role="status"></p><button type="button" class="link-button" data-cancel-edit>Cancelar</button><button class="primary" id="live-save-contact">Guardar ficha</button></div></form>`;
+  }
+  function bindContactSave(form, contact, tags, write, read, done, friendlyError) {
+    const button = form.querySelector("#live-save-contact");
+    const status = form.querySelector("#live-contact-status");
+    let accepted = null;
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      const fields = accepted ?? readContactForm(form, contact);
+      if (!Object.keys(fields).length && !tags.added.length && !tags.dropped.length) {
+        status.textContent = "No hay cambios que guardar.";
+        return;
+      }
+      button.disabled = true;
+      status.textContent = accepted ? "Verificando la ficha…" : "Guardando en la cuenta…";
+      const controls = [...form.querySelectorAll("input:enabled, select:enabled, textarea:enabled, button:enabled")];
+      controls.forEach(control => control.disabled = true);
+      try {
+        let fresh;
+        if (!accepted) {
+          const result = await write({fields, addTags: tags.added, removeTags: tags.dropped, requestId: crypto.randomUUID().replace(/-/g, "")});
+          accepted = fields;
+          if (result.confirmedName) {
+            const names = result.confirmedName;
+            fresh = {contact: {...contact, ...names, name: [names.firstName, names.lastName].filter(Boolean).join(" ") || "Contacto"}};
+          }
+        }
+        if (!form.isConnected) return;
+        if (!fresh) {
+          status.textContent = "Guardado recibido. Verificando la ficha…";
+          fresh = await read();
+          const comparable = (key, value) => {
+            const text = String(value ?? "").trim();
+            if (key === "phone") return text.replace(/\D/g, "");
+            if (key === "email") return text.toLowerCase();
+            return text;
+          };
+          const matches = ({contact: saved}) => {
+            const savedTags = new Set((saved.tags || []).map(tag => tag.toLowerCase()));
+            return Object.entries(fields).every(([key, value]) => key === "customFields" || comparable(key, saved[key]) === comparable(key, value))
+              && tags.added.every(tag => savedTags.has(tag.toLowerCase())) && tags.dropped.every(tag => !savedTags.has(tag.toLowerCase()));
+          };
+          if (!matches(fresh)) {
+            await new Promise(resolve => setTimeout(resolve, 600));
+            if (!form.isConnected) return;
+            fresh = await read();
+            if (!matches(fresh)) throw new Error("La ficha aún no refleja los cambios.");
+          }
+        }
+        if (form.isConnected && done(fresh)) window.dispatchEvent(new CustomEvent("agora:toast", {detail: "Ficha actualizada en la cuenta."}));
+      } catch (error) {
+        if (!form.isConnected) return;
+        status.textContent = accepted ? "La cuenta recibió el guardado. La ficha aún no se pudo verificar." : friendlyError(error);
+        button.textContent = accepted ? "Verificar ficha" : "Reintentar guardado";
+      } finally {
+        button.disabled = false;
+        controls.forEach(control => {
+          if (!accepted || control.matches("#live-edit-cancel, [data-cancel-edit]")) control.disabled = false;
+        });
+      }
+    };
   }
   function readContactForm(form, contact) {
     const fields = {};
@@ -3070,34 +3131,27 @@
           let bindEdit = function() {
             const form = panel2.querySelector("#live-contact-form");
             if (!form) return;
-            const status = panel2.querySelector("#live-contact-status");
             tags = bindTagEditor(panel2, data.contact, loadTags);
             bindEditorExtras(panel2, data.contact, tags, () => {
               editing = false;
               show2();
             });
-            form.onsubmit = async (event) => {
-              event.preventDefault();
-              const save2 = panel2.querySelector("#live-save-contact");
-              save2.disabled = true;
-              status.textContent = "Guardando ficha…";
-              const fields = readContactForm(form, data.contact);
-              const payload = { fields, addTags: tags.added, removeTags: tags.dropped, requestId: crypto.randomUUID().replace(/-/g, "") };
-              try {
-                await request2(`workspace/activity/contact?connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}`, "POST", me.csrf, payload);
-                const fresh = await request2(`workspace/contact?connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}&refresh=1`);
-                if (!active() || version !== chatGeneration) return;
+            const query = `connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}`;
+            bindContactSave(form, data.contact, tags,
+              payload => request2(`workspace/activity/contact?${query}`, "POST", me.csrf, payload),
+              () => request2(`workspace/contact?${query}&refresh=1`),
+              fresh => {
+                if (!active() || version !== chatGeneration) return false;
                 data.contact = fresh.contact;
-                data.contact.canEdit = fresh.canEdit === true;
+                data.contact.canEdit = (fresh.canEdit ?? data.canEdit) === true;
+                c.contactName = data.contact.name;
+                const title = $("#live-messages h2");
+                if (title) title.textContent = name(c);
+                list();
                 editing = false;
                 show2();
-              } catch (error) {
-                const failed = panel2.querySelector("#live-contact-status");
-                if (failed) failed.textContent = friendly(error);
-                const button = panel2.querySelector("#live-save-contact");
-                if (button) button.disabled = false;
-              }
-            };
+                return true;
+              }, friendly);
           };
           const data = await request2(`workspace/contact?connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}`);
           if (!active() || version !== chatGeneration) return;
@@ -3140,6 +3194,7 @@
           data.contact.canEdit = data.canEdit === true;
           const show2 = () => {
             if (editing) {
+              if (panel2.querySelector("#live-contact-form")) return;
               panel2.innerHTML = contactForm(data.contact, data.fields, data.assignees);
               bindEdit();
               return;
@@ -3680,10 +3735,21 @@
       const panel=$('#contact-record');
       const contact=record.contact;
       if(editing){
+        if(panel.querySelector('#live-contact-form'))return;
         panel.innerHTML=contactForm(contact,asList(record.fields),asList(record.assignees));
         tags=bindTagEditor(panel,contact,loadTags);
         bindEditorExtras(panel,contact,tags,()=>{editing=false;show()});
-        panel.querySelector('#live-contact-form').onsubmit=save;
+        const id=selected, query=`connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(id)}`;
+        bindContactSave(panel.querySelector('#live-contact-form'), contact, tags,
+          payload=>request(`workspace/record?${query}`,'POST',payload),
+          ()=>request(`workspace/record?${query}&refresh=1`),
+          fresh=>{
+            if(!active()||selected!==id)return false;
+            record={...record,...fresh};editing=false;show();
+            const row=container.querySelector(`[data-contact="${CSS.escape(id)}"] strong`);
+            if(row)row.textContent=fresh.contact.name;
+            return true;
+          },friendly);
         return;
       }
       const details=DETAILS.map(([key,label])=>contact[key]?`<div><span>${esc(label)}</span><strong>${esc(contact[key])}</strong></div>`:'').join('')
@@ -3731,27 +3797,6 @@
           window.dispatchEvent(new CustomEvent('agora:open-conversation',{detail:conversation}));
         }catch(error){status.textContent=friendly(error);write.disabled=false}
       };
-    }
-
-    async function save(event){
-      event.preventDefault();
-      const form=event.target,status=form.querySelector('#live-contact-status'),button=form.querySelector('#live-save-contact');
-      const fields=readContactForm(form,record.contact);
-      if(Object.keys(fields).length===0&&!tags.added.length&&!tags.dropped.length){status.textContent='No has cambiado nada todavía.';return}
-      button.disabled=true;status.textContent='Guardando la ficha…';
-      try{
-        await request(`workspace/record?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(selected)}`,'POST',
-          {fields,addTags:tags.added,removeTags:tags.dropped,requestId:crypto.randomUUID().replace(/-/g,'')});
-        const fresh=await request(`workspace/record?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(selected)}&refresh=1`);
-        if(!active())return;
-        record=fresh;editing=false;show();
-        const row=container.querySelector(`[data-contact="${CSS.escape(selected)}"] strong`);
-        if(row)row.textContent=fresh.contact.name;
-      }catch(error){
-        if(!active())return;
-        status.textContent=friendly(error);
-        if(error.status===401)window.dispatchEvent(new Event('agora:logout'));
-      }finally{if(active())button.disabled=false}
     }
 
     // The term is only sent once typing settles, so a search costs one read.

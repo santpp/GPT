@@ -2183,3 +2183,8 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   main#app .home-v2 .mod-tile:nth-last-child(2):nth-child(odd){grid-column:1/-1}
   body:has(main#app[data-erp-view="centro"]) > .ft{display:none}
 }
+
+/* Ficha del contacto: mantener el estado de guardado junto a las acciones. */
+#view.ag .contact-save{position:sticky;bottom:0;z-index:2;justify-content:flex-end;padding:10px 0;background:var(--surface);border-top:1px solid var(--line)}
+#view.ag #live-contact-status{flex:1 0 100%;margin:0;color:var(--ink);font-weight:600}
+#view.ag #live-contact-status:empty{display:none}

@@ -76,6 +76,7 @@ final class ContactActions {
             if(mb_strlen($payload['firstName'])>self::FIELDS['firstName']||mb_strlen($payload['lastName'])>self::FIELDS['lastName'])
                 throw new ActionProblem('invalid_contact_fields',422,'Escribe el nombre y el apellido en sus campos separados.');
         }
+        unset($payload['name']); // La edición usa nombre y apellido, sin enviar una tercera versión del nombre.
         if(($payload['email']??'')!==''&&!filter_var($payload['email'],FILTER_VALIDATE_EMAIL))throw new ActionProblem('invalid_contact_email',422,'El correo no tiene un formato válido.');
         if(($payload['phone']??'')!==''&&!preg_match('/^\+?[0-9 ()\-.]{5,60}$/D',$payload['phone']))throw new ActionProblem('invalid_contact_phone',422,'El teléfono sólo puede tener números y los signos + ( ) - . y espacios.');
         // The account publishes no birth-date format for writing, so only a plain
@@ -176,7 +177,17 @@ final class ContactActions {
                 // The panel must show the new state, not the window cached a moment ago.
                 ContactActivity::forget($id,$contactId);
                 if($action==='contact')query('DELETE FROM contact_profile_cache WHERE connection_id=? AND contact_id=?',[$id,$contactId]);
-                return ['state'=>'accepted','id'=>$result,'requestId'=>$request];
+                $out=['state'=>'accepted','id'=>$result,'requestId'=>$request];
+                $fields=$payload['fields']??[];
+                $contact=$response['contact']??null;
+                if($action==='contact'&&$fields&&!array_diff_key($fields,['firstName'=>true,'lastName'=>true])
+                    &&!$payload['add']&&!$payload['remove']&&$result===$contactId
+                    &&($contact['locationId']??null)===$connection['location_id']
+                    &&array_key_exists('firstName',$contact)&&array_key_exists('lastName',$contact)){
+                    $names=['firstName'=>trim((string)$contact['firstName']),'lastName'=>trim((string)$contact['lastName'])];
+                    if(!array_diff_assoc($fields,$names))$out['confirmedName']=$names;
+                }
+                return $out;
             } catch(GhlCooldown $e) {
                 query('DELETE FROM contact_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);
                 throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);

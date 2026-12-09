@@ -43,11 +43,15 @@ with sync_playwright() as pw:
         page.locator('[data-contact="k1"]').click()
         page.locator('#record-edit').click()
         form = page.locator('#live-contact-form')
-        form.locator('[name="name"]').fill(PADRE)
+        assert form.locator('[name="name"]').count() == 0
+        form.locator('[name="firstName"]').fill('Gabriel')
+        form.locator('[name="lastName"]').fill('Núñez de Prueba')
         with page.expect_response(lambda r: '/api/workspace/record?' in r.url and r.request.method == 'POST') as guardado:
             form.locator('#live-save-contact').click()
         assert guardado.value.ok, guardado.value.text()
+        assert guardado.value.json()['confirmedName'] == {'firstName': 'Gabriel', 'lastName': 'Núñez de Prueba'}
         expect(page.locator('.record-header h2')).to_have_text(PADRE)
+        expect(page.locator('#toast')).to_have_text('Ficha actualizada en la cuenta.')
         contactos = api(context.request, 'ghl/contactos/buscar', {'consulta': 'marcos@ejemplo.test'}, workspace=workspace).json()['contactos']
         assert next(c for c in contactos if c['id'] == 'k1')['nombre'] == PADRE
         venta = api(context.request, 'workspace/ventas/contexto?oportunidadId=o2', workspace=workspace).json()
@@ -84,6 +88,40 @@ with sync_playwright() as pw:
             (out / 'convenio-asocim-prueba.pdf').write_bytes(pdf)
             subprocess.run(['pdftoppm', '-f', '1', '-l', '1', '-r', '144', '-singlefile', '-png', '-',
                             str(out / 'asocim-nombre-representante')], input=pdf, check=True)
+
+        # La escritura sí llega a la cuenta, pero su respuesta no trae los nombres
+        # y la primera lectura falla. Verificar de nuevo solo debe leer.
+        page.goto(BASE + '/contactos')
+        page.locator('#ag-entrada').wait_for(state='hidden')
+        page.locator('[data-contact="k1"]').click()
+        page.locator('#record-edit').click()
+        escrituras = []
+        verificar = False
+
+        def simular_lectura_tardia(route):
+            if route.request.method == 'POST':
+                escrituras.append(route.request.post_data_json)
+                response = route.fetch()
+                data = response.json()
+                data.pop('confirmedName', None)
+                route.fulfill(response=response, json=data)
+            elif 'refresh=1' in route.request.url and not verificar:
+                route.fulfill(status=503, json={'error': 'Lectura temporalmente indisponible'})
+            else:
+                route.continue_()
+
+        page.route('**/api/workspace/record?*', simular_lectura_tardia)
+        form.locator('[name="lastName"]').fill('Núñez Confirmado')
+        form.locator('#live-save-contact').click()
+        expect(form.locator('#live-contact-status')).to_contain_text('La cuenta recibió el guardado.')
+        if CAPTURAS:
+            page.screenshot(path=out / 'ficha-verificar.png', animations='disabled')
+        verificar = True
+        form.get_by_role('button', name='Verificar ficha').click()
+        expect(page.locator('.record-header h2')).to_have_text('Gabriel Núñez Confirmado')
+        assert len(escrituras) == 1 and escrituras[0]['fields'] == {'lastName': 'Núñez Confirmado'}
+        if CAPTURAS:
+            page.screenshot(path=out / 'ficha-guardada.png', animations='disabled')
     finally:
         if uid:
             api(context.request, 'contratos/' + uid, {}, 'DELETE', workspace=workspace)
@@ -93,4 +131,4 @@ with sync_playwright() as pw:
                                               'plantilla': prev['plantilla']}, 'PUT')
         browser.close()
 
-print('PASS ASOCIM: guardado de ficha, búsqueda, contexto de venta y representante correcto en el PDF.')
+print('PASS ASOCIM: guardado confirmado, verificación sin repetir la escritura, búsqueda, contexto de venta y PDF.')

@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.13 (8 dic 2026):** edición de ficha con Nombre y Apellido y confirmación de la cuenta. Las lecturas en segundo plano conservan el formulario abierto.
+
 **2.46.12 (8 dic 2026):** se reprodujo el error 520 en la búsqueda de contactos. El buscador repite una vez la consulta y conserva lo escrito si el servicio sigue sin responder.
 
 **2.46.11 (8 dic 2026):** se reprodujeron dos rechazos 400 documentados al crear una oportunidad: duplicado en el embudo y responsable sin acceso. La prueba de Contactos verificó el aviso, la recuperación y la apertura del formulario de una venta nueva con la cuenta simulada.

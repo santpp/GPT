@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.13 · Edición de contactos.** El formulario compartido usa Nombre y Apellido. Si la respuesta del guardado confirma ambos, se presenta directamente. Si hace falta consultar la ficha, «Verificar ficha» repite solo esa lectura.
+
 Se carga junto con el `CLAUDE.md` de la raíz (reglas generales, Git, entregas, roadmap). Aquí está lo propio del ERP y **cómo se desarrolla**. El historial de decisiones está en `../docs/decisiones.md` (busca el nombre del módulo antes de tocarlo). Si algo choca con lo que pide el usuario, manda el usuario.
 
 ## Qué es
