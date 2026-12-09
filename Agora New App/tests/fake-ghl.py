@@ -337,7 +337,10 @@ class H(BaseHTTPRequestHandler):
             o=next((x for x in OPPS if x['id']==m2.group(1)),None)
             if not o:return self.out(404,{'message':'not found'})
             if m=='PUT' and 'monetaryValue' in b and o.get('rechazaMonto'):return self.out(400,{'message':'monetaryValue is invalid'})
-            if m=='PUT':o.update({k:v for k,v in b.items() if k in('pipelineStageId','monetaryValue','name','status','assignedTo')})
+            if m=='PUT':
+                nuevo_ganado=b.get('status')=='won' and o['status']!='won'
+                o.update({k:v for k,v in b.items() if k in('pipelineStageId','monetaryValue','name','status','assignedTo')})
+                if nuevo_ganado:o['lastStatusChangeAt']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime())
             return self.out(200,{'opportunity':o})
         if p.startswith('/locations/') or p.startswith('/custom-fields') or p.endswith('/customFields'):return self.out(200,{'customFields':[],'tags':[]})
         if p.startswith('/locations/'+LOC+'/tags'):return self.out(200,{'tags':[{'name':'cliente'}]})

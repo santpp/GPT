@@ -156,7 +156,6 @@ final class Ventas {
  }
  /* ---------- 2.9.0 · Venta ganada con la cuenta (subcuenta conectada): la oportunidad y el contacto se leen y se escriben en la cuenta. ---------- */
  private function conectada():bool{return \Agora\Core\MotorMobile::conectada($this->db,(int)$this->auth->tenant);}
- private function opLocal(string $id):?array{try{return $this->records->get('opportunity',$id);}catch(\Agora\Core\HttpError $e){if($e->getCode()===404)return null;throw $e;}}
  /** La venta ya registrada para una oportunidad (una sola por oportunidad). */
  private function ventaDeOportunidad(string $opId):?array{
   foreach($this->db->all("SELECT uid,data,version FROM agora_records WHERE tenant_id=? AND kind='venta' AND data LIKE ? LIMIT 5",[$this->auth->tenant,'%"oportunidadId":"'.$opId.'"%']) as $r){$d=json_decode($r['data'],true);if(is_array($d)&&($d['oportunidadId']??'')===$opId){$d['id']=$r['uid'];$d['version']=(int)$r['version'];return $d;}}
@@ -190,16 +189,15 @@ final class Ventas {
   $owner=\Agora\Core\MotorMobile::usuarioDe($this->db,$t,is_string($o['assignedTo']??null)?$o['assignedTo']:null)??(int)$this->auth->user['id'];
   $catalogo=$this->db->setting($t,'catalogo.productos',['rubros'=>[],'productos'=>[]]);
   $v=$this->leer($b,$catalogo,$owner,null);
-  // 1. En la cuenta: la oportunidad queda ganada con el monto de la venta. Si la cuenta no acepta, no se guarda nada.
-  \Agora\Core\MotorMobile::ganarEnCuenta($this->db,$this->auth->config,$t,$opId,(float)$v['datos']['monto'],$o);
-  // 2. En Ágora: la venta, unida a la oportunidad y al contacto de la cuenta por su identificador.
-  $out=$this->db->transaction(function()use($b,$v,$o,$opId,$ctId,$catalogo,$t){
+  $out=$this->db->transaction(function()use($v,$o,$opId,$ctId,$catalogo,$t){
    if($this->ventaDeOportunidad($opId))Http::fail('Esta oportunidad ya tiene una venta registrada. Edítala desde Ventas.',409);
    $id=bin2hex(random_bytes(12));$hoy=gmdate('c');
    $venta=['id'=>$id,'fecha'=>$v['fechaVenta'],'creada'=>$hoy,'oportunidadId'=>$opId,'oportunidad'=>(string)($o['name']??''),'contactoId'=>$ctId,'oportunidadEnCuenta'=>true]+$v['datos'];
    $venta['plan']=$v['plan'];$venta['total']=$v['total'];$venta['sinFin']=$v['sinFin'];
    $venta['registradaPor']=$this->auth->user['name']??'';$venta['tareas']=[];
    $this->moverStock($catalogo,$venta['productoId'],$venta['cobro']==='venta'?-$venta['cantidad']:0);
+   // La existencia ya pasó la validación. Solo se confirma la venta tras la escritura en la cuenta.
+   \Agora\Core\MotorMobile::ganarEnCuenta($this->db,$this->auth->config,$t,$opId,(float)$venta['monto'],$o);
    $venta['tareas']=$this->tareas($venta,$ctId);
    $venta['estado']=self::estadoDe($venta);
    $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').' · '.$venta['producto'],$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']);
@@ -208,8 +206,7 @@ final class Ventas {
    return ['ok'=>true,'venta'=>$venta];
   });
   // 3. El contacto de la cuenta recibe el correo o el teléfono si no los tenía (no se reemplaza nada).
-  if($ct)\Agora\Core\MotorMobile::completarContacto($this->db,$this->auth->config,$t,$ct,$v['datos']['cliente']);
-  if(!empty($GLOBALS['agoraAvisoVenta']))$out['aviso']=$GLOBALS['agoraAvisoVenta'];
+  if($ct&&($aviso=\Agora\Core\MotorMobile::completarContacto($this->db,$this->auth->config,$t,$ct,$v['datos']['cliente'])))$out['aviso']=$aviso;
   return $out;
  }
 
@@ -227,7 +224,7 @@ final class Ventas {
     'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()];
   }
   if(!preg_match(self::ID,$opId))Http::fail('Falta la oportunidad.');
-  if($this->conectada()&&!$this->opLocal($opId))return $this->contextoCuenta($opId,$venta);
+  if($this->conectada()&&(!$venta||!empty($venta['oportunidadEnCuenta'])))return $this->contextoCuenta($opId,$venta);
   $op=$this->records->payload($this->records->get('opportunity',$opId));
   if(!$venta&&!empty($op['ventaId'])){try{$venta=$this->records->payload($this->records->get('venta',(string)$op['ventaId']));}catch(\Throwable){$venta=null;}}
   $contacto=null;try{$contacto=$this->records->payload($this->records->get('contact',(string)($op['contactId']??'')));}catch(\Throwable){$contacto=null;}
@@ -243,7 +240,9 @@ final class Ventas {
  public function crear(array $b):array{
   $this->auth->write();
   $opCuenta=(string)($b['oportunidadId']??'');
-  if(preg_match(self::ID,$opCuenta)&&$this->conectada()&&!$this->opLocal($opCuenta))return $this->crearCuenta($b,$opCuenta);
+  if(!preg_match(self::ID,$opCuenta))Http::fail('Oportunidad inválida.');
+  if($this->conectada())return $this->crearCuenta($b,$opCuenta);
+  if(!defined('AGORA_MODO_PRUEBAS'))Http::fail('Conecta la subcuenta para marcar la oportunidad como ganada.',409);
   return $this->db->transaction(function()use($b){
    $opId=Http::text($b,'oportunidadId',80);if(!preg_match(self::ID,$opId))Http::fail('Oportunidad inválida.');
    $opRow=$this->records->get('opportunity',$opId,true);$op=$this->records->payload($opRow);
@@ -292,13 +291,13 @@ final class Ventas {
    $venta['plan']=$plan;$venta['total']=round(array_sum(array_column($plan,'monto')),2);$venta['sinFin']=$v['sinFin'];
    self::extenderSinFin($venta,gmdate('Y-m-d'));
    $venta['editada']=gmdate('c');$venta['editadaPor']=$this->auth->user['name']??'';$venta['estado']=self::estadoDe($venta);
-   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').' · '.$venta['producto'],$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']??($row['owner_id']!==null?(int)$row['owner_id']:null));
    // La oportunidad y el contacto siguen a la venta: no puede quedar un dato distinto en cada módulo.
    $opId=(string)($venta['oportunidadId']??'');
    if($opId!==''&&!empty($venta['oportunidadEnCuenta'])){if((float)($antes['monto']??0)!==(float)$venta['monto'])\Agora\Core\MotorMobile::montoEnCuenta($this->db,$this->auth->config,(int)$this->auth->tenant,$opId,(float)$venta['monto']);}
    elseif($opId!==''){try{$opRow=$this->records->get('opportunity',$opId,true);$this->actualizarOportunidad($opRow,$this->records->payload($opRow),$venta,(int)($v['vendedorId']??0));}catch(\Agora\Core\HttpError $e){if($e->getCode()!==404)throw $e;}}
    $ct=empty($venta['oportunidadEnCuenta'])?(string)($venta['contactoId']??''):'';
    if($ct!==''){try{$this->actualizarContacto($this->records->get('contact',$ct,true),$venta);}catch(\Agora\Core\HttpError $e){if($e->getCode()!==404)throw $e;}}
+   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').' · '.$venta['producto'],$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']??($row['owner_id']!==null?(int)$row['owner_id']:null));
    $cambios=[];foreach(['monto','moneda','cobro','frecuencia','cuotas','fechaInicio','diaCobro','productoId','vendedor','notas'] as $k)if(($antes[$k]??null)!==($venta[$k]??null))$cambios[$k]=['antes'=>$antes[$k]??null,'despues'=>$venta[$k]??null];
    if(($antes['cliente']??null)!==$venta['cliente'])$cambios['cliente']='actualizado';
    $this->auth->audit('venta.editada','ventas',$id,['cambios'=>$cambios]);

@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.22 (9 dic 2026).** Las escrituras explícitas pasan por la cuenta. Las altas usan POST y las actualizaciones usan el PUT del proveedor. El ERP conserva sus registros de ventas y auditoría con los cambios confirmados.
+
 **2.46.21 (9 dic 2026).** Las búsquedas de texto no leen ni escriben copias de resultados. El índice operativo de Bandeja se prepara al abrir un resultado. La lista general y las fichas mantienen sus flujos propios.
 
 **2.46.20 (9 dic 2026).** `ContractContactSearch` ordena las coincidencias que devuelve el directorio autorizado. Se prueban resultados tardíos y errores del proveedor con la cuenta simulada.

@@ -2484,7 +2484,10 @@
             c.assignedTo = done.assignedTo || void 0;
             dialog2.close();
             const moved = done.opportunities?.updated || 0;
-            window.dispatchEvent(new CustomEvent("agora:toast", { detail: done.assignedName ? `Asignada a ${done.assignedName}${moved ? ` · ${moved} oportunidad${moved === 1 ? "" : "es"} abierta${moved === 1 ? "" : "s"} también` : ""}.` : "La conversación quedó sin asignar." }));
+            const asignada = done.assignedName ? `Asignada a ${done.assignedName}.` : "La conversación quedó sin asignar.";
+            const oportunidades = moved ? ` Oportunidades actualizadas: ${moved}.` : "";
+            const aviso = done.opportunities?.failed ? " Quedaron oportunidades abiertas sin actualizar. Revisa su responsable en la ficha." : "";
+            window.dispatchEvent(new CustomEvent("agora:toast", { detail: asignada + oportunidades + aviso }));
             if (active() && version === chatGeneration) {
               list();
               loadContact(c, chatGeneration);

@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.22 · CRM (usuario, 9 dic).** La acción se escribe en la cuenta al confirmar. Se respeta la cuota y se distingue una pausa de una confirmación o un rechazo.
+
 - **2.46.21 · Búsqueda en vivo (usuario, 9 dic).** Cada consulta de texto llega a la cuenta. La carga continúa durante la pausa por cuota. El buscador respeta los permisos y conserva el orden del proveedor.
 
 - **2.46.20 · Contratos (9 dic).** Priorizar coincidencias exactas, comprobar todas las palabras del nombre y mantener correo y teléfono. Los fallos del servicio conservan su condición de error.

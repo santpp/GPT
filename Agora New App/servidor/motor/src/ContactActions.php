@@ -192,6 +192,10 @@ final class ContactActions {
                 query('DELETE FROM contact_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);
                 throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);
             } catch(GhlApiException $e) {
+                if($e->status===429&&$action==='contact'&&empty($payload['add'])&&empty($payload['remove'])){
+                    query('DELETE FROM contact_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);
+                    throw new ActionProblem('action_paused',429,'La cuenta pidió esperar. La ficha todavía no se actualizó.',max(30,$e->retryAfter));
+                }
                 if(in_array($e->status,[400,401,403,404,422],true)) {
                     query("UPDATE contact_action_attempts SET state='rejected',error_code=? WHERE connection_id=? AND request_id=?",['http_'.$e->status,$id,$request]);
                     throw new ActionProblem('action_rejected',422,in_array($e->status,[401,403],true)

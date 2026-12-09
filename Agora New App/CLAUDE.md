@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.22 · Escrituras del CRM.** Contactos, oportunidades, ganadas, perdidas y asignaciones se transmiten al confirmar. En producción, el ERP exige conexión. `MotorMobile::ganarEnCuenta` manda monto y estado juntos en el PUT de oportunidad. `tests/fixes-24622.py` consulta la cuenta ficticia directamente después de cada escritura.
+
 - **2.46.21 · Búsquedas de contactos.** El ERP consulta en vivo al escribir un término en Contratos, Contactos, Bandeja y Tareas. La cuenta determina resultados y orden. Se mantiene la carga ante una respuesta 429 y se reintenta tras Retry-After. Las consultas de texto no alimentan el espejo, las listas guardadas ni el índice de chat. Al abrir un resultado, la Bandeja lo vuelve a consultar y prepara su historial. Prueba `tests/fixes-24621.py`.
 
 - **2.46.19 · Firma en la primera página de ASOCIM.** `ConvenioPdf` dibuja el cuadro breve al final, justo encima del pie, y reserva su altura al paginar. Al descargar de nuevo se ve el diseño actualizado. `tests/fixes-2465.php` comprueba la posición, las otras firmas, el certificado y la huella.

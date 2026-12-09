@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.21'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.22'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -248,6 +248,9 @@ final class Api {
   if(preg_match('~^contratos/([a-f0-9]{24})/pdf/(previa|enviado|firmado|administrativo)$~D',$p,$match)&&$m==='GET')$this->c->pdfDe($match[1],$match[2]); // 2.36.0
   if($p==='ghl/contactos/buscar'&&$m==='POST')return $this->buscarContactosContrato($b);
   if($p==='workspace/contacts'&&$m==='GET'){if(trim((string)($_GET['query']??''))!=='')Http::fail('Conecta la subcuenta para buscar contactos.',409);return $this->r->page('contact');}
+  // Si el puente no atendió la escritura, esta subcuenta no puede confirmar cambios en el CRM.
+  if($m==='POST'&&!defined('AGORA_MODO_PRUEBAS')&&preg_match('~^workspace/(record|assign|activity/contact|opportunity/(new|edit|status))$~D',$p))
+   Http::fail('Conecta la subcuenta para guardar este cambio en la cuenta.',409);
   if($p==='workspace/record'&&in_array($m,['GET','POST']))return $this->w->contacts($m,$b);
   if($p==='workspace/pipelines'&&$m==='GET')return ['pipelines'=>$this->r->page('pipeline')['items'],'assignees'=>$this->w->assignees()];
   if($p==='workspace/board'&&$m==='GET')return $this->w->board();

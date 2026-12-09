@@ -255,7 +255,7 @@ final class MotorMobile {
   elseif(($b['asignarme']??false)===true&&$enlace)$payload['assignedTo']=$enlace['id'];
   try{$r=(new \GhlGateway())->execute($connection,fn(\GhlClient $cl):array=>$cl->createContact($payload),false);}
   catch(\GhlCooldown $e){header('Retry-After: '.$e->retryAfter);Http::fail('La cuenta pidió esperar un momento. El contacto todavía no se creó: inténtalo otra vez.',429);}
-  catch(\GhlApiException $e){Http::fail(match(true){in_array($e->status,[401,403],true)=>'La cuenta rechazó el contacto por permisos. Revisa el permiso de escritura de contactos en la conexión.',in_array($e->status,[400,409,422],true)=>'La cuenta no aceptó el contacto. Lo más probable es que ya exista uno con ese teléfono o ese correo: búscalo en Contactos.',default=>'La cuenta no respondió bien (código '.$e->status.'). Inténtalo otra vez en un momento.'},in_array($e->status,[400,409,422],true)?409:424);}
+  catch(\GhlApiException $e){if($e->status===429){header('Retry-After: '.max(30,$e->retryAfter));Http::fail('La cuenta pidió esperar. El contacto todavía no se creó.',429);}Http::fail(match(true){in_array($e->status,[401,403],true)=>'La cuenta rechazó el contacto por permisos. Revisa el permiso de escritura de contactos en la conexión.',in_array($e->status,[400,409,422],true)=>'La cuenta no aceptó el contacto. Lo más probable es que ya exista uno con ese teléfono o ese correo: búscalo en Contactos.',default=>'La cuenta no respondió bien (código '.$e->status.'). Inténtalo otra vez en un momento.'},in_array($e->status,[400,409,422],true)?409:424);}
   $id=(string)($r['contact']['id']??'');if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$id))Http::fail('La cuenta no confirmó el contacto. Búscalo en Contactos antes de repetirlo.',424);
   // La lista de contactos se guarda un minuto: se suelta para que el nuevo aparezca enseguida.
   try{\query('DELETE FROM directory_cache WHERE connection_id=?',[$tenant]);}catch(\Throwable){}
@@ -343,7 +343,7 @@ final class MotorMobile {
  }
  private static function falla(\Throwable $e,string $que):never{
   if($e instanceof \GhlCooldown){header('Retry-After: '.$e->retryAfter);Http::fail('La cuenta pidió esperar un momento. '.$que.' todavía no se guardó: inténtalo otra vez.',429);}
-  if($e instanceof \GhlApiException){if($e->status===404)Http::fail('La cuenta no encuentra esa oportunidad. Puede que la hayan borrado.',404);Http::fail(in_array($e->status,[401,403],true)?'La cuenta rechazó la operación por permisos. Revisa el permiso de oportunidades en la conexión.':'La cuenta no aceptó la operación (código '.$e->status.')'.($e->detail!==''?': «'.$e->detail.'»':'').'. '.$que.' no se guardó.',424);} // 2.34.9: con el motivo que da la cuenta
+  if($e instanceof \GhlApiException){if($e->status===429){header('Retry-After: '.max(30,$e->retryAfter));Http::fail('La cuenta pidió esperar para guardar. Inténtalo otra vez cuando termine la pausa.',429);}if($e->status===404)Http::fail('La cuenta no encuentra esa oportunidad. Puede que la hayan borrado.',404);Http::fail(in_array($e->status,[401,403],true)?'La cuenta rechazó la operación por permisos. Revisa el permiso de oportunidades en la conexión.':'La cuenta no aceptó la operación (código '.$e->status.')'.($e->detail!==''?': «'.$e->detail.'»':'').'. '.$que.' no se guardó.',424);} // 2.34.9: con el motivo que da la cuenta
   throw $e;
  }
  /** 2.33.0 · Contactos que entraron a la cuenta después de $desde (para avisar de leads nuevos). Nunca lanza: null si la cuenta falló. */
@@ -367,33 +367,45 @@ final class MotorMobile {
   if($cid!==''){try{$ct=$g->execute($c,fn(\GhlClient $cl):array=>$cl->contact($cid),false)['contact']??null;if(is_array($ct))$espejo->contacto($ct);}catch(\GhlCooldown $e){self::falla($e,'La venta');}catch(\Throwable){$ct=null;}}
   return ['op'=>$op,'contacto'=>is_array($ct)?$ct:null];
  }
- /** Marca la oportunidad como ganada en la cuenta, con el monto de la venta. */
- public static function ganarEnCuenta(DB $erp,array $config,int $tenant,string $id,float $monto,?array $actual=null):array{
-  $c=self::conexion($erp,$config,$tenant);$g=new \GhlGateway();$r=[];
-  // 2.34.9 · Si ya está ganada en la cuenta no se vuelve a pedir (la cuenta puede rechazar el cambio repetido).
-  if(($actual['status']??'')!=='won'){try{$g->execute($c,fn(\GhlClient $cl):array=>$cl->updateOpportunityStatus($id,['status'=>'won']),false);}catch(\Throwable $e){self::falla($e,'La venta');}}
-  // El monto ya no frena la venta: si la cuenta no lo acepta, la venta se registra igual y se avisa.
-  try{$r=$g->execute($c,fn(\GhlClient $cl):array=>$cl->updateOpportunity($id,['monetaryValue'=>$monto]),false);}
-  catch(\GhlApiException $e){$GLOBALS['agoraAvisoVenta']='La venta quedó registrada y la oportunidad ganada, pero la cuenta no aceptó el monto'.($e->detail!==''?' («'.$e->detail.'»)':'').'. Corrígelo en la oportunidad.';}
-  catch(\GhlCooldown){$GLOBALS['agoraAvisoVenta']='La venta quedó registrada; la cuenta pidió esperar y el monto de la oportunidad no se actualizó. Corrígelo en la oportunidad.';}
-  $op=is_array($r['opportunity']??null)?$r['opportunity']:['id'=>$id];
-  $op=['status'=>'won','monetaryValue'=>$monto,'wonAt'=>gmdate('c')]+$op;$op['status']='won';
-  (new \Agora\Services\Espejo($erp,$tenant))->oportunidad($op);
-  // Las ganadas del mes se vuelven a leer en la próxima consulta.
+ /** La cuenta recibe estado y monto juntos para evitar una ganada sin el valor de la venta. */
+ public static function ganarEnCuenta(DB $erp,array $config,int $tenant,string $id,float $monto,array $actual):void{
+  $c=self::conexion($erp,$config,$tenant);
+  $cambios=['monetaryValue'=>$monto];
+  if(($actual['status']??'')!=='won')$cambios['status']='won';
+  $op=self::guardarMontoCuenta($c,$id,$cambios);
+  (new \Agora\Services\Espejo($erp,$tenant))->oportunidad($op+$cambios+$actual);
   try{\query("DELETE FROM directory_cache WHERE connection_id=? AND cache_key LIKE 'won:%'",[$tenant]);}catch(\Throwable){}
+ }
+ /** Corrige el monto de una oportunidad de la cuenta antes de confirmar la edición de la venta. */
+ public static function montoEnCuenta(DB $erp,array $config,int $tenant,string $id,float $monto):void{
+  $c=self::conexion($erp,$config,$tenant);
+  $op=self::guardarMontoCuenta($c,$id,['monetaryValue'=>$monto]);
+  if(($op['id']??null)===$id)(new \Agora\Services\Espejo($erp,$tenant))->oportunidad($op);
+  try{\query("DELETE FROM directory_cache WHERE connection_id=? AND cache_key LIKE 'won:%'",[$tenant]);}catch(\Throwable){}
+ }
+ private static function guardarMontoCuenta(array $c,string $id,array $cambios):array{
+  try {
+   $r=(new \GhlGateway())->execute($c,fn(\GhlClient $cl):array=>$cl->updateOpportunity($id,$cambios),false);
+  }catch(\GhlApiException $e){
+   if($e->status===0||$e->status>=500)Http::fail('La cuenta no confirmó el cambio. Revisa la oportunidad antes de volver a guardar.',424);
+   self::falla($e,'La venta');
+  }catch(\Throwable $e){self::falla($e,'La venta');}
+  $op=$r['opportunity']??[];
+  if(!is_array($op)||isset($op['id'])&&$op['id']!==$id
+   ||isset($cambios['status'],$op['status'])&&$op['status']!==$cambios['status']
+   ||isset($op['monetaryValue'])&&(float)$op['monetaryValue']!==$cambios['monetaryValue'])
+   Http::fail('La cuenta no confirmó los cambios de la oportunidad. Revisa la oportunidad antes de volver a guardar.',424);
   return $op;
  }
- /** Corrige el monto de una oportunidad ganada en la cuenta (al editar la venta). No interrumpe si falla. */
- public static function montoEnCuenta(DB $erp,array $config,int $tenant,string $id,float $monto):void{
-  try{$c=self::conexion($erp,$config,$tenant);$r=(new \GhlGateway())->execute($c,fn(\GhlClient $cl):array=>$cl->updateOpportunity($id,['monetaryValue'=>$monto]),false,true);if(is_array($r['opportunity']??null))(new \Agora\Services\Espejo($erp,$tenant))->oportunidad($r['opportunity']);}catch(\Throwable){}
- }
  /** Completa en la cuenta el correo o el teléfono del contacto si la cuenta no los tenía. No borra ni reemplaza nada. No interrumpe si falla. */
- public static function completarContacto(DB $erp,array $config,int $tenant,array $ct,array $cliente):void{
-  $id=(string)($ct['id']??'');if($id==='')return;$p=[];
+ public static function completarContacto(DB $erp,array $config,int $tenant,array $ct,array $cliente):?string{
+  $id=(string)($ct['id']??'');if($id==='')return null;$p=[];
   if(empty($ct['email'])&&($cliente['correo']??'')!=='')$p['email']=$cliente['correo'];
   if(empty($ct['phone'])&&($cliente['telefono']??'')!=='')$p['phone']=$cliente['telefono'];
-  if(!$p)return;
-  try{$c=self::conexion($erp,$config,$tenant);$r=(new \GhlGateway())->execute($c,fn(\GhlClient $cl):array=>$cl->updateContact($id,$p),false,true);if(is_array($r['contact']??null))(new \Agora\Services\Espejo($erp,$tenant))->contacto($r['contact']);}catch(\Throwable){}
+  if(!$p)return null;
+  try{$c=self::conexion($erp,$config,$tenant);$r=(new \GhlGateway())->execute($c,fn(\GhlClient $cl):array=>$cl->updateContact($id,$p),false,true);if(is_array($r['contact']??null))(new \Agora\Services\Espejo($erp,$tenant))->contacto($r['contact']);}
+  catch(\Throwable){return 'Venta registrada. La cuenta no confirmó los datos adicionales del contacto. Revisa su ficha.';}
+  return null;
  }
  /** Ganadas del mes según la cuenta (lectura guardada unos minutos por el motor) y escritas en el espejo. */
  public static function ganadasMes(DB $erp,array $config,int $tenant,string $ym):array{

@@ -1,5 +1,7 @@
 # Motor de Ágora Mobile dentro de Agora New App
 
+- Agora New App 2.46.22: un 429 del proveedor en una escritura simple de ficha u oportunidad se devuelve como pausa con Retry-After. Las operaciones que pudieron aplicarse parcialmente mantienen el bloqueo de repeticiones inciertas.
+
 - Agora New App 2.46.21: las búsquedas de texto de Contactos y Bandeja no alimentan ni consultan copias de resultados. Los resultados de chat se registran para operar al abrirlos. En pausa se devuelve 429 con Retry-After.
 
 Copia del servidor de Ágora Mobile **1.10.14** (`src/` y `database/` de la raíz del repositorio).

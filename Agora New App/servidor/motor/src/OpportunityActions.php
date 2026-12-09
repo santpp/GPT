@@ -207,6 +207,10 @@ final class OpportunityActions {
                 query('DELETE FROM opportunity_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);
                 throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);
             } catch(GhlApiException $e) {
+                if($e->status===429){
+                    query('DELETE FROM opportunity_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);
+                    throw new ActionProblem('action_paused',429,'La cuenta pidió esperar. El cambio todavía no se aplicó.',max(30,$e->retryAfter));
+                }
                 if(in_array($e->status,[400,401,403,404,422],true)) {
                     $rechazo=$e->status===400?self::businessRejection($e->reasonCode):null;
                     query("UPDATE opportunity_action_attempts SET state='rejected',error_code=? WHERE connection_id=? AND request_id=?",[$rechazo?$e->reasonCode:'http_'.$e->status,$id,$request]);

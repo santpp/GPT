@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.22 · Contactos y Oportunidades.** Las escrituras del CRM requieren conexión en producción. Si la cuenta rechaza el monto, el ERP conserva el importe anterior y no confirma la venta nueva.
+
 - **2.46.21 · Búsquedas.** Una consulta de texto no usa ni guarda copias locales de resultados. La cuenta determina las coincidencias y el orden. Si está en pausa, Ágora respeta la espera indicada.
 
 - **2.46.20 · Contratos.** Descarta contactos irrelevantes y prioriza coincidencias exactas. Si una búsqueda por varias palabras no encuentra a nadie, se consulta de nuevo por la palabra más larga y se vuelve a aplicar el término completo.

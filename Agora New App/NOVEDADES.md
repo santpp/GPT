@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**2.46.22 · Escrituras en la cuenta (9 dic).** Crear, editar, reasignar y cambiar estado se envían al confirmar la acción. Venta ganada envía estado y monto juntos. La venta espera la aceptación de la cuenta.
+
 **2.46.21 · Búsquedas en vivo (9 dic).** Contratos, Contactos, Bandeja y el selector de Tareas consultan cada búsqueda en la cuenta. Si la cuenta pide esperar, el indicador de carga permanece activo mientras Ágora espera el turno.
 
 **Novedades 2.46.20 · Búsqueda en Contratos (9 dic).** Ágora filtra y ordena los contactos por coincidencia antes de mostrar hasta 25 resultados. Los nombres se comparan sin tildes y los fallos de la cuenta se distinguen de una búsqueda vacía.
