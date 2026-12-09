@@ -56,14 +56,19 @@ final class ContactDirectory {
 
     public function get(array $connection,?string $search,array $membership,bool $refresh=false,int $page=1):array {
         $query=self::search($search);
+        if($query===null&&trim((string)$search)!=='')throw new InvalidArgumentException('Búsqueda inválida');
         $page=max(1,min(self::MAX_PAGE,$page));
         $restricted=($membership['capabilities']['assignedDataOnly']??false)===true;
         $assignee=$membership['external_user_id']??null;
         if($restricted)return $this->mine($connection,$query,is_string($assignee)?$assignee:'',$page);
         $key='contacts:'.substr(hash('sha256',(string)$query),0,40);
-        try {$records=$this->store($connection,$key,$this->fetch($connection,$query));}
+        try {
+            $records=$this->fetch($connection,$query);
+            if($query===null)$this->store($connection,$key,$records);
+        }
         catch(GhlCooldown $e) {
-            // Only a paused budget serves the stored list, so the screen still opens.
+            if($query!==null)throw $e;
+            // Solo la lista general puede abrir con la última lectura durante la pausa.
             $records=$this->cached($connection,$key,false);
             if($records===null)throw $e;
         }
@@ -109,8 +114,9 @@ final class ContactDirectory {
                 }
                 return ['unsupported'=>true];
             },false);
-            if(isset($found['unsupported']))$found=null;else $this->store($connection,$key,$found);
+            if(isset($found['unsupported']))$found=null;elseif($query===null)$this->store($connection,$key,$found);
         } catch(GhlCooldown $e) {
+            if($query!==null)throw $e;
             $found=$this->cached($connection,$key,false);
             if($found===null)throw $e;
         }
@@ -136,7 +142,9 @@ final class ContactDirectory {
      * del más nuevo al más viejo. Quien sólo ve lo suyo recibe solo los suyos (si la cuenta ignora el filtro, se descartan los ajenos).
      */
     public function recientes(array $connection,?string $search,array $membership,string $since,string $zone,int $page=1):array {
-        $query=self::search($search);$page=max(1,min(self::MAX_PAGE,$page));
+        $query=self::search($search);
+        if($query===null&&trim((string)$search)!=='')throw new InvalidArgumentException('Búsqueda inválida');
+        $page=max(1,min(self::MAX_PAGE,$page));
         $restricted=($membership['capabilities']['assignedDataOnly']??false)===true;
         $assignee=$restricted&&is_string($membership['external_user_id']??null)?$membership['external_user_id']:null;
         $tz=new DateTimeZone($zone);
@@ -213,6 +221,9 @@ final class ContactDirectory {
         if($value===null)return null;
         $value=trim($value);
         if($value===''||mb_strlen($value)>100)return null;
+        if(preg_match('/^\+?[0-9\s().-]+$/D',$value)&&preg_match('/[0-9]/',$value)){
+            return (str_starts_with($value,'+')?'+':'').preg_replace('/\D/','',$value);
+        }
         // Only a plain term reaches the account; no operator is forwarded.
         return preg_replace('/[^\p{L}\p{N}@._+\- ]/u','',$value)?:null;
     }

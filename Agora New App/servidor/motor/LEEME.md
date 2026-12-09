@@ -1,5 +1,7 @@
 # Motor de Ágora Mobile dentro de Agora New App
 
+- Agora New App 2.46.21: las búsquedas de texto de Contactos y Bandeja no alimentan ni consultan copias de resultados. Los resultados de chat se registran para operar al abrirlos. En pausa se devuelve 429 con Retry-After.
+
 Copia del servidor de Ágora Mobile **1.10.14** (`src/` y `database/` de la raíz del repositorio).
 Agora New App lo usa, a través de `app/src/Core/MotorMobile.php`, para todo lo que habla en vivo con la cuenta
 cuando una subcuenta tiene su conexión guardada: bandeja, mensajes, envío, asignación, contactos,

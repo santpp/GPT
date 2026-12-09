@@ -339,10 +339,11 @@ if($path==='/api/workspace/contacts'&&$method==='GET'){
     $zone=is_string($_GET['tz']??null)&&in_array($_GET['tz'],DateTimeZone::listIdentifiers(),true)?$_GET['tz']:'UTC';
     try{$dir=new ContactDirectory();$r=$since?$dir->recientes($connection,$search,$membership,$since,$zone,$page):$dir->get($connection,$search,$membership,($_GET['refresh']??'')==='1',$page);
         // Agora New App 2.46.2: los recién creados aparecen aunque la búsqueda de la cuenta todavía no los traiga.
-        try{$r=$dir->conCreados($connection,$r,$membership,is_string($search)?$search:null);}catch(Throwable $e){}
+        if(trim((string)$search)===''){try{$r=$dir->conCreados($connection,$r,$membership,null);}catch(Throwable $e){}}
         respond($r);}
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La lista está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
-    catch(GhlApiException $e){respond(['error'=>'No se pudo consultar la lista de contactos. Revisa el permiso de contactos.','code'=>'contacts_upstream_'.$e->status],424);}
+    catch(InvalidArgumentException $e){respond(['error'=>'Escribe un nombre, correo o teléfono válido.'],422);}
+    catch(GhlApiException $e){if($e->status===429){$espera=max(30,$e->retryAfter);header('Retry-After: '.$espera);respond(['error'=>'Esperando turno para buscar en la cuenta.','retryAfter'=>$espera],429);}respond(['error'=>'No se pudo consultar la lista de contactos. Revisa el permiso de contactos.','code'=>'contacts_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'La lista recibida no tiene el formato esperado.','code'=>'contacts_invalid_response'],424);}
 }
 if($path==='/api/workspace/board'&&$method==='GET'){
@@ -413,8 +414,9 @@ if(in_array($path,['/api/workspace/inbox','/api/ghl/inbox'],true) && $method==='
     $requested=filter_var($_GET['limit']??null,FILTER_VALIDATE_INT);
     $limit=in_array($requested,[20,50,100],true)?$requested:(int)(query('SELECT inbox_limit FROM connection_preferences WHERE connection_id=?',[$id])->fetchColumn()?:20);
     if(!in_array($limit,[20,50,100],true))$limit=20;
-    query('INSERT INTO connection_preferences(connection_id,inbox_limit) VALUES(?,?) ON DUPLICATE KEY UPDATE inbox_limit=VALUES(inbox_limit)',[$id,$limit]);
+    if(!isset($_GET['query']))query('INSERT INTO connection_preferences(connection_id,inbox_limit) VALUES(?,?) ON DUPLICATE KEY UPDATE inbox_limit=VALUES(inbox_limit)',[$id,$limit]);
     ['filters'=>$filters]=InboxFeed::readFilters($_GET,$membership);
+    if(isset($_GET['query'])&&!isset($filters['query']))respond(['error'=>'Escribe un término de búsqueda válido.'],422);
     // The position to continue from is the one the previous page handed back.
     $cursor=$_GET['startAfter']??null;
     if($cursor!==null&&(!is_string($cursor)||!preg_match('/^[0-9]{1,16}$/D',$cursor)))respond(['error'=>'Referencia de página inválida'],422);
@@ -424,7 +426,8 @@ if(in_array($path,['/api/workspace/inbox','/api/ghl/inbox'],true) && $method==='
         $team=($membership['capabilities']['assignedDataOnly']??false)===true?null:query('SELECT external_user_id AS id,display_name AS name FROM external_users WHERE connection_id=? AND active=TRUE',[$id])->fetchAll(PDO::FETCH_KEY_PAIR);
         respond($feed+['syncIntervalSeconds'=>max(60,(int)$connection['sync_interval_seconds']),'limit'=>$limit,'state'=>$state?:null,'team'=>$team]);
     }
-    catch(GhlApiException $e){respond(['error'=>'No se pudo consultar la bandeja. Revisa los permisos de lectura.','code'=>'inbox_upstream_'.$e->status],424);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Esperando turno para buscar en la cuenta.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlApiException $e){if($e->status===429){$espera=max(30,$e->retryAfter);header('Retry-After: '.$espera);respond(['error'=>'Esperando turno para buscar en la cuenta.','retryAfter'=>$espera],429);}respond(['error'=>'No se pudo consultar la bandeja. Revisa los permisos de lectura.','code'=>'inbox_upstream_'.$e->status],424);}
     catch(InvalidArgumentException $e){respond(['error'=>'Comprueba la conexión antes de consultar la bandeja.'],422);}
     catch(Throwable $e){respond(['error'=>'La bandeja recibida no tiene el formato esperado.','code'=>'inbox_invalid_response'],424);}
 }
@@ -477,6 +480,16 @@ if($path==='/api/workspace/assign'&&$method==='POST'){
 if($path==='/api/workspace/conversation'&&$method==='GET'){
     $conversation=$_GET['conversationId']??'';
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);
+    if(isset($_GET['contactId'])){
+        $contactId=$_GET['contactId'];
+        if(!is_string($contactId)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contactId))respond(['error'=>'Contacto inválido'],422);
+        try{$record=(new InboxFeed())->abrirResultado($connection,$conversation,$contactId,$membership);}
+        catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Esperando turno para abrir la conversación.','retryAfter'=>$e->retryAfter],429);}
+        catch(GhlApiException $e){respond(['error'=>'No se pudo abrir la conversación en la cuenta.'],424);}
+        catch(Throwable $e){respond(['error'=>'No se pudo abrir la conversación en la cuenta.'],424);}
+        if(!$record)respond(['error'=>'Esa conversación ya no está disponible.'],404);
+        respond(['conversation'=>$record]);
+    }
     $record=InboxFeed::known($id,$conversation);
     if(!$record||!InboxPropias::puedeAbrir($connection,$record,$membership))respond(['error'=>'Esa conversación ya no está disponible.','code'=>'conversation_unavailable'],404);
     respond(['conversation'=>$record]);

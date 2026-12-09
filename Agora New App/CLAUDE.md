@@ -1,6 +1,6 @@
 # Contexto para Claude · Agora New App (ERP)
 
-- **2.46.20 · Buscar en Contratos.** `ContractContactSearch` valida y ordena candidatos, y hace una consulta adicional por la palabra más larga cuando falla una búsqueda por nombre de varias palabras. Las dos consultas pasan por el mismo directorio y sus permisos. Prueba `tests/fixes-24620.py` con `AGORA_TEST_CONTRACT_SEARCH=1` en la cuenta ficticia.
+- **2.46.21 · Búsquedas de contactos.** El ERP consulta en vivo al escribir un término en Contratos, Contactos, Bandeja y Tareas. La cuenta determina resultados y orden. Se mantiene la carga ante una respuesta 429 y se reintenta tras Retry-After. Las consultas de texto no alimentan el espejo, las listas guardadas ni el índice de chat. Al abrir un resultado, la Bandeja lo vuelve a consultar y prepara su historial. Prueba `tests/fixes-24621.py`.
 
 - **2.46.19 · Firma en la primera página de ASOCIM.** `ConvenioPdf` dibuja el cuadro breve al final, justo encima del pie, y reserva su altura al paginar. Al descargar de nuevo se ve el diseño actualizado. `tests/fixes-2465.php` comprueba la posición, las otras firmas, el certificado y la huella.
 

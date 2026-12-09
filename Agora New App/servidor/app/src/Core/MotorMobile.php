@@ -164,7 +164,8 @@ final class MotorMobile {
   };
   // 2.9.0 · espejo: cada respuesta de contactos u oportunidades queda guardada (sobrescribe por id de la cuenta).
   $espejo=new \Agora\Services\Espejo($erp,(int)$tenant);
-  $GLOBALS['motorPuente']=['autor'=>['nombre'=>(string)($user['name']??''),'id'=>(int)$user['id']],'connectionId'=>$tenant,'transformar'=>$transformar,'alActuar'=>$alActuar,'alResponder'=>static fn(array $body)=>$espejo->deRespuesta($p,$body),'membership'=>function(array $connection)use($erp,$user,$restringido,$escribe,$reasigna,$asesor):array{
+  $busquedaContactos=$p==='workspace/contacts'&&isset($_GET['query']);
+  $GLOBALS['motorPuente']=['autor'=>['nombre'=>(string)($user['name']??''),'id'=>(int)$user['id']],'connectionId'=>$tenant,'transformar'=>$transformar,'alActuar'=>$alActuar,'alResponder'=>$busquedaContactos?null:static fn(array $body)=>$espejo->deRespuesta($p,$body),'membership'=>function(array $connection)use($erp,$user,$restringido,$escribe,$reasigna,$asesor):array{
    $full=\PermissionPolicy::capabilities(['identity_type'=>'native','role'=>'administrator']);
    // 2.37.0 · Filtro general por ejecutivo del Dashboard: quien ve a todo el equipo puede mirar las cifras de una persona
    // exactamente como las ve ella (el motor filtra por «solo lo asignado» con su id en la cuenta). Solo lecturas del Dashboard.

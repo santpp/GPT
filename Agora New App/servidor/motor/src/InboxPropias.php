@@ -22,11 +22,11 @@ final class InboxPropias {
     public function __construct(private readonly GhlGateway $gateway=new GhlGateway()) {}
 
     /** Los contactos asignados a la persona (los 100 más recientes) y si la lista está completa. */
-    public function mios(array $connection,string $yo):array {
+    public function mios(array $connection,string $yo,bool $enVivo=false,?string $consulta=null):array {
         $vacio=['ids'=>[],'completa'=>false];
         if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$yo))return $vacio;
         $id=(int)$connection['id'];$key='inbox-mios:'.substr(hash('sha256',$yo),0,40);
-        $row=query('SELECT payload,UNIX_TIMESTAMP(fetched_at) AS at FROM directory_cache WHERE connection_id=? AND cache_key=?',[$id,$key])->fetch();
+        $row=$enVivo?null:query('SELECT payload,UNIX_TIMESTAMP(fetched_at) AS at FROM directory_cache WHERE connection_id=? AND cache_key=?',[$id,$key])->fetch();
         if($row&&time()-(int)$row['at']<self::TTL){$d=json_decode((string)$row['payload'],true);if(is_array($d)&&isset($d['ids']))return $d;}
         $intentos=[
             [[['field'=>'assignedTo','operator'=>'eq','value'=>$yo]],[['field'=>'dateUpdated','direction'=>'desc']]],
@@ -35,9 +35,9 @@ final class InboxPropias {
             [[['field'=>'assignedTo','operator'=>'eq','value'=>[$yo]]],null],
         ];
         try {
-            $r=$this->gateway->execute($connection,function(GhlClient $client)use($connection,$yo,$intentos):?array {
+            $r=$this->gateway->execute($connection,function(GhlClient $client)use($connection,$yo,$intentos,$consulta):?array {
                 foreach($intentos as [$filtros,$orden]) {
-                    try {$data=$client->searchContacts($connection['location_id'],$filtros,1,100,null,$orden);}
+                    try {$data=$client->searchContacts($connection['location_id'],$filtros,1,100,$consulta,$orden);}
                     catch(GhlApiException $e){if(in_array($e->status,[400,422],true))continue;throw $e;}
                     $lista=$data['contacts']??null;
                     if(!is_array($lista)||!array_is_list($lista))continue;
@@ -53,9 +53,9 @@ final class InboxPropias {
                 }
                 return null;
             },false);
-        } catch(Throwable $e) {$r=null;}
-        if($r===null)return $vacio;
-        query('INSERT INTO directory_cache(connection_id,cache_key,payload) VALUES(?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload),fetched_at=CURRENT_TIMESTAMP',[$id,$key,json_encode($r,JSON_THROW_ON_ERROR)]);
+        } catch(Throwable $e) {if($enVivo)throw $e;$r=null;}
+        if($r===null){if($enVivo)throw new RuntimeException('No se pudo comprobar el responsable de los contactos');return $vacio;}
+        if(!$enVivo)query('INSERT INTO directory_cache(connection_id,cache_key,payload) VALUES(?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload),fetched_at=CURRENT_TIMESTAMP',[$id,$key,json_encode($r,JSON_THROW_ON_ERROR)]);
         return $r;
     }
 

@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.21 · Búsquedas.** Una consulta de texto no usa ni guarda copias locales de resultados. La cuenta determina las coincidencias y el orden. Si está en pausa, Ágora respeta la espera indicada.
+
 - **2.46.20 · Contratos.** Descarta contactos irrelevantes y prioriza coincidencias exactas. Si una búsqueda por varias palabras no encuentra a nadie, se consulta de nuevo por la palabra más larga y se vuelve a aplicar el término completo.
 
 - **2.46.19 · PDF de ASOCIM.** La firma breve queda anclada encima del pie de la primera página y el texto deja espacio para el recuadro.

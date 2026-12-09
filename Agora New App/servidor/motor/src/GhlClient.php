@@ -17,6 +17,7 @@ final class GhlClient {
         $query=['locationId'=>$location,'limit'=>$limit,'sort'=>'desc','sortBy'=>'last_message_date']+$filters;
         return $this->get('/conversations/search?'.http_build_query(array_filter($query,fn($v)=>$v!==null&&$v!=='')),'2021-04-15');
     }
+    public function conversation(string $id):array {return $this->get('/conversations/'.rawurlencode($id),'2021-04-15');}
     public function markConversationRead(string $conversation,string $location):array {
         return $this->put('/conversations/'.rawurlencode($conversation),'2021-04-15',['locationId'=>$location,'unreadCount'=>0]);
     }

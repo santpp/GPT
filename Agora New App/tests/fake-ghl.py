@@ -52,7 +52,7 @@ def casos_contratos(termino,items):
         return items
     termino=' '.join(termino.casefold().split())
     ids={
-        'eduard alberto':['contrato-parcial'],
+        'eduard alberto':['contrato-titular','contrato-ajeno'],
         'alberto':['contrato-parcial','contrato-titular','contrato-ajeno'],
         'jimenez':['contrato-ajeno','contrato-titular'],
         'eduard@ejemplo.test':['contrato-ajeno','contrato-titular'],
@@ -60,7 +60,7 @@ def casos_contratos(termino,items):
         'lina maria':[f'contrato-lina-{i}' for i in range(28)]+['contrato-orden'],
     }.get(termino)
     if ids is None:
-        return items[:4]
+        return [] if termino=='no existe este contacto' else (items if not termino else items[:4])
     visibles={item['id']:item for item in items}
     return [visibles[k] for k in ids if k in visibles]
 

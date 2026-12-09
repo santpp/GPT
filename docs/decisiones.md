@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.21 · Búsqueda en vivo (usuario, 9 dic).** Cada consulta de texto llega a la cuenta. La carga continúa durante la pausa por cuota. El buscador respeta los permisos y conserva el orden del proveedor.
+
 - **2.46.20 · Contratos (9 dic).** Priorizar coincidencias exactas, comprobar todas las palabras del nombre y mantener correo y teléfono. Los fallos del servicio conservan su condición de error.
 
 - **2.46.19 · ASOCIM (usuario, 9 dic).** Colocar el recuadro breve abajo a la derecha, justo antes del pie de la primera página.

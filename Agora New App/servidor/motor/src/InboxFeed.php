@@ -47,14 +47,39 @@ final class InboxFeed {
     public function load(array $connection,int $limit,array $filters,array $membership,?string $cursor=null):array {
         if(!in_array($limit,[20,50,100],true))$limit=20;
         $id=(int)$connection['id'];
-        // A connection nobody has verified yet has nothing to show and nothing to
-        // report as broken: it answers an empty inbox that says what is missing.
-        if($connection['status']!=='connected')
+        $busqueda=isset($filters['query']);
+        if($connection['status']!=='connected'){
+            if($busqueda)throw new InvalidArgumentException('Conexión sin verificar');
             return $this->answer($connection,[],0,$membership,true,'unverified')+['syncedAt'=>null,'retryAfter'=>0,'nextCursor'=>null,'hasMore'=>false];
+        }
         if($cursor!==null)$filters['startAfterDate']=$cursor;
+        $restringido=($membership['capabilities']['assignedDataOnly']??false)===true;
+        if($busqueda&&$restringido)unset($filters['assignedTo']); // El responsable del contacto puede diferir del de la conversación.
         try {
             $data=$this->gateway->execute($connection,fn(GhlClient $client)=>$client->conversations($connection['location_id'],$limit,$filters));
             $items=$this->normalize($data,$connection,$limit);
+            if($busqueda){
+                $posicion=$this->position($items,$limit);$parcial=false;
+                if($restringido&&$items){
+                    require_once __DIR__.'/InboxPropias.php';
+                    $yo=(string)($membership['external_user_id']??'');
+                    $propias=new InboxPropias($this->gateway);
+                    $mios=$propias->mios($connection,$yo,true);
+                    $ids=array_fill_keys($mios['ids'],true);
+                    if(!$mios['completa']&&array_diff(array_column($items,'contactId'),$mios['ids'])){
+                        // Buscar por el término amplía la comprobación a contactos propios más antiguos.
+                        $coincidentes=$propias->mios($connection,$yo,true,$filters['query']);
+                        $ids+=array_fill_keys($coincidentes['ids'],true);
+                    }
+                    $items=array_values(array_filter($items,fn($c)=>isset($ids[$c['contactId']??''])));
+                    foreach($items as &$c)$c['assignedTo']=$yo;
+                    unset($c);
+                    $parcial=!$mios['completa'];
+                }
+                $r=$this->answer($connection,$items,(int)$data['total'],$membership,false,null)+$posicion;
+                $r['partial']=$r['partial']||$parcial;
+                return $r;
+            }
             // Only the first page may replace the fallback list; a continuation adds.
             $this->remember($id,$items,$data,$filters===[]&&$cursor===null);
             // Agora New App 2.46.0: quien solo ve lo suyo ve las conversaciones de SUS contactos, aunque la cuenta
@@ -66,8 +91,10 @@ final class InboxFeed {
             }
             return $this->answer($connection,$items,(int)$data['total'],$membership,false,null)+$this->position($items,$limit);
         } catch(GhlCooldown $e) {
+            if($busqueda)throw $e;
             return $this->fallback($connection,$membership,'paused',$e->retryAfter);
         } catch(Throwable $e) {
+            if($busqueda)throw $e;
             $stored=$this->fallback($connection,$membership,'stale',0);
             if($stored['items']!==[]||$stored['syncedAt']!==null)return $stored;
             throw $e;
@@ -216,12 +243,32 @@ final class InboxFeed {
                 'assignedTo'=>$conversation['assignedTo']??null,'lastMessageType'=>null,'type'=>$conversation['type']??null];
             $found=array_filter($found,fn($v)=>$v!==null);
         }
+        $this->registrarApertura($connection,$found);
+        return $found;
+    }
+
+    /** Abre por identificador una conversación que el buscador devolvió sin guardarla. */
+    public function abrirResultado(array $connection,string $id,string $contactId,array $membership):?array {
+        $data=$this->gateway->execute($connection,fn(GhlClient $client)=>$client->conversation($id),false,true);
+        $c=$data['conversation']??$data;
+        if(($c['id']??null)!==$id||($c['locationId']??null)!==$connection['location_id']||($c['contactId']??null)!==$contactId)return null;
+        if(($membership['capabilities']['assignedDataOnly']??false)===true){
+            require_once __DIR__.'/ContactProfile.php';
+            $perfil=(new ContactProfile($this->gateway))->get($connection,$contactId,true);
+            $yo=$membership['external_user_id']??null;
+            if($yo===null||$perfil['assignedTo']!==$yo)return null;
+            $c['assignedTo']=$yo;
+        }
+        $this->registrarApertura($connection,$c);
+        return $c;
+    }
+
+    private function registrarApertura(array $connection,array $found):void{
         // Se registra sin tocar la huella de contenido: abrirla no es un mensaje nuevo
         // y no debe disparar un aviso.
         query('INSERT INTO conversation_index(connection_id,conversation_id,payload,unread_count,assigned_to) VALUES(?,?,?,?,?)
             ON DUPLICATE KEY UPDATE payload=VALUES(payload),seen_at=CURRENT_TIMESTAMP',
             [$connection['id'],$found['id'],json_encode($found,JSON_THROW_ON_ERROR),max(0,(int)($found['unreadCount']??0)),is_string($found['assignedTo']??null)?substr($found['assignedTo'],0,80):null]);
-        return $found;
     }
 
     /** The conversation as the account last showed it, for authorization. */

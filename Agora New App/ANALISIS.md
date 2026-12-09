@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.21 (9 dic 2026).** Las búsquedas de texto no leen ni escriben copias de resultados. El índice operativo de Bandeja se prepara al abrir un resultado. La lista general y las fichas mantienen sus flujos propios.
+
 **2.46.20 (9 dic 2026).** `ContractContactSearch` ordena las coincidencias que devuelve el directorio autorizado. Se prueban resultados tardíos y errores del proveedor con la cuenta simulada.
 
 **2.46.19 (9 dic 2026).** `ConvenioPdf` fija el recuadro de firma al pie de página 1 y reduce el área de texto de esa página. La prueba comprueba la posición con respecto a las cláusulas y al pie.

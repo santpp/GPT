@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.20'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.21'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -247,7 +247,7 @@ final class Api {
   if(preg_match('~^contratos/([a-f0-9]{24})(?:/(enviar|enlace|revocar|editar|cliente))?$~D',$p,$match)){if($m==='GET'&&!isset($match[2]))return $this->c->detail($match[1]);if($m==='DELETE'&&!isset($match[2]))return $this->c->mutate($match[1],'delete',$b);if($m==='POST'&&isset($match[2]))return $this->c->mutate($match[1],$match[2],$b);}
   if(preg_match('~^contratos/([a-f0-9]{24})/pdf/(previa|enviado|firmado|administrativo)$~D',$p,$match)&&$m==='GET')$this->c->pdfDe($match[1],$match[2]); // 2.36.0
   if($p==='ghl/contactos/buscar'&&$m==='POST')return $this->buscarContactosContrato($b);
-  if($p==='workspace/contacts'&&$m==='GET')return $this->r->page('contact');
+  if($p==='workspace/contacts'&&$m==='GET'){if(trim((string)($_GET['query']??''))!=='')Http::fail('Conecta la subcuenta para buscar contactos.',409);return $this->r->page('contact');}
   if($p==='workspace/record'&&in_array($m,['GET','POST']))return $this->w->contacts($m,$b);
   if($p==='workspace/pipelines'&&$m==='GET')return ['pipelines'=>$this->r->page('pipeline')['items'],'assignees'=>$this->w->assignees()];
   if($p==='workspace/board'&&$m==='GET')return $this->w->board();
@@ -267,6 +267,7 @@ final class Api {
  }
  private function other(string $p,string $m,array $b):mixed{
   if($m==='GET'&&$p==='workspace/pulse'){$d=$this->metrics->dashboard();return ['token'=>(string)$this->db->one('SELECT revision FROM agora_tenants WHERE id=?',[$this->a->tenant])['revision'],'unread'=>$d['conversations']['unread'],'reason'=>null,'retryAfter'=>60];}
+  if($m==='GET'&&$p==='workspace/inbox'&&isset($_GET['query']))Http::fail('Conecta la subcuenta para buscar conversaciones.',409);
   if($m==='GET'&&$p==='workspace/inbox')return $this->r->page('conversation')+['unread'=>$this->metrics->dashboard()['conversations']['unread'],'channels'=>['TYPE_WHATSAPP'=>'WhatsApp','TYPE_SMS'=>'SMS','TYPE_EMAIL'=>'Email'],'reminders'=>(new Messaging($this->db,$this->a))->reminders(),'syncIntervalSeconds'=>300,'syncedAt'=>$this->db->setting($this->a->tenant,'ghl.synced',null),'state'=>[]];
   if($m==='GET'&&$p==='workspace/automatizaciones')return ['nombres'=>new \stdClass()]; // 2.40.0 · sin la cuenta conectada no hay automatizaciones
   if($m==='GET'&&$p==='workspace/conversation')return ['conversation'=>$this->r->payload($this->r->get('conversation',(string)($_GET['conversationId']??'')))];
@@ -344,30 +345,18 @@ final class Api {
   return $u;
  }
  private function buscarContactosContrato(array $b):array{
-  $vivo=\Agora\Core\MotorMobile::conectada($this->db,(int)$this->a->tenant);
-  $q=Http::text(['consulta'=>$b['consulta']??$b['q']??$b['query']??($vivo?'':($b['busqueda']??''))],'consulta',100,false);
-  if($vivo&&mb_strlen($q)<2)Http::fail('Escribe al menos dos letras.');
-  $directorio=function(string $termino)use($vivo):array{
-   if($vivo){
-    $respuesta=\Agora\Core\MotorMobile::capturar($this->db,$this->config,$this->a,'workspace/contacts',['query'=>$termino]);
-    if(!$respuesta)Http::fail('No se pudo buscar en la cuenta. Inténtalo de nuevo.',503);
-    $estado=$respuesta['status'];$datos=$respuesta['body'];
-    if($estado>=400){
-     // El directorio traduce los errores del proveedor a 424. Recuperar los temporales para permitir un reintento.
-     $codigo=(string)($datos['code']??'');
-     if(preg_match('/^contacts_upstream_(?:5\d\d|408)$/D',$codigo))$estado=503;
-     Http::fail((string)($datos['error']??'No se pudo buscar en la cuenta.'),$estado);
-    }
-    if(!is_array($datos['items']??null))Http::fail('La cuenta no devolvió una lista de contactos válida.',424);
-    $items=$datos['items'];
-   }else{
-    $_GET['query']=$termino;
-    $items=$this->r->page('contact')['items'];
-   }
-   return array_map(static fn($c)=>['id'=>(string)$c['id'],'nombre'=>(string)($c['name']??trim(($c['firstName']??'').' '.($c['lastName']??''))),
-    'correo'=>(string)($c['email']??''),'telefono'=>(string)($c['phone']??''),'cedula'=>$vivo?'':(string)($c['cedula']??'')],$items);
-  };
-  return ['contactos'=>$q===''?$directorio(''):\Agora\Services\ContractContactSearch::buscar($q,$directorio)];
+  $q=Http::text(['consulta'=>$b['consulta']??$b['q']??$b['query']??$b['busqueda']??''],'consulta',100,false);
+  if(mb_strlen($q)<2)Http::fail('Escribe al menos dos letras.');
+  $respuesta=\Agora\Core\MotorMobile::capturar($this->db,$this->config,$this->a,'workspace/contacts',['query'=>$q]);
+  if(!$respuesta)Http::fail('Conecta la subcuenta para buscar contactos.',409);
+  $estado=$respuesta['status'];$datos=$respuesta['body'];
+  if($estado>=400){
+   $codigo=(string)($datos['code']??'');
+   if(preg_match('/^contacts_upstream_(?:5\d\d|408)$/D',$codigo))$estado=503;
+   Http::fail((string)($datos['error']??'No se pudo buscar en la cuenta.'),$estado);
+  }
+  if(!is_array($datos['items']??null))Http::fail('La cuenta no devolvió una lista de contactos válida.',424);
+  return ['contactos'=>array_map(static fn($c)=>['id'=>(string)$c['id'],'nombre'=>(string)($c['name']??''),
+   'correo'=>(string)($c['email']??''),'telefono'=>(string)($c['phone']??''),'cedula'=>''],$datos['items'])];
  }
-
 }

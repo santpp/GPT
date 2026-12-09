@@ -12,7 +12,7 @@ final class ContactProfile {
         // The account is asked every time; the stored copy only rescues a pause.
         try {$response=$this->gateway->execute($connection,fn(GhlClient $client)=>$client->contact($contactId),false);}
         catch(GhlCooldown $e) {
-            if($cached){$value=json_decode($cached['payload'],true);if(is_array($value))return $value;}
+            if(!$refresh&&$cached){$value=json_decode($cached['payload'],true);if(is_array($value))return $value;}
             throw $e;
         }
         $profile=$this->normalize($response['contact']??null,$connection,$contactId);

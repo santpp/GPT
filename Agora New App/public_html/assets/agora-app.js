@@ -127,7 +127,7 @@ async function api(path, {method = 'GET', body} = {}) {
     ME = null; DATA.reset();
     AGORA_ME = null; go('/entrar', {replace: true});
   }
-  if (!r.ok) throw Object.assign(new Error(d.error || `No se pudo completar (código ${r.status}).`), {status: r.status});
+  if (!r.ok) throw Object.assign(new Error(d.error || `No se pudo completar (código ${r.status}).`), {status: r.status, retryAfter: Number(d.retryAfter || r.headers.get("Retry-After")) || 0});
   return d;
 }
 
@@ -603,9 +603,10 @@ V.contactos = {
   },
 };
 const falloTemporalContactos = error => [502, 503, 504, 520, 521, 522, 523, 524].includes(error.status);
-async function consultarContactosConvenio(consulta) {
+async function consultarContactosConvenio(consulta, vigente, enEspera) {
   const epoch = NAV_EPOCH;
-  const buscar = () => api('ghl/contactos/buscar', {method: 'POST', body: {consulta}});
+  const buscar = () => AG.buscarEnVivo(() => api('ghl/contactos/buscar', {method: 'POST', body: {consulta}}),
+    () => epoch === NAV_EPOCH && vigente(), enEspera);
   try { return await buscar(); }
   catch (error) {
     if (!falloTemporalContactos(error)) throw error;
@@ -620,8 +621,10 @@ async function buscarAgora(consulta) {
   st.consulta = consulta.trim();
   if (st.consulta.length < 2) { st.error = 'Escribe al menos dos letras.'; repaint(); return; }
   st.buscando = true; st.error = ''; st.aviso = ''; repaint();
-  try { const d = await consultarContactosConvenio(st.consulta); st.resultados = d.contactos || []; st.aviso = d.aviso || ''; }
-  catch (x) { st.error = falloTemporalContactos(x) ? 'La búsqueda no respondió. Pulsa «Buscar» para reintentar.' : x.message; st.resultados = null; }
+  try { const d = await consultarContactosConvenio(st.consulta, () => R.view === 'contactos' && state.contactos === st, segundos => {
+    st.aviso = `Esperando turno de la cuenta (${segundos} s)…`; repaint();
+  }); st.resultados = d.contactos || []; st.aviso = d.aviso || ''; }
+  catch (x) { st.aviso = ""; st.error = falloTemporalContactos(x) ? 'La búsqueda no respondió. Pulsa «Buscar» para reintentar.' : x.message; st.resultados = null; }
   st.buscando = false;
   if (R.view === 'contactos' && state.contactos === st) repaint();
 }
@@ -905,8 +908,10 @@ async function buscarNuevo(consulta) {
   if (s.consulta.length < 2) { s.error = 'Escribe al menos dos letras.'; repaint(); return; }
   s.buscando = true; s.error = ''; s.aviso = ''; repaint();
   const minimo = new Promise(r => setTimeout(r, NV_BUSCA_MIN)); // la animación dura al menos 3 s…
-  try { const d = await consultarContactosConvenio(s.consulta); await minimo; s.resultados = d.contactos || []; s.aviso = d.aviso || ''; } // …y termina cuando llegó la respuesta
-  catch (x) { await minimo; s.error = falloTemporalContactos(x) ? 'La búsqueda no respondió. Vuelve a buscar o elige «Escribir los datos a mano».' : x.message; s.resultados = null; }
+  try { const d = await consultarContactosConvenio(s.consulta, () => R.view === 'nuevo' && state.nuevo === s && !s.elegido, segundos => {
+    s.aviso = `Esperando turno de la cuenta (${segundos} s)…`; repaint();
+  }); await minimo; s.resultados = d.contactos || []; s.aviso = d.aviso || ''; } // …y termina cuando llegó la respuesta
+  catch (x) { await minimo; s.aviso = ""; s.error = falloTemporalContactos(x) ? 'La búsqueda no respondió. Vuelve a buscar o elige «Escribir los datos a mano».' : x.message; s.resultados = null; }
   s.buscando = false;
   if (R.view === 'nuevo' && state.nuevo === s && !s.elegido) { repaint(); $('[data-pick]')?.focus({preventScroll: true}); }
 }
@@ -1697,7 +1702,7 @@ async function agoraApi(path, {method = 'GET', body} = {}) {
   }
   let d = {}; try { d = await r.json(); } catch { if (r.ok && r.status !== 204) throw new Error('El servidor no devolvió una respuesta válida. Revisa la conexión de la API.'); }
   checkContext(epoch);
-  if (!r.ok) throw Object.assign(new Error(d.error || `No se pudo completar (código ${r.status}).`), {status: r.status, code: d.code});
+  if (!r.ok) throw Object.assign(new Error(d.error || `No se pudo completar (código ${r.status}).`), {status: r.status, code: d.code, retryAfter: Number(d.retryAfter || r.headers.get('Retry-After')) || 0});
   return d;
 }
 
@@ -5102,7 +5107,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.20').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.21').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -10890,11 +10895,15 @@ function xpTareaModal(previa) {
     const buscar = async q => {
       const mio = ++turno; caja.innerHTML = '<p class="bx-help">Buscando…</p>';
       try {
-        const d = await agoraApi(`workspace/contacts?connectionId=${encodeURIComponent(ws.current())}${q ? '&query=' + encodeURIComponent(q) : ''}`);
-        if (mio !== turno) return;
+        const path = `workspace/contacts?connectionId=${encodeURIComponent(ws.current())}${q ? '&query=' + encodeURIComponent(q) : ''}`;
+        const vigente = () => mio === turno && f.isConnected && q === f.contactoBuscar.value.trim();
+        const d = q ? await AG.buscarEnVivo(() => agoraApi(path), vigente, segundos => {
+          caja.innerHTML = `<p class="bx-help" role="status">Esperando turno de la cuenta (${segundos} s)…</p>`;
+        }) : await agoraApi(path);
+        if (!vigente()) return;
         const items = (d.items || []).slice(0, 8);
         caja.innerHTML = items.length ? items.map(c => `<button type="button" role="option" class="tarea-contacto" data-id="${esc(c.id)}" data-nombre="${esc(c.name || c.email || c.phone || 'Contacto')}"><b>${esc(c.name || 'Sin nombre')}</b><small>${esc([c.phone, c.email].filter(Boolean).join(' · '))}</small></button>`).join('') : '<p class="bx-help">Nadie coincide. Prueba con otro nombre, teléfono o correo.</p>';
-      } catch (x) { if (mio === turno) caja.innerHTML = `<p class="bx-help">${esc(x.message)}</p>`; }
+      } catch (x) { if (mio === turno && q === f.contactoBuscar.value.trim()) caja.innerHTML = `<p class="bx-help">${esc(x.message)}</p>`; }
     };
     f.contactoBuscar.addEventListener('input', () => { clearTimeout(reloj); reloj = setTimeout(() => buscar(f.contactoBuscar.value.trim()), 350); });
     caja.addEventListener('click', e => { const b = e.target.closest('.tarea-contacto'); if (!b) return; elegido = {id: b.dataset.id, name: b.dataset.nombre}; caja.querySelectorAll('.tarea-contacto').forEach(x => x.classList.toggle('is-on', x === b)); nota.innerHTML = `Contacto elegido: <b>${esc(elegido.name)}</b>. La tarea queda en su ficha, y aquí en Tareas.`; err.textContent = ''; });

@@ -2089,6 +2089,20 @@
     const d = new Date(typeof value === "string" && /^\d{4}-\d\d-\d\d \d\d:/.test(value) ? value.replace(" ", "T") + "Z" : value);
     return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat("es", { dateStyle: "short", timeStyle: "short" }).format(d);
   };
+  async function buscarEnVivo(pedir, vigente, enEspera = () => {}) {
+    while (vigente()) {
+      try { return await pedir(); }
+      catch (error) {
+        const segundos = Math.ceil(Number(error.retryAfter));
+        if (error.status !== 429 || !Number.isFinite(segundos) || segundos < 1) throw error;
+        if (!vigente()) break;
+        enEspera(segundos);
+        await new Promise(resolve => setTimeout(resolve, segundos * 1000));
+      }
+    }
+    throw new Error("La búsqueda cambió.");
+  }
+
   async function request2(path, method = "GET", csrf2 = "", body = null) {
     const r = await fetch((window.AGORA_API || "/api/") + path, { method, cache: "no-store", ...body !== null ? { body: JSON.stringify(body) } : {}, headers: { "Content-Type": "application/json", ...csrf2 ? { "X-CSRF-Token": csrf2 } : {} } });
     let data;
@@ -2103,7 +2117,7 @@
       const error = Error((data.error || "Error de conexión") + (data.retryAfter ? ` Espera ${data.retryAfter} segundos.` : ""));
       error.code = data.code;
       error.status = r.status;
-      error.retryAfter = Number(data.retryAfter) || 0;
+      error.retryAfter = Number(data.retryAfter || r.headers.get("Retry-After")) || 0;
       throw error;
     }
     return data;
@@ -2153,7 +2167,7 @@
         };
         const conRec = (c) => recordatorios.has(c.id) ? 0 : 1;
         const base2 = filter === "waiting" ? conversations.filter((c) => c.lastMessageDirection !== "outbound").sort((a, b) => stamp(a) - stamp(b)) : conversations;
-        const visible = [...base2].sort((a, b) => conRec(a) - conRec(b));
+        const visible = searchTerm ? conversations : [...base2].sort((a, b) => conRec(a) - conRec(b));
         const waited = (c) => {
           const m = Math.max(0, Math.round((Date.now() - stamp(c)) / 6e4));
           return m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} d`;
@@ -2166,7 +2180,7 @@
         const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
         listPage = Math.min(listPage, pageCount - 1);
         const shown = phone.matches ? visible.slice(listPage * pageSize, (listPage + 1) * pageSize) : visible;
-        $("#live-list").innerHTML = shown.map((c) => `<button class="conversation-item live-conversation ${selected?.id === c.id ? "selected" : ""}${recordatorios.has(c.id) ? " con-rec" : ""}" data-live-id="${esc7(c.id)}" data-unread="${Number(c.unreadCount) > 0}" aria-label="Abrir conversación de ${esc7(name(c))}" aria-pressed="${selected?.id === c.id}"><span class="avatar">${esc7(initials(c))}</span><span class="conversation-info"><header><strong>${esc7(name(c))}</strong><time title="${esc7(date(c.lastMessageDate))}">${esc7(when(c.lastMessageDate))}</time></header><p>${esc7(c.lastMessageBody || "Sin vista previa")}</p><footer><span class="channel">${channelChip(c.lastMessageType)}</span>${recordatorioDe(c.id) ? `<span class="rec-chip" title="Recordatorio de seguimiento">${esc7(cuandoTexto(recordatorioDe(c.id).at))}</span>` : ""}${filter === "waiting" && stamp(c) ? `<span class="waiting${Date.now() - stamp(c) > 36e5 ? " late" : ""}">Espera ${waited(c)}</span>` : c.lastMessageDirection === "inbound" ? '<span class="waiting live-phone-state">Por responder</span>' : ""}${Number(c.unreadCount) > 0 ? `<b class="unread">${Number(c.unreadCount)}<span class="sr-only"> pendientes</span></b>` : ""}</footer>${team ? `<small class="live-assignee${c.assignedTo ? "" : " none"}">${c.assignedTo ? `Responsable: ${esc7(team[c.assignedTo] || "otra persona del equipo")}` : "Sin asignar"}</small>` : ""}</span></button>`).join("") || (listLoading ? skeleton("list", 7) : '<p class="empty">No hay conversaciones con este filtro.</p>');
+        $("#live-list").innerHTML = shown.map((c) => `<button class="conversation-item live-conversation ${selected?.id === c.id ? "selected" : ""}${recordatorios.has(c.id) ? " con-rec" : ""}" data-live-id="${esc7(c.id)}" data-unread="${Number(c.unreadCount) > 0}" aria-label="Abrir conversación de ${esc7(name(c))}" aria-pressed="${selected?.id === c.id}"><span class="avatar">${esc7(initials(c))}</span><span class="conversation-info"><header><strong>${esc7(name(c))}</strong><time title="${esc7(date(c.lastMessageDate))}">${esc7(when(c.lastMessageDate))}</time></header><p>${esc7(c.lastMessageBody || "Sin vista previa")}</p><footer><span class="channel">${channelChip(c.lastMessageType)}</span>${recordatorioDe(c.id) ? `<span class="rec-chip" title="Recordatorio de seguimiento">${esc7(cuandoTexto(recordatorioDe(c.id).at))}</span>` : ""}${filter === "waiting" && stamp(c) ? `<span class="waiting${Date.now() - stamp(c) > 36e5 ? " late" : ""}">Espera ${waited(c)}</span>` : c.lastMessageDirection === "inbound" ? '<span class="waiting live-phone-state">Por responder</span>' : ""}${Number(c.unreadCount) > 0 ? `<b class="unread">${Number(c.unreadCount)}<span class="sr-only"> pendientes</span></b>` : ""}</footer>${team ? `<small class="live-assignee${c.assignedTo ? "" : " none"}">${c.assignedTo ? `Responsable: ${esc7(team[c.assignedTo] || "otra persona del equipo")}` : "Sin asignar"}</small>` : ""}</span></button>`).join("") || (listLoading ? skeleton("list", 7) : listFailed ? "" : '<p class="empty">No hay conversaciones con este filtro.</p>');
         const pager = $("#live-phone-pages");
         pager.hidden = !phone.matches || (pageCount === 1 && !hasMore);
         if (!pager.hidden) {
@@ -2179,7 +2193,24 @@
           };
         }
         if (!phone.matches && hasMore) $("#live-list").insertAdjacentHTML("beforeend", `<button id="live-more" class="live-more"${loadingMore ? " disabled" : ""}>${loadingMore ? "Cargando…" : "Cargar más conversaciones"}</button>`);
-        container.querySelectorAll("[data-live-id]").forEach((b) => b.onclick = () => open(conversations.find((c) => c.id === b.dataset.liveId)));
+        container.querySelectorAll("[data-live-id]").forEach((b) => b.onclick = async () => {
+          const c = conversations.find((item) => item.id === b.dataset.liveId);
+          if (!c || b.disabled) return;
+          if (!searchTerm) { open(c); return; }
+          const version = generation;
+          const vigente = () => active() && version === generation && b.isConnected;
+          b.disabled = true;
+          feedback.textContent = "Abriendo conversación…";
+          try {
+            const path = `workspace/conversation?connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}&contactId=${encodeURIComponent(c.contactId || "")}`;
+            const data = await buscarEnVivo(() => request2(path), vigente, esperarBusqueda);
+            if (vigente()) { feedback.textContent = ""; open(data.conversation); }
+          } catch (error) {
+            if (vigente()) feedback.textContent = friendly(error);
+          } finally {
+            b.disabled = false;
+          }
+        });
         const more = $("#live-more");
         if (more) more.onclick = () => page_more();
       }, renderMessages = function() {
@@ -2779,7 +2810,7 @@
       const me = await request2("me");
       const { items } = await request2("workspace/connections");
       if (!active()) return;
-      container.innerHTML = `<div class="live-toolbar"><p id="live-feedback" class="live-feedback" role="status"></p><label>Mostrar<select id="live-limit" aria-label="Cantidad de conversaciones"><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></label></div><p id="live-auto-status" class="live-auto-status" role="status" hidden></p><div class="live-inbox-layout"><section class="live-sidebar" aria-label="Lista de conversaciones"><label class="search"><span aria-hidden="true">⌕</span><input id="live-search" type="search" placeholder="Buscar nombre, teléfono, correo o mensaje" aria-label="Buscar en conversaciones cargadas"></label><div class="tabs"><button data-live-filter="all" class="active" aria-pressed="true">Todas</button><button data-live-filter="unread" aria-pressed="false">No leídas</button><button data-live-filter="waiting" aria-pressed="false" title="Conversaciones donde lo último lo escribió el cliente">Sin respuesta</button><button data-live-filter="mine" aria-pressed="false" id="live-filter-mine" hidden>Mías</button><span class="live-channel-filters" id="live-channel-filters"></span><span id="live-count"></span></div><div id="live-list"></div><nav id="live-phone-pages" aria-label="Páginas de conversaciones" hidden></nav></section><section id="live-messages" aria-label="Conversación"><p class="empty">Selecciona una conversación para consultar su historial.</p></section><aside id="live-contact-panel" class="live-contact-panel" aria-label="Ficha del contacto"></aside></div>`;
+      container.innerHTML = `<div class="live-toolbar"><p id="live-feedback" class="live-feedback" role="status"></p><label>Mostrar<select id="live-limit" aria-label="Cantidad de conversaciones"><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></label></div><p id="live-auto-status" class="live-auto-status" role="status" hidden></p><div class="live-inbox-layout"><section class="live-sidebar" aria-label="Lista de conversaciones"><label class="search"><span aria-hidden="true">⌕</span><input id="live-search" type="search" placeholder="Buscar nombre, teléfono, correo o mensaje" aria-label="Buscar conversaciones en la cuenta"></label><div class="tabs"><button data-live-filter="all" class="active" aria-pressed="true">Todas</button><button data-live-filter="unread" aria-pressed="false">No leídas</button><button data-live-filter="waiting" aria-pressed="false" title="Conversaciones donde lo último lo escribió el cliente">Sin respuesta</button><button data-live-filter="mine" aria-pressed="false" id="live-filter-mine" hidden>Mías</button><span class="live-channel-filters" id="live-channel-filters"></span><span id="live-count"></span></div><div id="live-list"></div><nav id="live-phone-pages" aria-label="Páginas de conversaciones" hidden></nav></section><section id="live-messages" aria-label="Conversación"><p class="empty">Selecciona una conversación para consultar su historial.</p></section><aside id="live-contact-panel" class="live-contact-panel" aria-label="Ficha del contacto"></aside></div>`;
       const $ = (s) => container.querySelector(s), limit = $("#live-limit"), feedback = $("#live-feedback"), layout = $(".live-inbox-layout");
       const resizeChat = () => {
         if (viewport && phone.matches && layout.classList.contains("chat-open") && Math.abs(viewport.scale - 1) < .02) {
@@ -2832,7 +2863,7 @@
             const first = pulseToken === null;
             pulseToken = beat.token;
             if (!first) {
-              await load(true);
+              if (!searchTerm) await load(true);
               if (active() && selected && !messageBusy) await page(false, true);
             }
           }
@@ -2875,6 +2906,7 @@
       window.addEventListener("offline", wake);
       async function tick() {
         if (!canRefresh()) return;
+        if (searchTerm) { schedule2(interval); return; }
         if (syncBusy || messageBusy || [...drafts.values()].some((d) => d.sending)) {
           schedule2(5);
           return;
@@ -2905,26 +2937,31 @@
         return parts.join("&");
       };
       const loadTags = () => request2(`workspace/tags?connectionId=${encodeURIComponent(select.value)}`).then((r) => asList6(r.items));
-      let listLoading = false;
+      let listLoading = false, listFailed = false;
+      const esperarBusqueda = segundos => { feedback.textContent = `Esperando turno de la cuenta (${segundos} s)…`; };
       async function page_more(advance = false) {
         if (loadingMore || !nextCursor) return;
         loadingMore = true;
         list();
         const connection = select.value, version = generation, cursor2 = nextCursor;
         try {
-          const data = await request2(`workspace/inbox?${inboxQuery()}&startAfter=${encodeURIComponent(cursor2)}`);
+          const path = `workspace/inbox?${inboxQuery()}&startAfter=${encodeURIComponent(cursor2)}`;
+          const vigente = () => version === generation && active() && connection === select.value;
+          const data = searchTerm ? await buscarEnVivo(() => request2(path), vigente, esperarBusqueda) : await request2(path);
           if (version !== generation || !active() || connection !== select.value) return;
           const known = new Set(conversations.map((c) => c.id));
           const added = asList6(data.items).filter((c) => !known.has(c.id));
           conversations = conversations.concat(added);
           if (advance === true && added.length) listPage++;
           nextCursor = data.nextCursor || null;
-          hasMore = data.hasMore === true && !!nextCursor && added.length > 0;
+          hasMore = data.hasMore === true && !!nextCursor && nextCursor !== cursor2 && (searchTerm || added.length > 0);
           feedback.textContent = `${conversations.length} de ${data.total} conversaciones`;
         } catch (e) {
           if (e.status === 401) container.agoraLiveDispose();
-          if (active()) feedback.textContent = friendly(e);
-          hasMore = false;
+          if (active() && version === generation) {
+            feedback.textContent = friendly(e);
+            hasMore = false;
+          }
         } finally {
           loadingMore = false;
           if (active()) list();
@@ -3471,15 +3508,18 @@
         }
       }
       async function load(preserve = false) {
+        if (preserve && listLoading) return false;
+        const loadingVersion = generation + 1;
         if (!preserve) {
           listLoading = true;
+          listFailed = false;
           const l = $("#live-list");
           if (l) delete l.dataset.painted;
         }
         try {
           return await loadInner(preserve);
         } finally {
-          if (listLoading) {
+          if (listLoading && active() && loadingVersion === generation) {
             listLoading = false;
             list();
           }
@@ -3495,6 +3535,8 @@
           listPage = 0;
           arrangeChat = null;
           conversations = [];
+          hasMore = false;
+          nextCursor = null;
           list();
           layout.classList.remove("chat-open", "contact-open");
           resizeChat();
@@ -3502,7 +3544,10 @@
           feedback.textContent = "";
         }
         try {
-          const data = await request2(`workspace/inbox?${inboxQuery()}`);
+          const path = `workspace/inbox?${inboxQuery()}`, termino = searchTerm;
+          const vigente = () => version === generation && active() && connection === select.value && searchText($("#live-search").value) === termino;
+          const data = termino ? await buscarEnVivo(() => request2(path), vigente, esperarBusqueda) : await request2(path);
+          if (termino && !vigente()) return false;
           if (version !== generation || !active() || connection !== select.value) return false;
           const updated = selected ? data.items.find((c) => c.id === selected.id) : null;
           const changed = !!selected && (!messages.size || !!updated && [updated.lastMessageDate, updated.lastMessageBody, updated.unreadCount].join("|") !== [selected.lastMessageDate, selected.lastMessageBody, selected.unreadCount].join("|"));
@@ -3577,7 +3622,10 @@
           return changed;
         } catch (e) {
           if (e.status === 401) container.agoraLiveDispose();
-          if (version === generation && active()) feedback.textContent = friendly(e);
+          if (version === generation && active() && searchText($("#live-search").value) === searchTerm) {
+            listFailed = true;
+            feedback.textContent = friendly(e);
+          }
           return false;
         }
       }
@@ -3585,7 +3633,6 @@
         clearTimeout(searchTimer);
         const value = searchText(event.target.value);
         searchTimer = setTimeout(() => {
-          if (value === searchTerm) return;
           searchTerm = value;
           load();
         }, 450);
@@ -3636,7 +3683,7 @@
           schedule2(Math.max(interval, pause - Date.now() / 1e3));
         }
       }
-      limit.onchange = () => sync();
+      limit.onchange = () => searchTerm ? load() : sync();
       await load();
       if (!conversations.length) sync(true);
       schedule2(interval);
@@ -3661,7 +3708,7 @@
     } catch {
       throw Object.assign(Error(`El servidor devolvió una respuesta no válida (HTTP ${r.status}).`), { status: r.status });
     }
-    if (!r.ok) throw Object.assign(Error((data.error || "Error de conexión") + (data.retryAfter ? ` Espera ${data.retryAfter} segundos.` : "")), { status: r.status, code: data.code });
+    if (!r.ok) throw Object.assign(Error((data.error || "Error de conexión") + (data.retryAfter ? ` Espera ${data.retryAfter} segundos.` : "")), { status: r.status, code: data.code, retryAfter: Number(data.retryAfter || r.headers.get("Retry-After")) || 0 });
     return data;
   }
   var DETAILS = [["email", "Correo"], ["phone", "Teléfono"], ["companyName", "Empresa"], ["website", "Sitio web"], ["address", "Dirección"], ["country", "País"], ["timezone", "Zona horaria"], ["source", "Fuente"], ["dateOfBirth", "Fecha de nacimiento"], ["assignedName", "Responsable"]];
@@ -3727,10 +3774,13 @@
     }
     async function load(search='',next=1,advance=false){
       const version=++generation;
-      if(next===1){phonePage=0;lastPaint=null;$('#contact-feedback').textContent='';if(!$('#contact-results').children.length||$('#contact-results .sk-wrap'))$('#contact-results').innerHTML=skeleton('list',7);}
+      if(next===1){phonePage=0;lastPaint=null;$('#contact-feedback').textContent='';if(search||!$('#contact-results').children.length||$('#contact-results .sk-wrap'))$('#contact-results').innerHTML=skeleton('list',7);}
       try{
         const since=workspace.contactSince||'';let tz='UTC';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch{}
-        const data=await request(`workspace/contacts?connectionId=${encodeURIComponent(connection)}${search?'&query='+encodeURIComponent(search):''}${next>1?'&page='+next:''}${since?'&since='+since+'&tz='+encodeURIComponent(tz):''}`);
+        const path=`workspace/contacts?connectionId=${encodeURIComponent(connection)}${search?'&query='+encodeURIComponent(search):''}${next>1?'&page='+next:''}${since?'&since='+since+'&tz='+encodeURIComponent(tz):''}`;
+        const vigente=()=>active()&&version===generation&&searchText($('#contact-search').value)===search;
+        const data=search?await buscarEnVivo(()=>request(path),vigente,segundos=>{$('#contact-feedback').textContent=`Esperando turno de la cuenta (${segundos} s)…`}):await request(path);
+        if(search&&!vigente())return;
         if(!active()||version!==generation)return;
         const items=asList(data.items);
         if(next===1)shown=items;else{const seen=new Set(shown.map(c=>c.id));shown=shown.concat(items.filter(c=>!seen.has(c.id)));if(advance&&shown.length>(phonePage+1)*pageSize)phonePage++}
@@ -3738,7 +3788,7 @@
         paint(data,search);
         if(advance)$('#contact-results').scrollIntoView({block:'start'});
       }catch(error){
-        if(!active()||version!==generation)return;
+        if(!active()||version!==generation||searchText($('#contact-search').value)!==search)return;
         $('#contact-feedback').textContent=friendly(error);
         if(next===1)$('#contact-results').innerHTML='';
         else{const more=$('#contact-more');if(more){more.disabled=false;more.textContent=phone.matches?'Siguiente':'Ver más'}}
@@ -5118,6 +5168,7 @@
   window.Agora = {
     workspace,
     friendly,
+    buscarEnVivo,
     skeleton,
     number,
     money,
