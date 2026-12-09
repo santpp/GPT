@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.19'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.20'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -246,13 +246,7 @@ final class Api {
   if($p==='contratos/calculo'&&$m==='POST')return Contracts::calculate($b);
   if(preg_match('~^contratos/([a-f0-9]{24})(?:/(enviar|enlace|revocar|editar|cliente))?$~D',$p,$match)){if($m==='GET'&&!isset($match[2]))return $this->c->detail($match[1]);if($m==='DELETE'&&!isset($match[2]))return $this->c->mutate($match[1],'delete',$b);if($m==='POST'&&isset($match[2]))return $this->c->mutate($match[1],$match[2],$b);}
   if(preg_match('~^contratos/([a-f0-9]{24})/pdf/(previa|enviado|firmado|administrativo)$~D',$p,$match)&&$m==='GET')$this->c->pdfDe($match[1],$match[2]); // 2.36.0
-  if($p==='ghl/contactos/buscar'&&$m==='POST'&&\Agora\Core\MotorMobile::conectada($this->db,(int)$this->a->tenant)){ // 2.38.7 · con la subcuenta conectada, se busca en la cuenta (antes buscaba en la copia local y no encontraba nada)
-   $q=trim((string)($b['consulta']??$b['q']??$b['query']??''));if(mb_strlen($q)<2)Http::fail('Escribe al menos dos letras.',422);if(mb_strlen($q)>100)Http::fail('Búsqueda demasiado larga.',422);
-   $r=\Agora\Core\MotorMobile::capturar($this->db,$this->config,$this->a,'workspace/contacts',['query'=>$q]);
-   if(!$r)Http::fail('No se pudo buscar en la cuenta. Inténtalo de nuevo.',424);
-   if($r['status']>=400)return ['contactos'=>[],'aviso'=>(string)($r['body']['error']??'No se pudo buscar en la cuenta.')];
-   return ['contactos'=>array_map(fn($c)=>['id'=>(string)$c['id'],'nombre'=>(string)($c['name']??''),'correo'=>(string)($c['email']??''),'telefono'=>(string)($c['phone']??''),'cedula'=>''],array_slice((array)($r['body']['items']??[]),0,25))];}
-  if($p==='ghl/contactos/buscar'&&$m==='POST'){$_GET['query']=$b['consulta']??$b['q']??$b['query']??$b['busqueda']??''/* 2.14.0 · M8: la pantalla manda «consulta» */;$page=$this->r->page('contact');return ['contactos'=>array_map(fn($c)=>['id'=>$c['id'],'nombre'=>$c['name']??trim(($c['firstName']??'').' '.($c['lastName']??'')),'correo'=>$c['email']??'','telefono'=>$c['phone']??'','cedula'=>$c['cedula']??''],$page['items'])];}
+  if($p==='ghl/contactos/buscar'&&$m==='POST')return $this->buscarContactosContrato($b);
   if($p==='workspace/contacts'&&$m==='GET')return $this->r->page('contact');
   if($p==='workspace/record'&&in_array($m,['GET','POST']))return $this->w->contacts($m,$b);
   if($p==='workspace/pipelines'&&$m==='GET')return ['pipelines'=>$this->r->page('pipeline')['items'],'assignees'=>$this->w->assignees()];
@@ -349,4 +343,31 @@ final class Api {
   if($this->a->user['role']==='ADMIN'&&$u['role']==='ADMIN')Http::fail('Solo los dueños pueden borrar a alguien de Administración.',403);
   return $u;
  }
+ private function buscarContactosContrato(array $b):array{
+  $vivo=\Agora\Core\MotorMobile::conectada($this->db,(int)$this->a->tenant);
+  $q=Http::text(['consulta'=>$b['consulta']??$b['q']??$b['query']??($vivo?'':($b['busqueda']??''))],'consulta',100,false);
+  if($vivo&&mb_strlen($q)<2)Http::fail('Escribe al menos dos letras.');
+  $directorio=function(string $termino)use($vivo):array{
+   if($vivo){
+    $respuesta=\Agora\Core\MotorMobile::capturar($this->db,$this->config,$this->a,'workspace/contacts',['query'=>$termino]);
+    if(!$respuesta)Http::fail('No se pudo buscar en la cuenta. Inténtalo de nuevo.',503);
+    $estado=$respuesta['status'];$datos=$respuesta['body'];
+    if($estado>=400){
+     // El directorio traduce los errores del proveedor a 424. Recuperar los temporales para permitir un reintento.
+     $codigo=(string)($datos['code']??'');
+     if(preg_match('/^contacts_upstream_(?:5\d\d|408)$/D',$codigo))$estado=503;
+     Http::fail((string)($datos['error']??'No se pudo buscar en la cuenta.'),$estado);
+    }
+    if(!is_array($datos['items']??null))Http::fail('La cuenta no devolvió una lista de contactos válida.',424);
+    $items=$datos['items'];
+   }else{
+    $_GET['query']=$termino;
+    $items=$this->r->page('contact')['items'];
+   }
+   return array_map(static fn($c)=>['id'=>(string)$c['id'],'nombre'=>(string)($c['name']??trim(($c['firstName']??'').' '.($c['lastName']??''))),
+    'correo'=>(string)($c['email']??''),'telefono'=>(string)($c['phone']??''),'cedula'=>$vivo?'':(string)($c['cedula']??'')],$items);
+  };
+  return ['contactos'=>$q===''?$directorio(''):\Agora\Services\ContractContactSearch::buscar($q,$directorio)];
+ }
+
 }

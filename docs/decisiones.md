@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.20 · Contratos (9 dic).** Priorizar coincidencias exactas, comprobar todas las palabras del nombre y mantener correo y teléfono. Los fallos del servicio conservan su condición de error.
+
 - **2.46.19 · ASOCIM (usuario, 9 dic).** Colocar el recuadro breve abajo a la derecha, justo antes del pie de la primera página.
 
 - **2.46.18 · ASOCIM (usuario, 9 dic).** Mover a la primera página el recuadro de firma que aparecía en la segunda. Conservar las firmas posteriores y el certificado.

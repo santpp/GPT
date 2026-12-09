@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.20 (9 dic 2026).** `ContractContactSearch` ordena las coincidencias que devuelve el directorio autorizado. Se prueban resultados tardíos y errores del proveedor con la cuenta simulada.
+
 **2.46.19 (9 dic 2026).** `ConvenioPdf` fija el recuadro de firma al pie de página 1 y reduce el área de texto de esa página. La prueba comprueba la posición con respecto a las cláusulas y al pie.
 
 **2.46.18 (9 dic 2026).** Firma de portada de ASOCIM ubicada en `recursos/convenio/plantilla.html`. La prueba verifica la imagen en la primera página, las dos firmas restantes, el certificado y la huella.

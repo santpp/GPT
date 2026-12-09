@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.20 · Buscar en Contratos.** `ContractContactSearch` valida y ordena candidatos, y hace una consulta adicional por la palabra más larga cuando falla una búsqueda por nombre de varias palabras. Las dos consultas pasan por el mismo directorio y sus permisos. Prueba `tests/fixes-24620.py` con `AGORA_TEST_CONTRACT_SEARCH=1` en la cuenta ficticia.
+
 - **2.46.19 · Firma en la primera página de ASOCIM.** `ConvenioPdf` dibuja el cuadro breve al final, justo encima del pie, y reserva su altura al paginar. Al descargar de nuevo se ve el diseño actualizado. `tests/fixes-2465.php` comprueba la posición, las otras firmas, el certificado y la huella.
 
 - **2.46.16 · Llamadas.** Bandeja y Contactos comparten el acceso al marcador con el teléfono de la ficha. Requiere un número válido, permiso para contactar y que la ficha permita contacto. La selección de SIM está a cargo del sistema del teléfono.

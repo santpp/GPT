@@ -31,6 +31,39 @@ SOCIAL_ACCOUNTS=[{'id':'acc-fb','profileId':'fb1','name':'ASOCIM Admisiones','pl
 POSTS=[{'_id':'post-ig','summary':'Así fue la graduación de la cohorte de octubre.','status':'published','platform':'instagram','accountIds':['acc-ig'],'displayDate':'2026-11-08T18:00:00.000Z','publishedAt':'2026-11-08T18:00:00.000Z','media':[{'url':'https://ejemplo.test/grad.jpg','type':'image/jpeg'}],'type':'post','source':'native'},
  {'_id':'post-pub','summary':'Abrimos inscripciones para el diplomado de enero.','status':'published','platform':'facebook','accountIds':['acc-fb'],'displayDate':'2026-11-10T14:00:00.000Z','publishedAt':'2026-11-10T14:00:00.000Z','media':[],'type':'post','source':'composer'},
  {'_id':'post-err','summary':'Clase abierta este sábado.','status':'failed','error':'Token de la página vencido','platform':'linkedin','accountIds':['acc-li'],'displayDate':'2026-11-12T15:00:00.000Z','media':[],'type':'post','source':'composer'}]
+# Casos aislados para probar la búsqueda de contratos sin alterar las demás pruebas.
+PRUEBA_CONTRATOS=os.getenv('AGORA_TEST_CONTRACT_SEARCH')=='1'
+def contacto_contrato(k,nombre,responsable='u-paola',correo='',telefono=''):
+    nombres=nombre.split(' ',1)
+    return dict(CONTACTS['k0'],id=k,contactName=nombre,firstName=nombres[0],lastName=nombres[1],
+                assignedTo=responsable,email=correo,phone=telefono)
+
+if PRUEBA_CONTRATOS:
+    CONTACTS['contrato-titular']=contacto_contrato('contrato-titular','Eduard Alberto Jiménez',correo='eduard@ejemplo.test',telefono='+58 (412) 555-1234')
+    CONTACTS['contrato-ajeno']=contacto_contrato('contrato-ajeno','Eduard Alberto',responsable='u-admin')
+    CONTACTS['contrato-parcial']=contacto_contrato('contrato-parcial','Eduard Rojas')
+    CONTACTS['contrato-orden']=contacto_contrato('contrato-orden','Lina María')
+    for i in range(28):
+        k=f'contrato-lina-{i}'
+        CONTACTS[k]=contacto_contrato(k,f'Lina María Ejemplo {i}')
+
+def casos_contratos(termino,items):
+    if not PRUEBA_CONTRATOS:
+        return items
+    termino=' '.join(termino.casefold().split())
+    ids={
+        'eduard alberto':['contrato-parcial'],
+        'alberto':['contrato-parcial','contrato-titular','contrato-ajeno'],
+        'jimenez':['contrato-ajeno','contrato-titular'],
+        'eduard@ejemplo.test':['contrato-ajeno','contrato-titular'],
+        '+584125551234':['contrato-parcial','contrato-titular'],
+        'lina maria':[f'contrato-lina-{i}' for i in range(28)]+['contrato-orden'],
+    }.get(termino)
+    if ids is None:
+        return items[:4]
+    visibles={item['id']:item for item in items}
+    return [visibles[k] for k in ids if k in visibles]
+
 def log(*a):
     with open('fake-ghl.log','a') as f:f.write(' '.join(map(str,a))+'\n')
 class H(BaseHTTPRequestHandler):
@@ -141,7 +174,11 @@ class H(BaseHTTPRequestHandler):
             if any((b.get('phone') and c.get('phone')==b.get('phone')) or (b.get('email') and c.get('email')==b.get('email')) for c in CONTACTS.values()):return self.out(400,{'message':'This location does not allow duplicated contacts.','meta':{'matchingField':'phone'}})
             k='n'+__import__('uuid').uuid4().hex[:18];CONTACTS[k]={'id':k,'locationId':LOC,'contactName':b.get('name'),'firstName':b.get('firstName'),'lastName':b.get('lastName'),'email':b.get('email'),'phone':b.get('phone'),'assignedTo':b.get('assignedTo'),'tags':[],'dateAdded':'2026-11-14T10:00:00Z','customFields':[],'source':b.get('source')}
             return self.out(201,{'contact':CONTACTS[k]})
-        if p=='/contacts/' and m=='GET':return self.out(200,{'contacts':list(CONTACTS.values()),'meta':{'total':len(CONTACTS)}})
+        if p=='/contacts/' and m=='GET':
+            termino=q.get('query','')
+            if PRUEBA_CONTRATOS and termino=='Consulta fallida':return self.out(403,{'message':'Missing scope'})
+            items=casos_contratos(termino,list(CONTACTS.values()))
+            return self.out(200,{'contacts':items,'meta':{'total':len(items)}})
         if p=='/contacts/search' and m=='POST':
             who=None
             for f in b.get('filters',[]):
@@ -152,6 +189,8 @@ class H(BaseHTTPRequestHandler):
                     gt=f['value'].get('gt','');lt=f['value'].get('lt','9999')
                     items=[c for c in items if gt<=c.get('dateAdded','')<lt]
             items.sort(key=lambda c:c.get('dateAdded',''),reverse=True)
+            if PRUEBA_CONTRATOS and b.get('query')=='Consulta fallida':return self.out(403,{'message':'Missing scope'})
+            items=casos_contratos(b.get('query',''),items)
             return self.out(200,{'contacts':items,'total':len(items)})
         m2=re.match(r'^/contacts/([\w-]+)$',p)
         if m2 and m2.group(1) in CONTACTS:

@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+**Novedades 2.46.20 · Búsqueda en Contratos (9 dic).** Ágora filtra y ordena los contactos por coincidencia antes de mostrar hasta 25 resultados. Los nombres se comparan sin tildes y los fallos de la cuenta se distinguen de una búsqueda vacía.
+
 **Novedades 2.46.19 · Firma de ASOCIM (9 dic).** El recuadro de firma breve va al final de la primera página, justo encima del pie.
 
 **Novedades 2.46.18 · Firma de ASOCIM (9 dic).** El recuadro que salía en la segunda página pasa a la primera, después del encabezado. Se conservan las firmas de la cláusula 9, del cierre y el certificado.

@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.20 · Contratos.** Descarta contactos irrelevantes y prioriza coincidencias exactas. Si una búsqueda por varias palabras no encuentra a nadie, se consulta de nuevo por la palabra más larga y se vuelve a aplicar el término completo.
+
 - **2.46.19 · PDF de ASOCIM.** La firma breve queda anclada encima del pie de la primera página y el texto deja espacio para el recuadro.
 
 - **2.46.18 · PDF de ASOCIM.** El recuadro de firma breve se coloca antes del primer párrafo para que aparezca en la primera página del PDF.
