@@ -79,6 +79,16 @@ with sync_playwright() as pw:
             if ancho == 1280:
                 assert recientes.first.bounding_box()['height'] < 64
                 continue
+            resumen = page.locator('.tb-inicio .inicio-resumen-g')
+            expect(resumen).to_have_css('background-color', 'rgb(255, 255, 255)')
+            expect(resumen).to_have_css('border-top-width', '4px')
+            expect(resumen).to_have_css('border-bottom-width', '4px')
+            expect(resumen).not_to_have_attribute('data-erp-mobile-three', '')
+            filas = resumen.locator('.inicio-resumen-c:visible')
+            expect(filas.first.locator('.inicio-resumen-v')).not_to_have_text('', timeout=20000)
+            assert filas.evaluate_all('filas => filas.length > 1 && filas.every(f => f.offsetWidth >= f.parentElement.clientWidth - 2 && getComputedStyle(f).backgroundImage === "none" && getComputedStyle(f.querySelector(".inicio-resumen-v")).textAlign === "center")')
+            comprobar(filas.locator('[data-cel-ed]'), 48)
+            captura(page, 'resumen.png', ancho)
             comprobar(recientes, 64)
             assert page.evaluate('document.documentElement.scrollWidth === innerWidth'), ancho
             recientes.first.scroll_into_view_if_needed()
@@ -91,6 +101,10 @@ with sync_playwright() as pw:
             comprobar(page.locator('#live-channel-select'), 48)
             page.get_by_role('button', name='No leídas').click()
             expect(page.get_by_role('button', name='No leídas')).to_have_attribute('aria-pressed', 'true')
+            filtros = page.locator('[data-live-filter]:visible')
+            assert filtros.evaluate_all('botones => botones.every(b => getComputedStyle(b).backgroundColor === "rgb(255, 255, 255)")')
+            activo = filtros.locator('xpath=self::*[@aria-pressed="true"]')
+            assert activo.evaluate('(b) => getComputedStyle(b).borderColor !== getComputedStyle(b.parentElement.querySelector("[aria-pressed=false]")).borderColor')
             expect(page.locator('#live-list [data-live-id]').first).to_be_visible(timeout=20000)
             captura(page, 'bandeja.png', ancho)
 

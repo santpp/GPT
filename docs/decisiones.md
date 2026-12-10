@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.27 · Resumen y Bandeja en móvil (usuario, 10 dic).** El resumen conserva el diseño web, sin gradientes. Los filtros de Bandeja usan fondo blanco uniforme y un borde para el estado activo.
+
 - **2.46.26 · Botones móviles (usuario, 10 dic).** Se amplían los controles señalados y se mantienen los SVG y el diseño de las pantallas.
 
 - **2.46.25 · Venta ganada (usuario, 9 dic).** La oportunidad toma el responsable del lead al cerrarse. Si el lead está sin asignar, se conserva el responsable de la oportunidad o se usa el usuario enlazado que la cierra. El formulario de venta mantiene la elección explícita de vendedor para supervisión y administración.

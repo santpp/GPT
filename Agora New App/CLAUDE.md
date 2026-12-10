@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.27 · Resumen y Bandeja en móvil.** Inicio reutiliza el panel web y excluye sus cifras del tratamiento de tarjeta destacada. La selección de los filtros de Bandeja se distingue por borde y `aria-pressed`. `tests/botones-movil.py` verifica ambas vistas.
+
 - **2.46.26 · Botones móviles.** Ajustes por vista en `agora-new.css`. Accesos recientes de 64 px, controles principales de 48 px y Buscar o Guardar de 52 px. Se conservan los SVG originales.
 
 - **2.46.25 · Venta ganada.** La cuenta confirma estado y responsable en el mismo guardado. `OpportunityActions` usa el responsable del contacto, luego el de la oportunidad y luego el usuario enlazado que cierra. `Ventas::crearCuenta` aplica el mismo criterio al registrar la venta. `tests/fixes-24622.py` consulta directamente la cuenta ficticia para verificarlo.

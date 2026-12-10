@@ -5125,7 +5125,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.26').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.27').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -8505,10 +8505,9 @@ function cajaRellenar(main) {
       .filter(c => c.style.display !== 'none' && c.offsetParent !== null);
     celdas.forEach(c => c.style.removeProperty('grid-column')); caja.style.removeProperty('grid-template-columns'); caja.querySelectorAll(':scope > .grid').forEach(g => g.style.removeProperty('grid-template-columns'));
     if (caja.matches('.inicio-resumen-g,.ag-resumen-grid,.gc-caja-g,.grid:has(> .micro)') && !caja.matches('.wg-ggrid')) {
-      const hero = celdas.length === 3 && celdas.every(c => c.parentElement === caja);
+      const hero = !caja.closest('.operations-home .tb-inicio') && celdas.length === 3 && celdas.every(c => c.parentElement === caja);
       caja.toggleAttribute('data-erp-mobile-three', hero);
-      const inicioPorDefecto = caja.matches('.inicio-resumen-g') && celdas.map(c => c.dataset.ir).join('|') === 'sinleer|espera|opp';
-      celdas.forEach((celda, i) => celda.toggleAttribute('data-erp-mobile-primary', hero && i === (inicioPorDefecto ? 1 : 0)));
+      celdas.forEach((celda, i) => celda.toggleAttribute('data-erp-mobile-primary', hero && i === 0));
       if (innerWidth <= 600) return;
     }
     /* 2.45.0 · Orden de tarjetas del colega (pedido del usuario): máximo 3 por fila; con 4 tarjetas, dos filas de 2; la última fila

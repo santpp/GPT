@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.27 · Resumen y Bandeja en móvil.** El Resumen del día muestra las cifras en un panel blanco con borde azul. Los filtros de Bandeja se ven blancos y el activo tiene contorno vino.
+
 - **2.46.26 · Botones móviles.** Es más fácil tocar los accesos recientes y los controles de Nuevo convenio, Oportunidades y Bandeja.
 
 - **2.46.25 · Venta ganada.** Al marcar un lead como ganado, su oportunidad queda ganada y asignada a quien lleva el lead en la cuenta conectada.
