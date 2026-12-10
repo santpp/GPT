@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.29 · Audio de WhatsApp (usuario, 10 dic).** La cuenta puede aceptar la solicitud y rechazar la grabación al procesarla. Se normaliza el archivo a Ogg/Opus mono y se muestra el resultado del historial de WhatsApp.
+
 - **2.46.28 · Audio por WhatsApp (usuario, 10 dic).** Empezar por WhatsApp y enviar audio reproducible con la integración conectada. La API del proveedor no documenta `voice: true`. La prueba con destinatario real sigue pendiente.
 
 - **2.46.27 · Resumen y Bandeja en móvil (usuario, 10 dic).** El resumen conserva el diseño web, sin gradientes. Los filtros de Bandeja usan fondo blanco uniforme y un borde para el estado activo.

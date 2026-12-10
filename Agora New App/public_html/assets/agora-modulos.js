@@ -1850,7 +1850,12 @@
   function statusInfo(message) {
     const [label, tone] = STATES2[message?.status] || ["", ""];
     if (tone !== "bad") return { label, tone, reason: null, causes: [] };
-    return { label, tone, reason: reasonOf(message), causes: message.status === "opt_out" ? [OPT_OUT] : CAUSES[message.messageType] || ["Revisa el número o la dirección del contacto y el estado del canal."] };
+    const reason = reasonOf(message);
+    if (message.messageType === "TYPE_WHATSAPP" && attachmentsOf(message).some(file => file.kind === "audio")
+        && (/file you're trying to send is too large|request couldn't be processed|media upload error/i.test(reason ?? "") || String(message.errorCode ?? message.meta?.error?.code ?? "") === "131053")) {
+      return { label, tone, reason: "WhatsApp no pudo procesar el archivo de audio o rechazó su tamaño.", causes: [] };
+    }
+    return { label, tone, reason, causes: message.status === "opt_out" ? [OPT_OUT] : CAUSES[message.messageType] || ["Revisa el número o la dirección del contacto y el estado del canal."] };
   }
   // Agora New App 2.19.1 · Quién envió cada mensaje saliente: iniciales de la persona (desde Ágora o desde la cuenta)
   // o el ícono de automatización (flujos, campañas, envíos masivos, integraciones). Pedido del usuario.
@@ -2015,8 +2020,7 @@
     const retry = message.direction === "outbound" && typeof message.body === "string" && message.body.trim() && message.status !== "opt_out" ? `<button type="button" class="msg-retry" data-retry="${esc6(message.id)}">Volver a escribirlo</button>` : "";
     return `${line}<details class="msg-why"><summary>Por qué</summary>
     ${info.reason ? `<p><b>Motivo indicado por el canal:</b> ${esc6(info.reason)}</p>` : ""}
-    <p>${info.reason ? "Otras causas habituales:" : "La cuenta no indica el motivo. Causas habituales:"}</p>
-    <ul>${info.causes.map((c) => `<li>${esc6(c)}</li>`).join("")}</ul>${retry}</details>`;
+    ${info.causes.length ? `<p>${info.reason ? "Otras causas habituales:" : "La cuenta no indica el motivo. Causas habituales:"}</p><ul>${info.causes.map((c) => `<li>${esc6(c)}</li>`).join("")}</ul>` : ""}${retry}</details>`;
   }
   var svg = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon">${path}</svg>`;
   var UI_ICONS = {
@@ -3289,12 +3293,16 @@
             if (!present()) return;
             clearVoice();
             const name = "Nota de voz";
-            messages.set(result.messageId, { id: result.messageId, body: result.audio ? "" : name, attachments: result.audio ? [result.audio] : [], direction: "outbound", dateAdded: new Date().toISOString(), status: result.deliveryStatus, autorLocal: true });
-            draft.notice = result.deliveryStatus === "failed" ? "El canal registró el audio como fallido." : "Audio aceptado por WhatsApp.";
+            messages.set(result.messageId, { id: result.messageId, body: result.audio ? "" : name, attachments: result.audio ? [result.audio] : [], direction: "outbound", messageType: "TYPE_WHATSAPP", dateAdded: new Date().toISOString(), status: result.deliveryStatus, autorLocal: true });
+            draft.notice = "";
             c.lastMessageBody = name;
             renderMessages();
             scrollEnd($("#live-log"), true);
             list();
+            [4000, 12000, 30000].forEach(delay => setTimeout(() => {
+              const status = messages.get(result.messageId)?.status;
+              if (present() && layout.classList.contains("chat-open") && !messageBusy && ["pending", "queued", "sent"].includes(status)) page(false, true, true);
+            }, delay));
           } catch (error) {
             status.textContent = error instanceof TypeError ? "No se pudo confirmar el envío. Revisa la conversación antes de reintentar." : friendly(error);
           } finally {

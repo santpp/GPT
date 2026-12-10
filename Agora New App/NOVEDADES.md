@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.29 · Audio WhatsApp.** Las grabaciones salientes se envían en Ogg/Opus mono. La conversación muestra el estado del canal y explica en español el rechazo de audio.
+
 - **2.46.28 · Audio por WhatsApp.** Graba un minuto desde Bandeja, escucha la vista previa y elige enviarla o descartarla. El micrófono aparece en conversaciones con una respuesta por WhatsApp en las últimas 24 horas.
 
 - **2.46.27 · Resumen y Bandeja en móvil.** El Resumen del día muestra las cifras en un panel blanco con borde azul. Los filtros de Bandeja se ven blancos y el activo tiene contorno vino.

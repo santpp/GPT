@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+- **2.46.29 · Audio WhatsApp.** El archivo que sale de Ágora es Ogg/Opus mono. La prueba simula una grabación M4A fragmentada y un envío aceptado que posteriormente figura como fallido.
+
 - **2.46.28 · Audio por WhatsApp.** Grabación local hasta 60 s. El servidor comprueba la ventana en vivo y sube por la API oficial. La clave de envío usa el hash de la grabación. El archivo convertido se borra al terminar la solicitud.
 
 - **2.46.25 · Venta ganada.** Se valida la identidad del contacto y la asignación de la oportunidad en la respuesta de la cuenta.

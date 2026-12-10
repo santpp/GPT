@@ -21,7 +21,9 @@ final class WhatsappAudio {
             default=>null,
         };
         if($format===null)throw new SendProblem('invalid_audio',422,'El formato de la grabación no es compatible.');
-        return ['path'=>$path,'format'=>$format,'hash'=>hash_file('sha256',$path)];
+        $opus=$format==='ogg'?strpos($header,'OpusHead'):false;
+        $mono=$opus!==false&&substr($header,$opus+9,1)==="\x01";
+        return ['path'=>$path,'format'=>$format,'mono'=>$mono,'hash'=>hash_file('sha256',$path)];
     }
 
     public function upload(array $connection,string $conversation,string $contact,array $audio):array {
@@ -29,12 +31,12 @@ final class WhatsappAudio {
         try {
             $expiry=$this->replyUntil($connection,$conversation);
             $path=$audio['path'];$format=$audio['format'];
-            if($format==='webm') {
-                $temporary=$this->toOgg($path);
-                $path=$temporary;$format='ogg';
+            if(!$audio['mono']) {
+                $temporary=$this->toOgg($path,$format);
+                $path=$temporary;
             }
-            $name='nota-de-voz.'.$format;
-            $file=new CURLFile($path,$format==='ogg'?'audio/ogg':'audio/mp4',$name);
+            $name='nota-de-voz.ogg';
+            $file=new CURLFile($path,'audio/ogg',$name);
             $location=$connection['location_id'];
             $response=$this->gateway->execute($connection,fn(GhlClient $client)=>$client->uploadConversationAttachment($location,$conversation,$contact,$file),false,true,true);
             $files=$response['uploadedFiles']??[];
@@ -74,12 +76,13 @@ final class WhatsappAudio {
         return new SendProblem('audio_window_closed',422,'Para enviar audio, el contacto debe haberte escrito por WhatsApp en las últimas 24 horas.');
     }
 
-    private function toOgg(string $path):string {
+    private function toOgg(string $path,string $format):string {
         if(!function_exists('proc_open')||!is_executable('/usr/bin/ffmpeg'))
             throw new SendProblem('audio_format_unavailable',422,'Este servidor aún no puede procesar el formato de tu navegador. Avisa a tu administrador.');
         $output=tempnam(sys_get_temp_dir(),'ag-audio-');
         if($output===false)throw new RuntimeException('Audio temporary file unavailable');
-        $process=proc_open(['/usr/bin/ffmpeg','-nostdin','-loglevel','error','-y','-protocol_whitelist','file','-f','matroska','-i',$path,
+        $demuxer=['webm'=>'matroska','m4a'=>'mov','ogg'=>'ogg'][$format];
+        $process=proc_open(['/usr/bin/ffmpeg','-nostdin','-loglevel','error','-y','-protocol_whitelist','file','-f',$demuxer,'-i',$path,
             '-map','0:a:0','-vn','-sn','-dn','-map_metadata','-1','-t','61','-ac','1','-c:a','libopus','-b:a','32k','-fs','500000','-f','ogg',$output],
             [0=>['file','/dev/null','r'],1=>['file','/dev/null','w'],2=>['file','/dev/null','w']],$pipes);
         if(is_resource($process)&&proc_close($process)===0&&filesize($output)>0)return $output;

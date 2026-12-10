@@ -47,16 +47,21 @@ with sync_playwright() as pw:
                 page.screenshot(path=str(Path(out) / 'nota-de-voz.png'))
         page.get_by_role('button', name=action, exact=True).click()
         expect(mic).to_be_visible(timeout=20000)
-    expect(page.locator('#live-send-status')).to_have_text('Audio aceptado por WhatsApp.')
-    expect(page.locator('#live-bubbles .bubble.out audio')).to_be_visible()
+    expect(page.locator('#live-send-status')).to_be_empty()
+    bubble = page.locator('#live-bubbles .bubble.out', has=page.locator('audio'))
+    expect(bubble.locator('.msg-state')).to_have_text('Enviando…')
+    expect(bubble.locator('.msg-state')).to_have_text('No enviado', timeout=20000)
+    bubble.get_by_text('Por qué', exact=True).click()
+    expect(bubble.get_by_text('WhatsApp no pudo procesar el archivo de audio o rechazó su tamaño.')).to_be_visible()
+    expect(bubble.locator('.msg-why ul')).to_have_count(0)
     fake_headers = {'Authorization': 'Bearer pit-fixture'}
     assert len(context.request.get(fake + '/__sent', headers=fake_headers).json()['sent']) == 1
 
-    ogg = subprocess.check_output(['/usr/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=d=0.3',
-                                   '-c:a', 'libopus', '-f', 'ogg', 'pipe:1'])
+    m4a = subprocess.check_output(['/usr/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=d=0.3',
+                                   '-c:a', 'aac', '-movflags', 'empty_moov+frag_keyframe', '-f', 'mp4', 'pipe:1'])
     ws = me['activeTenantId']
     headers = {'X-CSRF-Token': me.get('csrf', csrf), 'X-Workspace-ID': str(ws)}
-    data = {'requestId': str(uuid.uuid4()), 'audio': {'name': 'demo.ogg', 'mimeType': 'audio/ogg', 'buffer': ogg}}
+    data = {'requestId': str(uuid.uuid4()), 'audio': {'name': 'demo.m4a', 'mimeType': 'audio/mp4', 'buffer': m4a}}
     endpoint = base + f'/api/workspace/send?connectionId={ws}&conversationId='
     rejected = context.request.post(endpoint + 'c2', headers=headers, multipart=data)
     assert rejected.status == 422 and rejected.json()['code'] == 'audio_window_closed', rejected.text()
@@ -66,4 +71,4 @@ with sync_playwright() as pw:
     repeated = context.request.post(endpoint + 'c0', headers=headers, multipart=data)
     assert repeated.ok and repeated.json()['messageId'] == first.json()['messageId'], repeated.text()
     assert len(context.request.get(fake + '/__sent', headers=fake_headers).json()['sent']) == 2
-    print('PASS grabación, vista previa, descarte, envío oficial simulado, ventana de WhatsApp e idempotencia.')
+    print('PASS grabación, vista previa, descarte, conversión M4A a Ogg Opus mono, rechazo posterior, ventana de WhatsApp e idempotencia.')

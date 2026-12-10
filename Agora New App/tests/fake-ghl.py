@@ -99,13 +99,16 @@ class H(BaseHTTPRequestHandler):
             parts=BytesParser(policy=default).parsebytes(
                 b'Content-Type: '+self.headers['Content-Type'].encode()+b'\r\n\r\n'+raw)
             form={part.get_param('name',header='content-disposition'):part for part in parts.iter_parts()}
+            audio=form['fileAttachment'].get_payload(decode=True)
+            opus=audio.find(b'OpusHead')
             if not (self.headers.get('Authorization','').startswith('Bearer pit-')
                     and self.headers.get('Version')=='v3'
                     and form['locationId'].get_content().strip()==LOC
                     and form['conversationId'].get_content().strip()=='c0'
                     and form['contactId'].get_content().strip()=='k0'
-                    and form['fileAttachment'].get_filename() in ('nota-de-voz.ogg','nota-de-voz.m4a')
-                    and form['fileAttachment'].get_payload(decode=True)):
+                    and form['fileAttachment'].get_filename()=='nota-de-voz.ogg'
+                    and form['fileAttachment'].get_content_type()=='audio/ogg'
+                    and audio.startswith(b'OggS') and opus>=0 and audio[opus+9:opus+10]==b'\x01'):
                 return self.out(422,{'message':'Invalid audio upload'})
             log(m,p,'audio')
             return self.out(200,{'uploadedFiles':{'fileAttachment':'https://ejemplo.test/nota-de-voz.ogg'}})
@@ -193,8 +196,13 @@ class H(BaseHTTPRequestHandler):
                           or media['type']!='audio' or media['url']!='https://ejemplo.test/nota-de-voz.ogg'):
                 return self.out(422,{'message':'Invalid WhatsApp audio'})
             SENT.append(b);mid=f'sent{len(SENT)}'
+            failed=bool(media and len(SENT)==1 and os.getenv('AGORA_TEST_WHATSAPP_AUDIO')=='1')
             for c in CONVS:
-                if c['contactId']==b.get('contactId'):MSGS[c['id']].append({'id':mid,'conversationId':c['id'],'contactId':c['contactId'],'locationId':LOC,'body':b.get('message'),'direction':'outbound','dateAdded':'2026-11-13T23:59:00.000Z','messageType':'TYPE_'+str(b.get('type','')).upper(),'status':'sent','attachments':[media] if media else []})
+                if c['contactId']==b.get('contactId'):
+                    MSGS[c['id']].append({'id':mid,'conversationId':c['id'],'contactId':c['contactId'],'locationId':LOC,'body':b.get('message'),'direction':'outbound',
+                        'dateAdded':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()) if media else '2026-11-13T23:59:00.000Z',
+                        'messageType':'TYPE_'+str(b.get('type','')).upper(),'status':'failed' if failed else 'sent','attachments':[media] if media else [],
+                        **({'error':"The file you're trying to send is too large or the request couldn't be processed. Please check the file size limits and try again."} if failed else {})})
             return self.out(201,{'messageId':mid,'conversationId':'c0','msg':'Message queued'})
         m2=re.match(r'^/conversations/([\w-]+)$',p)
         if m2 and m=='PUT':return self.out(200,{'success':True,'conversation':{'id':m2.group(1)}})
