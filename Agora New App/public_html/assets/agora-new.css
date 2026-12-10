@@ -128,6 +128,13 @@ html,body,button,input,select,textarea{font-family:var(--font-text)}
 #view.ag .contact-grid > label.wide{grid-column:1/-1}
 /* Plantillas de WhatsApp: al elegir una, se oculta la caja de texto libre. */
 #view.ag .live-composer.template-mode textarea,#view.ag .live-composer.template-mode #live-send,#view.ag .live-composer.template-mode #live-subject-slot,#view.ag .live-composer.template-mode .live-composer-actions{display:none}
+#view.ag .live-composer.voice-mode :is(#live-reply,#live-send){display:none}
+#view.ag #live-voice-panel:not([hidden]){display:grid;min-width:0;gap:8px;padding:8px 0}
+#view.ag #live-voice-state{color:var(--muted);font-size:13px}
+#view.ag #live-voice-preview{width:min(100%,360px);height:44px}
+#view.ag .live-voice-actions{display:flex;flex-wrap:wrap;gap:8px}
+#view.ag :is(.live-voice-actions button,#live-mic){min-height:44px}
+#view.ag #live-mic:not([hidden]){display:inline-grid;width:44px;place-items:center}
 /* Editor de contacto: campo modificado sin guardar. */
 #view.ag .contact-editor label.changed>input,#view.ag .contact-editor label.changed>select,#view.ag .contact-editor label.changed>textarea,#view.ag .contact-editor .live-field-group.changed,.contact-editor label.changed>input,.contact-editor label.changed>select,.contact-editor label.changed>textarea{border-color:var(--brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand) 14%,transparent)}
 /* Imagen adjunta mientras carga y venta ganada recién guardada. */
@@ -1978,6 +1985,13 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   #view.ag .live-composer #live-channel-name{display:none}
   #view.ag .live-composer #live-template-toggle:not([hidden]){grid-column:2;grid-row:1;align-self:start;min-height:34px}
   #view.ag .live-composer #live-send{grid-column:2;grid-row:5;align-self:end;min-height:46px}
+  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) .live-composer:has(#live-mic:not([hidden])){
+    grid-template-columns:minmax(0,1fr) auto auto
+  }
+  #view.ag .live-composer:has(#live-mic:not([hidden])) :is(#live-send,#live-template-toggle){grid-column:3}
+  #view.ag .live-composer #live-mic{grid-column:2;grid-row:5;align-self:end;width:48px;min-height:48px;margin:0}
+  #view.ag .live-composer > #live-voice-panel{grid-column:1/-1;grid-row:5}
+  #view.ag .live-voice-actions button{min-height:48px}
   #view.ag .live-composer.template-mode .live-composer-actions{display:none}
 }
 #view.ag .live-chat-day{display:none}

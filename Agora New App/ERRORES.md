@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.28 · Audio por WhatsApp.** Bandeja explica si falta permiso del micrófono, se cerró la ventana de respuesta, la cuenta rechazó el envío o el resultado sigue sin confirmar.
+
 - **2.46.25 · Oportunidades ganadas con otro responsable.** El cierre conserva al ejecutivo del lead aunque la oportunidad estuviera asignada a otra persona.
 
 - **2.46.24 · Usuarios externos tras una baja.** Agencia y Usuarios y roles ahora usan el mismo flujo de eliminación en la cuenta conectada. Si la cuenta rechaza la operación, la baja local queda pendiente.

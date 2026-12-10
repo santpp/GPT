@@ -1766,7 +1766,8 @@
       } catch {
         name2 = "archivo";
       }
-      const kind = (KINDS2.find(([, test]) => test.test(parsed.pathname)) || ["file"])[0];
+      const kind = item?.type === "audio" ? "audio" : (KINDS2.find(([, test]) => test.test(parsed.pathname)) || ["file"])[0];
+      if (item?.type === "audio" && typeof item.name === "string") name2 = item.name;
       files.push({ url: parsed.href, name: name2.slice(0, 80), kind });
     }
     return files;
@@ -2019,6 +2020,7 @@
   }
   var svg = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon">${path}</svg>`;
   var UI_ICONS = {
+    mic: svg('<rect x="9" y="3" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
     back: svg('<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
     expand: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
     shrink: svg('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
@@ -2104,7 +2106,8 @@
   }
 
   async function request2(path, method = "GET", csrf2 = "", body = null) {
-    const r = await fetch((window.AGORA_API || "/api/") + path, { method, cache: "no-store", ...body !== null ? { body: JSON.stringify(body) } : {}, headers: { "Content-Type": "application/json", ...csrf2 ? { "X-CSRF-Token": csrf2 } : {} } });
+    const multipart = body instanceof FormData;
+    const r = await fetch((window.AGORA_API || "/api/") + path, { method, cache: "no-store", ...body !== null ? { body: multipart ? body : JSON.stringify(body) } : {}, headers: { ...multipart ? {} : { "Content-Type": "application/json" }, ...csrf2 ? { "X-CSRF-Token": csrf2 } : {} } });
     let data;
     try {
       data = await r.json();
@@ -2133,6 +2136,7 @@
     const pageSize = 8;
     let listPage = 0;
     let arrangeChat = null;
+    let clearVoice = () => {}, syncVoice = () => {};
     try {
       let say = function(text = "") {
         autoStatus.textContent = text;
@@ -2218,6 +2222,7 @@
         queueMicrotask(() => {
           const hint = $("#live-window-hint");
           if (hint) hint.hidden = !(chatChannel === "WhatsApp" && windowClosed());
+          syncVoice();
         });
         const bubbles = $("#live-bubbles");
         const ordered = [...messages.values()].sort((a, b) => (Date.parse(a.dateAdded) || 0) - (Date.parse(b.dateAdded) || 0));
@@ -2284,7 +2289,7 @@
         if (!usable.length || !c.contactId) return '<p class="live-readonly">Este canal todavía no admite respuestas desde aquí.</p>';
         const chosen = usable.find((o) => o.type === chatChannel) || usable[0];
         chatChannel = chosen.type;
-        return `<form id="live-composer" class="live-composer"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío">${pickerMarkup(offered)}</div><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" hidden>Han pasado más de 24 horas desde su último mensaje. WhatsApp sólo permite escribir con una plantilla aprobada.</p><div id="live-template-slot"></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><span id="live-channel-name">${esc7(chosen.label)}</span><button type="button" id="live-template-toggle" class="link-button" hidden>Usar plantilla</button><button id="live-send" class="primary">Enviar</button></div><p id="live-send-status" role="status"></p></form>`;
+        return `<form id="live-composer" class="live-composer"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío">${pickerMarkup(offered)}</div><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" hidden>Han pasado más de 24 horas desde su último mensaje. WhatsApp sólo permite escribir con una plantilla aprobada.</p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><span id="live-voice-state" role="status"></span><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><span id="live-channel-name">${esc7(chosen.label)}</span><button type="button" id="live-template-toggle" class="link-button" hidden>Usar plantilla</button><button type="button" id="live-mic" aria-label="Grabar nota de voz" title="Grabar nota de voz" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary">Enviar</button></div><p id="live-send-status" role="status"></p></form>`;
       }, applyChannels = function(c, offered, draft) {
         const row = $("#live-channel-row");
         if (!row) return;
@@ -2318,6 +2323,7 @@
         };
         row.querySelectorAll("[data-channel]:not([disabled])").forEach((button) => button.onclick = () => {
           if (draft.sending || button.dataset.channel === chatChannel) return;
+          clearVoice();
           chatChannel = button.dataset.channel;
           draft.notice = "";
           applyChannels(c, offered, draft);
@@ -2505,6 +2511,12 @@
           if (t > last) last = t;
         }
         return last > 0 && Date.now() - last > 24 * 3600 * 1e3;
+      }, whatsappWindowOpen = function() {
+        const now = Date.now();
+        return [...messages.values()].some(m => {
+          const date = Date.parse(m.dateAdded);
+          return m.direction === "inbound" && ["TYPE_WHATSAPP", "WhatsApp"].includes(m.messageType ?? m.type) && date <= now && date > now - 864e5;
+        });
       }, chosenTemplate = function() {
         return (templates.items || []).find((t) => t.id === templates.chosen) || null;
       }, templateIncomplete = function(t) {
@@ -2573,6 +2585,7 @@
         });
         const send = $("#tpl-send");
         if (send) send.onclick = () => sendTemplate(c);
+        syncVoice();
       }, bindComposer = function(c) {
         const form = $("#live-composer");
         if (!form) return;
@@ -2595,13 +2608,14 @@
             send.textContent = draft.sending ? "Enviando…" : "Enviar";
           }
           if (notice) notice.textContent = draft.notice;
+          syncVoice();
         };
         show2();
         text.oninput = () => draft.message = text.value;
         if (subject) subject.oninput = () => draft.subject = subject.value;
         form.onsubmit = async (e) => {
           e.preventDefault();
-          if (draft.sending || !draft.message.trim()) return;
+          if (draft.sending || form.classList.contains("voice-mode") || !draft.message.trim()) return;
           draft.sending = true;
           draft.notice = "Enviando…";
           show2();
@@ -2633,11 +2647,13 @@
         };
         const toggle = $("#live-template-toggle");
         if (toggle) toggle.onclick = () => {
+          clearVoice();
           templates.open = true;
           templates.notice = "";
           if (templates.items === null || templates.error) loadTemplates(c);
           else syncTemplates(c);
         };
+        bindVoice(form, c, connection, version, draft, show2);
         syncTemplates(c);
       }, opportunityCard = function(item, canEdit = false) {
         const rows2 = [["Embudo", item.pipelineName], ["Etapa", "·"], ["Estado", item.statusLabel], ["Valor", amount2(item.monetaryValue)], ["Responsable", item.assignedName], ["Fuente", item.source]].filter(([, value]) => value);
@@ -2671,6 +2687,7 @@
           return filled2.length ? groupByFolder(filled2, editor.directory ? editor.directory() : []).map((g) => `<div class="folder-title">${esc7(g.title)}</div>` + g.items.map((field) => `<div><span>${esc7(labels[field.id] || field.label)}</span><strong>${esc7(field.value)}</strong></div>`).join("")).join("") : '<span class="muted">Sin campos con valor</span>';
         })()}</div><div class="section-label">Oportunidad activa</div><div class="live-profile-opportunities">${opportunitySection(opportunities, editor)}</div><div class="live-profile-activity">${activitySection(activity, editor.activityNotice)}</div>`;
       }, open = function(c) {
+        clearVoice();
         selected = c;
         chatNeedsRefresh = false;
         chatGeneration++;
@@ -2725,6 +2742,7 @@
           }).observe(log);
         }
         const cerrarChat = () => {
+          clearVoice();
           clearTimeout(pollTimer);
           document.body.classList.remove("agora-focus");
           layout.classList.remove("chat-open", "contact-open");
@@ -2888,6 +2906,7 @@
         await page(false, true);
       }
       container.agoraLiveDispose = () => {
+        clearVoice();
         disposed = true;
         document.body.classList.remove("agora-focus");
         clearTimeout(timer3);
@@ -3144,6 +3163,147 @@
       }
       const FIELD_NAMES = { "contact.name": "nombre del contacto", "contact.first_name": "nombre", "contact.last_name": "apellidos", "contact.full_name": "nombre completo", "contact.phone": "teléfono", "contact.email": "correo", "contact.company_name": "empresa", "user.name": "tu nombre", "user.first_name": "tu nombre", "location.name": "nombre de la empresa" };
       const CATEGORY = { MARKETING: "Promoción", UTILITY: "Servicio", AUTHENTICATION: "Verificación" };
+      function bindVoice(form, c, connection, version, draft, redraw) {
+        const mic = form.querySelector("#live-mic"), panel = form.querySelector("#live-voice-panel");
+        const stop = form.querySelector("#live-voice-stop"), discard = form.querySelector("#live-voice-discard");
+        const send = form.querySelector("#live-voice-send"), player = form.querySelector("#live-voice-preview");
+        const status = form.querySelector("#live-voice-state");
+        const mime = ["audio/ogg;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus"]
+          .find(type => window.MediaRecorder?.isTypeSupported(type));
+        const present = () => active() && version === chatGeneration && form.isConnected;
+        const allowed = () => present() && workspace.me?.user?.capabilities?.sendMessages !== false && chatChannel === "WhatsApp" && whatsappWindowOpen();
+        let recording = null, stream = null, timer = null, take = null, url = "", epoch = 0, mode = "";
+        const paint = () => {
+          if (!present()) return;
+          const canRecord = mime && navigator.mediaDevices?.getUserMedia && allowed() && !templates.open;
+          mic.hidden = !canRecord || !!mode;
+          mic.disabled = draft.sending;
+          panel.hidden = !mode;
+          form.classList.toggle("voice-mode", !!mode);
+          player.hidden = !take;
+          stop.hidden = mode !== "recording";
+          send.hidden = !take;
+          discard.disabled = draft.sending;
+          send.disabled = draft.sending || !allowed();
+          send.textContent = draft.sending ? "Enviando…" : "Enviar audio";
+        };
+        const release = () => {
+          clearTimeout(timer);
+          stream?.getTracks().forEach(track => track.stop());
+          stream = null;
+        };
+        clearVoice = () => {
+          epoch++;
+          if (recording?.state === "recording") recording.stop();
+          release();
+          recording = null;
+          if (url) {
+            player.pause();
+            player.removeAttribute("src");
+            player.load();
+            URL.revokeObjectURL(url);
+          }
+          url = "";
+          take = null;
+          mode = "";
+          status.textContent = "";
+          paint();
+        };
+        syncVoice = paint;
+        mic.onclick = async () => {
+          if (!allowed() || mode || draft.sending) return;
+          const token = ++epoch;
+          mode = "permission";
+          draft.notice = "";
+          status.textContent = "Solicitando acceso al micrófono…";
+          redraw();
+          try {
+            const input = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+            if (token !== epoch || !allowed()) {
+              input.getTracks().forEach(track => track.stop());
+              if (token === epoch) clearVoice();
+              return;
+            }
+            stream = input;
+            const recorder = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 32000 });
+            recording = recorder;
+            const chunks = [];
+            recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+            recorder.onerror = () => {
+              if (token !== epoch) return;
+              clearVoice();
+              draft.notice = "La grabación se interrumpió. Vuelve a grabarla.";
+              redraw();
+            };
+            recorder.onstop = () => {
+              if (token !== epoch) return;
+              release();
+              recording = null;
+              const blob = new Blob(chunks, { type: recorder.mimeType });
+              if (!blob.size || blob.size > 1500000) {
+                clearVoice();
+                draft.notice = "La grabación está vacía o es demasiado grande. Vuelve a grabarla.";
+                redraw();
+                return;
+              }
+              take = { blob, id: crypto.randomUUID() };
+              player.src = url = URL.createObjectURL(blob);
+              status.textContent = "Escucha tu grabación antes de enviarla.";
+              mode = "preview";
+              paint();
+              player.focus();
+            };
+            recorder.start(250);
+            mode = "recording";
+            status.textContent = "Grabando · máximo 1 minuto";
+            timer = setTimeout(() => stop.click(), 60000);
+            paint();
+            stop.focus();
+          } catch (error) {
+            if (token !== epoch) return;
+            clearVoice();
+            draft.notice = error.name === "NotAllowedError" ? "Activa el permiso del micrófono para grabar." : "No se pudo iniciar el micrófono. Comprueba que esté disponible.";
+            redraw();
+          }
+        };
+        stop.onclick = () => {
+          if (recording?.state !== "recording") return;
+          mode = "processing";
+          status.textContent = "Preparando grabación…";
+          recording.stop();
+          release();
+          paint();
+        };
+        discard.onclick = () => { clearVoice(); mic.focus(); };
+        send.onclick = async () => {
+          if (!take || !allowed() || draft.sending) return;
+          const { blob, id } = take;
+          const attachment = new FormData();
+          attachment.append("requestId", id);
+          attachment.append("audio", blob, "grabacion");
+          draft.sending = true;
+          status.textContent = "Enviando audio…";
+          redraw();
+          try {
+            const result = await request2(`workspace/send?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(c.id)}`, "POST", me.csrf, attachment);
+            if (!present()) return;
+            clearVoice();
+            const name = "Nota de voz";
+            messages.set(result.messageId, { id: result.messageId, body: result.audio ? "" : name, attachments: result.audio ? [result.audio] : [], direction: "outbound", dateAdded: new Date().toISOString(), status: result.deliveryStatus, autorLocal: true });
+            draft.notice = result.deliveryStatus === "failed" ? "El canal registró el audio como fallido." : "Audio aceptado por WhatsApp.";
+            c.lastMessageBody = name;
+            renderMessages();
+            scrollEnd($("#live-log"), true);
+            list();
+          } catch (error) {
+            status.textContent = error instanceof TypeError ? "No se pudo confirmar el envío. Revisa la conversación antes de reintentar." : friendly(error);
+          } finally {
+            draft.sending = false;
+            if (present()) redraw();
+          }
+        };
+        paint();
+      }
       async function loadTemplates(c, refresh = false) {
         const version = chatGeneration;
         templates.items = null;
@@ -3514,6 +3674,7 @@
         if (preserve && listLoading) return false;
         const loadingVersion = generation + 1;
         if (!preserve) {
+          clearVoice();
           listLoading = true;
           listFailed = false;
           const l = $("#live-list");

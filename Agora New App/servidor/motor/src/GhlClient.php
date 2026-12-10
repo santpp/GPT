@@ -45,6 +45,11 @@ final class GhlClient {
     public function createConversation(string $location,string $contact):array {return $this->get('/conversations/','2021-04-15',['locationId'=>$location,'contactId'=>$contact]);}
     /** Subida de un archivo a la conversación, en dos pasos: dirección firmada y confirmación. */
     public function sendMessage(array $payload):array {return $this->get('/conversations/messages','2021-04-15',$payload);}
+    public function uploadConversationAttachment(string $location,string $conversation,string $contact,CURLFile $file):array {
+        return $this->get('/conversations/messages/upload','v3',[
+            'locationId'=>$location,'conversationId'=>$conversation,'contactId'=>$contact,'fileAttachment'=>$file,
+        ],'POST',true);
+    }
     public function duplicateContact(string $location,string $email):array {
         return $this->get('/contacts/search/duplicate?'.http_build_query(['locationId'=>$location,'email'=>$email]),'2021-07-28');
     }
@@ -134,7 +139,7 @@ final class GhlClient {
         $text=preg_replace('/go\s?high\s?level|high\s?level|lead\s?connector|\bghl\b/i','la cuenta',$text);
         return mb_substr($text,0,200);
     }
-    private function get(string $path,string $version,?array $payload=null,?string $verb=null):array {
+    private function get(string $path,string $version,?array $payload=null,?string $verb=null,bool $multipart=false):array {
         if($this->token==='')throw new RuntimeException('GHL credential missing');
         $this->headers=[];$this->status=0;
         $method=$verb??($payload===null?'GET':'POST');
@@ -148,7 +153,8 @@ final class GhlClient {
                 $parts=explode(':',$line,2);if(count($parts)===2)$this->headers[strtolower(trim($parts[0]))]=trim($parts[1]);return strlen($line);
             }]);
             if($verb!==null)curl_setopt($ch,CURLOPT_CUSTOMREQUEST,$method);
-            if($payload!==null)curl_setopt_array($ch,[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$this->token,'Version: '.$version,'Accept: application/json','Content-Type: application/json']]);
+            if($multipart)curl_setopt($ch,CURLOPT_POSTFIELDS,$payload);
+            elseif($payload!==null)curl_setopt_array($ch,[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$this->token,'Version: '.$version,'Accept: application/json','Content-Type: application/json']]);
             $raw=curl_exec($ch);$this->status=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
         }
         if($raw===false || $this->status<200 || $this->status>=300) {

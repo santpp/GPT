@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.28 · Audio por WhatsApp (usuario, 10 dic).** Empezar por WhatsApp y enviar audio reproducible con la integración conectada. La API del proveedor no documenta `voice: true`. La prueba con destinatario real sigue pendiente.
+
 - **2.46.27 · Resumen y Bandeja en móvil (usuario, 10 dic).** El resumen conserva el diseño web, sin gradientes. Los filtros de Bandeja usan fondo blanco uniforme y un borde para el estado activo.
 
 - **2.46.26 · Botones móviles (usuario, 10 dic).** Se amplían los controles señalados y se mantienen los SVG y el diseño de las pantallas.

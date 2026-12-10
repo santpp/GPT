@@ -33,6 +33,8 @@ POSTS=[{'_id':'post-ig','summary':'Así fue la graduación de la cohorte de octu
  {'_id':'post-err','summary':'Clase abierta este sábado.','status':'failed','error':'Token de la página vencido','platform':'linkedin','accountIds':['acc-li'],'displayDate':'2026-11-12T15:00:00.000Z','media':[],'type':'post','source':'composer'}]
 # Casos aislados para probar la búsqueda de contratos sin alterar las demás pruebas.
 PRUEBA_CONTRATOS=os.getenv('AGORA_TEST_CONTRACT_SEARCH')=='1'
+if os.getenv('AGORA_TEST_WHATSAPP_AUDIO')=='1':
+    MSGS['c0'][-1]['dateAdded']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-60))
 def contacto_contrato(k,nombre,responsable='u-paola',correo='',telefono=''):
     nombres=nombre.split(' ',1)
     return dict(CONTACTS['k0'],id=k,contactName=nombre,firstName=nombres[0],lastName=nombres[1],
@@ -90,6 +92,23 @@ class H(BaseHTTPRequestHandler):
             r=getattr(H,'pushes',[]);
             if m=='POST':H.pushes=[]
             return self.out(200,{'pushes':r})
+        if p=='/conversations/messages/upload' and m=='POST':
+            from email.parser import BytesParser
+            from email.policy import default
+            raw=self.rfile.read(int(self.headers['Content-Length']))
+            parts=BytesParser(policy=default).parsebytes(
+                b'Content-Type: '+self.headers['Content-Type'].encode()+b'\r\n\r\n'+raw)
+            form={part.get_param('name',header='content-disposition'):part for part in parts.iter_parts()}
+            if not (self.headers.get('Authorization','').startswith('Bearer pit-')
+                    and self.headers.get('Version')=='v3'
+                    and form['locationId'].get_content().strip()==LOC
+                    and form['conversationId'].get_content().strip()=='c0'
+                    and form['contactId'].get_content().strip()=='k0'
+                    and form['fileAttachment'].get_filename() in ('nota-de-voz.ogg','nota-de-voz.m4a')
+                    and form['fileAttachment'].get_payload(decode=True)):
+                return self.out(422,{'message':'Invalid audio upload'})
+            log(m,p,'audio')
+            return self.out(200,{'uploadedFiles':{'fileAttachment':'https://ejemplo.test/nota-de-voz.ogg'}})
         b=self.body() if m in('POST','PUT','DELETE') else {}
         log(m,self.path,self.headers.get('Version'),json.dumps(b)[:200] if b else '')
         if not (self.headers.get('Authorization') or '').startswith('Bearer pit-'):return self.out(401,{'message':'Invalid JWT'})
@@ -169,9 +188,13 @@ class H(BaseHTTPRequestHandler):
         m2=re.match(r'^/conversations/([\w-]+)/messages$',p)
         if m2:return self.out(200,{'messages':{'lastMessageId':None,'nextPage':False,'messages':list(reversed(MSGS.get(m2.group(1),[])))}})
         if p=='/conversations/messages' and m=='POST':
+            media=b.get('whatsapp',{}).get('media')
+            if media and (b.get('type')!='WhatsApp' or b.get('contactId')!='k0' or b.get('message')
+                          or media['type']!='audio' or media['url']!='https://ejemplo.test/nota-de-voz.ogg'):
+                return self.out(422,{'message':'Invalid WhatsApp audio'})
             SENT.append(b);mid=f'sent{len(SENT)}'
             for c in CONVS:
-                if c['contactId']==b.get('contactId'):MSGS[c['id']].append({'id':mid,'conversationId':c['id'],'contactId':c['contactId'],'locationId':LOC,'body':b.get('message'),'direction':'outbound','dateAdded':'2026-11-13T23:59:00.000Z','messageType':'TYPE_'+str(b.get('type','')).upper(),'status':'sent','attachments':[]})
+                if c['contactId']==b.get('contactId'):MSGS[c['id']].append({'id':mid,'conversationId':c['id'],'contactId':c['contactId'],'locationId':LOC,'body':b.get('message'),'direction':'outbound','dateAdded':'2026-11-13T23:59:00.000Z','messageType':'TYPE_'+str(b.get('type','')).upper(),'status':'sent','attachments':[media] if media else []})
             return self.out(201,{'messageId':mid,'conversationId':'c0','msg':'Message queued'})
         m2=re.match(r'^/conversations/([\w-]+)$',p)
         if m2 and m=='PUT':return self.out(200,{'success':True,'conversation':{'id':m2.group(1)}})

@@ -1,5 +1,7 @@
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.
 
+- **ERP 2.46.28 · Audio por WhatsApp (10 dic).** Grabación con vista previa y envío en Bandeja. Pendiente verificar la entrega a un teléfono real e instalar en producción.
+
 - **ERP 2.46.27 · Resumen y Bandeja en móvil (10 dic).** Panel del resumen como en la web y filtros de estado de Bandeja con fondo blanco. Pendiente instalar en producción.
 
 - **ERP 2.46.26 · Botones móviles (10 dic).** Áreas táctiles más amplias en Acceso reciente, Nuevo convenio, Oportunidades y Bandeja. Pendiente instalar en producción.

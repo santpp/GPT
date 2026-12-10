@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.28 · WhatsApp.** El ERP graba hasta 60 s y conserva la vista previa en el navegador. `WhatsappAudio` comprueba la última entrada WhatsApp en vivo antes de cargar por `conversations/messages/upload` v3. Usa el motor de envío e idempotencia existente. Para navegadores que graban WebM, instalar `/usr/bin/ffmpeg` con `libopus` y permitir `proc_open` en PHP. Prueba: `tests/whatsapp-audio.py` con `AGORA_TEST_WHATSAPP_AUDIO=1` en la cuenta simulada.
+
 - **2.46.27 · Resumen y Bandeja en móvil.** Inicio reutiliza el panel web y excluye sus cifras del tratamiento de tarjeta destacada. La selección de los filtros de Bandeja se distingue por borde y `aria-pressed`. `tests/botones-movil.py` verifica ambas vistas.
 
 - **2.46.26 · Botones móviles.** Ajustes por vista en `agora-new.css`. Accesos recientes de 64 px, controles principales de 48 px y Buscar o Guardar de 52 px. Se conservan los SVG originales.

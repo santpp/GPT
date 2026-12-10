@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.28 · Audio por WhatsApp.** Graba un minuto desde Bandeja, escucha la vista previa y elige enviarla o descartarla. El micrófono aparece en conversaciones con una respuesta por WhatsApp en las últimas 24 horas.
+
 - **2.46.27 · Resumen y Bandeja en móvil.** El Resumen del día muestra las cifras en un panel blanco con borde azul. Los filtros de Bandeja se ven blancos y el activo tiene contorno vino.
 
 - **2.46.26 · Botones móviles.** Es más fácil tocar los accesos recientes y los controles de Nuevo convenio, Oportunidades y Bandeja.

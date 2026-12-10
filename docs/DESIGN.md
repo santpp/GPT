@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.27 (10 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.28 (10 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -185,6 +185,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **Nombre en ASOCIM (2.46.8).** El formulario identifica al «estudiante o representante». Su nombre va en la cláusula inicial y en la columna «Estudiante/Representante». La columna «Por ASOCIM C.A.» identifica al ejecutivo.
 - **Al abrir el formulario (2.46.9).** El nombre y los demás datos se rellenan desde la ficha seleccionada. El formulario permite corregirlos antes de crear el convenio.
 - **Buscar contacto (2.46.21).** Mantener la animación mientras se consulta la cuenta o se espera turno. Mostrar las coincidencias que devuelve la cuenta. Si la lectura falla, conservar el término y el acceso a la carga manual en Contratos.
+- **Notas de voz (2.46.28).** En Bandeja, el micrófono aparece junto a Enviar cuando el contacto escribió por WhatsApp en las últimas 24 horas. La grabación ocupa el espacio del cuadro de respuesta. Después de detenerla se puede escuchar, descartar o enviar.
 - **Resumen y Bandeja en móvil (2.46.27).** El resumen usa el panel de la web con fondo blanco, bordes superior e inferior azules, filas separadas y valores centrados. Cada fila conserva su acción Editar. Los filtros de estado de Bandeja comparten un fondo blanco y el filtro seleccionado se distingue por un contorno vino.
 - **Áreas táctiles en móvil (2.46.26).** En Inicio, Acceso reciente usa enlaces de 64 px de alto con la etiqueta completa y los SVG de la web. En Nuevo convenio, Oportunidades y Bandeja los controles principales tienen al menos 48 px y Buscar o Guardar tienen 52 px. La navegación y los módulos conservan su estructura.
 - **Cambios de CRM (2.46.22).** El botón envía el cambio al confirmar y espera la respuesta. Si la cuenta pide esperar o rechaza el cambio, el formulario conserva los datos y muestra el motivo.

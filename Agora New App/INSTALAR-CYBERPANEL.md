@@ -6,6 +6,8 @@ Cada paso dice **dónde hacer clic** o **qué escribir**. Los comandos están li
 
 Novedades de cada versión: `NOVEDADES.md`.
 
+**Audio por WhatsApp (2.46.28).** Bandeja necesita HTTPS para acceder al micrófono y el permiso `conversations/message.write` en la conexión de la subcuenta. Para grabaciones WebM de Chromium, el PHP del sitio necesita `proc_open` y acceso a `/usr/bin/ffmpeg` compilado con `libopus`. El conversor genera un Ogg temporal y lo borra después de subirlo. La extensión PHP `fileinfo` valida el formato al recibir el archivo.
+
 ---
 
 ## Antes de empezar: qué necesitas

@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+- **2.46.28 · Audio por WhatsApp.** Grabación local hasta 60 s. El servidor comprueba la ventana en vivo y sube por la API oficial. La clave de envío usa el hash de la grabación. El archivo convertido se borra al terminar la solicitud.
+
 - **2.46.25 · Venta ganada.** Se valida la identidad del contacto y la asignación de la oportunidad en la respuesta de la cuenta.
 
 - **2.46.24 · Baja de usuarios.** Se verifica el alcance de la cuenta en vivo y se asignan primero los leads opcionales. Se conserva el avance por baja hasta la confirmación de la cuenta conectada.
