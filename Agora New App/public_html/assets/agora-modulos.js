@@ -2075,7 +2075,10 @@
   var sendChannels = { TYPE_SMS: "SMS", TYPE_WHATSAPP: "WhatsApp", TYPE_INSTAGRAM: "IG", TYPE_FACEBOOK: "FB", TYPE_EMAIL: "Email", TYPE_INSTAGRAM_COMMENT: "IG", TYPE_FACEBOOK_COMMENT: "FB" };
   var esc7 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var channel = (value) => ({ TYPE_WHATSAPP: "WhatsApp", TYPE_INSTAGRAM: "Instagram", TYPE_SMS: "SMS", TYPE_EMAIL: "Email", TYPE_FACEBOOK: "Messenger", TYPE_CALL: "Llamada", TYPE_LIVE_CHAT: "Chat web", TYPE_INTERNAL_COMMENTS: "Nota interna", TYPE_INSTAGRAM_COMMENT: "Comentario en Instagram", TYPE_FACEBOOK_COMMENT: "Comentario en Facebook" })[value] || "Conversación";
-  var name = (c) => c.contactName || c.fullName || [c.firstName, c.lastName].filter(Boolean).join(" ") || "Contacto sin nombre";
+  var contactName = (c) => [c.contactName, c.fullName, c.name, [c.firstName, c.lastName].filter(Boolean).join(" ")]
+    .map(value => typeof value === "string" ? value.trim() : "")
+    .find(value => value && !/^contacto(?: sin nombre)?$/i.test(value)) || "";
+  var name = (c) => contactName(c) || "Contacto sin nombre";
   var initials = (c) => name(c).split(/\s+/).slice(0, 2).map((s) => [...s][0]).join("").toUpperCase();
   var when = (value) => {
     if (!value) return "";
@@ -2228,6 +2231,7 @@
           const hint = $("#live-window-hint");
           if (hint) hint.hidden = !(chatChannel === "WhatsApp" && windowClosed());
           syncVoice();
+          syncVoiceConfirmation();
         });
         const bubbles = $("#live-bubbles");
         const ordered = [...messages.values()].sort((a, b) => (Date.parse(a.dateAdded) || 0) - (Date.parse(b.dateAdded) || 0));
@@ -2294,7 +2298,7 @@
         if (!usable.length || !c.contactId) return '<p class="live-readonly">Este canal todavía no admite respuestas desde aquí.</p>';
         const chosen = usable.find((o) => o.type === chatChannel) || usable[0];
         chatChannel = chosen.type;
-        return `<form id="live-composer" class="live-composer"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío">${pickerMarkup(offered)}</div><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" hidden>Han pasado más de 24 horas desde su último mensaje. WhatsApp sólo permite escribir con una plantilla aprobada.</p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><span id="live-voice-state" role="status"></span><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><span id="live-channel-name">${esc7(chosen.label)}</span><button type="button" id="live-template-toggle" class="link-button" hidden>Usar plantilla</button><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary">Enviar</button></div><p id="live-send-status" role="status"></p></form>`;
+        return `<form id="live-composer" class="live-composer"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío">${pickerMarkup(offered)}</div><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" hidden>Han pasado más de 24 horas desde su último mensaje. WhatsApp sólo permite escribir con una plantilla aprobada.</p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><div class="live-voice-heading"><span id="live-voice-state" role="status"></span><time id="live-voice-time" hidden>0:00</time></div><canvas id="live-voice-wave" width="300" height="32" aria-hidden="true" hidden></canvas><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><span id="live-channel-name">${esc7(chosen.label)}</span><button type="button" id="live-template-toggle" class="link-button" hidden>Usar plantilla</button><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary">Enviar</button></div><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p></form>`;
       }, applyChannels = function(c, offered, draft) {
         const row = $("#live-channel-row");
         if (!row) return;
@@ -3173,20 +3177,60 @@
         const stop = form.querySelector("#live-voice-stop"), discard = form.querySelector("#live-voice-discard");
         const send = form.querySelector("#live-voice-send"), player = form.querySelector("#live-voice-preview");
         const status = form.querySelector("#live-voice-state");
+        const clock = form.querySelector("#live-voice-time"), wave = form.querySelector("#live-voice-wave");
         const mime = ["audio/ogg;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus"]
-          .find(type => window.MediaRecorder?.isTypeSupported(type));
+          .find(type => window.MediaRecorder?.isTypeSupported(type)) || (window.MediaRecorder ? "" : null);
         const present = () => active() && version === chatGeneration && form.isConnected;
         const allowed = () => present() && workspace.me?.user?.capabilities?.sendMessages !== false && chatChannel === "WhatsApp" && whatsappWindowOpen();
         let recording = null, stream = null, timer = null, take = null, url = "", epoch = 0, mode = "";
+        let meter = null, meterSource = null, frame = 0;
+        const showWave = (input) => {
+          if (!meter) return;
+          const analyzer = meter.createAnalyser();
+          analyzer.fftSize = 512;
+          meterSource = meter.createMediaStreamSource(input);
+          meterSource.connect(analyzer);
+          const output = meter.createGain();
+          output.gain.value = 0;
+          analyzer.connect(output).connect(meter.destination);
+          const samples = new Float32Array(analyzer.fftSize);
+          const bars = Array(30).fill(0);
+          const canvas = wave.getContext("2d");
+          const stroke = getComputedStyle(wave).color;
+          const start = performance.now();
+          let last = 0;
+          const draw = (now) => {
+            if (mode !== "recording") return;
+            if (now - last >= 55) {
+              const elapsed = Math.floor((now - start) / 1000);
+              clock.textContent = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
+              analyzer.getFloatTimeDomainData(samples);
+              const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+              bars.shift();
+              bars.push(Number.isFinite(rms) ? Math.min(1, rms * 6) : 0);
+              canvas.clearRect(0, 0, wave.width, wave.height);
+              canvas.fillStyle = stroke;
+              bars.forEach((value, i) => {
+                const height = 3 + value * 27;
+                canvas.fillRect(i * 10 + 3, (wave.height - height) / 2, 4, height);
+              });
+              last = now;
+            }
+            frame = requestAnimationFrame(draw);
+          };
+          frame = requestAnimationFrame(draw);
+        };
         const paint = () => {
           if (!present()) return;
-          const canRecord = mime && navigator.mediaDevices?.getUserMedia;
+          const canRecord = mime !== null && navigator.mediaDevices?.getUserMedia;
           mic.hidden = !canRecord || !allowed() || templates.open || !!mode;
           mic.disabled = draft.sending;
           panel.hidden = !mode;
           form.classList.toggle("voice-mode", !!mode);
           player.hidden = !take;
           stop.hidden = mode !== "recording";
+          clock.hidden = mode !== "recording";
+          wave.hidden = mode !== "recording" || !meter;
           send.hidden = !take;
           discard.disabled = draft.sending;
           send.disabled = draft.sending || !allowed();
@@ -3194,6 +3238,11 @@
         };
         const release = () => {
           clearTimeout(timer);
+          cancelAnimationFrame(frame);
+          meterSource?.disconnect();
+          meterSource = null;
+          meter?.close().catch(() => {});
+          meter = null;
           stream?.getTracks().forEach(track => track.stop());
           stream = null;
         };
@@ -3220,9 +3269,18 @@
           const token = ++epoch;
           mode = "permission";
           draft.notice = "";
+          draft.voiceMessageId = null;
+          syncVoiceConfirmation();
           status.textContent = "Solicitando acceso al micrófono…";
           redraw();
           try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) {
+              try {
+                meter = new AudioContext();
+                meter.resume().catch(() => {});
+              } catch {}
+            }
             const input = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
             if (token !== epoch || !allowed()) {
               input.getTracks().forEach(track => track.stop());
@@ -3230,7 +3288,7 @@
               return;
             }
             stream = input;
-            const recorder = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 32000 });
+            const recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 });
             recording = recorder;
             const chunks = [];
             recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
@@ -3260,7 +3318,14 @@
             };
             recorder.start(250);
             mode = "recording";
-            status.textContent = "Grabando · máximo 1 minuto";
+            clock.textContent = "0:00";
+            status.textContent = "Grabando";
+            if (meter) {
+              try { showWave(input); } catch {
+                meter.close().catch(() => {});
+                meter = null;
+              }
+            }
             timer = setTimeout(() => stop.click(), 60000);
             paint();
             stop.focus();
@@ -3282,20 +3347,31 @@
         discard.onclick = () => { clearVoice(); mic.focus(); };
         send.onclick = async () => {
           if (!take || !allowed() || draft.sending) return;
-          const { blob, id } = take;
-          const attachment = new FormData();
-          attachment.append("requestId", id);
-          attachment.append("audio", blob, "grabacion");
+          const recorded = take;
           draft.sending = true;
-          status.textContent = "Enviando audio…";
+          status.textContent = "Preparando audio…";
           redraw();
           try {
+            if (!recorded.upload) {
+              try {
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.32");
+                recorded.upload = await prepareVoice(recorded.blob);
+              } catch {
+                recorded.upload = recorded.blob;
+              }
+            }
+            if (!present() || take !== recorded || !allowed()) return;
+            const attachment = new FormData();
+            attachment.append("requestId", recorded.id);
+            attachment.append("audio", recorded.upload, "grabacion");
+            status.textContent = "Enviando audio…";
             const result = await request2(`workspace/send?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(c.id)}`, "POST", me.csrf, attachment);
             if (!present()) return;
             clearVoice();
             const name = EXECUTIVE_VOICE_LABEL;
             messages.set(result.messageId, { id: result.messageId, body: result.audio ? "" : name, attachments: result.audio ? [result.audio] : [], direction: "outbound", messageType: "TYPE_WHATSAPP", dateAdded: new Date().toISOString(), status: result.deliveryStatus, autorLocal: true });
             draft.notice = "";
+            draft.voiceMessageId = result.messageId;
             c.lastMessageBody = name;
             renderMessages();
             scrollEnd($("#live-log"), true);
@@ -3305,13 +3381,32 @@
               if (present() && layout.classList.contains("chat-open") && !messageBusy && ["pending", "queued", "sent"].includes(status)) page(false, true, true);
             }, delay));
           } catch (error) {
-            status.textContent = error instanceof TypeError ? "No se pudo confirmar el envío. Revisa la conversación antes de reintentar." : friendly(error);
+            status.textContent = error.code === "audio_format_unavailable" ? "No se pudo preparar el formato del audio. La grabación sigue disponible para escuchar o reintentar."
+              : error instanceof TypeError ? "No se pudo confirmar el envío. Revisa la conversación antes de reintentar." : friendly(error);
           } finally {
             draft.sending = false;
             if (present()) redraw();
           }
         };
         paint();
+      }
+      function syncVoiceConfirmation() {
+        const feedback = $("#live-voice-confirmation");
+        if (!feedback || !selected) return;
+        const id = drafts.get(select.value + ":" + selected.id)?.voiceMessageId;
+        const status = messages.get(id)?.status;
+        const label = {
+          pending: "Audio enviado a la cuenta. Esperando confirmación de WhatsApp.",
+          queued: "Audio enviado a la cuenta. Esperando confirmación de WhatsApp.",
+          sent: "Audio enviado por WhatsApp.",
+          delivered: "Audio entregado.",
+          read: "Audio leído.",
+          failed: "WhatsApp rechazó el audio. Consulta «Por qué» en el mensaje.",
+          undelivered: "El audio no se entregó. Consulta «Por qué» en el mensaje."
+        }[status] || "";
+        if (feedback.textContent !== label) feedback.textContent = label;
+        feedback.hidden = !label;
+        feedback.dataset.state = ["failed", "undelivered"].includes(status) ? "error" : ["sent", "delivered", "read"].includes(status) ? "success" : "pending";
       }
       async function loadTemplates(c, refresh = false) {
         const version = chatGeneration;
@@ -3412,6 +3507,18 @@
         else link.removeAttribute("href");
         link.hidden = !href;
       }
+      function syncChatContact(conversation, contact) {
+        syncChatCall(contact);
+        const freshName = contact?.id === conversation.contactId ? contactName(contact) : "";
+        if (!freshName || freshName === name(conversation)) return;
+        conversation.contactName = freshName;
+        for (const item of conversations) if (item.contactId === conversation.contactId) item.contactName = freshName;
+        const title = $("#live-messages h2");
+        if (title) title.textContent = freshName;
+        const avatar = $(".live-chat-header > .avatar");
+        if (avatar) avatar.textContent = initials(conversation);
+        list();
+      }
       async function loadContact(c, version) {
         const panel2 = $("#live-contact-panel");
         panel2.innerHTML = skeleton("lines", 6);
@@ -3433,11 +3540,7 @@
                 if (!active() || version !== chatGeneration) return false;
                 data.contact = fresh.contact;
                 data.contact.canEdit = (fresh.canEdit ?? data.canEdit) === true;
-                c.contactName = data.contact.name;
-                syncChatCall(data.contact);
-                const title = $("#live-messages h2");
-                if (title) title.textContent = name(c);
-                list();
+                syncChatContact(c, data.contact);
                 contactNotice = notice;
                 editing = false;
                 show2();
@@ -3446,7 +3549,7 @@
           };
           const data = await request2(`workspace/contact?connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}`);
           if (!active() || version !== chatGeneration) return;
-          syncChatCall(data.contact);
+          syncChatContact(c, data.contact);
           // Agora New App 2.21.0: «Asignar» vive ahora solo en la ficha del contacto (ver bind()).
           const puedeAsignar = data.canAssign === true && asList6(data.assignees).length > 0;
           if (Array.isArray(data.channels) && data.channels.length) {
@@ -3739,6 +3842,11 @@
           interval = Math.max(60, Number(data.syncIntervalSeconds) || 120);
           pause = Math.max(pause, Number(data.state?.request_not_before) || 0);
           conversations = data.items;
+          if (selected && contactName(selected)) {
+            for (const item of conversations) {
+              if (item.contactId === selected.contactId && !contactName(item)) item.contactName = contactName(selected);
+            }
+          }
           limit.value = String(data.limit || 20);
           team = data.team && typeof data.team === "object" ? data.team : null;
           if (data.reminders && typeof data.reminders === "object") {

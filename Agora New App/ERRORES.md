@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.32 · Mensajes de voz en servidores sin FFmpeg.** El navegador puede convertir la grabación a Ogg/Opus mono antes de enviarla. Si falla la preparación, la vista previa sigue disponible.
+
 - **2.46.31 · Audio por WhatsApp.** Las grabaciones que exceden 512 KB después de comprimir se rechazan antes de subir a la cuenta. La Bandeja conserva el estado de envío que informa el canal.
 
 - **2.46.30 · Audio de WhatsApp aparecía como archivo.** El grabador ya no utiliza adjuntos. Bandeja informa que la nota de voz necesita una conexión compatible.

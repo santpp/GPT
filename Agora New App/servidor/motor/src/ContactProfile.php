@@ -69,7 +69,7 @@ final class ContactProfile {
     /** Agora New App · El alias de la búsqueda puede tardar en reflejar un cambio de nombre en la ficha. */
     public static function nombre(array $contact):string {
         $nombre=trim((self::text($contact['firstName']??null,90)??'').' '.(self::text($contact['lastName']??null,90)??''));
-        return $nombre!==''?$nombre:(self::text($contact['name']??null,190)??self::text($contact['contactName']??null,190)??'');
+        return $nombre!==''?$nombre:(self::text($contact['name']??null,190)??self::text($contact['fullName']??null,190)??self::text($contact['contactName']??null,190)??'');
     }
     private static function text(mixed $value,int $max):?string {
         if(!is_scalar($value))return null;$value=trim((string)$value);return $value!==''&&mb_strlen($value)<=$max?$value:null;

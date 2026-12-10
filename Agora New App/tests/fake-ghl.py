@@ -35,6 +35,8 @@ POSTS=[{'_id':'post-ig','summary':'Así fue la graduación de la cohorte de octu
 PRUEBA_CONTRATOS=os.getenv('AGORA_TEST_CONTRACT_SEARCH')=='1'
 if os.getenv('AGORA_TEST_WHATSAPP_AUDIO')=='1':
     MSGS['c0'][-1]['dateAdded']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-60))
+    for key in ('contactName','fullName'):
+        CONVS[0][key]=''
 def contacto_contrato(k,nombre,responsable='u-paola',correo='',telefono=''):
     nombres=nombre.split(' ',1)
     return dict(CONTACTS['k0'],id=k,contactName=nombre,firstName=nombres[0],lastName=nombres[1],

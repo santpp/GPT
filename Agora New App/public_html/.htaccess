@@ -33,6 +33,9 @@ Header always set Cross-Origin-Resource-Policy "same-origin"
 Header always set X-Permitted-Cross-Domain-Policies "none"
 Header always unset X-Powered-By
 Header unset X-Powered-By
+<FilesMatch "^encoder-8\.0\.5\.min\.js$">
+Header always set Content-Security-Policy "default-src 'none'; script-src 'wasm-unsafe-eval'"
+</FilesMatch>
 # 2.18.14 · El logo de los correos lo cargan los programas de correo desde fuera: no puede quedar limitado al propio sitio.
 <FilesMatch "^agora-logo-correo\.png$">
 Header always set Cross-Origin-Resource-Policy "cross-origin"

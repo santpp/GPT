@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.32 · Grabación y nombre (usuario, 10 dic).** La cabecera muestra el nombre de la ficha del CRM. El grabador da feedback de intensidad y del envío. La conversión a Ogg/Opus puede hacerse en el navegador y el envío conserva la integración de GHL.
+
 - **2.46.31 · Audio clásico de WhatsApp (usuario, 10 dic).** Se autoriza probar Ogg/Opus mono de hasta 512 KB a través de GHL. El nombre propuesto al proveedor es «Mensaje de Voz del Ejecutivo.ogg». El tamaño del adjunto por sí solo no confirma la presentación como nota nativa.
 
 - **2.46.30 · Mensaje de Voz del Ejecutivo (usuario, 10 dic).** Ágora debe enviar las notas nativas de WhatsApp exclusivamente por la API oficial de GHL. El nombre se muestra en Bandeja. La burbuja nativa de WhatsApp carece de campo de título. GHL documenta notas nativas en su pantalla de Conversaciones. La API pública documenta audio como adjunto y la función en Ágora queda pendiente de un método oficial para notas nativas.

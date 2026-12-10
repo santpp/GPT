@@ -4,6 +4,7 @@
 import os
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 import time
 import uuid
 
@@ -12,19 +13,37 @@ from playwright.sync_api import expect, sync_playwright
 base = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8090')
 fake = os.environ.get('AGORA_GHL_FAKE', 'http://127.0.0.1:8099')
 
-with sync_playwright() as pw:
+with sync_playwright() as pw, TemporaryDirectory() as tmp:
+    signal = str(Path(tmp) / 'mic.wav')
+    subprocess.run(['/usr/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=6',
+                    '-af', 'volume=4', '-ar', '48000', '-c:a', 'pcm_s16le', signal], check=True)
     browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'),
-                                 args=['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
+                                 args=['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+                                       f'--use-file-for-fake-audio-capture={signal}'])
     context = browser.new_context(viewport={'width': 390, 'height': 850}, service_workers='block', permissions=['microphone'])
     csrf = context.request.get(base + '/api/session/csrf').json()['csrf']
     login = context.request.post(base + '/api/login', headers={'X-CSRF-Token': csrf},
                                  data={'correo': 'admin.asocim@agora.test', 'clave': 'Agora-Pruebas-2026!'})
     assert login.ok, login.text()
     me = context.request.get(base + '/api/me').json()
+    context.add_init_script("""(() => {
+        const supported = MediaRecorder.isTypeSupported.bind(MediaRecorder);
+        MediaRecorder.isTypeSupported = mime => !mime.startsWith('audio/ogg') && supported(mime);
+        const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia = constraints => getUserMedia({
+            ...constraints, audio: {...constraints.audio, echoCancellation: false, noiseSuppression: false, autoGainControl: false}
+        });
+        const sample = AnalyserNode.prototype.getFloatTimeDomainData;
+        AnalyserNode.prototype.getFloatTimeDomainData = function(buffer) {
+            sample.call(this, buffer);
+            window.meterTest = [this.context.state, Math.max(window.meterTest?.[1] || 0, ...buffer.map(Math.abs))];
+        };
+    })();""")
     page = context.new_page()
     page.goto(base + '/bandeja')
     page.locator('#ag-entrada').wait_for(state='hidden', timeout=25000)
-    page.get_by_role('button', name='Abrir conversación de Lucía Fernández').click()
+    page.locator('[data-live-id="c0"]').click()
+    expect(page.locator('#live-messages h2')).to_have_text('Lucía Fernández', timeout=20000)
     mic = page.get_by_role('button', name='Mensaje de Voz del Ejecutivo')
     expect(mic).to_be_visible(timeout=20000)
     assert mic.bounding_box()['height'] >= 48
@@ -32,7 +51,25 @@ with sync_playwright() as pw:
         mic.click()
         stop = page.get_by_role('button', name='Detener')
         expect(stop).to_be_visible()
-        page.wait_for_timeout(600)
+        wave = page.locator('#live-voice-wave')
+        expect(wave).to_be_visible()
+        expect(page.locator('#live-voice-time')).not_to_have_text('0:00')
+        drawn = wave.evaluate("""c => new Promise(resolve => {
+            const end = performance.now() + 4000;
+            const check = () => {
+                const pixels = c.getContext('2d').getImageData(0, 0, c.width, 13).data;
+                if (pixels.some((value, i) => i % 4 === 3 && value > 0)) resolve(true);
+                else if (performance.now() > end) resolve(false);
+                else requestAnimationFrame(check);
+            };
+            check();
+        })""")
+        assert drawn, (action, page.evaluate('window.meterTest'))
+        if action == 'Enviar audio':
+            out = os.environ.get('SCREENSHOT_DIR')
+            if out:
+                Path(out).mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=str(Path(out) / 'grabacion-en-vivo.png'))
         stop.click()
         player = page.locator('#live-voice-preview')
         expect(player).to_be_visible()
@@ -51,15 +88,29 @@ with sync_playwright() as pw:
     expect(page.locator('#live-send-status')).to_be_empty()
     bubble = page.locator('#live-bubbles .bubble.out', has=page.locator('audio'))
     expect(bubble.locator('.msg-state')).to_have_text('Enviando…')
+    expect(page.locator('#live-voice-confirmation')).to_contain_text('Esperando confirmación')
     expect(bubble.locator('.msg-state')).to_have_text('No enviado', timeout=20000)
+    expect(page.locator('#live-voice-confirmation')).to_contain_text('WhatsApp rechazó el audio')
     bubble.get_by_text('Por qué', exact=True).click()
     expect(bubble.get_by_text('WhatsApp no pudo procesar el archivo de audio o rechazó su tamaño.')).to_be_visible()
+    if out:
+        page.screenshot(path=str(Path(out) / 'confirmacion-audio.png'))
     expect(bubble.locator('.msg-why ul')).to_have_count(0)
     fake_headers = {'Authorization': 'Bearer pit-fixture'}
     assert len(context.request.get(fake + '/__sent', headers=fake_headers).json()['sent']) == 1
 
     m4a = subprocess.check_output(['/usr/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=d=0.3',
                                    '-c:a', 'aac', '-movflags', 'empty_moov+frag_keyframe', '-f', 'mp4', 'pipe:1'])
+    result = page.evaluate("""async input => {
+        const { prepareVoice } = await import('/assets/voice-opus.js');
+        const audio = await prepareVoice(new Blob([new Uint8Array(input)], {type: 'audio/mp4'}));
+        const header = new TextDecoder().decode(await audio.slice(0, 100).arrayBuffer());
+        return {valid: header.startsWith('OggS') && header.includes('OpusHead'), size: audio.size};
+    }""", list(m4a))
+    assert result['valid'] and 0 < result['size'] <= 512_000
+    if os.environ.get('AGORA_TEST_CLIENT_OPUS_ONLY') == '1':
+        print('PASS nombre de la ficha, onda, confirmación y audio convertido en el navegador con proc_open deshabilitado.')
+        raise SystemExit(0)
     ws = me['activeTenantId']
     headers = {'X-CSRF-Token': me.get('csrf', csrf), 'X-Workspace-ID': str(ws)}
     endpoint = base + f'/api/workspace/send?connectionId={ws}&conversationId='

@@ -131,6 +131,12 @@ html,body,button,input,select,textarea{font-family:var(--font-text)}
 #view.ag .live-composer.voice-mode :is(#live-reply,#live-send){display:none}
 #view.ag #live-voice-panel:not([hidden]){display:grid;min-width:0;gap:8px;padding:8px 0}
 #view.ag #live-voice-state{color:var(--muted);font-size:13px}
+#view.ag .live-voice-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#view.ag #live-voice-time{color:var(--brand);font-weight:700;font-variant-numeric:tabular-nums}
+#view.ag #live-voice-wave{width:100%;height:32px;color:var(--brand);background:var(--brand-soft);border-radius:8px}
+#view.ag #live-voice-confirmation{margin:4px 0 0;font-size:13px;color:var(--muted)}
+#view.ag #live-voice-confirmation[data-state="success"]{color:var(--ok)}
+#view.ag #live-voice-confirmation[data-state="error"]{color:var(--brand)}
 #view.ag #live-voice-preview{width:min(100%,360px);height:44px}
 #view.ag .live-voice-actions{display:flex;flex-wrap:wrap;gap:8px}
 #view.ag :is(.live-voice-actions button,#live-mic){min-height:44px}
@@ -1991,6 +1997,7 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   #view.ag .live-composer:has(#live-mic:not([hidden])) :is(#live-send,#live-template-toggle){grid-column:3}
   #view.ag .live-composer #live-mic{grid-column:2;grid-row:5;align-self:end;width:48px;min-height:48px;margin:0}
   #view.ag .live-composer > #live-voice-panel{grid-column:1/-1;grid-row:5}
+  #view.ag .live-composer > #live-voice-confirmation{grid-column:1/-1;grid-row:7}
   #view.ag .live-voice-actions button{min-height:48px}
   #view.ag .live-composer.template-mode .live-composer-actions{display:none}
 }
