@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+- **2.46.31 · Tamaño de audio saliente.** Antes de cargar el adjunto se validan 512.000 bytes como máximo. La prueba simula M4A, Ogg mono grande y un archivo WebM que excede el tope incluso después de convertirlo.
+
 - **2.46.30 · Notas de voz nativas.** La ruta de envío rechaza la carga multipart si la conexión es la integración actual, antes de cargar el archivo en la cuenta.
 
 - **2.46.29 · Audio WhatsApp.** El archivo que sale de Ágora es Ogg/Opus mono. La prueba simula una grabación M4A fragmentada y un envío aceptado que posteriormente figura como fallido.

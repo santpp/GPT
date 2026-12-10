@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.31 · Audio comprimido por WhatsApp.** El usuario autorizó probar el envío clásico de audio por la API oficial de GHL. `WhatsappAudio` entrega Ogg/Opus mono con un máximo de 512.000 bytes. Convierte WebM, M4A, Ogg estéreo y Ogg que exceda el tope con FFmpeg. Comprueba el tamaño antes de subir. La vista previa se titula «Mensaje de Voz del Ejecutivo» y el adjunto se envía con ese nombre. Sigue pendiente confirmar la presentación en un destinatario real.
+
 - **2.46.30 · Mensaje de Voz del Ejecutivo.** Todo envío debe pasar por la API oficial de GHL, incluidas las notas nativas de WhatsApp. Su ayuda documenta la función en la pantalla de Conversaciones y su API pública documenta audio como adjunto. La ruta bloquea el adjunto desde el grabador. Falta confirmar un método oficial de GHL que entregue la nota nativa. El título se muestra en Bandeja de Ágora.
 
 - **2.46.29 · Audio WhatsApp.** `WhatsappAudio` entrega Ogg/Opus mono. FFmpeg convierte M4A, WebM y Ogg estéreo. La Bandeja consulta el historial después de aceptar el envío y muestra el rechazo que devuelva el canal. La cuenta simulada prueba M4A fragmentado y rechazo posterior.

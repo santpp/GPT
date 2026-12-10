@@ -2032,7 +2032,6 @@
     contact: svg('<circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>')
   };
   const EXECUTIVE_VOICE_LABEL = "Mensaje de Voz del Ejecutivo";
-  const NATIVE_VOICE_UNAVAILABLE = "Esta conexión de WhatsApp no permite enviar notas de voz nativas.";
 
   function contactCallHref(contact) {
     const caps = workspace.me?.user?.capabilities || {};
@@ -3177,14 +3176,12 @@
         const mime = ["audio/ogg;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus"]
           .find(type => window.MediaRecorder?.isTypeSupported(type));
         const present = () => active() && version === chatGeneration && form.isConnected;
-        const eligible = () => present() && workspace.me?.user?.capabilities?.sendMessages !== false && chatChannel === "WhatsApp" && whatsappWindowOpen();
-        const nativeVoice = () => chatChannels?.some(channel => channel.type === "WhatsApp" && channel.nativeVoice === true);
-        const allowed = () => eligible() && nativeVoice();
+        const allowed = () => present() && workspace.me?.user?.capabilities?.sendMessages !== false && chatChannel === "WhatsApp" && whatsappWindowOpen();
         let recording = null, stream = null, timer = null, take = null, url = "", epoch = 0, mode = "";
         const paint = () => {
           if (!present()) return;
           const canRecord = mime && navigator.mediaDevices?.getUserMedia;
-          mic.hidden = !eligible() || templates.open || !!mode || (nativeVoice() && !canRecord);
+          mic.hidden = !canRecord || !allowed() || templates.open || !!mode;
           mic.disabled = draft.sending;
           panel.hidden = !mode;
           form.classList.toggle("voice-mode", !!mode);
@@ -3219,11 +3216,6 @@
         };
         syncVoice = paint;
         mic.onclick = async () => {
-          if (eligible() && !nativeVoice()) {
-            draft.notice = `${EXECUTIVE_VOICE_LABEL}. ${NATIVE_VOICE_UNAVAILABLE}`;
-            redraw();
-            return;
-          }
           if (!allowed() || mode || draft.sending) return;
           const token = ++epoch;
           mode = "permission";
@@ -3261,7 +3253,7 @@
               }
               take = { blob, id: crypto.randomUUID() };
               player.src = url = URL.createObjectURL(blob);
-              status.textContent = "Escucha tu grabación antes de enviarla.";
+              status.textContent = EXECUTIVE_VOICE_LABEL;
               mode = "preview";
               paint();
               player.focus();

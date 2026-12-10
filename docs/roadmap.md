@@ -1,5 +1,7 @@
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.
 
+- **ERP 2.46.31 · Audio clásico comprimido por WhatsApp (10 dic).** Envío mediante la API oficial de GHL y tope de 512 KB. Pendiente verificar la reproducción en un destinatario real.
+
 - **ERP 2.46.30 · Mensaje de Voz del Ejecutivo (10 dic).** Se bloqueó el envío como archivo. El requisito es habilitar las notas nativas por GHL. Pendiente confirmar un método en su API oficial.
 
 - **ERP 2.46.29 · Audio de WhatsApp desde iPhone (10 dic).** Normalización a Ogg/Opus mono y actualización del estado de entrega. Pendiente verificar la recepción en un teléfono real.

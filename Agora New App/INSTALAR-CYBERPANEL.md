@@ -6,7 +6,7 @@ Cada paso dice **dónde hacer clic** o **qué escribir**. Los comandos están li
 
 Novedades de cada versión: `NOVEDADES.md`.
 
-**Mensaje de Voz del Ejecutivo (2.46.30).** El grabador requiere una conexión con soporte de notas de voz nativas. La integración vigente permite adjuntos de audio y Ágora bloquea ese formato para esta acción.
+**Mensaje de Voz del Ejecutivo (2.46.31).** El micrófono necesita HTTPS y la conexión necesita `conversations/message.write`. Para convertir a Ogg/Opus mono y comprimir grabaciones, el PHP del sitio necesita `fileinfo`, `proc_open` y acceso a `/usr/bin/ffmpeg` compilado con `libopus`. El tope de subida es 512 KB.
 
 ---
 

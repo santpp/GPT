@@ -106,11 +106,12 @@ class H(BaseHTTPRequestHandler):
                     and form['locationId'].get_content().strip()==LOC
                     and form['conversationId'].get_content().strip()=='c0'
                     and form['contactId'].get_content().strip()=='k0'
-                    and form['fileAttachment'].get_filename()=='nota-de-voz.ogg'
+                    and form['fileAttachment'].get_filename()=='Mensaje de Voz del Ejecutivo.ogg'
                     and form['fileAttachment'].get_content_type()=='audio/ogg'
+                    and 0<len(audio)<=512_000
                     and audio.startswith(b'OggS') and opus>=0 and audio[opus+9:opus+10]==b'\x01'):
                 return self.out(422,{'message':'Invalid audio upload'})
-            log(m,p,'audio')
+            log(m,p,'audio',len(audio))
             return self.out(200,{'uploadedFiles':{'fileAttachment':'https://ejemplo.test/nota-de-voz.ogg'}})
         b=self.body() if m in('POST','PUT','DELETE') else {}
         log(m,self.path,self.headers.get('Version'),json.dumps(b)[:200] if b else '')
@@ -193,7 +194,8 @@ class H(BaseHTTPRequestHandler):
         if p=='/conversations/messages' and m=='POST':
             media=b.get('whatsapp',{}).get('media')
             if media and (b.get('type')!='WhatsApp' or b.get('contactId')!='k0' or b.get('message')
-                          or media['type']!='audio' or media['url']!='https://ejemplo.test/nota-de-voz.ogg'):
+                          or media['type']!='audio' or media['url']!='https://ejemplo.test/nota-de-voz.ogg'
+                          or media['name']!='Mensaje de Voz del Ejecutivo.ogg'):
                 return self.out(422,{'message':'Invalid WhatsApp audio'})
             SENT.append(b);mid=f'sent{len(SENT)}'
             failed=bool(media and len(SENT)==1 and os.getenv('AGORA_TEST_WHATSAPP_AUDIO')=='1')

@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.31 · Mensaje de Voz del Ejecutivo.** Bandeja permite grabar, escuchar y enviar el audio clásico de WhatsApp. Comprime la grabación a Ogg/Opus mono si hace falta y solo envía archivos de hasta 512 KB.
+
 - **2.46.30 · Mensaje de Voz del Ejecutivo.** Bandeja indica cuando la conexión de WhatsApp carece de notas de voz nativas y bloquea el envío como archivo.
 
 - **2.46.29 · Audio WhatsApp.** Las grabaciones salientes se envían en Ogg/Opus mono. La conversación muestra el estado del canal y explica en español el rechazo de audio.

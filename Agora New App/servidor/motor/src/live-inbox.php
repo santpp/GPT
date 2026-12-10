@@ -533,8 +533,7 @@ if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $met
         $contact=$record;
         // Agora New App 2.19.1: se anota quién de Ágora envió el mensaje (la cuenta no guarda el usuario de un envío por integración).
         $isAudio=str_starts_with(strtolower($_SERVER['CONTENT_TYPE']??''),'multipart/form-data');
-        if($isAudio)respond(['error'=>'La conexión de WhatsApp no permite enviar notas de voz nativas.','code'=>'native_voice_unavailable'],422);
-        $entrada=body();
+        $entrada=$isAudio?['channel'=>'WhatsApp','requestId'=>$_POST['requestId']??null]:body();
         $tpl=is_array($entrada['template']??null)?(string)($entrada['template']['id']??''):'';
         if(str_starts_with($tpl,'flujo:')){
             // Agora New App 2.27.0: plantilla por flujo. Solo por WhatsApp y con el contacto de esta conversación.
@@ -547,7 +546,7 @@ if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $met
             try{respond((new WhatsappFlows())->send($connection,$contact,$wf,$req,is_array($autor)?['nombre'=>(string)($autor['nombre']??''),'externo'=>$membership['self_id']??null]:null));}
             catch(FlowProblem $e){if($e->retryAfter)header('Retry-After: '.$e->retryAfter);respond(['error'=>$e->getMessage(),'code'=>$e->reason,'retryAfter'=>$e->retryAfter],$e->httpStatus);}
         }
-        try {$enviado=(new MessageSender())->send($connection,$contact,$entrada);
+        try {$enviado=(new MessageSender())->send($connection,$contact,$entrada,$isAudio?($_FILES['audio']??[]):null);
             // Agora New App 2.46.2: quien responde ya leyó: la conversación deja de salir en «No leídas» (en Ágora al instante y en la cuenta justo después).
             try{query('UPDATE conversation_index SET payload=JSON_SET(payload,\'$.unreadCount\',0),unread_count=0 WHERE connection_id=? AND conversation_id=?',[$id,$record['id']]);}catch(Throwable $e){}
             $leer=$record;register_shutdown_function(function()use($connection,$leer){

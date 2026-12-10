@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.31 · Audio por WhatsApp.** Las grabaciones que exceden 512 KB después de comprimir se rechazan antes de subir a la cuenta. La Bandeja conserva el estado de envío que informa el canal.
+
 - **2.46.30 · Audio de WhatsApp aparecía como archivo.** El grabador ya no utiliza adjuntos. Bandeja informa que la nota de voz necesita una conexión compatible.
 
 - **2.46.29 · Audio aceptado y rechazado después.** El estado de la burbuja sigue la respuesta de WhatsApp. El grabador convierte el M4A de iPhone a Ogg/Opus mono antes de subirlo.
