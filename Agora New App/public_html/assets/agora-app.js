@@ -5127,7 +5127,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.33').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.34').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -8484,6 +8484,7 @@ function tgTarjetas(main) {
 /* 2.12.6 · Estilo de las cifras (idea del usuario): rótulo, una línea de descripción breve, la cifra y su nota; ícono de línea pequeño arriba a la derecha.
    Las cifras de las pantallas de Mobile (Tablero) y del reporte no traen descripción: se ponen aquí por su rótulo. */
 const CIFRA_DESC = {'Leads de hoy': 'Leads del día', 'Leads asignados a mí': 'Leads del día asignados a ti', 'Leads asignados a mí en el periodo': 'Leads del periodo asignados a ti', 'Leads nuevos': 'Leads del período', 'Leads del período': 'Leads del período', 'Conversaciones': 'Conversaciones de la cuenta',
+  'Leads entrantes sin asignar': 'Contactos nuevos del período que siguen sin responsable',
   'Sin leer': 'Conversaciones pendientes de lectura', 'Sin leer ahora': 'Pendientes de lectura ahora', 'Esperando respuesta': 'Conversaciones pendientes de respuesta',
   'Contactos': 'Contactos de la cuenta', 'Oportunidades abiertas': 'Oportunidades actualmente abiertas', 'Ganadas en la cuenta este mes': 'Oportunidades ganadas en el mes',
   'Mis ventas del mes': 'Tus ventas registradas', 'Ganancia real del mes': 'Después de costos fijos', 'Ganancia después de publicidad y comisiones': 'Ventas menos publicidad y comisiones',
@@ -8590,6 +8591,7 @@ function cajaVivo(main) {
   });
 }
 let TG_PEND = '';
+const tgVisible = (tile, position, hidden) => position < 0 ? tile.dataset.tgDefault !== 'off' : !hidden;
 function tgAplicar(main = document.querySelector('main#app')) {
   if (!main || !R || !ME) return;
   try { cajaDescripciones(main); } catch {}
@@ -8601,7 +8603,12 @@ function tgAplicar(main = document.querySelector('main#app')) {
   if (!TARJ[vista]?.cargado) { if (TG_PEND !== vista) { TG_PEND = vista; tarjCargar(vista).then(() => { TG_PEND = ''; tgAplicar(); }); } return; }
   const guard = TARJ[vista].mia?.tarjetas ?? TARJ[vista].equipo?.tarjetas ?? null;
   const orden = Array.isArray(guard) ? guard.map(x => x.replace(/^X/, '')) : [], ocultas = new Set(Array.isArray(guard) ? guard.filter(x => x.startsWith('X')).map(x => x.slice(1)) : []);
-  tarj.forEach(({t, id}, k) => { const i = orden.indexOf(id); t.style.order = String(i >= 0 ? i : 500 + k); t.style.display = ocultas.has(id) ? 'none' : ''; });
+  tarj.forEach(({t, id}, k) => {
+    const i = orden.indexOf(id);
+    t.style.order = String(i >= 0 ? i : 500 + k);
+    if (tgVisible(t, i, ocultas.has(id))) t.style.removeProperty('display');
+    else t.style.setProperty('display', 'none', 'important');
+  });
   if (!boton) {
     const lugar = main.querySelector('.mod-h .acts') || main.querySelector('.mod-h') || main.querySelector('#period-bar')?.parentElement;
     if (!lugar) return;
@@ -8612,7 +8619,10 @@ function tgAplicar(main = document.querySelector('main#app')) {
 function tgEditar(main) {
   const vista = tgVista(), tarj = tgTarjetas(main), admin = puede('ajustes.editar'), guard = TARJ[vista]?.mia?.tarjetas ?? TARJ[vista]?.equipo?.tarjetas ?? [];
   const orden = guard.map(x => x.replace(/^X/, '')), ocultas = new Set(guard.filter(x => x.startsWith('X')).map(x => x.slice(1)));
-  let lista = tarj.map((x, k) => ({id: x.id, r: x.r, on: !ocultas.has(x.id), o: orden.indexOf(x.id) >= 0 ? orden.indexOf(x.id) : 500 + k})).sort((a, b) => a.o - b.o);
+  let lista = tarj.map(({t, id, r}, k) => {
+    const i = orden.indexOf(id);
+    return {id, r, on: tgVisible(t, i, ocultas.has(id)), o: i >= 0 ? i : 500 + k};
+  }).sort((a, b) => a.o - b.o);
   const s = openModal(modalHead('Editar Dashboard', `Elige qué cifras ver y en qué orden (cada una se ordena dentro de su grupo). Solo cambia tu vista${admin ? ', salvo que la guardes para el equipo' : ''}.`) + `<div class="tarj-ed"></div>
     ${admin ? '<label class="bx-check tarj-eq"><input type="checkbox" data-tarj-eq> Guardar también como vista del equipo</label>' : ''}<p class="fld-err" role="alert"></p>
     <div class="form-ft tarj-ft"><button class="btn" type="button" data-tg-def>${icon('refresh')}Restaurar</button><span class="grow"></span><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="button" data-tg-ok>${icon('check')}Guardar</button></div>`);
@@ -8671,6 +8681,7 @@ function tbAtajos(root) {
     const h = m.querySelector(':scope > h3, :scope > div > .t-label'); if (!h || m.querySelector('.sk')) return;
     m.dataset.tbIr = '0';
     const txt = h.textContent.trim().replace(/\s*\(.*\)$/, '');
+    if (txt === 'Leads entrantes sin asignar') return;
     // La tarjeta grande dice «Leads de hoy» o «Leads del período»: lleva a Contactos (los de hoy, si es hoy).
     const r = /^Leads/.test(txt) ? (/hoy/i.test(txt) ? TB_ATAJOS['Leads del día'] : TB_ATAJOS['Contactos']) : TB_ATAJOS[txt];
     if (!r || !MODS[r.mod] || !moduleAllowed(r.mod)) return;

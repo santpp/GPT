@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.34 · Leads entrantes sin asignar.** Tarjeta del Dashboard oculta de fábrica. Cuenta los contactos creados en el período sin responsable con el filtro oficial `assignedTo not_exists` de la cuenta. La preferencia se guarda en Editar Dashboard y aplica solo en vistas con alcance de toda la subcuenta.
+
 - **2.46.33 · Recordatorios de Bandeja.** El motor valida la conversación de la cuenta y delega guardar o quitar al controlador `Messaging`, que conserva el recordatorio como tarea de Ágora. Bandeja e historial devuelven el recordatorio pendiente. El chat completa la tarea cuando el historial confirma una respuesta posterior de una persona del equipo. Las fechas se reciben con zona horaria. Prueba: `tests/recordatorios.py`.
 
 - **2.46.32 · Nombre del chat y grabador.** La conversación se actualiza al recibir el nombre de la ficha y conserva ese nombre si la lista vuelve sin él. El grabador muestra intensidad del micrófono, duración y el resultado que confirma el canal. `voice-opus.js` convierte a Ogg/Opus mono con Opus Recorder 8.0.5 en el navegador. El servidor conserva FFmpeg como respaldo y valida 512 KB antes de subir.

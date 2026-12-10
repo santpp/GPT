@@ -82,7 +82,7 @@ with sync_playwright() as p:
     est2=pg.evaluate("""(n)=>{const t=[...document.querySelectorAll('#view .g-hero > .hero, #view .g-hero .micro, #view .grid:has(> .micro) > .micro')];const f=x=>t.find(e=>(e.querySelector(':scope > h3, :scope > div > .t-label')?.textContent||'').trim().startsWith(x));return f(n)?.style.display}""",oculto)
     ok(est2=='none','la elección se guarda en el servidor (sigue al volver a entrar)')
     pg.click('[data-tg-editar]');pg.wait_for_selector('[data-tg-def]');pg.click('[data-tg-def]');pg.wait_for_timeout(2500)
-    ok(pg.evaluate("[...document.querySelectorAll('#view .micro')].every(e=>e.style.display!=='none')"),'«Restaurar» vuelve a mostrar todo')
+    ok(pg.evaluate("[...document.querySelectorAll('#view .micro')].every(e=>(e.style.display==='none')===(e.dataset.tgDefault==='off'))"),'«Restaurar» recupera la visibilidad de fábrica')
     ok(not errs,f'Tablero: sin errores {errs}');pg.context.close()
     # ---- teléfono: sin desbordes
     pg,errs=entrar(br,'admin.asocim@agora.test','Agora-Pruebas-2026!',{'width':390,'height':844})

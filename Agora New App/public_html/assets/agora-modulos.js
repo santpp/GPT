@@ -688,8 +688,8 @@
     const p = 10 ** Math.floor(Math.log10(v || 1)), n = v / p;
     return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
   };
-  function metric(label, value, note, cls = "") {
-    return `<div class="micro ${cls}"><h3>${esc3(label)}</h3><p class="t-metric">${value === null || value === void 0 ? "—" : esc3(value)}</p>${note ? `<span class="f">${typeof note === "object" ? note.html : esc3(note)}</span>` : ""}</div>`;
+  function metric(label, value, note, cls = "", hiddenByDefault = false) {
+    return `<div class="micro ${cls}"${hiddenByDefault ? ' data-tg-default="off" style="display:none!important"' : ""}><h3>${esc3(label)}</h3><p class="t-metric">${value === null || value === void 0 ? "—" : esc3(value)}</p>${note ? `<span class="f">${typeof note === "object" ? note.html : esc3(note)}</span>` : ""}</div>`;
   }
   var metricGrid = (items) => `<div class="grid g2">${items.map((html, i) => items.length % 2 === 1 && i === items.length - 1 ? html.replace('class="micro ', 'class="micro span2 ') : html).join("")}</div>`;
   var panel = (title, sub, body, extra = "") => `<section class="panel"><div class="panel-h"><div><h2 class="t-panel">${title}</h2>${sub ? `<p>${sub}</p>` : ""}</div>${extra}</div>${body}</section>`;
@@ -1030,7 +1030,7 @@
             return "";
           }
         })();
-        const now = await request(`workspace/dashboard?connectionId=${encodeURIComponent(connection)}${zone ? "&tz=" + encodeURIComponent(zone) : ""}&from=${range.from}&to=${range.to}`);
+        const now = await request(`workspace/dashboard?connectionId=${encodeURIComponent(connection)}${zone ? "&tz=" + encodeURIComponent(zone) : ""}&from=${range.from}&to=${range.to}&includeUnassigned=1`);
         if (!active()) return;
         paint(now, null);
         try {
@@ -1074,7 +1074,8 @@
         ...leads ? [metric("Sin leer", number(unread))] : [],
         ...data.conversations?.waiting !== void 0 ? [metric("Esperando respuesta", number(data.conversations.waiting), { html: '<button type="button" class="lnk" data-go-waiting>Ver la lista</button>' })] : [],
         ...data.contacts !== null && data.contacts !== void 0 ? [metric("Contactos", number(data.contacts))] : [],
-        ...data.opportunities ? [metric("Oportunidades abiertas", number(data.opportunities.count), `${money2(data.opportunities.value)} en juego`)] : []
+        ...data.opportunities ? [metric("Oportunidades abiertas", number(data.opportunities.count), `${money2(data.opportunities.value)} en juego`)] : [],
+        ...leads && !restricted ? [metric("Leads entrantes sin asignar", leads.unassigned == null ? null : number(leads.unassigned), leads.unassigned == null ? noData : nowLabel(), "", true)] : []
       ];
       const stages = data.opportunities ? asList(data.opportunities.stages) : [];
       let funnel;
@@ -3367,7 +3368,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.33");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.34");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;

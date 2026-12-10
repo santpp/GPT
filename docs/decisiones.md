@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.34 · Leads entrantes sin asignar (usuario, 10 dic).** La tarjeta queda apagada por defecto. Cuenta contactos creados dentro del período del Dashboard que siguen sin responsable. Solo se ofrece en vistas de toda la subcuenta.
+
 - **2.46.33 · Recordatorios de seguimiento (usuario, 10 dic).** Se guardan como tareas de Ágora vinculadas a la conversación. La Bandeja los muestra al volver y prioriza los vencidos. Se completan cuando el historial confirma una respuesta posterior del equipo.
 
 - **2.46.32 · Grabación y nombre (usuario, 10 dic).** La cabecera muestra el nombre de la ficha del CRM. El grabador da feedback de intensidad y del envío. La conversión a Ogg/Opus puede hacerse en el navegador y el envío conserva la integración de GHL.

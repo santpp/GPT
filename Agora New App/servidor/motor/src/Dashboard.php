@@ -17,7 +17,7 @@ final class Dashboard {
 
     public function __construct(private readonly GhlGateway $gateway=new GhlGateway(),private readonly ?PipelineDirectory $pipelines=null) {}
 
-    public function get(array $connection,array $membership,string $zone='UTC',?array $range=null):array {
+    public function get(array $connection,array $membership,string $zone='UTC',?array $range=null,bool $includeUnassigned=false):array {
         $restricted=($membership['capabilities']['assignedDataOnly']??false)===true;
         $assignee=$restricted?($membership['external_user_id']??null):null;
         if($restricted&&$assignee===null)return self::empty(true);
@@ -40,8 +40,9 @@ final class Dashboard {
         $end=$last->setTime(0,0)->modify('+1 day')->setTimezone(new DateTimeZone('UTC'));
         $todayFilter=[['field'=>'dateAdded','operator'=>'range','value'=>['gt'=>$start->format('Y-m-d\TH:i:s\Z'),'lt'=>$end->format('Y-m-d\TH:i:s\Z')]]];
         if($assignee!==null)$todayFilter[]=['field'=>'assignedTo','operator'=>'eq','value'=>$assignee];
-        [$conversations,$unread,$waiting,$contacts,$opportunities,$names,$leadsToday,$leadsMine]=$this->gateway->execute($connection,
-            function(GhlClient $client)use($connection,$assignee,$canSeeOpportunities,$canSeeContacts,$canSeeLeads,$todayFilter,$self,$directory,$names):array {
+        $countUnassigned=$includeUnassigned&&$canSeeLeads&&!$restricted;
+        [$conversations,$unread,$waiting,$contacts,$opportunities,$names,$leadsToday,$leadsMine,$unassigned]=$this->gateway->execute($connection,
+            function(GhlClient $client)use($connection,$assignee,$canSeeOpportunities,$canSeeContacts,$canSeeLeads,$todayFilter,$self,$directory,$names,$countUnassigned):array {
                 $scope=$assignee!==null?['assignedTo'=>$assignee]:[];
                 $all=self::total($client->conversations($connection['location_id'],1,$scope));
                 $pending=self::total($client->conversations($connection['location_id'],1,$scope+['status'=>'unread']));
@@ -55,7 +56,15 @@ final class Dashboard {
                 $today=$canSeeLeads?self::leadsToday($client,$connection['location_id'],$todayFilter,$assignee):null;
                 // Los míos, en el mismo periodo que «Leads de hoy»: antes contaba todos los que tuviera asignados.
                 $mine=$canSeeLeads&&$self!==null?self::leadsToday($client,$connection['location_id'],[$todayFilter[0],['field'=>'assignedTo','operator'=>'eq','value'=>$self]],$self):null;
-                return [$all,$pending,$waiting,$people,$deals,$names??[],$today,$mine];
+                $unassigned=null;
+                if($countUnassigned){
+                    $dates=$todayFilter[0]['value'];
+                    $unassigned=self::people($client,$connection['location_id'],[
+                        ['field'=>'dateAdded','operator'=>'range','value'=>['gte'=>$dates['gt'],'lt'=>$dates['lt']]],
+                        ['field'=>'assignedTo','operator'=>'not_exists'],
+                    ],true);
+                }
+                return [$all,$pending,$waiting,$people,$deals,$names??[],$today,$mine,$unassigned];
             },false);
 
         $open=$this->opportunities($opportunities,$connection,$assignee,$names);
@@ -63,7 +72,7 @@ final class Dashboard {
             'restricted'=>$restricted,
             'conversations'=>['total'=>$conversations,'unread'=>$unread,'waiting'=>$waiting],
             'contacts'=>$contacts,
-            'leads'=>['today'=>$leadsToday,'mine'=>$leadsMine,'linked'=>$self!==null,'range'=>['from'=>$first->format('Y-m-d'),'to'=>$last->format('Y-m-d')]],
+            'leads'=>['today'=>$leadsToday,'mine'=>$leadsMine,'unassigned'=>$unassigned,'linked'=>$self!==null,'range'=>['from'=>$first->format('Y-m-d'),'to'=>$last->format('Y-m-d')]],
             'opportunities'=>$open,
             'readAt'=>gmdate('c'),
         ];

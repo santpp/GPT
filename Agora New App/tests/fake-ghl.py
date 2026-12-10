@@ -5,7 +5,7 @@ Uso: python3 tests/fake-ghl.py 8099  y arrancar la API con APP_ENV=development A
 Responde con la misma forma que la API v2 en las rutas que usa el motor. Anota cada petición en fake-ghl.log."""
 import os,json,sys,time,re
 from http.server import BaseHTTPRequestHandler,HTTPServer
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse,parse_qs
 LOC='LOCasocim000000001'
 NOW=int(time.time()*1000)
@@ -38,6 +38,11 @@ if os.getenv('AGORA_TEST_WHATSAPP_AUDIO')=='1':
     MSGS['c0'][-1]['dateAdded']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-60))
     for key in ('contactName','fullName'):
         CONVS[0][key]=''
+if os.getenv('AGORA_TEST_UNASSIGNED_LEADS')=='1':
+    today=datetime.now(timezone.utc).replace(hour=0,minute=0,second=0,microsecond=0)
+    for key,day,assignee in [('lead-today',today,None),('lead-yesterday',today-timedelta(days=1),None),
+                             ('lead-tomorrow',today+timedelta(days=1),None),('lead-assigned',today,'u-paola')]:
+        CONTACTS[key]=dict(CONTACTS['k0'],id=key,dateAdded=day.strftime('%Y-%m-%dT%H:%M:%SZ'),assignedTo=assignee)
 def contacto_contrato(k,nombre,responsable='u-paola',correo='',telefono=''):
     nombres=nombre.split(' ',1)
     return dict(CONTACTS['k0'],id=k,contactName=nombre,firstName=nombres[0],lastName=nombres[1],
@@ -222,14 +227,17 @@ class H(BaseHTTPRequestHandler):
             items=casos_contratos(termino,list(CONTACTS.values()))
             return self.out(200,{'contacts':items,'meta':{'total':len(items)}})
         if p=='/contacts/search' and m=='POST':
-            who=None
+            items=list(CONTACTS.values())
             for f in b.get('filters',[]):
-                if f.get('field')=='assignedTo':who=f['value'][0] if isinstance(f['value'],list) else f['value']
-            items=[c for c in CONTACTS.values() if who is None or c['assignedTo']==who]
-            for f in b.get('filters',[]):
+                if f.get('field')=='assignedTo':
+                    if f.get('operator')=='not_exists':
+                        items=[c for c in items if not c.get('assignedTo')]
+                    else:
+                        who=f['value'][0] if isinstance(f['value'],list) else f['value']
+                        items=[c for c in items if who is None or c['assignedTo']==who]
                 if f.get('field')=='dateAdded' and f.get('operator')=='range':
-                    gt=f['value'].get('gt','');lt=f['value'].get('lt','9999')
-                    items=[c for c in items if gt<=c.get('dateAdded','')<lt]
+                    lower=f['value'].get('gte',f['value'].get('gt',''));upper=f['value'].get('lt','9999')
+                    items=[c for c in items if lower<=c.get('dateAdded','')<upper]
             items.sort(key=lambda c:c.get('dateAdded',''),reverse=True)
             if PRUEBA_CONTRATOS and b.get('query')=='Consulta fallida':return self.out(403,{'message':'Missing scope'})
             items=casos_contratos(b.get('query',''),items)

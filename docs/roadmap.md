@@ -1,5 +1,7 @@
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.
 
+- **ERP 2.46.34 · Leads entrantes sin asignar (10 dic).** Tarjeta opcional en Dashboard, oculta de fábrica. Cifra de la cuenta para el período seleccionado.
+
 - **ERP 2.46.33 · Recordatorios de seguimiento (10 dic).** Crear, cambiar y quitar desde Bandeja, con persistencia y confirmación de respuesta posterior. Verificado con la cuenta simulada.
 
 - **ERP 2.46.32 · Nombre de conversación y grabación de audio (10 dic).** Onda de intensidad, cronómetro, conversión en navegador y confirmación de estado. Pendiente comprobar entrega en iPhone real.

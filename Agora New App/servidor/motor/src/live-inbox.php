@@ -267,7 +267,7 @@ if($path==='/api/workspace/dashboard'&&$method==='GET'){
         if($a>$b||$a->diff($b)->days>366||$b>new DateTimeImmutable('+2 days'))respond(['error'=>'El periodo no es válido.'],422);
         $range=['from'=>$from,'to'=>$to];
     }
-    try{respond((new Dashboard())->get($connection,$membership,$zone,$range));}
+    try{respond((new Dashboard())->get($connection,$membership,$zone,$range,($_GET['includeUnassigned']??null)==='1'));}
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'El tablero está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudo leer el tablero. Revisa los permisos de la cuenta.','code'=>'dashboard_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'El tablero recibido no tiene el formato esperado.','code'=>'dashboard_invalid_response'],424);}
