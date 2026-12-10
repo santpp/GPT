@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.26 · Botones móviles.** Ajustes por vista en `agora-new.css`. Accesos recientes de 64 px, controles principales de 48 px y Buscar o Guardar de 52 px. Se conservan los SVG originales.
+
 - **2.46.25 · Venta ganada.** La cuenta confirma estado y responsable en el mismo guardado. `OpportunityActions` usa el responsable del contacto, luego el de la oportunidad y luego el usuario enlazado que cierra. `Ventas::crearCuenta` aplica el mismo criterio al registrar la venta. `tests/fixes-24622.py` consulta directamente la cuenta ficticia para verificarlo.
 
 - **2.46.24 · Baja de usuarios.** `UsuariosCuenta::baja` verifica en vivo la pertenencia a la subcuenta. El reparto opcional lee los leads directamente de la cuenta. Solo guarda el avance en `usuarios.baja.<id>` y reanuda si falla una asignación. Tras la confirmación externa, la baja local revoca sesiones y suscripciones push. Aplica en Usuarios y roles y en Agencia. Prueba en `tests/baja-usuario.py`.

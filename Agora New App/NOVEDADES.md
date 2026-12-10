@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.26 · Botones móviles.** Es más fácil tocar los accesos recientes y los controles de Nuevo convenio, Oportunidades y Bandeja.
+
 - **2.46.25 · Venta ganada.** Al marcar un lead como ganado, su oportunidad queda ganada y asignada a quien lleva el lead en la cuenta conectada.
 
 - **2.46.24 · Baja de usuarios.** Al eliminar a un usuario, puedes repartir por turnos los leads de sus últimos 14 días. Ágora elimina primero su acceso en la cuenta conectada y después completa la baja local.

@@ -2152,9 +2152,15 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   main#app#app[data-erp-view="centro"] .inicio-resumen-c[data-erp-mobile-primary] > .ag-resumen-ic{width:44px!important;height:44px!important;border-radius:13px!important;color:white!important;background:#ffffff24!important;align-self:center}
   main#app#app[data-erp-view="centro"] [data-erp-mobile-primary] .ag-resumen-ic svg{width:21px!important;height:21px!important}
   main#app[data-erp-view="centro"] .launch-recent{margin:12px 0}
-  main#app[data-erp-view="centro"] .launch-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  main#app[data-erp-view="centro"] .launch-chip{justify-content:flex-start;min-height:44px;border-radius:11px;padding:5px 8px;line-height:1.1}
+  main#app[data-erp-view="centro"] .launch-chips{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:8px}
+  main#app[data-erp-view="centro"] .launch-chip{
+    display:grid;grid-template-columns:20px minmax(0,1fr) 16px;justify-content:start;gap:7px;
+    min-height:64px;border-radius:16px;padding:8px 10px;font-size:15px;line-height:1.12
+  }
+  main#app[data-erp-view="centro"] .launch-chip-label{min-width:0}
+  main#app[data-erp-view="centro"] .launch-empty{grid-column:1/-1}
   main#app[data-erp-view="centro"] .launch-chip svg{flex:none}
+  main#app[data-erp-view="centro"] .launch-chip svg:first-child{width:20px;height:20px}
   main#app[data-erp-view="centro"] .launch-chip svg:last-child{margin-inline-start:auto}
   main#app .home-v2 .operations-group h2,main#app:not([data-erp-group="contratos"]) .grupo-v .operations-group h2{margin:9px 0 7px;font-size:18px!important}
   main#app .home-v2 .operations-group h2 > span{display:none}
@@ -2268,6 +2274,27 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 }
 @media(max-width:600px){
   main#app[data-erp-view="ag_board"]:has(.won-dashboard) .mod-h .t-label{display:none}
+}
+
+/* Áreas táctiles en los formularios y las listas del ERP móvil. */
+@media(max-width:600px){
+  main#app:is([data-erp-view="nuevo"],[data-erp-view="ag_board"]) .mod-h .btn,
+  main#app[data-erp-view="nuevo"] :is(.back,[data-cambiar],[data-pick],form[data-form="nuevo"] .btn),
+  #view.ag[data-view="board"] :is(.opp-tabs button,.won-toolbar select,.won-sale-form input,.won-pages .btn,[data-won-retry]),
+  #view.ag[data-view="inbox"] :is(.live-sidebar .tabs button,#live-channel-select,#live-phone-pages button){
+    min-height:48px;min-width:48px
+  }
+  main#app[data-erp-view="nuevo"] [data-nv-mano]{min-height:48px!important}
+  main#app[data-erp-view="nuevo"] .search-row input,
+  #view.ag[data-view="inbox"] .live-sidebar .search input{min-height:48px;font-size:16px}
+  main#app[data-erp-view="nuevo"] :is(.search-row,form[data-form="nuevo"]) .btn-cta,
+  #view.ag[data-view="board"] .won-sale-form .btn{min-height:52px}
+  #view.ag[data-view="board"] .opp-tabs{gap:6px;max-width:100%}
+  #view.ag[data-view="inbox"] .live-sidebar .tabs{gap:8px}
+  main#app #view.ag[data-view="inbox"] .live-toolbar #live-limit{height:48px!important;min-height:48px!important}
+}
+@media(max-width:359px){
+  main#app[data-erp-view="centro"] .launch-chips{grid-template-columns:minmax(0,1fr)}
 }
 
 /* Marcador del sistema en la Bandeja y en las fichas */

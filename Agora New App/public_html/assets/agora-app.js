@@ -1942,7 +1942,7 @@ function launcherRecent(agency = false) {
     const saved = store.get(navigationHistoryKey(), []);
     const items = Array.isArray(saved) ? saved : [];
     const seen = new Set();
-    chips = items.map(item => Object.entries(MODS).find(([id,m]) => id !== 'centro' && m.path === item.p)).filter(item => item && !seen.has(item[0]) && seen.add(item[0])).slice(0,4).map(([id,m]) => `<a class="launch-chip" href="${href(m.path)}" style="--module-color:${m.c}">${icon(m.icon)}${esc(m.name)}${icon(moduleAllowed(id) ? 'chevR' : 'lock')}</a>`).join('');
+    chips = items.map(item => Object.entries(MODS).find(([id,m]) => id !== 'centro' && m.path === item.p)).filter(item => item && !seen.has(item[0]) && seen.add(item[0])).slice(0,4).map(([id,m]) => `<a class="launch-chip" href="${href(m.path)}" style="--module-color:${m.c}">${icon(m.icon)}<span class="launch-chip-label">${esc(m.name)}</span>${icon(moduleAllowed(id) ? 'chevR' : 'lock')}</a>`).join('');
   }
   return `<section class="launch-recent" aria-label="${title}"><h2>${title}</h2><div class="launch-chips">${chips || `<p class="launch-empty">${agency ? 'Las empresas que abras aparecerán aquí.' : 'Tus últimos módulos aparecerán aquí al comenzar a trabajar.'}</p>`}</div></section>`;
 }
@@ -5125,7 +5125,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.25').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.26').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

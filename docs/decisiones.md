@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.26 · Botones móviles (usuario, 10 dic).** Se amplían los controles señalados y se mantienen los SVG y el diseño de las pantallas.
+
 - **2.46.25 · Venta ganada (usuario, 9 dic).** La oportunidad toma el responsable del lead al cerrarse. Si el lead está sin asignar, se conserva el responsable de la oportunidad o se usa el usuario enlazado que la cierra. El formulario de venta mantiene la elección explícita de vendedor para supervisión y administración.
 
 - **2.46.24 · Baja de usuarios (usuario, 9 dic).** La baja elimina primero al usuario de la cuenta conectada y luego de Ágora. El reparto de los leads de los últimos 14 días es opcional, por turnos entre ejecutivos activos y enlazados de esa subcuenta. Una cuenta compartida con otras subcuentas requiere revisión del dueño.
