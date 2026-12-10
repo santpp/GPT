@@ -2321,7 +2321,7 @@ window.addEventListener('agora:logout', () => { AGORA_ME = null; AGORA_CONN = []
 window.addEventListener('agora:reminder', e => {
   const r = e.detail || {};
   DATOS.tareas = null;
-  toast(`Recordatorio puesto para ${esc(r.cuando || 'la fecha elegida')}.`);
+  toast(r.quitado ? 'Recordatorio quitado.' : `Recordatorio guardado para ${esc(r.cuando || 'la fecha elegida')}.`);
 });
 
 /* ---------- Controles propios del armazón ---------- */
@@ -3059,6 +3059,7 @@ function accionesAplicar() {
   // 2.34.5 · Cada botón se juzga por el módulo al que pertenece su acción, no solo por la pantalla abierta: en la ficha del
   // contacto dentro de la Bandeja, «Editar» es de Contactos (antes lo escondía «Reasignar» de la Bandeja, que los ejecutivos no tienen).
   const modDe = b => {
+    if (b.id === 'rec-editar') return 'tareas';
     if (!b.closest('.live-contact-panel, #contact-record, .live-contact-form')) return k;
     const t = (b.textContent || '').trim();
     if (/oportunidad/i.test(t)) return 'oportunidades';
@@ -3071,6 +3072,7 @@ function accionesAplicar() {
   }
   // La Bandeja: sin «Responder» no hay cuadro para escribir; sin editar oportunidades, no hay «ganada» ni «perdido».
   if (!puedeMod('bandeja', 'crear')) document.querySelectorAll('#live-composer').forEach(x => { x.hidden = true; });
+  if (!puedeMod('tareas', 'editar')) document.querySelectorAll('#live-recordar, #rec-editar').forEach(x => { x.hidden = true; });
   if (!puedeMod('oportunidades', 'editar')) { document.querySelectorAll('#live-won, #live-lost').forEach(x => { x.hidden = true; }); document.querySelectorAll('.op-etapa select').forEach(x => { x.disabled = true; x.classList.add('op-solo'); }); } // 2.42.0: la etapa se ve, pero no se cambia
 }
 (() => { let t = null; const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(accionesAplicar, 60); }); const go = () => mo.observe(document.body, {childList: true, subtree: true}); if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); })();
@@ -5125,7 +5127,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.32').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.33').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

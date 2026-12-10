@@ -5,6 +5,7 @@ Uso: python3 tests/fake-ghl.py 8099  y arrancar la API con APP_ENV=development A
 Responde con la misma forma que la API v2 en las rutas que usa el motor. Anota cada petición en fake-ghl.log."""
 import os,json,sys,time,re
 from http.server import BaseHTTPRequestHandler,HTTPServer
+from datetime import datetime, timezone
 from urllib.parse import urlparse,parse_qs
 LOC='LOCasocim000000001'
 NOW=int(time.time()*1000)
@@ -204,7 +205,7 @@ class H(BaseHTTPRequestHandler):
             for c in CONVS:
                 if c['contactId']==b.get('contactId'):
                     MSGS[c['id']].append({'id':mid,'conversationId':c['id'],'contactId':c['contactId'],'locationId':LOC,'body':b.get('message'),'direction':'outbound',
-                        'dateAdded':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()) if media else '2026-11-13T23:59:00.000Z',
+                        'dateAdded':datetime.now(timezone.utc).isoformat(timespec='milliseconds') if media or os.getenv('AGORA_TEST_REMINDERS')=='1' else '2026-11-13T23:59:00.000Z',
                         'messageType':'TYPE_'+str(b.get('type','')).upper(),'status':'failed' if failed else 'sent','attachments':[media] if media else [],
                         **({'error':"The file you're trying to send is too large or the request couldn't be processed. Please check the file size limits and try again."} if failed else {})})
             return self.out(201,{'messageId':mid,'conversationId':'c0','msg':'Message queued'})

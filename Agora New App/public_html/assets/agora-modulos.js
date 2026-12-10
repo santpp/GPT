@@ -2177,7 +2177,7 @@
           const n = Number(c.lastMessageDate);
           return Number.isFinite(n) && n > 0 ? n : Date.parse(c.lastMessageDate) || 0;
         };
-        const conRec = (c) => recordatorios.has(c.id) ? 0 : 1;
+        const conRec = (c) => Date.parse(recordatorioDe(c.id)?.at) <= Date.now() ? 0 : 1;
         const base2 = filter === "waiting" ? conversations.filter((c) => c.lastMessageDirection !== "outbound").sort((a, b) => stamp(a) - stamp(b)) : conversations;
         const visible = searchTerm ? conversations : [...base2].sort((a, b) => conRec(a) - conRec(b));
         const waited = (c) => {
@@ -2385,13 +2385,15 @@
         content.querySelector("h2")?.focus(); // 2.40.1 · que no aparezca marcado «Ver publicación» al abrir
       }, recordatorioDialog = function(c) {
         const dialog2 = document.querySelector("#action-dialog"), content = document.querySelector("#dialog-content");
+        const connection = select.value;
+        const route = `workspace/reminders?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(c.id)}`;
         const previo = recordatorioDe(c.id);
         const base2 = previo ? new Date(previo.at) : new Date(Date.now() + 864e5);
         const ymd2 = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         const hm = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
         const atajo = (etiqueta, dias, hora) => `<button type="button" class="secondary" data-rec-atajo="${dias}|${hora}">${etiqueta}</button>`;
         content.innerHTML = `<h2>Recordatorio de seguimiento</h2>
-    <p class="dialog-copy">Elige cuándo le vuelves a escribir a <b>${esc7(name(c))}</b>. Ese día te queda la tarea y esta conversación se pone de primera en la bandeja hasta que mandes el mensaje.</p>
+    <p class="dialog-copy">Elige cuándo le vuelves a escribir a <b>${esc7(name(c))}</b>. Al llegar la hora, la conversación sube en la bandeja hasta que envíes el mensaje.</p>
     <form id="rec-form" class="dialog-form">
      <div class="rec-atajos">${atajo("Esta tarde", 0, "16:00")}${atajo("Mañana", 1, "09:00")}${atajo("En 3 días", 3, "09:00")}${atajo("La semana que viene", 7, "09:00")}</div>
      <div class="announce-grid">
@@ -2412,44 +2414,46 @@
           form.elements.hora.value = hora;
         });
         const quitar = content.querySelector("#rec-quitar");
+        const boton = form.querySelector("button.primary"), salida = form.querySelector("#rec-result");
+        const saving = (busy) => {
+          boton.disabled = busy;
+          if (quitar) quitar.disabled = busy;
+        };
+        const finish = (recordatorio) => {
+          if (!active() || connection !== select.value) return;
+          if (recordatorio) recordatorios.set(c.id, recordatorio);
+          else recordatorios.delete(c.id);
+          if (form.isConnected && dialog2.open) dialog2.close();
+          list();
+          if (selected?.id === c.id) pintarRecordatorio(c);
+          window.dispatchEvent(new CustomEvent("agora:reminder", { detail: { quitado: !recordatorio, cuando: recordatorio ? cuandoTexto(recordatorio.at) : "" } }));
+        };
         if (quitar) quitar.onclick = async () => {
-          quitar.disabled = true;
+          saving(true);
+          salida.textContent = "Quitando recordatorio…";
           try {
-            await request2(`workspace/reminders?connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}`, "DELETE", me?.csrf || "");
-            recordatorios.delete(c.id);
-            dialog2.close();
-            list();
-            pintarRecordatorio(c);
-            window.dispatchEvent(new CustomEvent("agora:toast", { detail: "Recordatorio quitado." }));
+            await request2(route, "DELETE", me?.csrf || "");
+            finish(null);
           } catch (error) {
-            quitar.disabled = false;
-            content.querySelector("#rec-result").textContent = friendly(error);
+            saving(false);
+            salida.textContent = friendly(error);
           }
         };
         form.onsubmit = async (event) => {
           event.preventDefault();
-          const boton = form.querySelector("button.primary"), salida = content.querySelector("#rec-result");
-          const at = `${form.elements.dia.value}T${form.elements.hora.value}`;
-          if (new Date(at).getTime() < Date.now() - 6e4) {
+          const at = new Date(`${form.elements.dia.value}T${form.elements.hora.value}`);
+          if (!Number.isFinite(at.getTime()) || at.getTime() <= Date.now()) {
             salida.textContent = "Elige un momento que todavía no haya pasado.";
             return;
           }
-          boton.disabled = true;
+          saving(true);
           salida.textContent = "Guardando…";
           try {
-            const guardado = await request2(
-              `workspace/reminders?connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}`,
-              "POST",
-              me?.csrf || "",
-              { at, nota: form.elements.nota.value.trim(), contactId: c.contactId || null, contactName: name(c) }
-            );
-            recordatorios.set(c.id, { at: guardado?.at || at, nota: form.elements.nota.value.trim() });
-            dialog2.close();
-            list();
-            pintarRecordatorio(c);
-            window.dispatchEvent(new CustomEvent("agora:reminder", { detail: { conversationId: c.id, cuando: cuandoTexto(at), contacto: name(c) } }));
+            const nota = form.elements.nota.value.trim();
+            const guardado = await request2(route, "POST", me?.csrf || "", { at: at.toISOString().replace(/\.\d{3}Z$/, "Z"), nota });
+            finish({ at: guardado.at, nota: guardado.nota ?? nota });
           } catch (error) {
-            boton.disabled = false;
+            saving(false);
             salida.textContent = friendly(error);
           }
         };
@@ -3018,6 +3022,15 @@
             if (d && $("#live-composer")) applyChannels(selected, chatChannels, d);
           }
           const log = $("#live-log"), height = log.scrollHeight, top = log.scrollTop, hadMessages = messages.size > 0;
+          if ("reminder" in r) {
+            const previousReminder = recordatorioDe(conversation);
+            if (r.reminder) recordatorios.set(conversation, r.reminder);
+            else recordatorios.delete(conversation);
+            if (previousReminder?.at !== r.reminder?.at || previousReminder?.nota !== r.reminder?.nota) {
+              pintarRecordatorio(selected);
+              list();
+            }
+          }
           for (const m of r.items) messages.set(m.id, m);
           if (r.autores && typeof r.autores === "object") for (const [k, v] of Object.entries(r.autores)) QUIEN.autores.set(k, v);
           if (r.equipo && typeof r.equipo === "object") Object.assign(QUIEN.equipo, r.equipo);
@@ -3354,7 +3367,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.32");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.33");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;
@@ -3852,6 +3865,7 @@
           if (data.reminders && typeof data.reminders === "object") {
             recordatorios.clear();
             for (const [id, r] of Object.entries(data.reminders)) recordatorios.set(id, r);
+            if (selected) pintarRecordatorio(selected);
           }
           nextCursor = data.nextCursor || null;
           hasMore = data.hasMore === true && !!nextCursor;

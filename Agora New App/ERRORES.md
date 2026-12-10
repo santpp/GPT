@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.33 · Recordatorios de chats conectados.** El formulario valida la conversación en la cuenta conectada y el botón «Cambiar» usa el permiso de edición de Tareas.
+
 - **2.46.32 · Mensajes de voz en servidores sin FFmpeg.** El navegador puede convertir la grabación a Ogg/Opus mono antes de enviarla. Si falla la preparación, la vista previa sigue disponible.
 
 - **2.46.31 · Audio por WhatsApp.** Las grabaciones que exceden 512 KB después de comprimir se rechazan antes de subir a la cuenta. La Bandeja conserva el estado de envío que informa el canal.

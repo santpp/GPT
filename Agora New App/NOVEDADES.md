@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.33 · Recordatorios de seguimiento.** Bandeja permite guardar, cambiar y quitar recordatorios en subcuentas conectadas. Se conservan al volver a abrir el chat y figuran en Tareas.
+
 - **2.46.32 · Bandeja y audio.** La cabecera recupera el nombre de la ficha. El micrófono muestra la intensidad y el tiempo de grabación. El audio se prepara en el navegador y la confirmación refleja el estado de WhatsApp.
 
 - **2.46.31 · Mensaje de Voz del Ejecutivo.** Bandeja permite grabar, escuchar y enviar el audio clásico de WhatsApp. Comprime la grabación a Ogg/Opus mono si hace falta y solo envía archivos de hasta 512 KB.

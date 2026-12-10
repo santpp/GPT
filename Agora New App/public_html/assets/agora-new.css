@@ -1963,6 +1963,7 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   #view.ag .live-phone-actions #live-lost{grid-column:2;background:var(--bad-bg);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 23%,var(--line))}
   #view.ag .live-phone-actions #live-recordar{grid-column:3;min-width:44px;color:var(--ink-2);background:var(--fill-3)}
   #view.ag .live-phone-actions #live-recordar.on{color:var(--brand);background:var(--brand-soft)}
+  #view.ag .live-rec #rec-editar{flex:none;min-height:44px!important}
   #view.ag .live-phone-actions :is(.won-short,.rec-text){display:none}
   #view.ag .live-phone-actions .won-long{display:inline}
   #view.ag .live-phone-top:not(:has(#live-won)){grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:5px}

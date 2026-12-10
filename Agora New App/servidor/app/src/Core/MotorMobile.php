@@ -21,6 +21,7 @@ final class MotorMobile {
  /** Rutas en vivo (GET o el método indicado). */
  private const RUTAS=[
   'workspace/inbox'=>['GET'],'workspace/messages'=>['GET'],'workspace/automatizaciones'=>['GET'],'workspace/send'=>['POST'],'workspace/read'=>['POST'],'workspace/assign'=>['POST'],
+  'workspace/reminders'=>['POST','DELETE'],
   'workspace/conversation'=>['GET'],'workspace/contact'=>['GET'],'workspace/record'=>['GET','POST'],'workspace/contacts'=>['GET'],
   'workspace/contact-conversation'=>['POST'],'workspace/contact-fields'=>['GET'],'workspace/tags'=>['GET'],'workspace/templates'=>['GET'],
   'workspace/board'=>['GET'],'workspace/pipelines'=>['GET'],'workspace/opportunities'=>['GET'],'workspace/won'=>['GET'],'workspace/won-alert'=>['GET'],
@@ -164,6 +165,7 @@ final class MotorMobile {
   };
   // 2.9.0 · espejo: cada respuesta de contactos u oportunidades queda guardada (sobrescribe por id de la cuenta).
   $espejo=new \Agora\Services\Espejo($erp,(int)$tenant);
+  $mensajes=new \Agora\Controllers\Messaging($erp,$a);
   $busquedaContactos=$p==='workspace/contacts'&&isset($_GET['query']);
   $GLOBALS['motorPuente']=['autor'=>['nombre'=>(string)($user['name']??''),'id'=>(int)$user['id']],'connectionId'=>$tenant,'transformar'=>$transformar,'alActuar'=>$alActuar,'alResponder'=>$busquedaContactos?null:static fn(array $body)=>$espejo->deRespuesta($p,$body),'membership'=>function(array $connection)use($erp,$user,$restringido,$escribe,$reasigna,$asesor):array{
    $full=\PermissionPolicy::capabilities(['identity_type'=>'native','role'=>'administrator']);
@@ -189,6 +191,9 @@ final class MotorMobile {
    foreach($escribe as $k=>$v)$caps[$k]=($caps[$k]??false)&&$v;
    return ['external_user_id'=>$eu['external_user_id']??null,'capabilities'=>$caps,'assigned_data_only'=>$caps['assignedDataOnly'],'can_assign'=>$reasigna, /* 2.29.1: «Reasignar» se puede dar por persona aunque el rol solo vea lo suyo */'role_name'=>$eu['role_name']??null,'role_type'=>$eu['role_type']??null];
   }];
+  $GLOBALS['motorPuente']['recordatorios']=static fn():object=>$mensajes->reminders();
+  $GLOBALS['motorPuente']['guardarRecordatorio']=static fn(string $cid,string $method,array $body,array $conversation):array=>$mensajes->guardarRecordatorio($cid,$method,$body,$conversation);
+  $GLOBALS['motorPuente']['recordatorioEnChat']=static fn(string $cid,array $history,array $authors):?array=>$mensajes->recordatorioTrasHistorial($cid,$history,$authors);
   $u=['id'=>(int)$user['id'],'tenant_id'=>self::AGENCIA,'email'=>(string)$user['email'],'role'=>$restringido?'team':'administrator','identity_type'=>$restringido?'external':'native','ghl_user_id'=>null];
   $u['capabilities']=\PermissionPolicy::capabilities($u);
   $_GET['connectionId']=(string)$tenant;

@@ -432,6 +432,7 @@ if(in_array($path,['/api/workspace/inbox','/api/ghl/inbox'],true) && $method==='
         $feed=(new InboxFeed())->load($connection,$limit,$filters,$membership,$cursor!==null?$cursor:null);
         // Quien ve toda la subcuenta ve también de quién es cada conversación: se envían los nombres del equipo.
         $team=($membership['capabilities']['assignedDataOnly']??false)===true?null:query('SELECT external_user_id AS id,display_name AS name FROM external_users WHERE connection_id=? AND active=TRUE',[$id])->fetchAll(PDO::FETCH_KEY_PAIR);
+        if(isset($GLOBALS['motorPuente']['recordatorios']))$feed['reminders']=($GLOBALS['motorPuente']['recordatorios'])();
         respond($feed+['syncIntervalSeconds'=>max(60,(int)$connection['sync_interval_seconds']),'limit'=>$limit,'state'=>$state?:null,'team'=>$team]);
     }
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Esperando turno para buscar en la cuenta.','retryAfter'=>$e->retryAfter],429);}
@@ -521,11 +522,13 @@ if($path==='/api/workspace/automatizaciones'&&$method==='GET'){
     }
     respond(['nombres'=>(object)$hay]);
 }
-if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $method==='GET')||($path==='/api/workspace/send'&&$method==='POST')) {
+if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $method==='GET')||($path==='/api/workspace/send'&&$method==='POST')
+    ||($path==='/api/workspace/reminders'&&isset($GLOBALS['motorPuente']['guardarRecordatorio'])&&in_array($method,['POST','DELETE'],true))) {
     $conversation=$_GET['conversationId']??'';
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);
     $record=InboxFeed::known($id,$conversation);
     if(!$record||!InboxPropias::puedeAbrir($connection,$record,$membership))respond(['error'=>'Conversación no disponible en esta subcuenta'],404);
+    if($path==='/api/workspace/reminders')respond(($GLOBALS['motorPuente']['guardarRecordatorio'])($conversation,$method,body(),$record));
     $known=[$record];
     if($path==='/api/workspace/send'){
         if(!($membership['capabilities']['sendMessages']??false))respond(['error'=>'Tu usuario tiene acceso de lectura, pero no permiso para responder.'],403);
@@ -574,6 +577,10 @@ if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $met
             $page['autores']=[];if($ids){$ph=implode(',',array_fill(0,count($ids),'?'));foreach(query("SELECT message_id,author_name FROM message_authors WHERE connection_id=? AND message_id IN ($ph)",array_merge([$id],$ids))->fetchAll() as $a)$page['autores'][$a['message_id']]=$a['author_name'];}
             $page['equipo']=[];foreach(query('SELECT external_user_id AS id,display_name AS name FROM external_users WHERE connection_id=? LIMIT 300',[$id])->fetchAll() as $eu)$page['equipo'][$eu['id']]=$eu['name'];
         }catch(Throwable $e){$page['autores']=$page['autores']??[];$page['equipo']=$page['equipo']??[];}
+        if(!$cursor&&isset($GLOBALS['motorPuente']['recordatorioEnChat'])){
+            try{$page['reminder']=($GLOBALS['motorPuente']['recordatorioEnChat'])($conversation,$page['items'],$page['autores']);}
+            catch(Throwable $e){error_log('Agora recordatorio: '.get_class($e));}
+        }
         if(($membership['capabilities']['sendMessages']??false)===true){
             require_once __DIR__.'/MessageSender.php';
             $page['channels']=MessageSender::availableChannels($connection,$record);

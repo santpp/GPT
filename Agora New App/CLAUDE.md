@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.33 · Recordatorios de Bandeja.** El motor valida la conversación de la cuenta y delega guardar o quitar al controlador `Messaging`, que conserva el recordatorio como tarea de Ágora. Bandeja e historial devuelven el recordatorio pendiente. El chat completa la tarea cuando el historial confirma una respuesta posterior de una persona del equipo. Las fechas se reciben con zona horaria. Prueba: `tests/recordatorios.py`.
+
 - **2.46.32 · Nombre del chat y grabador.** La conversación se actualiza al recibir el nombre de la ficha y conserva ese nombre si la lista vuelve sin él. El grabador muestra intensidad del micrófono, duración y el resultado que confirma el canal. `voice-opus.js` convierte a Ogg/Opus mono con Opus Recorder 8.0.5 en el navegador. El servidor conserva FFmpeg como respaldo y valida 512 KB antes de subir.
 
 - **2.46.31 · Audio comprimido por WhatsApp.** El usuario autorizó probar el envío clásico de audio por la API oficial de GHL. `WhatsappAudio` entrega Ogg/Opus mono con un máximo de 512.000 bytes. Convierte WebM, M4A, Ogg estéreo y Ogg que exceda el tope con FFmpeg. Comprueba el tamaño antes de subir. La vista previa se titula «Mensaje de Voz del Ejecutivo» y el adjunto se envía con ese nombre. Sigue pendiente confirmar la presentación en un destinatario real.
