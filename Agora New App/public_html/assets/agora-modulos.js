@@ -2031,6 +2031,8 @@
     phone: svg('<path d="M5 4h3.5l1.5 4.2-2.2 1.4a11 11 0 0 0 6.6 6.6l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
     contact: svg('<circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>')
   };
+  const EXECUTIVE_VOICE_LABEL = "Mensaje de Voz del Ejecutivo";
+  const NATIVE_VOICE_UNAVAILABLE = "Esta conexión de WhatsApp no permite enviar notas de voz nativas.";
 
   function contactCallHref(contact) {
     const caps = workspace.me?.user?.capabilities || {};
@@ -2293,7 +2295,7 @@
         if (!usable.length || !c.contactId) return '<p class="live-readonly">Este canal todavía no admite respuestas desde aquí.</p>';
         const chosen = usable.find((o) => o.type === chatChannel) || usable[0];
         chatChannel = chosen.type;
-        return `<form id="live-composer" class="live-composer"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío">${pickerMarkup(offered)}</div><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" hidden>Han pasado más de 24 horas desde su último mensaje. WhatsApp sólo permite escribir con una plantilla aprobada.</p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><span id="live-voice-state" role="status"></span><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><span id="live-channel-name">${esc7(chosen.label)}</span><button type="button" id="live-template-toggle" class="link-button" hidden>Usar plantilla</button><button type="button" id="live-mic" aria-label="Grabar nota de voz" title="Grabar nota de voz" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary">Enviar</button></div><p id="live-send-status" role="status"></p></form>`;
+        return `<form id="live-composer" class="live-composer"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío">${pickerMarkup(offered)}</div><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" hidden>Han pasado más de 24 horas desde su último mensaje. WhatsApp sólo permite escribir con una plantilla aprobada.</p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><span id="live-voice-state" role="status"></span><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><span id="live-channel-name">${esc7(chosen.label)}</span><button type="button" id="live-template-toggle" class="link-button" hidden>Usar plantilla</button><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary">Enviar</button></div><p id="live-send-status" role="status"></p></form>`;
       }, applyChannels = function(c, offered, draft) {
         const row = $("#live-channel-row");
         if (!row) return;
@@ -3175,12 +3177,14 @@
         const mime = ["audio/ogg;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus"]
           .find(type => window.MediaRecorder?.isTypeSupported(type));
         const present = () => active() && version === chatGeneration && form.isConnected;
-        const allowed = () => present() && workspace.me?.user?.capabilities?.sendMessages !== false && chatChannel === "WhatsApp" && whatsappWindowOpen();
+        const eligible = () => present() && workspace.me?.user?.capabilities?.sendMessages !== false && chatChannel === "WhatsApp" && whatsappWindowOpen();
+        const nativeVoice = () => chatChannels?.some(channel => channel.type === "WhatsApp" && channel.nativeVoice === true);
+        const allowed = () => eligible() && nativeVoice();
         let recording = null, stream = null, timer = null, take = null, url = "", epoch = 0, mode = "";
         const paint = () => {
           if (!present()) return;
-          const canRecord = mime && navigator.mediaDevices?.getUserMedia && allowed() && !templates.open;
-          mic.hidden = !canRecord || !!mode;
+          const canRecord = mime && navigator.mediaDevices?.getUserMedia;
+          mic.hidden = !eligible() || templates.open || !!mode || (nativeVoice() && !canRecord);
           mic.disabled = draft.sending;
           panel.hidden = !mode;
           form.classList.toggle("voice-mode", !!mode);
@@ -3215,6 +3219,11 @@
         };
         syncVoice = paint;
         mic.onclick = async () => {
+          if (eligible() && !nativeVoice()) {
+            draft.notice = `${EXECUTIVE_VOICE_LABEL}. ${NATIVE_VOICE_UNAVAILABLE}`;
+            redraw();
+            return;
+          }
           if (!allowed() || mode || draft.sending) return;
           const token = ++epoch;
           mode = "permission";
@@ -3292,7 +3301,7 @@
             const result = await request2(`workspace/send?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(c.id)}`, "POST", me.csrf, attachment);
             if (!present()) return;
             clearVoice();
-            const name = "Nota de voz";
+            const name = EXECUTIVE_VOICE_LABEL;
             messages.set(result.messageId, { id: result.messageId, body: result.audio ? "" : name, attachments: result.audio ? [result.audio] : [], direction: "outbound", messageType: "TYPE_WHATSAPP", dateAdded: new Date().toISOString(), status: result.deliveryStatus, autorLocal: true });
             draft.notice = "";
             c.lastMessageBody = name;

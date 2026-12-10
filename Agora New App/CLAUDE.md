@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.30 · Mensaje de Voz del Ejecutivo.** El ERP exige una conexión que admita notas nativas de WhatsApp. La API de la cuenta actual sólo documenta adjuntos y la ruta bloquea su uso desde el grabador. Para una conexión compatible se requiere `audio.voice: true` de Meta, Ogg/Opus y hasta 512 KB para que se muestre el control de reproducción. WhatsApp no acepta un título en la burbuja nativa.
+
 - **2.46.29 · Audio WhatsApp.** `WhatsappAudio` entrega Ogg/Opus mono. FFmpeg convierte M4A, WebM y Ogg estéreo. La Bandeja consulta el historial después de aceptar el envío y muestra el rechazo que devuelva el canal. La cuenta simulada prueba M4A fragmentado y rechazo posterior.
 
 - **2.46.28 · WhatsApp.** El ERP graba hasta 60 s y conserva la vista previa en el navegador. `WhatsappAudio` comprueba la última entrada WhatsApp en vivo antes de cargar por `conversations/messages/upload` v3. Usa el motor de envío e idempotencia existente. Para navegadores que graban WebM, instalar `/usr/bin/ffmpeg` con `libopus` y permitir `proc_open` en PHP. Prueba: `tests/whatsapp-audio.py` con `AGORA_TEST_WHATSAPP_AUDIO=1` en la cuenta simulada.

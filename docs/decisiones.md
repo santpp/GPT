@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.30 · Mensaje de Voz del Ejecutivo (usuario, 10 dic).** Los mensajes deben ser notas de voz nativas en WhatsApp. Ágora muestra el nombre en Bandeja. La burbuja de voz de WhatsApp no admite un título personalizado.
+
 - **2.46.29 · Audio de WhatsApp (usuario, 10 dic).** La cuenta puede aceptar la solicitud y rechazar la grabación al procesarla. Se normaliza el archivo a Ogg/Opus mono y se muestra el resultado del historial de WhatsApp.
 
 - **2.46.28 · Audio por WhatsApp (usuario, 10 dic).** Empezar por WhatsApp y enviar audio reproducible con la integración conectada. La API del proveedor no documenta `voice: true`. La prueba con destinatario real sigue pendiente.

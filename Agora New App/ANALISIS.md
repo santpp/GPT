@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+- **2.46.30 · Notas de voz nativas.** La ruta de envío rechaza la carga multipart si la conexión es la integración actual, antes de cargar el archivo en la cuenta.
+
 - **2.46.29 · Audio WhatsApp.** El archivo que sale de Ágora es Ogg/Opus mono. La prueba simula una grabación M4A fragmentada y un envío aceptado que posteriormente figura como fallido.
 
 - **2.46.28 · Audio por WhatsApp.** Grabación local hasta 60 s. El servidor comprueba la ventana en vivo y sube por la API oficial. La clave de envío usa el hash de la grabación. El archivo convertido se borra al terminar la solicitud.

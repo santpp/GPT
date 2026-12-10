@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.30 · Audio de WhatsApp aparecía como archivo.** El grabador ya no utiliza adjuntos. Bandeja informa que la nota de voz necesita una conexión compatible.
+
 - **2.46.29 · Audio aceptado y rechazado después.** El estado de la burbuja sigue la respuesta de WhatsApp. El grabador convierte el M4A de iPhone a Ogg/Opus mono antes de subirlo.
 
 - **2.46.28 · Audio por WhatsApp.** Bandeja explica si falta permiso del micrófono, se cerró la ventana de respuesta, la cuenta rechazó el envío o el resultado sigue sin confirmar.

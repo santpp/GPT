@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.30 · Mensaje de Voz del Ejecutivo.** Bandeja indica cuando la conexión de WhatsApp carece de notas de voz nativas y bloquea el envío como archivo.
+
 - **2.46.29 · Audio WhatsApp.** Las grabaciones salientes se envían en Ogg/Opus mono. La conversación muestra el estado del canal y explica en español el rechazo de audio.
 
 - **2.46.28 · Audio por WhatsApp.** Graba un minuto desde Bandeja, escucha la vista previa y elige enviarla o descartarla. El micrófono aparece en conversaciones con una respuesta por WhatsApp en las últimas 24 horas.

@@ -6,7 +6,7 @@ Cada paso dice **dónde hacer clic** o **qué escribir**. Los comandos están li
 
 Novedades de cada versión: `NOVEDADES.md`.
 
-**Audio por WhatsApp (2.46.29).** Bandeja necesita HTTPS para acceder al micrófono y el permiso `conversations/message.write` en la conexión de la subcuenta. Para convertir las grabaciones M4A de iPhone, WebM de Chromium y Ogg estéreo a Ogg/Opus mono, el PHP del sitio necesita `proc_open` y acceso a `/usr/bin/ffmpeg` compilado con `libopus`. El conversor genera un Ogg temporal y lo borra después de subirlo. La extensión PHP `fileinfo` valida el formato al recibir el archivo.
+**Mensaje de Voz del Ejecutivo (2.46.30).** El grabador requiere una conexión con soporte de notas de voz nativas. La integración vigente permite adjuntos de audio y Ágora bloquea ese formato para esta acción.
 
 ---
 

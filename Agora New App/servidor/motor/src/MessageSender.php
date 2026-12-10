@@ -50,32 +50,27 @@ final class MessageSender {
         return $all;
     }
     public function __construct(private readonly GhlGateway $gateway=new GhlGateway()){}
-    public function send(array $connection,array $conversation,array $input,?array $audio=null):array {
+    public function send(array $connection,array $conversation,array $input):array {
         $id=(int)$connection['id'];$conversationId=$conversation['id']??'';
         $request=$input['requestId']??null;$text=$input['message']??null;
         $template=is_array($input['template']??null)?$input['template']:null;
         if(!is_string($request)||!preg_match('/^[A-Za-z0-9_-]{16,64}$/D',$request))throw new SendProblem('invalid_message',422,'Escribe un mensaje de hasta 4.000 caracteres.');
-        if(!$template&&$audio===null&&(!is_string($text)||trim($text)===''||mb_strlen($text)>4000))throw new SendProblem('invalid_message',422,'Escribe un mensaje de hasta 4.000 caracteres.');
+        if(!$template&&(!is_string($text)||trim($text)===''||mb_strlen($text)>4000))throw new SendProblem('invalid_message',422,'Escribe un mensaje de hasta 4.000 caracteres.');
         // The choice is checked against the set the server computes, never trusted.
         $available=array_column(array_values(array_filter(self::availableChannels($connection,$conversation),fn(array $c):bool=>$c['available'])),'type');
         $channel=$input['channel']??null;
         if(!is_string($channel)||!in_array($channel,$available,true))throw new SendProblem('unsupported_channel',422,'Ese canal no está disponible para este contacto.');
-        if($audio!==null&&($channel!=='WhatsApp'||$template))throw new SendProblem('unsupported_channel',422,'El audio sólo está disponible en las respuestas por WhatsApp.');
         $contact=$conversation['contactId']??null;
         if(!is_string($contact)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contact)||($conversation['locationId']??null)!==$connection['location_id'])throw new SendProblem('invalid_contact',422,'Actualiza la conversación antes de responder.');
         if($template)$payload=$this->templatePayload($connection,$contact,$channel,$template);
-        else $payload=['type'=>$channel,'contactId'=>$contact]+($audio===null?['message'=>trim($text)]:[]);
+        else $payload=['type'=>$channel,'contactId'=>$contact,'message'=>trim($text)];
         if(!$template&&$channel==='Email'){
             $subject=$input['subject']??null;
             if(!is_string($subject)||trim($subject)===''||mb_strlen($subject)>200)throw new SendProblem('invalid_subject',422,'Añade un asunto de hasta 200 caracteres.');
             $payload['subject']=trim($subject);
         }
         // The destination is taken only from the tenant-scoped snapshot, never from input.
-        if($audio!==null) {
-            require_once __DIR__.'/WhatsappAudio.php';
-            $audio=WhatsappAudio::validate($audio);
-        }
-        $hash=hash('sha256',json_encode($audio===null?[$conversationId,$payload]:[$conversationId,$payload,$audio['hash']],JSON_THROW_ON_ERROR));
+        $hash=hash('sha256',json_encode([$conversationId,$payload],JSON_THROW_ON_ERROR));
         $lock='agora-send:'.$id.':'.substr(hash('sha256',$conversationId),0,32);
         if((int)query('SELECT GET_LOCK(?,0)',[$lock])->fetchColumn()!==1)throw new SendProblem('send_busy',409,'Hay un envío en curso. Espera antes de repetir.',2);
         try {
@@ -92,19 +87,11 @@ final class MessageSender {
             if(!$attempt)query("INSERT INTO message_send_attempts(connection_id,request_id,conversation_id,request_hash,state) VALUES(?,?,?,?,'sending')",[$id,$request,$conversationId,$hash]);
             else query("UPDATE message_send_attempts SET state='sending',error_code=NULL WHERE connection_id=? AND request_id=?",[$id,$request]);
             try {
-                $media=null;
-                if($audio!==null) {
-                    $media=(new WhatsappAudio($this->gateway))->upload($connection,$conversationId,$contact,$audio);
-                    $payload['whatsapp']=['type'=>'media','media'=>['type'=>'audio','url'=>$media['url'],'name'=>$media['name']]];
-                }
                 $data=$this->gateway->execute($connection,fn(GhlClient $client)=>$client->sendMessage($payload),true,false,true);
                 if(!is_string($data['messageId']??null)||!preg_match('/^[A-Za-z0-9_-]{1,100}$/D',$data['messageId'])||($data['conversationId']??null)!==$conversationId)throw new RuntimeException('Unconfirmed send response');
                 $delivery=in_array($data['status']??null,['pending','delivered','read','failed'],true)?$data['status']:'pending';
                 query("UPDATE message_send_attempts SET state='accepted',message_id=?,delivery_status=?,error_code=NULL WHERE connection_id=? AND request_id=?",[$data['messageId'],$delivery,$id,$request]);
-                return ['state'=>'accepted','messageId'=>$data['messageId'],'deliveryStatus'=>$delivery,'requestId'=>$request]+($media===null?[]:['audio'=>$media]);
-            }catch(SendProblem $e){
-                query("UPDATE message_send_attempts SET state='retryable',error_code=? WHERE connection_id=? AND request_id=?",[$e->reason,$id,$request]);
-                throw $e;
+                return ['state'=>'accepted','messageId'=>$data['messageId'],'deliveryStatus'=>$delivery,'requestId'=>$request];
             }catch(GhlCooldown $e){
                 query("UPDATE message_send_attempts SET state='retryable',error_code='cooldown' WHERE connection_id=? AND request_id=?",[$id,$request]);
                 throw new SendProblem('send_paused',429,'Envío pausado. El mensaje todavía no se ha enviado.',$e->retryAfter);
