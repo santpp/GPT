@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+# © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
+"""Navegación por subcuentas y acceso a las herramientas en una sesión local de Agencia."""
+import os
+import re
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8090')
+OUT = os.environ.get('SCREENSHOT_DIR')
+
+
+def entrar(context):
+    csrf = context.request.get(BASE + '/api/session/csrf').json()['csrf']
+    response = context.request.post(BASE + '/api/login', headers={'X-CSRF-Token': csrf},
+                                    data={'correo': 'duena@example.test', 'clave': 'Clave-Local-2026!'})
+    assert response.ok, response.text()
+    context.add_init_script("localStorage.setItem('agora_admin_tour_seen', 'true')")
+
+
+def sin_desborde(page):
+    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+
+
+def captura(page, nombre):
+    if OUT:
+        carpeta = Path(OUT)
+        carpeta.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(carpeta / nombre), animations='disabled')
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    mobile = browser.new_context(viewport={'width': 390, 'height': 850}, has_touch=True, is_mobile=True,
+                                 reduced_motion='reduce', service_workers='block')
+    entrar(mobile)
+    page = mobile.new_page()
+    page.goto(BASE + '/agencia')
+    page.locator('#ag-entrada').wait_for(state='hidden', timeout=20000)
+    grid = page.locator('#agency-cards-grid')
+    cards = grid.locator('.agency-card:visible')
+    expect(cards.first).to_be_visible(timeout=20000)
+    total = cards.count()
+    assert total >= 2, total
+    sin_desborde(page)
+    captura(page, 'subcuentas.png')
+    page.set_viewport_size({'width': 320, 'height': 820})
+    sin_desborde(page)
+    page.set_viewport_size({'width': 390, 'height': 850})
+    expect(page.locator('#tabbar').get_by_role('link', name='Subcuentas')).to_be_visible()
+    expect(page.locator('#tabbar').get_by_role('link', name='Actividad')).to_be_visible()
+
+    counter = page.locator('[data-agency-position]')
+    expect(counter).to_have_text(f'1 de {total}')
+    page.get_by_role('button', name='Subcuenta siguiente').click()
+    expect(counter).to_have_text(f'2 de {total}')
+    page.get_by_role('button', name='Subcuenta anterior').click()
+    expect(counter).to_have_text(f'1 de {total}')
+    # Un gesto táctil desplaza la tarjeta, además de las flechas.
+    session = mobile.new_cdp_session(page)
+    bounds = grid.bounding_box()
+    x, y = bounds['x'] + 235, bounds['y'] + 80
+    session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    for dx in (35, 75, 120, 170, 205):
+        session.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x - dx, 'y': y}]})
+    session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    expect(counter).to_have_text(f'2 de {total}')
+
+    page.get_by_role('button', name='Ver lista').click()
+    expect(grid).to_have_class('agency-grid has-multiple is-list')
+    expect(counter).to_be_hidden()
+    assert cards.nth(1).bounding_box()['y'] > cards.first.bounding_box()['y']
+    page.get_by_role('button', name='Ver tarjetas').click()
+    expect(counter).to_have_text(f'1 de {total}')
+    search = page.get_by_role('searchbox', name='Buscar subcuentas')
+    name = cards.first.locator('h2').inner_text()
+    search.fill('texto sin coincidencias 999')
+    expect(page.locator('#agency-filter-empty')).to_be_visible()
+    expect(cards).to_have_count(0)
+    search.fill(name)
+    expect(cards).to_have_count(1)
+    assert grid.evaluate('(e) => e.scrollWidth === e.clientWidth')
+    search.fill('')
+    expect(counter).to_have_text(f'1 de {total}')
+
+    tools = page.get_by_role('heading', name='Funciones de Agencia')
+    tools.scroll_into_view_if_needed()
+    token = page.locator('[data-agency-conn]')
+    correo = page.locator('[data-correo-editar]')
+    expect(token).to_be_visible(timeout=10000)
+    expect(correo).to_be_visible(timeout=10000)
+    assert tools.bounding_box()['y'] >= grid.bounding_box()['y'] + grid.bounding_box()['height']
+    sin_desborde(page)
+    tools.evaluate('(e) => e.scrollIntoView({block:"start"})')
+    captura(page, 'funciones.png')
+    token.click()
+    expect(page.get_by_label('Token de agencia')).to_be_visible()
+    page.get_by_role('button', name='Cancelar', exact=True).click()
+    correo.click()
+    expect(page.get_by_label('Subcuenta que envía')).to_be_visible()
+    page.get_by_role('button', name='Cancelar', exact=True).click()
+
+    cards.first.get_by_role('button', name='Administrar').click()
+    expect(page).to_have_url(re.compile(r'/agencia/subcuenta/\d+$'))
+    profile = page.locator('.agency-account-page')
+    expect(profile.get_by_role('link', name='Volver', exact=True)).to_be_visible()
+    billing = profile.get_by_role('button', name='Cobros y fecha de corte', exact=True)
+    data = profile.get_by_role('button', name='Datos de la empresa', exact=True)
+    expect(billing).to_have_attribute('aria-expanded', 'true')
+    expect(data).to_have_attribute('aria-expanded', 'false')
+    expect(profile.get_by_role('button', name='Editar datos')).to_be_hidden()
+    sin_desborde(page)
+    captura(page, 'administrar.png')
+    data.click()
+    expect(profile.get_by_role('button', name='Editar datos')).to_be_visible()
+    data.click()
+    expect(profile.get_by_role('button', name='Editar datos')).to_be_hidden()
+
+    desktop = browser.new_context(viewport={'width': 1366, 'height': 900}, service_workers='block')
+    entrar(desktop)
+    wide = desktop.new_page()
+    wide.goto(page.url)
+    expect(wide.get_by_role('button', name='Editar datos')).to_be_visible(timeout=20000)
+    expect(wide.locator('.agency-section-toggle').first).to_be_hidden()
+    wide.goto(BASE + '/agencia')
+    expect(wide.locator('#agency-cards-grid .agency-card').first).to_be_visible(timeout=20000)
+    expect(wide.locator('.agency-mobile-tools')).to_be_hidden()
+    wide.goto(BASE + '/agencia/control')
+    expect(wide.locator('[data-agency-conn]')).to_be_visible(timeout=20000)
+    expect(wide.locator('[data-correo-editar]')).to_be_visible()
+
+print('Agencia móvil y escritorio: carrusel táctil, lista, filtros, formularios y ficha verificados.')

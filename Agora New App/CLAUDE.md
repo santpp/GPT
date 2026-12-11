@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.35 · Agencia móvil.** Subcuentas usa un carrusel táctil con flechas y modo lista. Los filtros reinician el carrusel. Debajo viven las funciones de Agencia. Correo y token reutilizan los formularios del Centro de mando, con sus mismos permisos. Administrar subcuenta abre Cobros y fecha de corte y pliega las demás secciones en móvil. Prueba en `tests/agencia-movil.py`.
+
 - **2.46.34 · Leads entrantes sin asignar.** Tarjeta del Dashboard oculta de fábrica. Cuenta los contactos creados en el período sin responsable con el filtro oficial `assignedTo not_exists` de la cuenta. La preferencia se guarda en Editar Dashboard y aplica solo en vistas con alcance de toda la subcuenta.
 
 - **2.46.33 · Recordatorios de Bandeja.** El motor valida la conversación de la cuenta y delega guardar o quitar al controlador `Messaging`, que conserva el recordatorio como tarea de Ágora. Bandeja e historial devuelven el recordatorio pendiente. El chat completa la tarea cuando el historial confirma una respuesta posterior de una persona del equipo. Las fechas se reciben con zona horaria. Prueba: `tests/recordatorios.py`.

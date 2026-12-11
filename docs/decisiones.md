@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.35 · Agencia móvil (usuario, 11 dic).** Subcuentas tiene carrusel táctil y vista de lista con la misma búsqueda y filtros. Las herramientas de Agencia quedan debajo de las tarjetas. Correo y token conservan sus formularios, API y permisos. La ficha de subcuenta pliega las secciones salvo Cobros y fecha de corte. El Centro de mando sigue disponible en escritorio.
+
 - **2.46.34 · Leads entrantes sin asignar (usuario, 10 dic).** La tarjeta queda apagada por defecto. Cuenta contactos creados dentro del período del Dashboard que siguen sin responsable. Solo se ofrece en vistas de toda la subcuenta.
 
 - **2.46.33 · Recordatorios de seguimiento (usuario, 10 dic).** Se guardan como tareas de Ágora vinculadas a la conversación. La Bandeja los muestra al volver y prioriza los vencidos. Se completan cuando el historial confirma una respuesta posterior del equipo.

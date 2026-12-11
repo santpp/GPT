@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.35 · Agencia en el teléfono.** Desliza entre subcuentas o abre la lista. Configura el correo y el token debajo de las tarjetas. En Administrar subcuenta, los cobros y el corte están a mano y puedes desplegar los demás datos.
+
 - **2.46.34 · Leads entrantes sin asignar.** Nueva tarjeta opcional en Editar Dashboard. Muestra los contactos nuevos del período que siguen sin responsable.
 
 - **2.46.33 · Recordatorios de seguimiento.** Bandeja permite guardar, cambiar y quitar recordatorios en subcuentas conectadas. Se conservan al volver a abrir el chat y figuran en Tareas.

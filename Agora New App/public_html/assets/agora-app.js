@@ -1742,7 +1742,10 @@ function ponerPeriodo(ym) {
    Montaje de un módulo de Ágora dentro del lienzo
    ===================================================================================== */
 var agHost = null;
+let agencyToolsObserver = null;
 function disposeAgora() {
+  agencyToolsObserver?.disconnect();
+  agencyToolsObserver = null;
   if (!agHost) return;
   try { agHost.agoraLiveDispose?.(); } catch { /* soltar nunca debe trabar la vista */ }
   agHost = null;
@@ -1861,11 +1864,17 @@ function topbar() {
   // Solo salen los módulos que la persona puede ver; si falta alguno, ese lugar lo ocupan Buscar y Cuenta.
   const cur = k => R?.mod === k ? ' aria-current="page"' : '';
   const nombreTab = {bandeja: 'Bandeja', contactos: 'Contactos', oportunidades: 'Oportunidades'};
-  const tabs = [`<a href="${href(homePath())}"${cur(homeMod())}>${icon('inicio')}Inicio</a>`,
+  const agency = esSuperAdmin() && (AGENCY_CONTEXT || path().startsWith('/agencia'));
+  const tabs = agency ? [
+    `<a href="${href('/agencia')}"${['agencia', 'agencyAccount'].includes(R.view) ? ' aria-current="page"' : ''}>${icon('users')}Subcuentas</a>`,
+    `<a href="${href('/agencia/actividad')}"${R.view === 'agencyActivity' ? ' aria-current="page"' : ''}>${icon('shield')}Actividad</a>`,
+  ] : [`<a href="${href(homePath())}"${cur(homeMod())}>${icon('inicio')}Inicio</a>`,
     ...['bandeja', 'contactos', 'oportunidades'].filter(k => MODS[k] && moduleAllowed(k)).map(k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
       return `<a href="${href(MODS[k].path)}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}${nombreTab[k]}${n ? `<b class="tab-n" aria-label="${n} pendientes">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
-  const sobra = [`<button type="button" data-nav-search>${icon('search')}Buscar</button>`, `<button type="button" data-nav-account>${icon('user')}Cuenta</button>`];
-  while (tabs.length < 4 && sobra.length) tabs.push(sobra.shift());
+  if (!agency) {
+    const sobra = [`<button type="button" data-nav-search>${icon('search')}Buscar</button>`, `<button type="button" data-nav-account>${icon('user')}Cuenta</button>`];
+    while (tabs.length < 4 && sobra.length) tabs.push(sobra.shift());
+  }
   tabs.push(`<button type="button" data-open-modules>${icon('menu')}Menú</button>`);
   $('#tabbar').style.setProperty('--tabs', tabs.length);
   $('#tabbar').innerHTML = tabs.join('');
@@ -1945,6 +1954,18 @@ function launcherRecent(agency = false) {
     chips = items.map(item => Object.entries(MODS).find(([id,m]) => id !== 'centro' && m.path === item.p)).filter(item => item && !seen.has(item[0]) && seen.add(item[0])).slice(0,4).map(([id,m]) => `<a class="launch-chip" href="${href(m.path)}" style="--module-color:${m.c}">${icon(m.icon)}<span class="launch-chip-label">${esc(m.name)}</span>${icon(moduleAllowed(id) ? 'chevR' : 'lock')}</a>`).join('');
   }
   return `<section class="launch-recent" aria-label="${title}"><h2>${title}</h2><div class="launch-chips">${chips || `<p class="launch-empty">${agency ? 'Las empresas que abras aparecerán aquí.' : 'Tus últimos módulos aparecerán aquí al comenzar a trabajar.'}</p>`}</div></section>`;
+}
+const AGENCY_LINKS = [
+  ['control', 'agencyControl', 'pie', 'vino', 'Resumen'],
+  ['usuarios', 'agencyTeam', 'team', 'azul', 'Gestión de usuarios'],
+  ['actividad', 'agencyActivity', 'shield', 'seguridad', 'Registro de actividad'],
+  ['accesos', 'agencyAccesos', 'lock', 'seguridad', 'Accesos con código'],
+  ['errores', 'agencyErrores', 'warn', 'seguridad', 'Errores y reportes'],
+  ['consumos', 'agencyConsumos', 'wallet', 'oro', 'Consumos'],
+  ['consolidado', 'agencyConsolidado', 'stocks', 'azul', 'Consolidado'],
+];
+function agencyMobileLinksHtml() {
+  return AGENCY_LINKS.map(([route, view, ic, color, label]) => `<a href="${href('/agencia/' + route)}" ${R.view === view ? 'aria-current="page"' : ''}><span class="mdm-ic" style="--c:var(--mod-${color})">${icon(ic)}</span><span>${label}</span>${icon('chevR')}</a>`).join('');
 }
 function launcherFrame(mode, content) {
   const agency = mode === 'agencia';
@@ -5127,7 +5148,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.34').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.35').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -5771,7 +5792,7 @@ function agenciaPanelFiltrosHtml(accounts) {
 }
 
 /* Conecta barra de búsqueda, estados rápidos, panel lateral y chips. */
-function agenciaFiltrosMounted(root, accounts) {
+function agenciaFiltrosMounted(root, accounts, alFiltrar) {
   const f = AGENCIA_FILTROS;
   const cards = [...root.querySelectorAll('.agency-card[data-id]')];
   const byId = new Map(accounts.map(a => [String(a.id), a]));
@@ -5795,6 +5816,7 @@ function agenciaFiltrosMounted(root, accounts) {
       chipsBar.querySelectorAll('[data-chip-off]').forEach(b => b.onclick = () => { agenciaQuitarChip(b.dataset.chipOff, f); apply(); });
       chipsBar.querySelector('[data-chip-clear]')?.addEventListener('click', () => { Object.assign(f, agenciaFiltrosNuevos(), {estado: f.estado, q: f.q}); apply(); });
     }
+    alFiltrar?.();
   };
   const preview = () => { if (count) { const n = accounts.filter(a => agenciaCoincide(a, work)).length; count.textContent = `${n} ${n === 1 ? 'coincidencia' : 'coincidencias'}`; } };
   const syncDrawer = () => {
@@ -5848,6 +5870,58 @@ function agenciaFiltrosMounted(root, accounts) {
     root.querySelector('#agency-cards-grid')?.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
   });
   marcarEstado(); apply();
+}
+
+function agenciaCarruselMounted(root) {
+  const grid = root.querySelector('#agency-cards-grid');
+  const controls = root.querySelector('[data-agency-carousel]');
+  const prev = controls.querySelector('[data-agency-prev]');
+  const next = controls.querySelector('[data-agency-next]');
+  const mode = controls.querySelector('[data-agency-mode]');
+  const position = controls.querySelector('[data-agency-position]');
+  let cards = [], index = 0;
+  const update = () => {
+    const pager = controls.querySelector('[data-agency-pager]');
+    pager.hidden = grid.classList.contains('is-list') || cards.length < 2;
+    controls.hidden = !cards.length;
+    mode.hidden = cards.length < 2 && !grid.classList.contains('is-list');
+    const value = cards.length ? `${index + 1} de ${cards.length}` : '';
+    if (position.textContent !== value) position.textContent = value;
+    prev.setAttribute('aria-disabled', String(index <= 0));
+    next.setAttribute('aria-disabled', String(index >= cards.length - 1));
+  };
+  const reset = () => {
+    cards = [...grid.querySelectorAll('.agency-card:not([hidden])')];
+    grid.classList.toggle('has-multiple', cards.length > 1);
+    grid.scrollLeft = 0;
+    index = 0;
+    update();
+  };
+  grid.addEventListener('scroll', () => {
+    if (!cards.length || grid.classList.contains('is-list')) return;
+    const left = grid.getBoundingClientRect().left;
+    let nearest = Infinity;
+    cards.forEach((card, i) => {
+      const gap = Math.abs(card.getBoundingClientRect().left - left);
+      if (gap < nearest) { nearest = gap; index = i; }
+    });
+    update();
+  }, {passive: true});
+  const goTo = i => {
+    if (!cards[i]) return;
+    grid.scrollTo({
+      left: grid.scrollLeft + cards[i].getBoundingClientRect().left - grid.getBoundingClientRect().left,
+      behavior: reduced() ? 'instant' : 'smooth',
+    });
+  };
+  prev.onclick = () => goTo(index - 1);
+  next.onclick = () => goTo(index + 1);
+  mode.onclick = () => {
+    const list = grid.classList.toggle('is-list');
+    mode.textContent = list ? 'Ver tarjetas' : 'Ver lista';
+    reset();
+  };
+  return reset;
 }
 
 /* ---------- Aviso de vencimientos y pendientes ---------- */
@@ -11776,6 +11850,13 @@ async function abrirCuentaAgencia(id) {
   try { window.AgoraEntrada?.mostrar(); } catch {} // 2.18.10: la entrada tapa el esqueleto mientras cargan los números de la subcuenta
   return cambiarSubcuenta(id);
 }
+function agenciaConexionesHtml() {
+  return `<div class="ag-conexiones-list"><section class="agency-conn" id="agency-conn" aria-label="Conexión de la agencia" hidden></section>${esMaster() ? '<section class="agency-conn" id="agency-correo" aria-label="Correo de Ágora" hidden></section>' : ''}</div>`;
+}
+function agenciaConexionesMounted(root) {
+  agenciaConexionPintar(root.querySelector('#agency-conn'));
+  agenciaCorreoPintar(root.querySelector('#agency-correo'));
+}
 V.agencia = {
   need: () => Promise.all([cargarAgencia(), cargarActividadAgencia()]),
   render() {
@@ -11785,11 +11866,18 @@ V.agencia = {
     const cards = !accounts ? '<p class="agency-empty" role="status">Cargando las empresas…</p>' : accounts.length ? accounts.map((a, i) => {
       const st = agenciaEstado(a), d = agenciaVence(a);
       const venceCls = d === null ? '' : d < 0 ? 'is-bad' : d <= 7 ? 'is-warn' : d <= AGENCIA_UMBRAL_VENCE ? 'is-soon' : '';
+      const dato = (label, value, cls = '') => `<div><dt>${label}</dt><dd class="${cls}">${esc(value)}</dd></div>`;
       return `<article class="agency-card" data-id="${esc(a.id)}" data-status="${st}" style="--card-order:${i}">
         <div class="agency-card-top"><span class="agency-initial">${agenciaLogoHtml(a)}</span><span class="agency-status agency-status-${st}">${estadoTx[st]}</span></div>
         <h2>${esc(a.nombre || a.name || 'Empresa')}</h2>
         <p>${esc(a.subcuenta || a.name || 'Subcuenta')}</p><p class="agency-industry">${esc(a.rubro || 'Sin rubro')} · ${esc(a.moneda || 'USD')}</p><p class="agency-tipo ${a.perfil ? '' : 'is-vacio'}">${icon('split')}${esc(a.perfil ? perfilTexto(a.perfil, true) : 'Tipo de cuenta sin definir')}</p>
         <div class="agency-meta">${a.codigo ? `<span class="agency-code-badge">${esc(a.codigo)}</span>` : ''}<span>${esc(a.plan || 'Plan sin configurar')}</span>${a.cobroMensual !== null && a.cobroMensual !== undefined ? `<span class="agency-cobro">${esc(agenciaCobroTexto(a))}</span>` : ''}<span>${Number(a.usuarios || 0)} ${Number(a.usuarios) === 1 ? 'usuario' : 'usuarios'}</span>${d !== null ? `<span class="agency-vence ${venceCls}">${esc(agenciaVenceTexto(a))}</span>` : ''}</div>
+        <dl class="agency-mobile-facts">
+          ${dato('Plan', a.plan || 'Sin configurar')}
+          ${dato('Usuarios', NI.format(Number(a.usuarios || 0)))}
+          ${dato('Cobro mensual', agenciaCobroTexto(a))}
+          ${dato('Fecha de corte', a.vence ? agenciaFechaLarga(a.vence) : 'Sin fecha', venceCls)}
+        </dl>
         <div class="agency-actions"><button type="button" class="btn btn-cta" data-agency-open="${esc(a.id)}" ${st === 'activa' ? '' : 'disabled title="Reactívala para entrar"'}>Ir a subcuenta ${icon('chevR')}</button><button type="button" class="btn" data-agency-manage="${esc(a.id)}">Administrar</button></div>
       </article>`;
     }).join('') : '<p class="agency-empty">No hay subcuentas todavía. Crea la primera para comenzar.</p>';
@@ -11797,18 +11885,27 @@ V.agencia = {
     const n = st => (accounts || []).filter(a => agenciaEstado(a) === st).length;
     const filterBar = accounts && accounts.length ? `
       <div class="agency-filter-bar">
-        <div class="agency-search-wrap"><span class="search-in">${icon('search')}<input type="search" id="agency-search-input" placeholder="Buscar por empresa, código, rubro o plan…" autocomplete="off" aria-label="Buscar subcuentas"></span></div>
+        <div class="agency-search-wrap"><span class="search-in">${icon('search')}<input type="search" id="agency-search-input" placeholder="Buscar subcuentas…" autocomplete="off" aria-label="Buscar subcuentas por empresa, código, rubro o plan"></span></div>
         <div class="agency-status-filters" role="group" aria-label="Filtro rápido por estado">
           <button type="button" class="agency-status-btn" data-agency-filter="all">Todas <span class="agency-filter-count">${accounts.length}</span></button>
           <button type="button" class="agency-status-btn" data-agency-filter="activa">Activas <span class="agency-filter-count">${n('activa')}</span></button>
           <button type="button" class="agency-status-btn" data-agency-filter="inactiva">Inactivas <span class="agency-filter-count">${n('inactiva')}</span></button>
           <button type="button" class="agency-status-btn" data-agency-filter="pendiente">Pendientes <span class="agency-filter-count">${n('pendiente')}</span></button>
         </div>
-        <button type="button" class="btn" data-adv-toggle aria-haspopup="dialog">${icon('tune')}<span>Filtros avanzados</span><span class="agency-adv-badge" data-adv-badge hidden>0</span></button>
+        <button type="button" class="btn" data-adv-toggle aria-haspopup="dialog" aria-label="Filtros avanzados">${icon('tune')}<span class="agency-adv-label">Filtros avanzados</span><span class="agency-adv-badge" data-adv-badge hidden>0</span></button>
       </div>
       <div class="agency-active-chips-bar" data-adv-chips hidden></div>
       <p class="agency-filter-empty" id="agency-filter-empty" hidden>No hay subcuentas que coincidan con los filtros.<br><button type="button" class="btn btn-sm" id="agency-filter-reset">Restablecer filtros</button></p>` : '';
-    return launcherFrame('agencia', `<div class="agency-shell"><header class="operations-heading"><p class="operations-eyebrow"><span></span>Administración de Agencia</p><h1>Hola, <em>${esc(name)}</em></h1><p class="operations-lede">Elige una empresa y entra a su espacio de trabajo.</p><p class="launch-summary"><strong>${accounts ? accounts.length : '—'} subcuentas</strong> · Cada empresa con sus usuarios, módulos y datos aparte.</p></header><section aria-labelledby="launch-accounts"><div class="launch-section-heading"><h2 id="launch-accounts">Todas las subcuentas</h2><div class="acts"><button type="button" class="btn" id="agency-export" ${accounts?.length ? '' : 'disabled'}>${icon('download')}Descargar informe</button><button type="button" class="btn btn-cta" data-agency-create ${esMaster() ? '' : 'disabled title="Solo el Master puede crear subcuentas"'}>${icon('plus')}Nueva subcuenta</button></div></div>${filterBar}<div class="agency-grid" id="agency-cards-grid">${cards}</div></section>${accounts?.length ? agenciaPanelFiltrosHtml(accounts) : ''}</div>`);
+    return launcherFrame('agencia', `<div class="agency-shell"><header class="operations-heading"><p class="operations-eyebrow"><span></span>Administración de Agencia</p><h1>Hola, <em>${esc(name)}</em></h1><p class="operations-lede">Elige una empresa y entra a su espacio de trabajo.</p><p class="launch-summary"><strong>${accounts ? accounts.length : '—'} subcuentas</strong> · Cada empresa con sus usuarios, módulos y datos aparte.</p></header><section aria-labelledby="launch-accounts"><div class="launch-section-heading"><h2 id="launch-accounts">Todas las subcuentas</h2><div class="acts"><button type="button" class="btn" id="agency-export" ${accounts?.length ? '' : 'disabled'}>${icon('download')}Descargar informe</button><button type="button" class="btn btn-cta" data-agency-create ${esMaster() ? '' : 'disabled title="Solo el Master puede crear subcuentas"'}>${icon('plus')}Nueva subcuenta</button></div></div>${filterBar}<div class="agency-grid" id="agency-cards-grid">${cards}</div>
+      ${accounts?.length ? `<div class="agency-carousel-controls" data-agency-carousel hidden>
+        <div class="agency-carousel-pager" data-agency-pager><button class="btn" type="button" data-agency-prev aria-label="Subcuenta anterior" aria-controls="agency-cards-grid">${icon('chevL')}</button><span data-agency-position role="status"></span><button class="btn" type="button" data-agency-next aria-label="Subcuenta siguiente" aria-controls="agency-cards-grid">${icon('chevR')}</button></div>
+        <button class="btn" type="button" data-agency-mode aria-controls="agency-cards-grid">Ver lista</button>
+      </div>` : ''}</section>
+      <section class="agency-mobile-tools" aria-labelledby="agency-mobile-tools-title">
+        <h2 id="agency-mobile-tools-title">Funciones de Agencia</h2>
+        ${agenciaConexionesHtml()}
+        <nav class="agency-mobile-links" aria-label="Herramientas de Agencia">${agencyMobileLinksHtml()}</nav>
+      </section>${accounts?.length ? agenciaPanelFiltrosHtml(accounts) : ''}</div>`);
   },
   mounted(root) {
     root.querySelector('#agency-start-tour')?.addEventListener('click', () => agenciaIniciarTour(1));
@@ -11819,7 +11916,15 @@ V.agencia = {
       const a = AGENCY_ACCOUNTS?.find(x => String(x.id) === String(el.dataset.agencyManage));
       if (a) agenciaDetalle(a);
     });
-    if (AGENCY_ACCOUNTS?.length) agenciaFiltrosMounted(root, AGENCY_ACCOUNTS);
+    const tools = root.querySelector('.agency-mobile-tools');
+    if (!tools) return;
+    if (AGENCY_ACCOUNTS?.length) agenciaFiltrosMounted(root, AGENCY_ACCOUNTS, agenciaCarruselMounted(root));
+    agencyToolsObserver = new IntersectionObserver((entries, observer) => {
+      if (!tools.isConnected || !entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      agenciaConexionesMounted(tools);
+    }, {rootMargin: '160px'});
+    agencyToolsObserver.observe(tools);
     if (!store.get('admin_tour_seen') && (esMaster() || esSuperAdmin() || esAdmin())) {
       setTimeout(() => {
         if (R.view === 'agencia' && root.isConnected && !store.get('admin_tour_seen') && !modal) agenciaIniciarTour(1);
@@ -11839,9 +11944,9 @@ V.agencyControl = {
       + (accounts ? agenciaResumenHtml(accounts) : '<p class="agency-empty" role="status">Cargando el resumen…</p>')
       + launcherRecent(true)
       + `<div class="ag-control-row">${agenciaTareasHtml(accounts)}${agenciaSeguridadHtml()}</div>`
-      /* 2.46.0 · Como el colega (pedido del usuario): «Conexión de la agencia» y «Correo de Ágora» salen de Subcuentas y viven aquí. */
+      /* Ambas vistas reutilizan los mismos formularios de Agencia. */
       + `<section class="panel pf-sec ag-conexiones" id="ag-conexiones" aria-labelledby="ag-conexiones-h"><header class="ag-conexiones-h"><h2 id="ag-conexiones-h" class="t-sec">Conexiones de la agencia</h2><p>El token de la agencia (para Consumos) y la subcuenta por la que salen los correos del sistema.</p></header>
-          <div class="ag-conexiones-list"><section class="agency-conn" id="agency-conn" aria-label="Conexión de la agencia" hidden></section>${esMaster() ? '<section class="agency-conn" id="agency-correo" aria-label="Correo de Ágora" hidden></section>' : ''}</div></section>`
+          ${agenciaConexionesHtml()}</section>`
       + `<section class="ag-tools" aria-labelledby="ag-tools-h"><h2 id="ag-tools-h" class="launch-section-label">Herramientas del equipo</h2><div class="ag-tools-grid">
           ${herramienta('/agencia/usuarios', 'team', 'Gestión de usuarios', 'Quién de tu equipo administra la agencia y a qué subcuentas entra.')}
           ${herramienta('/agencia/actividad', 'shield', 'Registro de actividad', 'Todo lo que se ha hecho, con fecha, hora y responsable.')}
@@ -11860,8 +11965,7 @@ V.agencyControl = {
     });
     agenciaSeguridadMounted(root);
     agenciaTareasMounted(root);
-    agenciaConexionPintar(root.querySelector('#agency-conn'));
-    agenciaCorreoPintar(root.querySelector('#agency-correo'));
+    agenciaConexionesMounted(root);
   },
 };
 function agenciaIniciarTour(step = 1) {
@@ -12008,9 +12112,12 @@ V.agencyAccount = {
     const dato = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const logs = (AGENCY_AUDIT_LOGS || []).filter(l => [String(a.id), a.nombre, a.subcuenta, a.codigo].includes(String(l.objeto ?? l.entidad ?? ''))).slice(0, 4);
     const usuarios = Number(a.usuarios || 0), activos = Number(a.usuariosActivos ?? a.usuarios ?? 0);
-    const seccion = (ic, t, desc, cuerpo, acts = '') => `<section class="panel pf-sec">${secH(ic, t, desc, acts)}${cuerpo}</section>`;
+    const seccion = (ic, t, desc, cuerpo, acts = '', mobileOpen = false) => `<section class="panel pf-sec agency-section">
+      <h2 class="agency-section-heading"><button class="agency-section-toggle" type="button" aria-expanded="${mobileOpen}" aria-controls="agency-section-${ic}"><span class="pf-sec-ic">${icon(ic)}</span><span>${t}</span>${icon('chevR')}</button></h2>
+      <div class="agency-section-content" id="agency-section-${ic}">${secH(ic, t, desc, acts)}${cuerpo}</div>
+    </section>`;
     const accion = l => l.accionTexto && !/^[a-z_.]+$/.test(l.accionTexto) ? l.accionTexto : accionLegible(l.accion || l.accionTexto);
-    const contenido = `<div class="pf">${head('Subcuentas', 'Administrar ' + esc(a.nombre || a.name), esc(a.subcuenta || ''), `<a class="btn" href="${href('/agencia')}">${icon('chevL')}Volver a subcuentas</a>`)}
+    const contenido = `<div class="pf agency-account-page">${head('Subcuentas', 'Administrar ' + esc(a.nombre || a.name), esc(a.subcuenta || ''), `<a class="btn" href="${href('/agencia')}">${icon('chevL')}<span class="erp-mobile-back-label">Volver</span><span class="erp-desktop-back-label">Volver a subcuentas</span></a>`)}
       <div class="pf-grid">
         <aside class="panel pf-card" aria-label="Identidad de la subcuenta">
           <div class="pf-avatar pf-avatar-sq">${agenciaLogoHtml(a)}</div>
@@ -12023,12 +12130,12 @@ V.agencyAccount = {
         <div class="pf-main">
           ${seccion('coins', 'Cobros y fecha de corte', 'Lo que te paga esta subcuenta y hasta cuándo tiene la licencia.',
             `<div class="acc-corte ${corteCls}"><span class="acc-corte-ic" aria-hidden="true">${icon('calendar')}</span><div class="acc-corte-tx"><small>Fecha de corte</small><b>${esc(agenciaFechaLarga(a.vence))}</b><span>${esc(a.vence ? agenciaVenceTexto(a) : 'Sin fecha: no recibirás avisos de vencimiento')}</span></div></div>${agenciaCobrosResumenHtml(a)}`,
-            esMaster() ? `<button type="button" class="btn btn-sm btn-cta" data-acc-cobros>${icon('edit')}Editar cobros y corte</button>` : '')}
+            esMaster() ? `<button type="button" class="btn btn-sm btn-cta" data-acc-cobros>${icon('edit')}Editar cobros y corte</button>` : '', true)}
           ${seccion('split', 'Tipo de cuenta', 'Qué tipo de cliente es, qué vende y cómo cobra. Arma su tablero inicial.',
             a.perfil ? `<dl class="acc-datos">${dato('Cliente', esc(perfilEt('tipoCliente', a.perfil.tipoCliente)))}${dato('Vende', esc(perfilEt('negocio', a.perfil.negocio)))}${dato('Cobra', esc(perfilEt('cobro', a.perfil.cobro) + (a.perfil.frecuencia ? ' · ' + (FRECUENCIAS_P.find(x => x[0] === a.perfil.frecuencia)?.[1] || '').toLowerCase() : '')))}${dato('Día de cobro', a.perfil.diaCobro ? 'Día ' + a.perfil.diaCobro : 'Sin día fijo')}${dato('Factura', a.perfil.factura ? 'Sí emite' : 'No emite')}</dl>` : '<p class="pf-text acc-vacio">Todavía no definiste el tipo de cuenta. Defínelo para que su tablero arranque con las cifras correctas.</p>',
             `<button type="button" class="btn btn-sm ${a.perfil ? '' : 'btn-cta'}" data-acc-tipo>${icon('edit')}${a.perfil ? 'Editar tipo' : 'Definir tipo'}</button>`)}
           ${seccion('briefcase', 'Datos de la empresa', 'Cómo se identifica la subcuenta en la agencia y en los informes.',
-            `<dl class="acc-datos">${dato('Empresa', esc(a.nombre || '—'))}${dato('Subcuenta', esc(a.subcuenta || '—'))}${dato('Plan', esc(a.plan || 'Sin plan'))}${dato('Código', esc(a.codigo || '—'))}${dato('Rubro', esc(a.rubro || '—'))}${dato('Moneda', esc(a.moneda || 'USD'))}${a.notas ? `<div class="pf-wide"><dt>Notas</dt><dd>${esc(a.notas)}</dd></div>` : ''}</dl>`,
+            `<dl class="acc-datos">${dato('Empresa', esc(a.nombre || '—'))}${dato('Subcuenta', esc(a.subcuenta || '—'))}${dato('Plan', esc(a.plan || 'Sin plan'))}${dato('Código', esc(a.codigo || '—'))}${dato('Rubro', esc(a.rubro || '—'))}${dato('Moneda', esc(a.moneda || 'USD'))}<div class="agency-only-mobile"><dt>Creada</dt><dd>${esc(a.fechaCreacion || '—')}</dd></div><div class="agency-only-mobile"><dt>Último acceso</dt><dd>${esc(a.ultimoAcceso || 'Sin registros')}</dd></div>${a.notas ? `<div class="pf-wide"><dt>Notas</dt><dd>${esc(a.notas)}</dd></div>` : ''}</dl>`,
             `<button type="button" class="btn btn-sm" data-acc-editar>${icon('edit')}Editar datos</button>`)}
           ${seccion('sidebar', 'Módulos', 'Qué módulos tiene esta subcuenta. Lo apagado aquí no lo ve nadie en ella, ni siquiera desde Personalizar.',
             agenciaModulosResumen(a),
@@ -12049,6 +12156,9 @@ V.agencyAccount = {
   },
   mounted(root) {
     const a = AGENCY_ACCOUNTS?.find(x => String(x.id) === String(R.id)); if (!a) return;
+    root.querySelectorAll('.agency-section-toggle').forEach(button => {
+      button.onclick = () => button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+    });
     root.querySelector('[data-acc-abrir]')?.addEventListener('click', () => abrirCuentaAgencia(a.id));
     root.querySelector('[data-acc-cobros]')?.addEventListener('click', () => agenciaCobrosEditar(a));
     root.querySelector('[data-acc-editar]')?.addEventListener('click', () => agenciaCuentaEditar(a));
@@ -12183,7 +12293,7 @@ Object.values(MODS).forEach(m => { if (m && GRUPOS[m.g] && m.g !== 'general') m.
   if (ME && AGORA_ME && !esSuperAdmin()) await bootEspacio();
   await loadUiTexts();
   const p = path();
-  if (ME && AGORA_ME && esSuperAdmin() && !['/', '/entrar', '/agencia', '/perfil','/agencia/control','/agencia/usuarios','/agencia/actividad','/agencia/consolidado','/agencia/accesos','/agencia/errores','/agencia/textos','/agencia/estudio-ia'].includes(p) && !/^\/agencia\/subcuenta\//.test(p) && !route().unknown && ws?.current()) {
+  if (ME && AGORA_ME && esSuperAdmin() && !['/', '/entrar', '/agencia', '/perfil','/agencia/control','/agencia/usuarios','/agencia/actividad','/agencia/consumos','/agencia/consolidado','/agencia/accesos','/agencia/errores','/agencia/textos','/agencia/estudio-ia'].includes(p) && !/^\/agencia\/subcuenta\//.test(p) && !route().unknown && ws?.current()) {
     const activated = await cambiarSubcuenta(ws.current());
     if (activated) go(p, {replace:true});
     return;

@@ -2102,10 +2102,7 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
     background:color-mix(in srgb,var(--mobile-accent) 7%,var(--surface));padding:8px
   }
   main#app :is(.chart-wrap,.vt-panel,.wg-graf,.vt-card) svg:is(.chart,.vt-chart){display:block;max-width:100%;height:auto}
-  main#app .agency-shell .agency-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  main#app .agency-shell .agency-card{padding:10px;gap:5px;overflow-wrap:anywhere}
-  main#app .agency-shell .agency-card h2{font-size:14.5px}
-  main#app .agency-shell .agency-card :is(.chip,.sc){white-space:normal}
+
 }
 .erp-mobile-back-label{display:none}
 @media(max-width:600px){
@@ -2337,4 +2334,170 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
     grid-column:1/-1;grid-row:2;display:flex;justify-content:flex-end
   }
   #view.ag #contact-record .record-actions .ag-call{align-self:center}
+}
+
+/* Agencia móvil: subcuentas, funciones de agencia y ficha de administración. */
+.agency-carousel-controls, .agency-mobile-facts, .agency-mobile-tools,
+.agency-section-heading, .agency-only-mobile { display: none; }
+
+@media (max-width: 600px) {
+  main#app .launch-layout:has(.agency-account-page) > .launch-content { padding: 0; min-width: 0; }
+  main#app .agency-shell .operations-heading { padding-bottom: 0; margin-bottom: 14px; }
+  .agency-shell .operations-lede, .agency-shell .launch-summary { display: none; }
+  main#app .agency-shell .launch-section-heading { gap: 8px; align-items: flex-start; }
+  .agency-shell .launch-section-heading .acts { flex-wrap: wrap; }
+  .agency-shell :is(.launch-section-heading, .agency-filter-bar) .btn { min-height: 44px; }
+  .agency-shell .agency-filter-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+    margin-bottom: 10px;
+    padding: 9px;
+  }
+  .agency-shell .agency-filter-bar [data-adv-toggle] {
+    grid-area: 1 / 2;
+    position: relative;
+    min-width: 44px;
+    padding-inline: 8px;
+  }
+  .agency-shell .agency-filter-bar .agency-adv-label { display: none; }
+  .agency-shell .agency-adv-badge { position: absolute; top: -4px; right: -4px; }
+  .agency-shell .agency-search-wrap input { min-width: 0; min-height: 44px; font-size: 16px; }
+  .agency-shell .agency-status-filters { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+  main#app .agency-shell .agency-status-btn { min-height: 44px; gap: 4px; padding-inline: 7px; }
+  main#app .agency-shell .agency-status-btn .agency-filter-count { min-width: 15px; padding-inline: 3px; }
+
+  main#app .agency-shell .agency-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  main#app .agency-shell .agency-grid.has-multiple:not(.is-list) {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-block: 2px 6px;
+  }
+  .agency-grid.has-multiple:not(.is-list) > .agency-card { flex: 0 0 calc(100% - 34px); }
+  .agency-grid.has-multiple:not(.is-list)::after { content: ""; flex: 0 0 22px; }
+  main#app .agency-shell .agency-card {
+    padding: 15px;
+    border-radius: 16px;
+    overflow-wrap: anywhere;
+    scroll-snap-align: start;
+    animation: none;
+    transform: none;
+  }
+  main#app .agency-shell .agency-card h2 { font-size: 19px; }
+  .agency-shell .agency-card :is(.agency-meta, .agency-industry) { display: none; }
+  .agency-shell .agency-card .agency-mobile-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+    margin: 12px 0 0;
+    padding-top: 11px;
+    border-top: 1px solid var(--line);
+  }
+  .agency-mobile-facts dt { font-size: 12px; color: var(--muted); }
+  .agency-mobile-facts dd { margin: 2px 0 0; font-size: 13px; font-weight: 700; }
+  .agency-mobile-facts dd.is-warn, .agency-mobile-facts dd.is-soon { color: var(--warn); }
+  .agency-mobile-facts dd.is-bad { color: var(--bad); }
+  main#app .agency-shell .agency-actions { margin-top: auto; padding-top: 14px; gap: 6px; }
+  main#app .agency-shell .agency-actions .btn { min-height: 44px; padding-inline: 9px; }
+
+  .agency-carousel-controls:not([hidden]), .agency-carousel-pager:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .agency-carousel-controls { margin-top: 6px; }
+  .agency-carousel-pager { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .agency-carousel-controls .btn { min-height: 44px; }
+  .agency-carousel-pager .btn { width: 44px; padding: 0; justify-content: center; }
+  .agency-carousel-pager .btn[aria-disabled="true"] { opacity: .48; cursor: default; }
+  .agency-carousel-controls [data-agency-mode] { margin-left: auto; }
+
+  .agency-mobile-tools { display: block; margin-top: 24px; }
+  .agency-mobile-tools > h2 { margin: 0 0 10px; font: 700 17px/1.3 var(--font-display); }
+  .agency-mobile-tools .agency-conn {
+    display: flex;
+    margin-bottom: 8px;
+    padding: 12px;
+    gap: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .agency-mobile-tools .agency-conn[hidden] { display: none; }
+  .agency-mobile-tools .agency-conn-acts .btn { flex: initial; min-height: 44px; }
+  .agency-mobile-links { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .agency-mobile-links > a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 9px;
+    align-items: center;
+    min-height: 48px;
+    padding: 7px 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    color: var(--ink);
+    font-weight: 650;
+    text-decoration: none;
+  }
+  .agency-mobile-links > a > .ic { width: 15px; color: var(--muted); }
+
+  main#app .agency-account-page .mod-h { display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 10px; }
+  main#app .agency-account-page .mod-h .acts { display: flex; }
+  main#app .agency-account-page .mod-h .acts .btn { min-height: 44px; }
+  .agency-account-page .mod-h :is(.t-label, .lede), .agency-account-page .pf-card .pf-meta { display: none; }
+  main#app .agency-account-page .pf-grid, main#app .agency-account-page .pf-main { gap: 9px; }
+  main#app .agency-account-page .pf-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 2px 11px;
+    text-align: left;
+    padding: 14px;
+  }
+  .agency-account-page .pf-card .pf-avatar { grid-row: span 3; width: 54px; height: 54px; margin: 0; }
+  .agency-account-page .pf-card :is(.pf-name, .pf-mail, .pf-role) { grid-column: 2; margin: 0; overflow-wrap: anywhere; }
+  .agency-account-page .pf-card .pf-photo-acts { grid-column: 1 / -1; margin: 10px 0 0; }
+  .agency-account-page .pf-card .btn { min-height: 44px; }
+  .agency-account-page .agency-only-mobile { display: block; }
+  main#app .agency-account-page .agency-section { padding: 0; }
+  .agency-section-heading { display: block; margin: 0; }
+  .agency-section-toggle {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 54px;
+    padding: 9px 13px;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: var(--ink);
+    font: 700 15px/1.25 var(--font-display);
+    text-align: left;
+    cursor: pointer;
+  }
+  .agency-section-toggle .pf-sec-ic { width: 32px; height: 32px; border-radius: 9px; }
+  .agency-section-toggle .pf-sec-ic .ic, .agency-section-toggle > .ic { width: 16px; height: 16px; }
+  .agency-section-toggle[aria-expanded="true"] > .ic { transform: rotate(90deg); }
+  .agency-section-heading:has([aria-expanded="false"]) + .agency-section-content { display: none; }
+  .agency-section-content { padding: 0 13px 13px; overflow-wrap: anywhere; }
+  .agency-section-content .pf-sec-h { margin: 0 0 9px; gap: 8px; }
+  .agency-section-content .pf-sec-h:not(:has(p, .pf-sec-acts)),
+  .agency-section-content .pf-sec-h > .pf-sec-ic,
+  .agency-section-content .pf-sec-tx h2 { display: none; }
+  .agency-section-content .pf-sec-tx p { margin: 0; }
+  .agency-section-content .pf-sec-acts { padding-left: 0; }
+  .agency-section-content .btn { min-height: 44px; }
+}
+
+@media (max-width: 360px) {
+  main#app .agency-shell .agency-card { padding: 12px; }
 }
