@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.38 · Funciones de Agencia en móvil.** Los accesos miden al menos 64 px de alto con rótulos de 16 px e iconos de 36 px. Los botones de Correo y Token miden al menos 52 px. Se conservan los SVG y los 12 px entre accesos. `tests/agencia-movil.py` verifica las medidas y el ancho de 320 px.
+
 - **2.46.37 · Agencia móvil.** «Ver lista» y «Ver tarjetas» reutilizan la entrada `launch-in` de Ágora durante 350 ms. El cambio es inmediato con «Reducir movimiento». `tests/agencia-movil.py` verifica la transición en ambos sentidos y la preferencia del dispositivo. Ver la [guía de Agencia móvil](../docs/DESIGN.md#agencia-móvil).
 
 - **2.46.36 · Agencia móvil.** La lupa despliega el buscador de Subcuentas, le da foco y conserva la consulta al cerrar. Los accesos de Funciones de Agencia quedan separados por 12 px.

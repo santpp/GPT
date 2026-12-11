@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.38 · Agencia móvil.** Los accesos a las herramientas y los botones de correo y token ahora son más grandes. Los rótulos y los iconos también ganan tamaño.
+
 - **2.46.37 · Agencia móvil.** El cambio entre lista y tarjetas ahora tiene una transición suave.
 
 - **2.46.36 · Agencia móvil.** Abre el buscador de Subcuentas desde la lupa. Los accesos debajo de las tarjetas tienen más espacio entre sí.

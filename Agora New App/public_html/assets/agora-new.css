@@ -2426,33 +2426,44 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   .agency-carousel-controls [data-agency-mode] { margin-left: auto; }
 
   .agency-mobile-tools { display: block; margin-top: 24px; }
-  .agency-mobile-tools > h2 { margin: 0 0 10px; font: 700 17px/1.3 var(--font-display); }
+  .agency-mobile-tools > h2 { margin: 0 0 12px; font: 700 20px/1.3 var(--font-display); }
   .agency-mobile-tools .agency-conn {
     display: flex;
-    margin-bottom: 8px;
-    padding: 12px;
-    gap: 10px;
+    margin-bottom: 12px;
+    padding: 16px;
+    gap: 12px;
     border: 1px solid var(--line);
     background: var(--surface);
   }
   .agency-mobile-tools .agency-conn[hidden] { display: none; }
-  .agency-mobile-tools .agency-conn-acts .btn { flex: initial; min-height: 44px; }
+  .agency-mobile-tools .agency-conn-ic { width: 44px; height: 44px; }
+  .agency-mobile-tools .agency-conn-tx b { font-size: 17px; }
+  .agency-mobile-tools .agency-conn-tx > span { font-size: 14px; }
+  .agency-mobile-tools .agency-conn-tx > span b { font-size: inherit; }
+  .agency-mobile-tools .agency-conn-acts .btn {
+    flex: initial;
+    min-height: 52px;
+    padding-inline: 16px;
+    font-size: 14px;
+  }
   .agency-mobile-links { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
   .agency-mobile-links > a {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 9px;
+    gap: 12px;
     align-items: center;
-    min-height: 48px;
-    padding: 7px 12px;
+    min-height: 64px;
+    padding: 10px 14px;
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 14px;
     color: var(--ink);
-    font-weight: 650;
+    font: 650 16px/1.3 var(--font-text);
     text-decoration: none;
   }
-  .agency-mobile-links > a > .ic { width: 15px; color: var(--muted); }
+  .agency-mobile-links .mdm-ic { width: 36px; height: 36px; border-radius: 10px; }
+  .agency-mobile-links .mdm-ic .ic, .agency-mobile-links > a > .ic { width: 18px; height: 18px; }
+  .agency-mobile-links > a > .ic { color: var(--muted); }
 
   main#app .agency-account-page .mod-h { display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 10px; }
   main#app .agency-account-page .mod-h .acts { display: flex; }

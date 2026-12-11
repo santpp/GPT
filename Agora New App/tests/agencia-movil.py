@@ -132,11 +132,22 @@ with sync_playwright() as pw:
     expect(correo).to_be_visible(timeout=10000)
     assert tools.bounding_box()['y'] >= grid.bounding_box()['y'] + grid.bounding_box()['height']
     links = page.locator('.agency-mobile-links > a')
+    for link in links.all():
+        assert link.bounding_box()['height'] >= 64
+        expect(link).to_have_css('font-size', '16px')
+        expect(link.locator('.mdm-ic')).to_have_css('width', '36px')
+    for button in (token, correo):
+        assert button.bounding_box()['height'] >= 52
+    page.set_viewport_size({'width': 320, 'height': 820})
+    sin_desborde(page)
+    page.set_viewport_size({'width': 390, 'height': 850})
     first, second = (links.nth(i).bounding_box() for i in range(2))
     assert round(second['y'] - first['y'] - first['height']) == 12
     sin_desborde(page)
     tools.evaluate('(e) => e.scrollIntoView({block:"start"})')
     captura(page, 'funciones.png')
+    links.first.evaluate('(e) => e.scrollIntoView({block:"start"})')
+    captura(page, 'accesos.png')
     token.click()
     expect(page.get_by_label('Token de agencia')).to_be_visible()
     page.get_by_role('button', name='Cancelar', exact=True).click()

@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.38 · Agencia móvil (usuario, 11 dic).** Se amplían los accesos completos a herramientas y los botones de conexión y correo. Las medidas quedan en la guía de diseño.
+
 - **2.46.37 · Agencia móvil (usuario, 11 dic).** Ver lista y Ver tarjetas reutilizan la animación de entrada `launch-in` en ambos sentidos y respetan la preferencia del dispositivo de reducir el movimiento.
 
 - **2.46.36 · Agencia móvil (usuario, 11 dic).** El buscador se despliega desde la lupa para aprovechar el espacio. Plegarlo mantiene el filtro y señala que hay una consulta activa. Los accesos de Agencia tienen mayor separación.
