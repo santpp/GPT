@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.50 · Cabecera móvil.** Más espacio entre la campana de notificaciones y Atenea.
+
 - **2.46.49 · Barra móvil.** Ventas abre su submódulo y Más da acceso a Oportunidades y al resto de herramientas.
 
 - **2.46.48 · Ventas y Conversaciones.** El alta manual funciona con Ventas activo y Migración apagada. Conversaciones mantiene el contador al buscar y filtrar. El icono de llamada queda visible mientras se carga la ficha. El chat y los menús de Atenea, Tú y «+» usan transiciones de Ágora.

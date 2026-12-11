@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.50 · Cabecera móvil (usuario, 11 dic).** La campana y Atenea quedan separadas por 16 px, incluido el globo de notificaciones.
+
 - **2.46.49 · Barra móvil (usuario, 11 dic).** Ventas reemplaza el acceso directo a Oportunidades. Más reutiliza el menú Inicio y recupera el foco al cerrar con Escape.
 
 - **2.46.48 · Ventas y Conversaciones (usuario, 11 dic).** La lectura del esquema de la venta es compartida con Migración. Una creación manual de una sola fila en Ventas exige permiso de creación en Ventas. El listado invalida su caché después de guardar. El contador de Bandeja usa el índice dentro del alcance del usuario al listar, recibir pulsos o marcar leído. La ficha y el chat conservan los botones de llamada durante la espera y al fallar la consulta de datos.

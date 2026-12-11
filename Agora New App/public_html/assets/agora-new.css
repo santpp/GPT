@@ -2665,6 +2665,7 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 .pf-you .pf-you-links .ic:last-child { color: var(--muted); }
 @media (max-width: 760px) {
   #tb .tb-you { display: none; }
+  #tb .tb-notif + .tb-ath { margin-inline-start: 12px; }
   #tabbar a[data-nav-profile], #tabbar a.tab-mod { min-height: 44px; }
   .pf-you .pf-card { padding: 14px 14px 22px; border: 0; background: transparent; box-shadow: none; }
   .pf-you .pf-card .pf-avatar { width: 104px; height: 104px; margin-inline: auto; }

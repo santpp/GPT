@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.50 · Cabecera móvil.** Se amplía la separación entre la campana de notificaciones y Atenea a 16 px.
+
 - **2.46.49 · Barra móvil.** En subcuenta, Inicio, Conversaciones, Ventas, Tú y Más. Ventas va a `/ventas`. Más abre el menú existente de módulos, incluido Oportunidades.
 
 - **2.46.48 · Ventas y Conversaciones.** «Agregar manual» lee sus campos y guarda una venta con los permisos de Ventas. La carga masiva sigue requiriendo Migración. El listado se actualiza al guardar. El globo de Conversaciones usa los no leídos del índice de la subcuenta dentro del alcance del usuario. Mantiene esa cifra al filtrar y la actualiza al marcar leído. El marcador del chat y de la ficha permanece visible durante la carga y si la ficha falla. El chat y sus menús reutilizan transiciones de Ágora.
