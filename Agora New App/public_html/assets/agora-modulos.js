@@ -2086,7 +2086,7 @@
     .find(value => value && !/^contacto(?: sin nombre)?$/i.test(value)) || "";
   var name = (c) => contactName(c) || "Contacto sin nombre";
   var initials = (c) => name(c).split(/\s+/).slice(0, 2).map((s) => [...s][0]).join("").toUpperCase();
-  function chatPhoto(contact) {
+  function contactPhoto(contact) {
     for (const candidate of [contact?.profilePhoto, contact?.profilePicture, contact?.contactPhoto]) {
       if (typeof candidate !== "string" || candidate.length > 2048) continue;
       try {
@@ -2096,6 +2096,32 @@
       } catch {}
     }
     return "";
+  }
+  const contactAvatarPhotos = new Map();
+  ["agora:logout", "agora:account-changing"].forEach(event =>
+    window.addEventListener(event, () => contactAvatarPhotos.clear()));
+  function contactAvatar(contact, classes = "", lazy = false) {
+    const id = contact.contactId ?? contact.id;
+    const key = id ? JSON.stringify([workspace.current(), id]) : null;
+    const photo = contactPhoto(contact);
+    if (key && photo) contactAvatarPhotos.set(key, photo);
+    const url = photo || contactAvatarPhotos.get(key) || "";
+    return `<span class="avatar contact-avatar ${classes}" aria-hidden="true" data-avatar-url="${esc7(url)}"${lazy ? " data-avatar-lazy" : ""}><span>${esc7(initials(contact))}</span></span>`;
+  }
+  function loadContactAvatars(root) {
+    root.querySelectorAll(".contact-avatar[data-avatar-url]").forEach(avatar => {
+      const url = avatar.dataset.avatarUrl;
+      delete avatar.dataset.avatarUrl;
+      if (!url) return;
+      const image = new Image();
+      image.alt = "";
+      image.referrerPolicy = "no-referrer";
+      if (avatar.hasAttribute("data-avatar-lazy")) image.loading = "lazy";
+      image.onload = () => avatar.classList.add("has-photo");
+      image.onerror = () => image.remove();
+      image.src = url;
+      avatar.append(image);
+    });
   }
   var when = (value) => {
     if (!value) return "";
@@ -2214,7 +2240,8 @@
         const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
         listPage = Math.min(listPage, pageCount - 1);
         const shown = phone.matches ? visible.slice(listPage * pageSize, (listPage + 1) * pageSize) : visible;
-        $("#live-list").innerHTML = shown.map((c) => `<button class="conversation-item live-conversation ${selected?.id === c.id ? "selected" : ""}${recordatorios.has(c.id) ? " con-rec" : ""}" data-live-id="${esc7(c.id)}" data-unread="${Number(c.unreadCount) > 0}" aria-label="Abrir conversación de ${esc7(name(c))}" aria-pressed="${selected?.id === c.id}"><span class="avatar">${esc7(initials(c))}</span><span class="conversation-info"><header><strong>${esc7(name(c))}</strong><time title="${esc7(date(c.lastMessageDate))}">${esc7(when(c.lastMessageDate))}</time></header><p>${esc7(c.lastMessageBody || "Sin vista previa")}</p><footer><span class="channel">${channelChip(c.lastMessageType)}</span>${recordatorioDe(c.id) ? `<span class="rec-chip" title="Recordatorio de seguimiento">${esc7(cuandoTexto(recordatorioDe(c.id).at))}</span>` : ""}${filter === "waiting" && stamp(c) ? `<span class="waiting${Date.now() - stamp(c) > 36e5 ? " late" : ""}">Espera ${waited(c)}</span>` : c.lastMessageDirection === "inbound" ? '<span class="waiting live-phone-state">Por responder</span>' : ""}${Number(c.unreadCount) > 0 ? `<b class="unread">${Number(c.unreadCount)}<span class="sr-only"> pendientes</span></b>` : ""}</footer>${team ? `<small class="live-assignee${c.assignedTo ? "" : " none"}">${c.assignedTo ? `Responsable: ${esc7(team[c.assignedTo] || "otra persona del equipo")}` : "Sin asignar"}</small>` : ""}</span></button>`).join("") || (listLoading ? skeleton("list", 7) : listFailed ? "" : '<p class="empty">No hay conversaciones con este filtro.</p>');
+        $("#live-list").innerHTML = shown.map((c) => `<button class="conversation-item live-conversation ${selected?.id === c.id ? "selected" : ""}${recordatorios.has(c.id) ? " con-rec" : ""}" data-live-id="${esc7(c.id)}" data-unread="${Number(c.unreadCount) > 0}" aria-label="Abrir conversación de ${esc7(name(c))}" aria-pressed="${selected?.id === c.id}">${contactAvatar(c, "", true)}<span class="conversation-info"><header><strong>${esc7(name(c))}</strong><time title="${esc7(date(c.lastMessageDate))}">${esc7(when(c.lastMessageDate))}</time></header><p>${esc7(c.lastMessageBody || "Sin vista previa")}</p><footer><span class="channel">${channelChip(c.lastMessageType)}</span>${recordatorioDe(c.id) ? `<span class="rec-chip" title="Recordatorio de seguimiento">${esc7(cuandoTexto(recordatorioDe(c.id).at))}</span>` : ""}${filter === "waiting" && stamp(c) ? `<span class="waiting${Date.now() - stamp(c) > 36e5 ? " late" : ""}">Espera ${waited(c)}</span>` : c.lastMessageDirection === "inbound" ? '<span class="waiting live-phone-state">Por responder</span>' : ""}${Number(c.unreadCount) > 0 ? `<b class="unread">${Number(c.unreadCount)}<span class="sr-only"> pendientes</span></b>` : ""}</footer>${team ? `<small class="live-assignee${c.assignedTo ? "" : " none"}">${c.assignedTo ? `Responsable: ${esc7(team[c.assignedTo] || "otra persona del equipo")}` : "Sin asignar"}</small>` : ""}</span></button>`).join("") || (listLoading ? skeleton("list", 7) : listFailed ? "" : '<p class="empty">No hay conversaciones con este filtro.</p>');
+        loadContactAvatars(listEl);
         const pager = $("#live-phone-pages");
         pager.hidden = !phone.matches || (pageCount === 1 && !hasMore);
         if (!pager.hidden) {
@@ -2752,7 +2779,7 @@
       }, contactProfile = function(profile2, labels = {}, opportunities = null, activity = null, editor = {}) {
         const details = [["Teléfono", profile2.phone], ["Correo", profile2.email], ["Empresa", profile2.companyName], ["Sitio web", profile2.website], ["Fuente", profile2.source], ["Responsable", profile2.assignedName], ["Última actividad", date(profile2.lastActivity)], ["Alta", date(profile2.dateAdded)], ["Nacimiento", profile2.dateOfBirth], ["Zona horaria", profile2.timezone], ["Dirección", profile2.address], ["No contactar", profile2.dnd ? "Sí" : null]].filter(([, value]) => value);
         const phone = String(profile2.phone || "").replace(/[^0-9+]/g, "");
-        return `<header class="live-profile-header"><div class="lp-quien"><span class="avatar" aria-hidden="true">${esc7(String(profile2.name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase())}</span><div><h2>${esc7(profile2.name)}</h2><p>${esc7(profile2.phone || profile2.email || "Sin datos de contacto")}</p></div></div>${contactCallLink(profile2)}<div class="live-profile-controls">${profile2.canEdit ? '<button id="live-edit-contact">Editar</button>' : ""}<button id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header><p id="live-profile-status" role="status"></p>${profile2.email ? `<div class="live-profile-actions"><a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">Escribir por correo</a></div>` : ""}<div class="live-profile-details">${details.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}</div><div class="section-label">Etiquetas</div><div class="live-profile-tags" tabindex="-1">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${(() => {
+        return `<header class="live-profile-header"><div class="lp-quien">${contactAvatar(profile2)}<div><h2>${esc7(profile2.name)}</h2><p>${esc7(profile2.phone || profile2.email || "Sin datos de contacto")}</p></div></div>${contactCallLink(profile2)}<div class="live-profile-controls">${profile2.canEdit ? '<button id="live-edit-contact">Editar</button>' : ""}<button id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header><p id="live-profile-status" role="status"></p>${profile2.email ? `<div class="live-profile-actions"><a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">Escribir por correo</a></div>` : ""}<div class="live-profile-details">${details.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}</div><div class="section-label">Etiquetas</div><div class="live-profile-tags" tabindex="-1">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${(() => {
           const filled2 = asList6(profile2.customFields).filter((field) => field.value !== "" && field.value != null);
           return filled2.length ? groupByFolder(filled2, editor.directory ? editor.directory() : []).map((g) => `<div class="folder-title">${esc7(g.title)}</div>` + g.items.map((field) => `<div><span>${esc7(labels[field.id] || field.label)}</span><strong>${esc7(field.value)}</strong></div>`).join("")).join("") : '<span class="muted">Sin campos con valor</span>';
         })()}</div><div class="section-label">Oportunidad activa</div><div class="live-profile-opportunities">${opportunitySection(opportunities, editor)}</div><div class="live-profile-activity">${activitySection(activity, editor.activityNotice)}</div>`;
@@ -2776,7 +2803,7 @@
         $("#live-messages").innerHTML = `
           <header class="live-chat-header">
             <button type="button" id="live-back" aria-label="Volver a conversaciones" title="Volver a conversaciones">${UI_ICONS.back}<span class="live-back-text">Volver</span></button>
-            <div class="live-chat-identity"><span class="avatar live-chat-avatar" aria-hidden="true"><span>${esc7(initials(c))}</span></span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div></div>
+            <div class="live-chat-identity">${contactAvatar(c, "live-chat-avatar")}<div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div></div>
             ${contactCallLink(null, "live-call")}
             <button type="button" id="live-tags-shortcut" aria-label="Etiquetas del contacto" title="Etiquetas del contacto" aria-controls="live-contact-panel">${UI_ICONS.tag}</button>
             <button type="button" id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button>
@@ -2808,7 +2835,7 @@
           resizeChat();
         };
         arrangeChat();
-        paintChatAvatar(c);
+        loadContactAvatars(header);
         const moreActions = $(".live-chat-more"), moreToggle = moreActions.querySelector("summary");
         moreActions.addEventListener("keydown", e => {
           if (e.key !== "Escape" || !moreActions.open) return;
@@ -3469,7 +3496,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.43");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.44");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;
@@ -3658,35 +3685,25 @@
         if (details) details.open = true;
         target.focus();
       }
-      function paintChatAvatar(conversation, contact) {
-        const avatar = $(".live-chat-avatar");
-        if (!avatar) return;
-        const url = chatPhoto(contact) || chatPhoto(conversation);
-        avatar.firstElementChild.textContent = initials(conversation);
-        if (!url || avatar.dataset.photo === url) return;
-        avatar.dataset.photo = url;
-        avatar.querySelector("img")?.remove();
-        avatar.firstElementChild.hidden = false;
-        const image = new Image();
-        image.alt = "";
-        image.referrerPolicy = "no-referrer";
-        image.onload = () => {
-          if (avatar.dataset.photo !== url || !avatar.isConnected) return;
-          avatar.firstElementChild.hidden = true;
-          avatar.append(image);
-        };
-        image.src = url;
-      }
       function syncChatContact(conversation, contact) {
         syncChatCall(contact);
-        const freshName = contact?.id === conversation.contactId ? contactName(contact) : "";
-        paintChatAvatar(conversation, contact);
-        if (!freshName || freshName === name(conversation)) return;
-        conversation.contactName = freshName;
-        for (const item of conversations) if (item.contactId === conversation.contactId) item.contactName = freshName;
-        const title = $("#live-messages h2");
-        if (title) title.textContent = freshName;
-        paintChatAvatar(conversation, contact);
+        if (!contact || contact.id !== conversation.contactId) return;
+        const freshName = contactName(contact);
+        const photo = contactPhoto(contact);
+        const renamed = freshName && freshName !== name(conversation);
+        const newPhoto = photo && photo !== contactPhoto(conversation);
+        if (!renamed && !newPhoto) return;
+        for (const item of [conversation, ...conversations]) {
+          if (item.contactId !== conversation.contactId) continue;
+          if (renamed) item.contactName = freshName;
+          if (newPhoto) item.profilePhoto = photo;
+        }
+        const headline = $(".live-chat-identity");
+        if (headline) {
+          if (renamed) headline.querySelector("h2").textContent = freshName;
+          headline.querySelector(".live-chat-avatar").outerHTML = contactAvatar(conversation, "live-chat-avatar");
+          loadContactAvatars(headline);
+        }
         list();
       }
       async function loadContact(c, version) {
@@ -3761,6 +3778,7 @@
               return;
             }
             panel2.innerHTML = contactProfile(data.contact, labels, opportunities, activity, editor);
+            loadContactAvatars(panel2);
             saveFeedback(panel2.querySelector("#live-profile-status"), contactNotice, "success");
             bind();
             focusProfileShortcut();
@@ -4144,7 +4162,6 @@
 
   // agora/contacts.js
   var esc8 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  var initials2 = (name2) => String(name2 || "·").split(/\s+/).slice(0, 2).map((part) => [...part][0] || "").join("").toUpperCase() || "··";
   var asList4 = (value) => Array.isArray(value) ? value : [];
   async function request3(path, method = "GET", body = null) {
     const csrf2 = method !== "GET" ? workspace.me?.csrf || "" : "";
@@ -4161,7 +4178,7 @@
   var DETAILS = [["email", "Correo"], ["phone", "Teléfono"], ["companyName", "Empresa"], ["website", "Sitio web"], ["address", "Dirección"], ["country", "País"], ["timezone", "Zona horaria"], ["source", "Fuente"], ["dateOfBirth", "Fecha de nacimiento"], ["assignedName", "Responsable"]];
   async function renderContacts(container){
     /* Ágora Mobile 1.10.14 · nombres de este paquete */
-    const esc=esc8,initials=initials2,asList=asList4,request=request3;
+    const esc=esc8,asList=asList4,request=request3;
     const instance=Symbol();container.agoraViewInstance=instance;
     const active=()=>container.agoraViewInstance===instance&&container.dataset.view==='contacts';
     const connection=workspace.current();
@@ -4181,7 +4198,7 @@
 
     function rows(items){
       return items.map(c=>`<button class="record-row${c.id===selected?' selected':''}" data-contact="${esc(c.id)}" role="listitem">
-        <span class="avatar olive">${esc(initials(c.name))}</span>
+        ${contactAvatar(c, "olive", true)}
         <span class="record-row-text"><strong>${esc(c.name)}</strong><small>${esc(c.email||c.phone||c.companyName||'Sin datos de contacto')}</small>${asList(c.tags).length?`<span class="record-row-tags">${c.tags.slice(0,3).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span>`:''}</span>
       </button>`).join('');
     }
@@ -4211,6 +4228,7 @@
         ? `<nav class="erp-mobile-pages" aria-label="Páginas de contactos"><button type="button" class="btn" id="contact-prev" ${phonePage?'':'disabled'}>Anterior</button><span>${shown.length?`${start+1}–${end}`:''}</span><button type="button" class="btn" id="contact-more" ${localNext||data.hasMore?'':'disabled'}>Siguiente</button></nav>`
         : !phone.matches&&data.hasMore?'<button type="button" class="live-more" id="contact-more">Ver más</button>':'';
       $('#contact-results').innerHTML=rows(phone.matches?shown.slice(start,end):shown)+pages;
+      loadContactAvatars($('#contact-results'));
       bindRows();
       const prev=$('#contact-prev'), more=$('#contact-more');
       if(prev)prev.onclick=()=>{phonePage--;paint(data,search);$('#contact-results').scrollIntoView({block:'start'})};
@@ -4364,7 +4382,7 @@
         :'<span class="muted">Sin campos con valor</span>'; // Agora New App 2.24.0: sin repetir el título
       panel.innerHTML=`<header class="record-header">
         <button class="mobile-back" id="record-back" aria-label="Volver a la lista">←</button>
-        <span class="avatar olive">${esc(initials(contact.name))}</span>
+        ${contactAvatar(contact, "olive")}
         <div><h2>${esc(contact.name)}</h2><p>${esc(contact.email||contact.phone||'Sin datos de contacto')}</p></div>
         <div class="record-actions">${contactCallLink(contact)}${canWrite()?'<button class="primary" id="record-message">Enviar mensaje</button>':''}${canWrite()&&window.agoraGanar?'<button class="secondary" id="record-win">¿Venta ganada?</button>':''}${record.canEdit?'<button class="secondary" id="record-edit">Editar ficha</button>':''}</div>
        </header>
@@ -4378,6 +4396,7 @@
        <div class="record-ops-sec"><div class="section-label">Oportunidades</div><div class="live-profile-opportunities" id="record-ops">${opsHtml()}</div></div>
        <div class="record-notas-sec"><div class="section-label">Observaciones</div><div id="record-notas">${notasHtml()}</div></div>
        <p id="record-status" class="live-feedback" role="status"></p>`;
+      loadContactAvatars(panel);
       saveFeedback(panel.querySelector('#record-save-status'),contactNotice,'success');
       pintarOps();pintarNotas();
       panel.querySelector('#record-back').onclick=async()=>{

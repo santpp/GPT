@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.43 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.44 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -146,7 +146,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 
 ### Conversaciones
 
-- **Cabecera.** En móvil y escritorio, Volver e identidad van antes de Llamar, Etiquetas y Ficha. Usa la foto si la integración entrega una URL compatible. Si falta o no carga, muestra las iniciales. «Ampliar la conversación» aparece solo en la cabecera de escritorio.
+- **Cabecera.** En móvil y escritorio, Volver e identidad van antes de Llamar, Etiquetas y Ficha. La cabecera del chat y las listas de conversaciones y contactos usan el mismo avatar circular. Si hay una foto compatible, se muestra. Si falta o no carga, se muestran las iniciales. «Ampliar la conversación» aparece solo en la cabecera de escritorio.
 - **Compositor.** «Usar plantilla» va a la izquierda cuando el canal es WhatsApp. Le siguen el selector de canal, que mide al menos 44 px en móvil, y «+» a la derecha. El tutorial de Bandeja señala sus posiciones. El menú da acceso a notas, venta ganada, lead perdido y recordatorio. El recordatorio vencido se muestra en un modal del chat con «Reprogramar» y «Volver al chat». El aviso de las 24 horas indica el canal cuyo plazo venció y cómo continuar. Los SMS históricos se consultan desde Todas.
 
 ### Agencia móvil

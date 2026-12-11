@@ -26,11 +26,18 @@ with sync_playwright() as pw:
         workspace = me['activeTenantId']
         tour_key = f'agora.tutorial.{me["user"]["id"]}.bandeja'
         context.add_init_script(f"localStorage.setItem({json.dumps(tour_key)}, '1');"
+                                f"localStorage.setItem({json.dumps(tour_key.replace('.bandeja', '.contactos'))}, '1');"
                                 "localStorage.setItem('agora.tutorial.auto', '1');")
         context.route(PHOTO, lambda route: route.fulfill(content_type='image/svg+xml', body=SVG))
         page = context.new_page()
         page.goto(BASE + '/bandeja')
         page.locator('#ag-entrada').wait_for(state='hidden', timeout=25000)
+        inbox_photo = page.locator('[data-live-id="c0"] .contact-avatar.has-photo img')
+        expect(inbox_photo).to_have_attribute('src', PHOTO, timeout=15000)
+        expect(inbox_photo).to_have_attribute('loading', 'lazy')
+        if OUT and width == 390:
+            Path(OUT).mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(Path(OUT) / 'lista-conversaciones.png'))
         page.locator('[data-live-id="c0"]').click()
         tour = page.get_by_role('dialog', name='Tutorial', exact=True)
         expect(tour.get_by_role('heading', name='Más acciones en el chat')).to_be_visible(timeout=15000)
@@ -126,5 +133,16 @@ with sync_playwright() as pw:
         expect(tour).to_be_hidden()
         expect(header.locator('.live-chat-avatar > span').first).to_have_text('MO')
         expect(header.locator('.live-chat-avatar img')).to_have_count(0)
+        page.goto(BASE + '/contactos')
+        page.locator('#ag-entrada').wait_for(state='hidden', timeout=25000)
+        search = page.get_by_role('searchbox', name='Buscar contactos')
+        search.fill('Lucía Fernández')
+        contact_photo = page.locator('[data-contact="k0"] .contact-avatar.has-photo img')
+        expect(contact_photo).to_have_attribute('src', PHOTO, timeout=20000)
+        expect(contact_photo).to_have_attribute('loading', 'lazy')
+        if OUT and width == 390:
+            page.screenshot(path=str(Path(OUT) / 'lista-contactos.png'))
+        search.fill('Marcos Ortega')
+        expect(page.locator('[data-contact="k1"] .contact-avatar > span')).to_have_text('MO', timeout=20000)
 
 print('Conversaciones móvil y escritorio: foto e iniciales, cabecera, etiquetas, notas, menú y SMS desactivado.')

@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.44 · Avatar compartido (usuario, 11 dic).** Bandeja, chat y Contactos usan el mismo componente y los datos de foto de la integración. Los listados aprovechan las fichas ya leídas de la misma conexión si la respuesta no trae foto.
+
 - **2.46.43 · Conversaciones (usuario, 11 dic).** Ampliar aparece solo en la cabecera de escritorio. Los recordatorios vencidos del chat usan el modal existente y se pueden reprogramar. La ventana se informa por canal, tomando su última entrada directa del historial cargado.
 
 - **2.46.42 · Conversaciones (usuario, 11 dic).** Plantillas a la izquierda, selector de canal visible y «+» a la derecha en móvil y escritorio. El tutorial de Bandeja se actualiza y ofrece un recorrido breve una vez a quienes ya vieron la guía anterior.

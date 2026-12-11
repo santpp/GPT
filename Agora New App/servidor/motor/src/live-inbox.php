@@ -340,6 +340,7 @@ if($path==='/api/workspace/contacts'&&$method==='GET'){
     try{$dir=new ContactDirectory();$r=$since?$dir->recientes($connection,$search,$membership,$since,$zone,$page):$dir->get($connection,$search,$membership,($_GET['refresh']??'')==='1',$page);
         // Agora New App 2.46.2: los recién creados aparecen aunque la búsqueda de la cuenta todavía no los traiga.
         if(trim((string)$search)===''){try{$r=$dir->conCreados($connection,$r,$membership,null);}catch(Throwable $e){}}
+        $r['items']=ContactProfile::completarFotos((int)$id,$r['items'],'id');
         respond($r);}
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La lista está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
     catch(InvalidArgumentException $e){respond(['error'=>'Escribe un nombre, correo o teléfono válido.'],422);}
@@ -430,6 +431,8 @@ if(in_array($path,['/api/workspace/inbox','/api/ghl/inbox'],true) && $method==='
     if($cursor!==null&&(!is_string($cursor)||!preg_match('/^[0-9]{1,16}$/D',$cursor)))respond(['error'=>'Referencia de página inválida'],422);
     try{
         $feed=(new InboxFeed())->load($connection,$limit,$filters,$membership,$cursor!==null?$cursor:null);
+        require_once __DIR__.'/ContactProfile.php';
+        $feed['items']=ContactProfile::completarFotos((int)$id,$feed['items'],'contactId');
         // Quien ve toda la subcuenta ve también de quién es cada conversación: se envían los nombres del equipo.
         $team=($membership['capabilities']['assignedDataOnly']??false)===true?null:query('SELECT external_user_id AS id,display_name AS name FROM external_users WHERE connection_id=? AND active=TRUE',[$id])->fetchAll(PDO::FETCH_KEY_PAIR);
         if(isset($GLOBALS['motorPuente']['recordatorios']))$feed['reminders']=($GLOBALS['motorPuente']['recordatorios'])();

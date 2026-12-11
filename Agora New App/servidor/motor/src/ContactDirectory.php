@@ -188,6 +188,7 @@ final class ContactDirectory {
             $items[]=[
                 'id'=>$id,
                 'name'=>$name!==''?$name:'Contacto sin nombre',
+                'profilePhoto'=>ContactProfile::foto($contact),
                 'email'=>self::text($contact['email']??null,190),
                 'phone'=>self::text($contact['phone']??null,60),
                 'companyName'=>self::text($contact['companyName']??null,190),

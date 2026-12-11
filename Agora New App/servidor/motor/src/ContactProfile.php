@@ -40,18 +40,10 @@ final class ContactProfile {
             $fields[]=['id'=>$field['id'],'label'=>'Campo personalizado','value'=>$value??''];
         }
         $name=self::nombre($contact);
-        $photo=null;
-        foreach(['profilePhoto','profilePicture','contactPhoto'] as $key){
-            $url=$contact[$key]??null;
-            if(is_string($url)&&strlen($url)<=2048&&str_starts_with($url,'https://')&&filter_var($url,FILTER_VALIDATE_URL)){
-                $photo=$url;
-                break;
-            }
-        }
         return [
             'id'=>$expectedId,'name'=>$name!==''?$name:'Contacto','firstName'=>self::text($contact['firstName']??null,90),'lastName'=>self::text($contact['lastName']??null,90),
             'email'=>self::text($contact['email']??null,190),'phone'=>self::text($contact['phone']??null,60),'companyName'=>self::text($contact['companyName']??null,190),
-            'profilePhoto'=>$photo,'source'=>self::text($contact['source']??null,190),'assignedTo'=>$assigned,'assignedName'=>is_string($assignedName)?$assignedName:null,
+            'profilePhoto'=>self::foto($contact),'source'=>self::text($contact['source']??null,190),'assignedTo'=>$assigned,'assignedName'=>is_string($assignedName)?$assignedName:null,
             'lastActivity'=>self::text($contact['lastActivity']??$contact['dateUpdated']??null,80),'dateAdded'=>self::text($contact['dateAdded']??null,80),
             'timezone'=>self::text($contact['timezone']??null,80),
             // Each part of the address travels on its own so it can be edited;
@@ -64,6 +56,36 @@ final class ContactProfile {
             'address'=>$this->address($contact),'tags'=>array_values(array_unique($tags)),'customFields'=>$fields,
         ];
     }
+    public static function foto(array $contact):?string {
+        foreach(['profilePhoto','profilePicture','contactPhoto'] as $key){
+            $url=$contact[$key]??null;
+            if(is_string($url)&&strlen($url)<=2048&&str_starts_with($url,'https://')&&filter_var($url,FILTER_VALIDATE_URL))return $url;
+        }
+        return null;
+    }
+
+    /** Completa las fotos de los resultados autorizados con fichas ya leídas en esta conexión. */
+    public static function completarFotos(int $connectionId,array $items,string $idKey):array {
+        $missing=[];
+        foreach($items as $item){
+            $id=$item[$idKey]??null;
+            if(is_string($id)&&$id!==''&&self::foto($item)===null)$missing[$id]=$id;
+        }
+        if(!$missing)return $items;
+        $slots=implode(',',array_fill(0,count($missing),'?'));
+        $photos=query("SELECT contact_id,JSON_UNQUOTE(JSON_EXTRACT(payload,'$.profilePhoto')) FROM contact_profile_cache
+            WHERE connection_id=? AND contact_id IN ($slots)",[$connectionId,...array_values($missing)])->fetchAll(PDO::FETCH_KEY_PAIR);
+        foreach($items as &$item){
+            $id=$item[$idKey]??null;
+            if(is_string($id)&&is_string($photos[$id]??null)&&self::foto($item)===null){
+                $photo=self::foto(['profilePhoto'=>$photos[$id]]);
+                if($photo!==null)$item['profilePhoto']=$photo;
+            }
+        }
+        unset($item);
+        return $items;
+    }
+
     /** Birthdays arrive in several published formats; only a plain date is kept. */
     private function birthday(mixed $value):?string {
         $value=self::text($value,40);

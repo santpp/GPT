@@ -36,6 +36,7 @@ POSTS=[{'_id':'post-ig','summary':'Así fue la graduación de la cohorte de octu
 PRUEBA_CONTRATOS=os.getenv('AGORA_TEST_CONTRACT_SEARCH')=='1'
 if os.getenv('AGORA_TEST_CHAT_ACTIONS')=='1':
     CONTACTS['k0']['profilePhoto']='https://scontent.example.fbcdn.net/agora-test-avatar.svg'
+    CONVS[0]['profilePhoto']=CONTACTS['k0']['profilePhoto']
     for msg_id, channel, date_added in [
         ('chat-ig','TYPE_INSTAGRAM','2026-11-13T15:00:00.000Z'),
         ('chat-fb','TYPE_FACEBOOK','2026-11-13T16:00:00.000Z'),
