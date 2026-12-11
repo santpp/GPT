@@ -1,5 +1,7 @@
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.
 
+- **ERP 2.46.45 · Contactos (11 dic).** Seguimiento en escritorio, directorio ampliable en móvil y tutorial actualizado. Pendiente instalar en producción.
+
 - **ERP 2.46.44 · Conversaciones y Contactos (11 dic).** Avatar compartido con foto o iniciales. Pendiente instalar en producción.
 
 - **ERP 2.46.43 · Conversaciones (11 dic).** Cabecera de escritorio, modal de seguimiento y explicación de las 24 horas por canal. Pendiente instalar en producción.

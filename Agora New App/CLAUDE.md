@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.45 · Contactos.** Escritorio muestra columnas fijas de etapa, recordatorio y responsable con filtros sobre los resultados cargados. El motor consulta en bloque hasta 100 oportunidades abiertas y cruza los resultados por contacto y alcance. «Ver más datos» amplía las filas en móvil. El ejecutivo ve solo sus contactos por decisión del servidor. El tutorial se puede repetir desde Ayuda.
+
 - **2.46.44 · Avatar compartido.** Bandeja, chat y Contactos usan `contactAvatar` para mostrar la misma foto e iniciales. Las listas cargan las imágenes al acercarse a la vista. Las respuestas completan las fotos ausentes con fichas ya leídas en esa conexión, sin sumar llamadas a la cuenta por cada fila.
 
 - **2.46.43 · Conversaciones.** «Ampliar la conversación» está en la cabecera de escritorio desde 1001 px. «+» abre el formulario del recordatorio y el aviso aparece en un modal cuando vence el recordatorio del chat activo o se abre un chat con seguimiento vencido. El aviso se muestra una vez por vencimiento durante esa visita a Bandeja y no completa la tarea. Los avisos de 24 horas consideran la última entrada del mismo canal. WhatsApp explica el uso de una plantilla aprobada. Instagram y Messenger explican cómo reabrir la ventana. La foto sigue dependiendo de la URL que devuelva la integración.

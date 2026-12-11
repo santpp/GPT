@@ -16,6 +16,36 @@ final class OpportunityContext {
 
     public function __construct(private readonly GhlGateway $gateway=new GhlGateway(),private readonly ?PipelineDirectory $pipelines=null) {}
 
+    /** A single open-opportunities read enriches this page of authorized contacts. */
+    public function etapasContactos(array $connection,array $ids,array $membership):array {
+        if(!$ids)return ['items'=>[],'partial'=>false];
+        $restricted=($membership['capabilities']['assignedDataOnly']??false)===true;
+        $assignee=$restricted?($membership['external_user_id']??null):null;
+        if($restricted&&!$assignee)return ['items'=>[],'partial'=>false];
+        $directory=$this->pipelines??new PipelineDirectory();
+        $directoryNames=$directory->cached($connection);
+        [$data,$names]=$this->gateway->execute($connection,function(GhlClient $client)use($connection,$assignee,$directory,$directoryNames):array{
+            $data=$client->locationOpportunities($connection['location_id'],null,100,$assignee);
+            return [$data,$directoryNames??$directory->fromClient($client,$connection)];
+        },false,true);
+        $items=$data['opportunities']??null;
+        if(!is_array($items)||!array_is_list($items))throw new RuntimeException('Invalid opportunities response');
+        $allowed=array_fill_keys($ids,true);
+        $latest=[];
+        foreach(array_slice($items,0,100) as $value){
+            $contactId=is_array($value)?self::identifier($value['contactId']??null):null;
+            if($contactId===null||!isset($allowed[$contactId]))continue;
+            $op=$this->normalize($value,$connection,$contactId);
+            if(!$op||$op['status']!=='open'||($restricted&&$op['assignedTo']!==$assignee))continue;
+            if(isset($latest[$contactId])&&strcmp((string)$latest[$contactId]['updatedAt'],(string)$op['updatedAt'])>=0)continue;
+            $latest[$contactId]=[
+                'updatedAt'=>$op['updatedAt'],
+                'stageName'=>$names[$op['pipelineId']]['stages'][$op['pipelineStageId']]??'Oportunidad abierta',
+            ];
+        }
+        return ['items'=>$latest,'partial'=>count($items)>=100||(int)($data['meta']['total']??0)>count($items)];
+    }
+
     public function get(array $connection,string $contactId,array $membership,bool $refresh=false,bool $paraGanar=false):array {
         if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contactId))throw new InvalidArgumentException('Invalid contact id');
         [$records,$names]=$this->read($connection,$contactId,$refresh);

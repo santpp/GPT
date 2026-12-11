@@ -18,6 +18,22 @@ final class Messaging {
  private static function recordatorioDatos(array $data):array{
   return ['at'=>$data['at'],'nota'=>(string)($data['detalle']??'')];
  }
+ public function recordatoriosContactos(array $ids,bool $propios):array{
+  if(!$ids)return [];
+  $slots=implode(',',array_fill(0,count($ids),'?'));
+  $args=[$this->a->tenant,...$ids];
+  $scope='';
+  if($propios){$scope=' AND owner_id=?';$args[]=$this->a->user['id'];}
+  $rows=$this->db->all("SELECT data FROM agora_records WHERE tenant_id=? AND kind='task' AND status='pendiente'
+   AND uid LIKE 'reminder!_%' ESCAPE '!' AND JSON_UNQUOTE(JSON_EXTRACT(data,'$.contactId')) IN ($slots)$scope",$args);
+  $next=[];
+  foreach($rows as $row){
+   $data=json_decode($row['data'],true);
+   $id=$data['contactId']??null;$at=$data['at']??null;
+   if(is_string($id)&&is_string($at)&&(!isset($next[$id])||strcmp($at,$next[$id])<0))$next[$id]=$at;
+  }
+  return $next;
+ }
  private function filaRecordatorio(string $cid,bool $lock):?array{
   $keys=['reminder_'.hash('sha256',$cid),'reminder_'.$cid];
   return $this->db->one("SELECT * FROM agora_records WHERE tenant_id=? AND kind='task' AND uid IN (?,?) ORDER BY seq DESC LIMIT 1".($lock?' FOR UPDATE':''),[$this->a->tenant,...$keys]);

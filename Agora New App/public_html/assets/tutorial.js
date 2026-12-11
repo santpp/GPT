@@ -12,6 +12,12 @@
   if (window.AgoraTutorial) return;
   const boton = t => ({texto: t});
   const claveCambiosChat = 'bandeja.chat.2.46.42';
+  const claveCambiosContactos = 'contactos.directorio.2.46.45';
+  const cambiosContactos = [
+    {sel: '.contact-follow-filters', t: 'Seguimiento en escritorio', x: 'Filtra la lista por responsable o por seguimiento pendiente. Si tu usuario solo ve sus asignaciones, encuentras aquí tus propios contactos.'},
+    {sel: '.contact-follow-heading', t: 'Datos de seguimiento', x: 'Consulta la etapa de la oportunidad, el próximo recordatorio y el responsable en la misma fila. Selecciona un contacto para ver su ficha.'},
+    {sel: '.contact-extra-toggle', t: 'Ver más datos en móvil', x: 'Activa el interruptor para ver empresa, responsable y etiquetas en la lista. Toca una fila para abrir la ficha.'},
+  ];
   const cambiosChat = [
     {abrir: '#live-list .live-conversation', sel: '.live-chat-more summary', t: 'Más acciones en el chat', x: 'Toca «+» a la derecha para abrir las notas, marcar una venta ganada o un lead perdido, programar un recordatorio. Las acciones dependen de tus permisos.'},
     {sel: '#live-template-toggle', dep: true, t: 'Plantillas de WhatsApp', x: '«Usar plantilla» está a la izquierda, junto al selector de canal. Aparece cuando eliges WhatsApp.'},
@@ -30,12 +36,13 @@
       {abrir: '#live-contact-toggle', sel: '.live-profile-opportunities [data-op-etapa]', dep: true, t: 'Cambiar la etapa', x: 'En la oportunidad de la ficha, toca la etapa y elige la nueva: se guarda al momento en la cuenta. Para el valor, el responsable o el estado, usa «Editar oportunidad».'},
     ],
     contactos: [
-      {t: 'Contactos', x: 'Las fichas de todas las personas de la cuenta. Lo que cambies aquí se guarda en la cuenta.'},
+      {t: 'Contactos', x: 'Consulta las fichas que tu usuario tiene permiso de ver. Si trabajas como ejecutivo, la lista reúne solo los contactos asignados a ti.'},
       {sel: '.mod-h button', ...boton('Nuevo contacto'), t: 'Nuevo contacto', x: 'Crea una ficha nueva con nombre, teléfono y correo.'},
       {sel: '#contact-search', t: 'Buscar', x: 'Busca por nombre, correo o teléfono.'},
       {sel: '.live-toolbar ~ * .agency-chip-btn, #records-layout .agency-chip-btn', t: 'Por fecha de entrada', x: 'Mira solo los que entraron hoy, en los últimos 7 o en los últimos 30 días.'},
-      {sel: '#contact-results', t: 'La lista', x: 'Toca una persona para ver su ficha completa al lado.'},
-      {sel: '#contact-record', t: 'La ficha', x: 'Datos, etiquetas, conversación, oportunidades y tareas. Desde aquí le escribes, la editas o marcas «¿Venta ganada?».'},
+      ...cambiosContactos,
+      {sel: '#contact-results', t: 'La lista', x: 'Toca un contacto para abrir su ficha y usa «Volver» para recuperar la lista.'},
+      {abrir: '#contact-results [data-contact]', sel: '#contact-record .record-header', t: 'La ficha', x: 'Consulta datos, etiquetas, oportunidades y notas. Desde aquí también puedes llamar, abrir la conversación o editar la ficha según tus permisos.'},
       {abrir: '#contact-results [data-contact]', sel: '#record-ops [data-op-etapa]', dep: true, t: 'Cambiar la etapa', x: 'En «Oportunidades», toca la etapa y elige la nueva: se guarda al momento en la cuenta.'},
       {abrir: '#contact-results [data-contact]', sel: '#record-nota', dep: true, t: 'Observaciones', x: 'Escribe aquí lo que conviene recordar de esta persona y toca «Guardar observación». Queda en la cuenta, con su fecha, arriba de las anteriores.'},
     ],
@@ -152,6 +159,7 @@
       const pieChat = medirChat && document.querySelector('.live-chat-footer');
       if (pieChat) medirChat.observe(pieChat);
       if (p === cambiosChat[0] && marca === mod) marcar(usuario, claveCambiosChat);
+      if (cambiosContactos.includes(p) && marca === mod) marcar(usuario, claveCambiosContactos);
       if (objetivo && !p.fuera) objetivo.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
       card.querySelector('.tour-n').textContent = `Paso ${i + 1} de ${ps.length}`;
       card.querySelector('h3').textContent = p.t; card.querySelector('.tour-x').textContent = p.x;
@@ -178,12 +186,16 @@
   let espera = 0;
   function alPintar(mod, usuario) {
     clearTimeout(espera);
-    if (!PASOS[mod] || !usuario || visto(usuario, mod) || actual) return;
+    if (!PASOS[mod] || !usuario || actual) return;
+    const repetido = visto(usuario, mod);
+    if (repetido && mod !== 'contactos') return;
+    const marca = repetido ? claveCambiosContactos : mod;
+    if (visto(usuario, marca)) return;
     // Las pruebas automáticas no lo ven salvo que lo pidan (agora.tutorial.auto=1): así no tapa las demás pantallas.
     if (!autoPermitido()) return;
     let intentos = 0;
     const listo = () => !document.getElementById('ag-entrada') && !document.querySelector('main#app .sk, main#app [data-placeholder], #layer .scrim');
-    const probar = () => { if (++intentos > 40) return; if (!listo()) { espera = setTimeout(probar, 500); return; } espera = setTimeout(() => { if (listo() && !visto(usuario, mod)) iniciar(mod, usuario); }, 900); };
+    const probar = () => { if (++intentos > 40) return; if (!listo()) { espera = setTimeout(probar, 500); return; } espera = setTimeout(() => { if (listo() && !visto(usuario, marca)) iniciar(mod, usuario, repetido ? cambiosContactos : PASOS[mod], marca); }, 900); };
     espera = setTimeout(probar, 600);
   }
   function alAbrirConversacion(usuario) {

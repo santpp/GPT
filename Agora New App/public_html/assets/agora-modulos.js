@@ -3496,7 +3496,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.44");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.45");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;
@@ -4187,6 +4187,13 @@
      <div class="records-list">
       <div class="live-toolbar"><label class="search"><span aria-hidden="true">⌕</span><input id="contact-search" type="search" placeholder="Buscar por nombre, correo o teléfono" aria-label="Buscar contactos"></label></div>
       <div class="agency-chips contact-since" role="group" aria-label="Entraron">${[['','Todos'],['hoy','Entraron hoy'],['7d','7 días'],['30d','30 días']].map(([k,t])=>`<button type="button" class="agency-chip-btn${(workspace.contactSince||'')===k?' is-active':''}" aria-pressed="${(workspace.contactSince||'')===k}" data-since="${k}">${t}</button>`).join('')}</div>
+      <div class="contact-follow-filters" role="group" aria-label="Seguimiento">
+        <button type="button" class="agency-chip-btn is-active" data-contact-filter="" aria-pressed="true">Todos los contactos</button>
+        <button type="button" class="agency-chip-btn" data-contact-filter="mine" aria-pressed="false" hidden>Mis contactos</button>
+        <button type="button" class="agency-chip-btn" data-contact-filter="unassigned" aria-pressed="false" hidden>Sin asignar</button>
+        <button type="button" class="agency-chip-btn" data-contact-filter="reminder" aria-pressed="false">Con seguimiento</button>
+      </div>
+      <label class="contact-switch contact-extra-toggle"><span>Ver más datos</span><input id="contact-extra" type="checkbox" role="switch"><span class="switch-track" aria-hidden="true"></span></label>
       <p id="contact-feedback" class="live-feedback" role="status"></p>
       <div id="contact-results" role="list">${skeleton('list',7)}</div>
      </div>
@@ -4194,20 +4201,39 @@
     </div>`;
     const $=s=>container.querySelector(s);
     const layout=$('#records-layout');
-    let timer=null,generation=0,selected=null;
+    let timer=null,generation=0,selected=null,listScroll=0,followFilter="";
+    const backButton = `<button type="button" class="btn contact-record-back" id="record-back">${window.AgoraHost?.icon("chevL") || ""}Volver</button>`;
+    const reminderDate = new Intl.DateTimeFormat("es-VE", {day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+    const reminderText = at => at && Number.isFinite(Date.parse(at)) ? reminderDate.format(new Date(at)) : "";
 
     function rows(items){
       return items.map(c=>`<button class="record-row${c.id===selected?' selected':''}" data-contact="${esc(c.id)}" role="listitem">
         ${contactAvatar(c, "olive", true)}
-        <span class="record-row-text"><strong>${esc(c.name)}</strong><small>${esc(c.email||c.phone||c.companyName||'Sin datos de contacto')}</small>${asList(c.tags).length?`<span class="record-row-tags">${c.tags.slice(0,3).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span>`:''}</span>
+        <span class="record-row-text"><strong>${esc(c.name)}</strong><small>${esc(c.email||c.phone||'Sin datos de contacto')}</small>
+          <span class="contact-row-extra">${c.email && c.phone ? `<small>Teléfono · ${esc(c.phone)}</small>` : ""}${c.companyName ? `<small>Empresa · ${esc(c.companyName)}</small>` : ""}<small>Responsable · ${esc(c.assignedName || (c.assignedTo ? "Equipo" : "Sin asignar"))}</small></span>
+          ${asList(c.tags).length?`<span class="record-row-tags">${c.tags.slice(0,3).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span>`:''}</span>
+        <span class="contact-follow-cell"><span class="sr-only">Etapa </span>${c.stageName ? `<span class="contact-stage">${esc(c.stageName)}</span>` : "—"}</span>
+        <span class="contact-follow-cell"><span class="sr-only">Próximo recordatorio </span>${esc(reminderText(c.reminderAt) || "—")}</span>
+        <span class="contact-follow-cell"><span class="sr-only">Responsable </span>${esc(c.assignedName || (c.assignedTo ? "Equipo" : "Sin asignar"))}</span>
+        <span class="contact-row-next" aria-hidden="true">${window.AgoraHost?.icon("chevR") || ""}</span>
       </button>`).join('');
     }
 
     const loadTags=()=>request(`workspace/tags?connectionId=${encodeURIComponent(connection)}`).then(r=>asList(r.items));
     let shown=[],page=1,phonePage=0,lastPaint=null;
-    const phone=matchMedia("(max-width: 600px)");
+    const phone=matchMedia("(max-width: 1000px)");
     const pageSize=8;
-    const changePhone=()=>{phonePage=0;if(active()&&lastPaint)paint(...lastPaint)};
+    const changePhone=()=>{
+      if(!active())return;
+      followFilter="";
+      load(searchText($('#contact-search').value));
+    };
+    $('#contact-extra').onchange=e=>layout.classList.toggle('show-contact-extra',e.target.checked);
+    const filters=[...container.querySelectorAll('[data-contact-filter]')];
+    filters.forEach(button=>button.onclick=()=>{
+      followFilter=button.dataset.contactFilter;
+      if(lastPaint)paint(...lastPaint);
+    });
     /* Agora New App 2.8.17: filtro «Entraron» (fecha de alta en la cuenta). Se recuerda mientras dure la sesión. */
     const SINCE_TXT={hoy:'hoy',['7d']:'en los últimos 7 días',['30d']:'en los últimos 30 días'};
     const describe=(data,search)=>{
@@ -4220,14 +4246,29 @@
       return `${word}${data.partial?' · se muestran los más recientes':''}`;
     };
     function paint(data,search){
-      $('#contact-feedback').textContent=describe(data,search);
+      const filterVisible = key => !key || key === "reminder" || (!data.restricted && (key !== "mine" || data.canFilterMine));
+      if(!filterVisible(followFilter))followFilter="";
+      filters.forEach(button=>{
+        const key=button.dataset.contactFilter;
+        const current=key===followFilter;
+        button.hidden=!filterVisible(key);
+        button.classList.toggle('is-active',current);
+        button.setAttribute('aria-pressed',String(current));
+        if(!key)button.textContent=data.restricted?"Mis contactos":"Todos los contactos";
+      });
+      const visible=phone.matches || !followFilter?shown:shown.filter(c=>
+        followFilter==="mine"?c.mine:followFilter==="unassigned"?!c.assignedTo:Boolean(c.reminderAt));
+      const limits=data.seguimiento==="parcial"?" · Etapas de las oportunidades más recientes":data.seguimiento==="sin-etapas"?" · Etapas temporalmente no disponibles":"";
+      $('#contact-feedback').textContent=(followFilter&&!phone.matches?`${visible.length} de ${shown.length} contactos cargados`:describe(data,search)) + (!phone.matches?limits:"");
       lastPaint=[data,search];
-      const start=phonePage*pageSize, end=Math.min(start+pageSize,shown.length);
-      const localNext=end<shown.length;
+      const start=phonePage*pageSize, end=Math.min(start+pageSize,visible.length);
+      const localNext=end<visible.length;
       const pages=phone.matches&&(shown.length>pageSize||data.hasMore)
         ? `<nav class="erp-mobile-pages" aria-label="Páginas de contactos"><button type="button" class="btn" id="contact-prev" ${phonePage?'':'disabled'}>Anterior</button><span>${shown.length?`${start+1}–${end}`:''}</span><button type="button" class="btn" id="contact-more" ${localNext||data.hasMore?'':'disabled'}>Siguiente</button></nav>`
         : !phone.matches&&data.hasMore?'<button type="button" class="live-more" id="contact-more">Ver más</button>':'';
-      $('#contact-results').innerHTML=rows(phone.matches?shown.slice(start,end):shown)+pages;
+      const head=visible.length?`<div class="contact-follow-heading" role="presentation"><span>Contacto</span><span>Etapa</span><span>Próximo recordatorio</span><span>Responsable</span></div>`:"";
+      const empty=!visible.length&&followFilter?`<p class="empty">Ningún contacto cargado coincide con este filtro.</p>`:"";
+      $('#contact-results').innerHTML=head+rows(phone.matches?visible.slice(start,end):visible)+empty+pages;
       loadContactAvatars($('#contact-results'));
       bindRows();
       const prev=$('#contact-prev'), more=$('#contact-more');
@@ -4242,7 +4283,7 @@
       if(next===1){phonePage=0;lastPaint=null;$('#contact-feedback').textContent='';if(search||!$('#contact-results').children.length||$('#contact-results .sk-wrap'))$('#contact-results').innerHTML=skeleton('list',7);}
       try{
         const since=workspace.contactSince||'';let tz='UTC';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch{}
-        const path=`workspace/contacts?connectionId=${encodeURIComponent(connection)}${search?'&query='+encodeURIComponent(search):''}${next>1?'&page='+next:''}${since?'&since='+since+'&tz='+encodeURIComponent(tz):''}`;
+        const path=`workspace/contacts?connectionId=${encodeURIComponent(connection)}${search?'&query='+encodeURIComponent(search):''}${next>1?'&page='+next:''}${since?'&since='+since+'&tz='+encodeURIComponent(tz):''}${phone.matches?'':'&seguimiento=1'}`;
         const vigente=()=>active()&&version===generation&&searchText($('#contact-search').value)===search;
         const data=search?await buscarEnVivo(()=>request(path),vigente,segundos=>{$('#contact-feedback').textContent=`Esperando turno de la cuenta (${segundos} s)…`}):await request(path);
         if(search&&!vigente())return;
@@ -4268,29 +4309,46 @@
     let record=null,editing=false,contactNotice='',tags={added:[],dropped:[]},ops=null,opsAviso='',notas=null,notasAviso='',notaBorrador='';
     const canWrite=()=>{const c=workspace.me?.user?.capabilities||{};return c.viewConversations!==false&&c.sendMessages!==false};
 
+    async function closeRecord(){
+      const panel=$('#contact-record');
+      if(await closeFicha(layout,panel,'record-open')){
+        panel.classList.remove('opening');
+        window.scrollTo({top:listScroll,behavior:"instant"});
+        container.querySelector(`[data-contact="${CSS.escape(selected)}"]`)?.focus({preventScroll:true});
+      }
+    }
+    function bindRecordBack(){
+      $('#record-back').onclick=closeRecord;
+    }
     async function open(contactId){
+      if(!layout.classList.contains('record-open'))listScroll=scrollY;
       selected=contactId;editing=false;record=null;contactNotice='';
       layout.classList.add('record-open');
       container.querySelectorAll('[data-contact]').forEach(b=>b.classList.toggle('selected',b.dataset.contact===contactId));
       const panel=$('#contact-record');panel.classList.remove('opening','ficha-closing');void panel.offsetWidth;panel.classList.add('opening');
-      $('#contact-record').innerHTML='<p class="empty">Abriendo la ficha…</p>';
+      panel.innerHTML=backButton+'<p class="empty">Abriendo la ficha…</p>';
+      bindRecordBack();
+      window.scrollTo({top:0,behavior:"instant"});
       try{
         const data=await request(`workspace/record?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(contactId)}`);
         if(!active()||selected!==contactId)return;
         record=data;ops=null;opsAviso='';notas=null;notasAviso='';notaBorrador='';show();cargarOps(contactId).then(()=>cargarNotas(contactId));
       }catch(error){
         if(!active()||selected!==contactId)return;
-        $('#contact-record').innerHTML=`<p class="empty">${esc(friendly(error))}</p>`;
+        panel.innerHTML=backButton+`<p class="empty">${esc(friendly(error))}</p>`;
+        bindRecordBack();
         if(error.status===401)window.dispatchEvent(new Event('agora:logout'));
       }
     }
 
     // Agora New App 2.42.0: oportunidades del contacto en su ficha, con la etapa a un toque (pedido del usuario).
     async function cargarOps(contactId,fresco=false){
-      try{ops=await request(`workspace/opportunities?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(contactId)}${fresco?'&refresh=1':''}`)}
-      catch(error){ops=error.status===403?{oculto:true}:{error:friendly(error)}}
-      if(!active()||selected!==contactId||!record||editing)return;
-      pintarOps();
+      let resultado;
+      try{resultado=await request(`workspace/opportunities?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(contactId)}${fresco?'&refresh=1':''}`)}
+      catch(error){resultado=error.status===403?{oculto:true}:{error:friendly(error)}}
+      if(!active()||selected!==contactId||!record)return;
+      ops=resultado;
+      if(!editing)pintarOps();
     }
     function opsHtml(){
       if(!ops)return '<span class="muted">Cargando oportunidades…</span>';
@@ -4306,6 +4364,11 @@
     function pintarOps(){
       const caja=$('#record-ops');if(!caja)return;
       if(ops?.oculto){caja.closest('.record-ops-sec')?.remove();return}
+      const row=shown.find(item=>item.id===selected);
+      if(row&&lastPaint&&ops&&!ops.error){
+        const stage=ops.active?.status==='open'?(ops.active.stageName||'Oportunidad abierta'):null;
+        if(row.stageName!==stage){row.stageName=stage;paint(...lastPaint)}
+      }
       caja.innerHTML=opsHtml();
       bindEtapaRapida(caja,{items:asList(ops?.items),
         guardar:(id,body)=>request(`workspace/opportunity/edit?connectionId=${encodeURIComponent(connection)}&opportunityId=${encodeURIComponent(id)}`,'POST',body),
@@ -4369,8 +4432,7 @@
             if(!active()||selected!==id)return;
             record={...record,...fresh};contactNotice=notice;editing=false;show();
             animateFichaContent(panel,'#record-edit');
-            const row=container.querySelector(`[data-contact="${CSS.escape(id)}"] strong`);
-            if(row)row.textContent=fresh.contact.name;
+            load(searchText($('#contact-search').value));
           },friendly,record.fields,record.assignees);
         return;
       }
@@ -4381,7 +4443,7 @@
         .map(field=>`<div><span>${esc(field.name||asList(record.fields).find(d=>d.id===field.id)?.name||'Campo personalizado')}</span><strong>${esc(Array.isArray(field.values)&&field.values.length?field.values.join(', '):field.value)}</strong></div>`).join('')).join('')
         :'<span class="muted">Sin campos con valor</span>'; // Agora New App 2.24.0: sin repetir el título
       panel.innerHTML=`<header class="record-header">
-        <button class="mobile-back" id="record-back" aria-label="Volver a la lista">←</button>
+        ${backButton}
         ${contactAvatar(contact, "olive")}
         <div><h2>${esc(contact.name)}</h2><p>${esc(contact.email||contact.phone||'Sin datos de contacto')}</p></div>
         <div class="record-actions">${contactCallLink(contact)}${canWrite()?'<button class="primary" id="record-message">Enviar mensaje</button>':''}${canWrite()&&window.agoraGanar?'<button class="secondary" id="record-win">¿Venta ganada?</button>':''}${record.canEdit?'<button class="secondary" id="record-edit">Editar ficha</button>':''}</div>
@@ -4399,12 +4461,7 @@
       loadContactAvatars(panel);
       saveFeedback(panel.querySelector('#record-save-status'),contactNotice,'success');
       pintarOps();pintarNotas();
-      panel.querySelector('#record-back').onclick=async()=>{
-        if(await closeFicha(layout,panel,'record-open')){
-          panel.classList.remove('opening');
-          container.querySelector(`[data-contact="${CSS.escape(selected)}"]`)?.focus({preventScroll:true});
-        }
-      };
+      bindRecordBack();
       const edit=panel.querySelector('#record-edit');
       if(edit)edit.onclick=()=>{contactNotice='';editing=true;show();animateFichaContent(panel,'#live-edit-cancel')};
       // Agora New App 2.12.13: «¿Venta ganada?» también en la ficha del contacto (mismo paso que la Bandeja).

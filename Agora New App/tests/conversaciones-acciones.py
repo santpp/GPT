@@ -27,6 +27,7 @@ with sync_playwright() as pw:
         tour_key = f'agora.tutorial.{me["user"]["id"]}.bandeja'
         context.add_init_script(f"localStorage.setItem({json.dumps(tour_key)}, '1');"
                                 f"localStorage.setItem({json.dumps(tour_key.replace('.bandeja', '.contactos'))}, '1');"
+                                f"localStorage.setItem({json.dumps(tour_key.replace('.bandeja', '.contactos.directorio.2.46.45'))}, '1');"
                                 "localStorage.setItem('agora.tutorial.auto', '1');")
         context.route(PHOTO, lambda route: route.fulfill(content_type='image/svg+xml', body=SVG))
         page = context.new_page()

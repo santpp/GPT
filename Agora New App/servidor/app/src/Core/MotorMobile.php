@@ -125,7 +125,7 @@ final class MotorMobile {
   $user=$a->requireUser();$tenant=$a->tenant;
   self::instalar($erp,$config);self::arrancar($config);
   if(!\query('SELECT 1 FROM ghl_connections WHERE id=? AND tenant_id=?',[$tenant,self::AGENCIA])->fetchColumn())self::sincronizar($erp,$config,$tenant);
-  $restringido=$a->assignedOnly();
+  $restringido=$a->assignedOnly()||($p==='workspace/contacts'&&$user['role']==='EJECUTIVO');
   $asesor=(!$restringido&&$m==='GET'&&preg_match('~^workspace/(dashboard|board-month|dia|ads|eficacia|pulse)$~D',$p)&&is_string($_GET['asesor']??null)&&preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$_GET['asesor']))?$_GET['asesor']:null; // 2.37.0
   // 2.29.0 · Quien solo ve lo suyo necesita estar enlazado con su usuario de la cuenta. El enlace por correo ya es automático;
   // si no aparece, se relee el equipo de la cuenta (como mucho cada 10 minutos) por si su usuario se creó después, y si sigue
@@ -192,6 +192,10 @@ final class MotorMobile {
    return ['external_user_id'=>$eu['external_user_id']??null,'capabilities'=>$caps,'assigned_data_only'=>$caps['assignedDataOnly'],'can_assign'=>$reasigna, /* 2.29.1: «Reasignar» se puede dar por persona aunque el rol solo vea lo suyo */'role_name'=>$eu['role_name']??null,'role_type'=>$eu['role_type']??null];
   }];
   $GLOBALS['motorPuente']['recordatorios']=static fn():object=>$mensajes->reminders();
+  if($p==='workspace/contacts'){
+   $GLOBALS['motorPuente']['recordatoriosContactos']=static fn(array $ids):array=>$mensajes->recordatoriosContactos($ids,$restringido);
+   $GLOBALS['motorPuente']['verEtapasContactos']=$ef===null||($ef['oportunidades']['ver']??false);
+  }
   $GLOBALS['motorPuente']['guardarRecordatorio']=static fn(string $cid,string $method,array $body,array $conversation):array=>$mensajes->guardarRecordatorio($cid,$method,$body,$conversation);
   $GLOBALS['motorPuente']['recordatorioEnChat']=static fn(string $cid,array $history,array $authors):?array=>$mensajes->recordatorioTrasHistorial($cid,$history,$authors);
   $u=['id'=>(int)$user['id'],'tenant_id'=>self::AGENCIA,'email'=>(string)$user['email'],'role'=>$restringido?'team':'administrator','identity_type'=>$restringido?'external':'native','ghl_user_id'=>null];

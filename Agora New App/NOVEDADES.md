@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.45 · Contactos.** Escritorio presenta el seguimiento de cada contacto. En móvil, «Ver más datos» muestra teléfono, empresa, responsable y etiquetas cuando existen. El tutorial explica ambas vistas.
+
 - **2.46.44 · Foto del contacto.** La foto aparece en la lista de conversaciones, el chat y la lista de contactos. Las iniciales quedan como respaldo.
 
 - **2.46.43 · Conversaciones.** Los seguimientos vencidos se muestran en una ventana al abrir el chat o al llegar la hora. Los avisos de Meta explican por qué venció la ventana y cómo continuar. En escritorio, «Ampliar» vuelve a la cabecera.

@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.45 · Contactos (usuario, 11 dic).** Seguimiento en escritorio y directorio compacto con datos ampliables en móvil. Las columnas son fijas y las etiquetas tienen fondo neutro. Los ejecutivos solo listan sus contactos asignados, incluso en búsquedas y filtros.
+
 - **2.46.44 · Avatar compartido (usuario, 11 dic).** Bandeja, chat y Contactos usan el mismo componente y los datos de foto de la integración. Los listados aprovechan las fichas ya leídas de la misma conexión si la respuesta no trae foto.
 
 - **2.46.43 · Conversaciones (usuario, 11 dic).** Ampliar aparece solo en la cabecera de escritorio. Los recordatorios vencidos del chat usan el modal existente y se pueden reprogramar. La ventana se informa por canal, tomando su última entrada directa del historial cargado.

@@ -341,6 +341,25 @@ if($path==='/api/workspace/contacts'&&$method==='GET'){
         // Agora New App 2.46.2: los recién creados aparecen aunque la búsqueda de la cuenta todavía no los traiga.
         if(trim((string)$search)===''){try{$r=$dir->conCreados($connection,$r,$membership,null);}catch(Throwable $e){}}
         $r['items']=ContactProfile::completarFotos((int)$id,$r['items'],'id');
+        if(($_GET['seguimiento']??'')==='1'){
+            $ids=array_column($r['items'],'id');
+            $viewer=$membership['external_user_id']??null;
+            $r['canFilterMine']=is_string($viewer)&&$viewer!=='';
+            $reminders=isset($GLOBALS['motorPuente']['recordatoriosContactos'])?$GLOBALS['motorPuente']['recordatoriosContactos']($ids):[];
+            $stages=[];
+            $r['seguimiento']='ok';
+            if($GLOBALS['motorPuente']['verEtapasContactos']??($membership['capabilities']['viewOpportunities']??false)){
+                require_once __DIR__.'/OpportunityContext.php';
+                try{$overview=(new OpportunityContext())->etapasContactos($connection,$ids,$membership);$stages=$overview['items'];if($overview['partial'])$r['seguimiento']='parcial';}
+                catch(Throwable $e){$r['seguimiento']='sin-etapas';}
+            }
+            foreach($r['items'] as &$contact){
+                $contact['mine']=$r['canFilterMine']&&($contact['assignedTo']??null)===$viewer;
+                $contact['reminderAt']=$reminders[$contact['id']]??null;
+                $contact['stageName']=$stages[$contact['id']]['stageName']??null;
+            }
+            unset($contact);
+        }
         respond($r);}
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La lista está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
     catch(InvalidArgumentException $e){respond(['error'=>'Escribe un nombre, correo o teléfono válido.'],422);}
