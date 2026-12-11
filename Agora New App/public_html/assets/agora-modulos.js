@@ -2157,10 +2157,13 @@
     const active = () => container.agoraLiveInstance === instance && container.dataset.view === "inbox";
     container.innerHTML = skeleton("list", 7);
     const phone = matchMedia("(max-width: 600px)");
+    const desktop = matchMedia("(min-width: 1001px)");
     const viewport = window.visualViewport;
     const pageSize = 8;
     let listPage = 0;
-    let arrangeChat = null, pendingProfileShortcut = '';
+    let arrangeChat = null, pendingProfileShortcut = "";
+    let reminderTimer, windowHintTimer;
+    const shownReminders = new Set();
     let clearVoice = () => {}, syncVoice = () => {};
     try {
       let say = function(text = "") {
@@ -2179,6 +2182,8 @@
         if (!canRefresh()) return;
         pulseTimer = setTimeout(pulseTick, Math.max(2, seconds) * 1e3 + Math.random()*5000);
       }, wake = function() {
+        if (selected) pintarRecordatorio(selected);
+        updateWindowHint();
         clearTimeout(timer3);
         clearTimeout(chatTimer);
         clearTimeout(pollTimer);
@@ -2245,8 +2250,7 @@
       }, renderMessages = function() {
         const log = $("#live-log");
         queueMicrotask(() => {
-          const hint = $("#live-window-hint");
-          if (hint) hint.hidden = !(chatChannel === "WhatsApp" && windowClosed());
+          updateWindowHint();
           syncVoice();
           syncVoiceConfirmation();
         });
@@ -2315,7 +2319,7 @@
         if (!usable.length || !c.contactId || me?.user?.capabilities?.sendMessages === false) return '<p class="live-readonly">Este canal todavía no admite respuestas desde aquí.</p>';
         const chosen = usable.find((o) => o.type === chatChannel) || usable[0];
         chatChannel = chosen.type;
-        return `<form id="live-composer" class="live-composer"><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" hidden>Han pasado más de 24 horas desde su último mensaje. WhatsApp sólo permite escribir con una plantilla aprobada.</p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><div class="live-voice-heading"><span id="live-voice-state" role="status"></span><time id="live-voice-time" hidden>0:00</time></div><canvas id="live-voice-wave" width="300" height="32" aria-hidden="true" hidden></canvas><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary">Enviar</button></div><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p></form>`;
+        return `<form id="live-composer" class="live-composer"><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" role="status" hidden></p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><div class="live-voice-heading"><span id="live-voice-state" role="status"></span><time id="live-voice-time" hidden>0:00</time></div><canvas id="live-voice-wave" width="300" height="32" aria-hidden="true" hidden></canvas><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary">Enviar</button></div><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p></form>`;
       }, applyChannels = function(c, offered, draft) {
         offered = replyChannels(offered);
         const row = $("#live-channel-row");
@@ -2410,7 +2414,7 @@
         const hm = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
         const atajo = (etiqueta, dias, hora) => `<button type="button" class="secondary" data-rec-atajo="${dias}|${hora}">${etiqueta}</button>`;
         content.innerHTML = `<h2>Recordatorio de seguimiento</h2>
-    <p class="dialog-copy">Elige cuándo le vuelves a escribir a <b>${esc7(name(c))}</b>. Al llegar la hora, la conversación sube en la bandeja hasta que envíes el mensaje.</p>
+    <p class="dialog-copy">Elige cuándo le vuelves a escribir a <b>${esc7(name(c))}</b>. Cuando venza, verás el aviso al abrir el chat o si ya está abierto. La conversación sube en la bandeja hasta que envíes el mensaje.</p>
     <form id="rec-form" class="dialog-form">
      <div class="rec-atajos">${atajo("Esta tarde", 0, "16:00")}${atajo("Mañana", 1, "09:00")}${atajo("En 3 días", 3, "09:00")}${atajo("La semana que viene", 7, "09:00")}</div>
      <div class="announce-grid">
@@ -2475,19 +2479,39 @@
           }
         };
       }, pintarRecordatorio = function(c) {
-        const barra = $("#live-rec");
-        if (!barra) return;
-        const r = recordatorioDe(c.id);
-        const boton = $("#live-recordar");
-        if (boton) boton.classList.toggle("on", !!r);
-        if (!r) {
-          barra.hidden = true;
-          barra.innerHTML = "";
+        if (selected?.id !== c.id || !layout.classList.contains("chat-open")) return;
+        clearTimeout(reminderTimer);
+        const reminder = recordatorioDe(c.id);
+        $("#live-recordar")?.classList.toggle("on", Boolean(reminder));
+        const due = Date.parse(reminder?.at);
+        if (!Number.isFinite(due)) return;
+        const key = JSON.stringify([c.id, due]);
+        if (shownReminders.has(key) || document.hidden) return;
+        const delay = due - Date.now();
+        if (delay > 0) {
+          reminderTimer = setTimeout(() => pintarRecordatorio(c), Math.min(delay, 2147483647));
           return;
         }
-        barra.hidden = false;
-        barra.innerHTML = `<span class="rec-pin" aria-hidden="true"></span><span>Recordatorio para <b>${esc7(cuandoTexto(r.at))}</b>${r.nota ? ` · ${esc7(r.nota)}` : ""}</span><button type="button" id="rec-editar" class="link-button">Cambiar</button>`;
-        barra.querySelector("#rec-editar").onclick = () => recordatorioDialog(c);
+        const dialog = document.querySelector("#action-dialog");
+        if (document.querySelector("dialog[open], #layer .scrim, #ag-tour") || layout.classList.contains("contact-open")) {
+          reminderTimer = setTimeout(() => pintarRecordatorio(c), 1000);
+          return;
+        }
+        const content = document.querySelector("#dialog-content");
+        content.innerHTML = `<h2>Recordatorio pendiente</h2>
+          <p class="dialog-copy">Tienes pendiente el seguimiento de <b>${esc7(name(c))}</b>.</p>
+          ${reminder.nota ? `<p class="dialog-copy">${esc7(reminder.nota)}</p>` : ""}
+          <div class="dialog-actions">
+            <button type="button" class="secondary" data-rec-reschedule>Reprogramar</button>
+            <button type="button" class="primary" data-rec-reply>Volver al chat</button>
+          </div>`;
+        content.querySelector("[data-rec-reschedule]").onclick = () => recordatorioDialog(c);
+        content.querySelector("[data-rec-reply]").onclick = () => {
+          dialog.close();
+          ($("#live-reply") || $("#live-back"))?.focus();
+        };
+        dialog.showModal();
+        shownReminders.add(key);
       }, assignDialog = function(c, assignees, current2) {
         const dialog2 = document.querySelector("#action-dialog"), content = document.querySelector("#dialog-content");
         const connection = select.value, version = chatGeneration;
@@ -2534,19 +2558,36 @@
             button.disabled = false;
           }
         };
-      }, windowClosed = function() {
-        let last = 0;
-        for (const m of messages.values()) if (m.direction === "inbound") {
-          const t = Date.parse(m.dateAdded);
-          if (t > last) last = t;
-        }
-        return last > 0 && Date.now() - last > 24 * 3600 * 1e3;
-      }, whatsappWindowOpen = function() {
+      }, lastInbound = function(channelId) {
         const now = Date.now();
-        return [...messages.values()].some(m => {
-          const date = Date.parse(m.dateAdded);
-          return m.direction === "inbound" && ["TYPE_WHATSAPP", "WhatsApp"].includes(m.messageType ?? m.type) && date <= now && date > now - 864e5;
-        });
+        let latest = 0;
+        for (const message of messages.values()) {
+          if (message.direction !== "inbound") continue;
+          const type = message.messageType ?? message.type;
+          if (!META_CHAT_TYPES[channelId]?.includes(type)) continue;
+          const timestamp = Date.parse(message.dateAdded);
+          if (timestamp <= now && timestamp > latest) latest = timestamp;
+        }
+        return latest;
+      }, updateWindowHint = function() {
+        clearTimeout(windowHintTimer);
+        const hint = $("#live-window-hint");
+        if (!hint) return;
+        const label = META_CHAT_LABELS[chatChannel];
+        const latest = lastInbound(chatChannel);
+        const remaining = latest + 864e5 - Date.now();
+        hint.hidden = !label || !latest || remaining > 0;
+        if (hint.hidden) {
+          if (label && latest && remaining > 0) windowHintTimer = setTimeout(updateWindowHint, remaining);
+          return;
+        }
+        const followUp = chatChannel === "WhatsApp"
+          ? "Para retomar el contacto, elige «Usar plantilla» y envía una plantilla aprobada. Podrás volver a escribir mensajes libres cuando la persona te responda por WhatsApp."
+            : `Para reabrir la ventana, la persona tiene que escribirte de nuevo por ${label}. Si tienes otro canal disponible, puedes elegirlo en el selector.`;
+        const details = `Meta permite responder con mensajes libres durante 24 horas a partir del último mensaje que la persona te envió por ${label}. El plazo venció y el canal ya no admite una respuesta libre desde Ágora. ${followUp}`;
+        if (hint.textContent !== details) hint.textContent = details;
+      }, whatsappWindowOpen = function() {
+        return lastInbound("WhatsApp") > Date.now() - 864e5;
       }, chosenTemplate = function() {
         return (templates.items || []).find((t) => t.id === templates.chosen) || null;
       }, templateIncomplete = function(t) {
@@ -2587,8 +2628,7 @@
         if (!whatsapp) templates.open = false;
         const toggle = $("#live-template-toggle");
         if (toggle) toggle.hidden = !whatsapp || templates.open;
-        const hint = $("#live-window-hint");
-        if (hint) hint.hidden = !(whatsapp && windowClosed());
+        updateWindowHint();
         form.classList.toggle("template-mode", templates.open);
         const slot = $("#live-template-slot");
         if (!slot) return;
@@ -2718,6 +2758,8 @@
         })()}</div><div class="section-label">Oportunidad activa</div><div class="live-profile-opportunities">${opportunitySection(opportunities, editor)}</div><div class="live-profile-activity">${activitySection(activity, editor.activityNotice)}</div>`;
       }, open = function(c) {
         clearVoice();
+        clearTimeout(reminderTimer);
+        clearTimeout(windowHintTimer);
         selected = c;
         chatNeedsRefresh = false;
         chatGeneration++;
@@ -2737,9 +2779,9 @@
             <div class="live-chat-identity"><span class="avatar live-chat-avatar" aria-hidden="true"><span>${esc7(initials(c))}</span></span><div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div></div>
             ${contactCallLink(null, "live-call")}
             <button type="button" id="live-tags-shortcut" aria-label="Etiquetas del contacto" title="Etiquetas del contacto" aria-controls="live-contact-panel">${UI_ICONS.tag}</button>
+            <button type="button" id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button>
             <button type="button" id="live-contact-toggle" aria-expanded="false" aria-controls="live-contact-panel" aria-label="Ficha del contacto" title="Ficha del contacto">${UI_ICONS.contact}<span class="assign-text">Ficha</span></button>
           </header>
-          <div id="live-rec" class="live-rec" role="status" hidden></div>
           <div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div>
           <div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>
           <div class="live-chat-footer">
@@ -2752,7 +2794,6 @@
                   <button type="button" id="live-notes-shortcut">${window.AgoraHost?.icon("receipt") || ""}Notas del contacto</button>
                   ${canWin() ? `<button type="button" id="live-won" class="won-button">${window.AgoraHost?.icon("check") || ""}¿Venta ganada?</button><button type="button" id="live-lost" class="lost-button">${svg('<path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>')}Lead perdido</button>` : ""}
                   <button type="button" id="live-recordar">${window.AgoraHost?.icon("clock") || ""}Recordatorio de seguimiento</button>
-                  <button type="button" id="live-focus">Ampliar la conversación</button>
                 </div>
               </details>
             </div>
@@ -2795,6 +2836,8 @@
         const cerrarChat = () => {
           clearVoice();
           clearTimeout(pollTimer);
+          clearTimeout(reminderTimer);
+          clearTimeout(windowHintTimer);
           const id = selected?.id;
           selected = null;
           chatGeneration++;
@@ -2831,7 +2874,6 @@
         $("#live-notes-shortcut").onclick = () => openProfile("notes");
         const recordar = $("#live-recordar");
         if (recordar) recordar.onclick = () => recordatorioDialog(c);
-        pintarRecordatorio(c);
         // Agora New App 2.21.0: «Lead perdido» junto a «¿Venta ganada?» (asignar pasó a la ficha del contacto).
         const lost = $("#live-lost");
         if (lost) lost.onclick = () => window.agoraPerder && window.agoraPerder({ connection: select.value, conversationId: c.id, contactId: c.contactId, nombre: name(c) });
@@ -2848,25 +2890,31 @@
         $("#live-older").onclick = () => page(true);
         const focus = $("#live-focus");
         const paintFocus = () => {
-          const on = document.body.classList.contains("agora-focus");
-          focus.innerHTML = (on ? UI_ICONS.shrink : UI_ICONS.expand) + (on ? "Reducir la conversación" : "Ampliar la conversación");
-        };
-        document.body.classList.toggle("agora-focus", focusWanted);
-        focus.onclick = () => {
-          focusWanted = !document.body.classList.contains("agora-focus");
-          document.body.classList.toggle("agora-focus", focusWanted);
-          try {
-            localStorage.setItem("agora-focus", focusWanted ? "1" : "0");
-          } catch {
-          }
-          paintFocus();
+          const on = desktop.matches && focusWanted;
+          const label = on ? "Reducir la conversación" : "Ampliar la conversación";
+          document.body.classList.toggle("agora-focus", on);
+          focus.innerHTML = on ? UI_ICONS.shrink : UI_ICONS.expand;
+          focus.setAttribute("aria-label", label);
+          focus.setAttribute("aria-pressed", String(on));
+          focus.title = label;
         };
         paintFocus();
+        const arrange = arrangeChat;
+        arrangeChat = () => { paintFocus(); arrange(); };
+        focus.onclick = () => {
+          focusWanted = !focusWanted;
+          try {
+            localStorage.setItem("agora-focus", focusWanted ? "1" : "0");
+          } catch {}
+          paintFocus();
+        };
         bindComposer(c);
         window.AgoraTutorial?.alAbrirConversacion(me?.user?.id);
         const profileVersion = chatGeneration;
         page().finally(() => {
-          if (active() && profileVersion === chatGeneration) loadContact(c, profileVersion);
+          if (!active() || profileVersion !== chatGeneration) return;
+          pintarRecordatorio(c);
+          loadContact(c, profileVersion);
         });
         say();
         scheduleChat();
@@ -2973,6 +3021,9 @@
         clearTimeout(chatTimer);
         clearTimeout(pollTimer);
         clearTimeout(pulseTimer);
+        clearTimeout(reminderTimer);
+        clearTimeout(windowHintTimer);
+        desktop.removeEventListener("change", changePhone);
         phone.removeEventListener("change", changePhone);
         viewport?.removeEventListener("resize", resizeChat);
         viewport?.removeEventListener("scroll", resizeChat);
@@ -2981,6 +3032,7 @@
         window.removeEventListener("offline", wake);
       };
       phone.addEventListener("change", changePhone);
+      desktop.addEventListener("change", changePhone);
       viewport?.addEventListener("resize", resizeChat);
       viewport?.addEventListener("scroll", resizeChat);
       document.addEventListener("visibilitychange", wake);
@@ -3105,6 +3157,12 @@
           }
         }
       }
+      const META_CHAT_TYPES = {
+        WhatsApp: ["TYPE_WHATSAPP", "WhatsApp"],
+        IG: ["TYPE_INSTAGRAM", "IG"],
+        FB: ["TYPE_FACEBOOK", "TYPE_FB_MESSENGER", "FB"],
+      };
+      const META_CHAT_LABELS = {WhatsApp: "WhatsApp", IG: "Instagram", FB: "Messenger"};
       const channelMarks = {
         WhatsApp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.6 7.9c.3-.1.7 0 .9.4l.7 1.4c.1.3.1.6-.1.8l-.5.6c-.1.2-.2.4 0 .7.5.9 1.3 1.7 2.2 2.2.3.2.5.1.7 0l.6-.5c.2-.2.5-.2.8-.1l1.4.7c.4.2.5.6.4.9-.3.8-1.1 1.3-2 1.2-3-.3-5.6-2.9-5.9-5.9-.1-.9.4-1.7 1.2-2Z" fill="currentColor"/></svg>',
         IG: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="17.2" cy="6.8" r="1.25" fill="currentColor"/></svg>',
@@ -3411,7 +3469,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.42");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.43");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;

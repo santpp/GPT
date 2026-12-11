@@ -13,9 +13,9 @@
   const boton = t => ({texto: t});
   const claveCambiosChat = 'bandeja.chat.2.46.42';
   const cambiosChat = [
-    {abrir: '#live-list .live-conversation', sel: '.live-chat-more summary', t: 'Más acciones en el chat', x: 'Toca «+» a la derecha para abrir las notas, marcar una venta ganada o un lead perdido, programar un recordatorio o ampliar el chat. Las acciones dependen de tus permisos.'},
+    {abrir: '#live-list .live-conversation', sel: '.live-chat-more summary', t: 'Más acciones en el chat', x: 'Toca «+» a la derecha para abrir las notas, marcar una venta ganada o un lead perdido, programar un recordatorio. Las acciones dependen de tus permisos.'},
     {sel: '#live-template-toggle', dep: true, t: 'Plantillas de WhatsApp', x: '«Usar plantilla» está a la izquierda, junto al selector de canal. Aparece cuando eliges WhatsApp.'},
-    {sel: '.live-chat-header', dep: true, t: 'Atajos del contacto', x: 'Arriba tienes Volver, la identidad del contacto y los accesos para llamar, gestionar etiquetas o abrir la ficha.'},
+    {sel: '.live-chat-header', dep: true, t: 'Atajos del contacto', x: 'Arriba tienes Volver, la identidad del contacto y los accesos para llamar, gestionar etiquetas o abrir la ficha. En escritorio también puedes ampliar el chat.'},
   ];
   const PASOS = {
     bandeja: [

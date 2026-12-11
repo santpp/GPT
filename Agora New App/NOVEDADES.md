@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.43 · Conversaciones.** Los seguimientos vencidos se muestran en una ventana al abrir el chat o al llegar la hora. Los avisos de Meta explican por qué venció la ventana y cómo continuar. En escritorio, «Ampliar» vuelve a la cabecera.
+
 - **2.46.42 · Conversaciones.** «Usar plantilla» está a la izquierda y «+» a la derecha. El tutorial de Bandeja muestra dónde encontrar las acciones.
 
 - **2.46.41 · Conversaciones.** El chat reúne las acciones de seguimiento en «+» y muestra la foto del contacto cuando está disponible. SMS sale del selector y de los filtros. En Agencia, la franja de importes usa un fondo neutro.

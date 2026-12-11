@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.43 · Conversaciones.** «Ampliar la conversación» está en la cabecera de escritorio desde 1001 px. «+» abre el formulario del recordatorio y el aviso aparece en un modal cuando vence el recordatorio del chat activo o se abre un chat con seguimiento vencido. El aviso se muestra una vez por vencimiento durante esa visita a Bandeja y no completa la tarea. Los avisos de 24 horas consideran la última entrada del mismo canal. WhatsApp explica el uso de una plantilla aprobada. Instagram y Messenger explican cómo reabrir la ventana. La foto sigue dependiendo de la URL que devuelva la integración.
+
 - **2.46.42 · Conversaciones.** «Usar plantilla» va primero en la barra inferior cuando WhatsApp está seleccionado. Le siguen el canal y «+», alineado a la derecha. El tutorial general de Bandeja incluye estos cambios. Quienes ya lo vieron reciben un recorrido breve al abrir un chat por primera vez en este equipo.
 
 - **2.46.41 · Conversaciones y Agencia.** En móvil y escritorio, la cabecera del chat deja Volver, identidad, Llamar, Etiquetas y Ficha. El menú «+» junto al selector da acceso a notas, ganada, perdida, recordatorio y vista ampliada. El selector móvil tiene un área táctil de 44 px. Los envíos y filtros de SMS se retiran, con acceso al historial desde Todas. La cabecera intenta mostrar una foto HTTPS de los servicios admitidos cuando llega en el contacto o en la conversación, y usa iniciales si falta o falla. La franja de importes de Agencia usa el fondo neutro del sistema.

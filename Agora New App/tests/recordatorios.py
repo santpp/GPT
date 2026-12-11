@@ -45,14 +45,11 @@ with sync_playwright() as pw:
     form.get_by_role('button', name='Mañana').click()
     form.locator('[name=nota]').fill('Confirmar el cupo con el representante')
     form.get_by_role('button', name='Poner el recordatorio').click()
-    bar = page.locator('#live-rec')
-    expect(bar).to_contain_text('Confirmar el cupo con el representante')
+    due_dialog = page.get_by_role('heading', name='Recordatorio pendiente')
+    expect(form).to_be_hidden()
+    expect(due_dialog).to_be_hidden()
     task, = reminder_tasks()
     assert task['hora'] == '10:00' and task['estado'] == 'pendiente', task
-    if out := os.environ.get('SCREENSHOT_DIR'):
-        Path(out).mkdir(parents=True, exist_ok=True)
-        page.screenshot(path=str(Path(out) / 'recordatorio-guardado.png'))
-
     foreign = context.request.post(endpoint + 'c1', headers=headers, data={'at': at.isoformat(), 'nota': ''})
     assert foreign.status == 404, foreign.text()
     invalid = context.request.post(endpoint + 'c0', headers=headers, data={'at': '2027-02-31T12:00', 'nota': ''})
@@ -60,27 +57,36 @@ with sync_playwright() as pw:
     inbox = context.request.get(inbox_url, headers=headers).json()
     assert inbox['reminders']['c0']['nota'] == 'Confirmar el cupo con el representante', inbox
 
+    due = datetime.fromisoformat(inbox['reminders']['c0']['at'])
+    page.clock.install(time=due - timedelta(seconds=30))
     page.reload()
     conversation.click()
-    expect(bar).to_contain_text('Confirmar el cupo con el representante')
-    bar.get_by_role('button', name='Cambiar').click()
+    expect(page.locator('#live-recordar')).to_have_class('on')
+    expect(due_dialog).to_be_hidden()
+    page.clock.fast_forward(31_000)
+    expect(due_dialog).to_be_visible()
+    expect(page.locator('#dialog-content')).to_contain_text('Confirmar el cupo con el representante')
+    if out := os.environ.get('SCREENSHOT_DIR'):
+        Path(out).mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(Path(out) / 'recordatorio-pendiente.png'))
+    page.get_by_role('button', name='Reprogramar').click()
+    form.get_by_role('button', name='Mañana').click()
     form.locator('[name=nota]').fill('Coordinar la llamada')
     form.get_by_role('button', name='Guardar el recordatorio').click()
-    expect(bar).to_contain_text('Coordinar la llamada')
+    expect(form).to_be_hidden()
     edited, = reminder_tasks()
     assert edited['id'] == task['id'] and edited['detalle'] == 'Coordinar la llamada', edited
 
-    bar.get_by_role('button', name='Cambiar').click()
+    page.locator('.live-chat-more summary').click()
+    page.locator('#live-recordar').click()
+    expect(form.locator('[name=nota]')).to_have_value('Coordinar la llamada')
     form.get_by_role('button', name='Quitar').click()
-    expect(bar).to_be_hidden()
+    expect(form).to_be_hidden()
     assert reminder_tasks() == []
     assert 'c0' not in context.request.get(inbox_url, headers=headers).json()['reminders']
 
     saved = context.request.post(endpoint + 'c0', headers=headers, data={'at': at.isoformat(), 'nota': 'Seguimiento final'})
     assert saved.ok, saved.text()
-    page.reload()
-    conversation.click()
-    expect(bar).to_contain_text('Seguimiento final')
     page.close()
 
     def let_quota_recover(action):

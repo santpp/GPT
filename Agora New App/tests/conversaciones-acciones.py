@@ -55,11 +55,23 @@ with sync_playwright() as pw:
         expect(header.locator('.live-chat-avatar img')).to_have_attribute('referrerpolicy', 'no-referrer')
         expect(header.locator('#live-call')).to_have_attribute('href', 'tel:+584140000000')
         assert header.locator('button').evaluate_all('(buttons) => buttons.map(button => button.id)') == [
-            'live-back', 'live-tags-shortcut', 'live-contact-toggle']
+            'live-back', 'live-tags-shortcut', 'live-focus', 'live-contact-toggle']
+        focus = header.locator('#live-focus')
+        if width == 390:
+            expect(focus).to_be_hidden()
+        else:
+            expect(focus).to_be_visible()
+            focus.click()
+            expect(focus).to_have_attribute('aria-pressed', 'true')
+            focus.click()
+            expect(focus).to_have_attribute('aria-pressed', 'false')
         channel = page.locator('.channel-current')
         template = page.locator('#live-template-toggle')
         more = page.locator('.live-chat-more summary')
         expect(channel).to_be_visible()
+        hint = page.locator('#live-window-hint')
+        expect(hint).to_contain_text('plantilla aprobada')
+        expect(hint).to_contain_text('cuando la persona te responda por WhatsApp')
         assert template.bounding_box()['x'] < channel.bounding_box()['x'] < more.bounding_box()['x']
         template.click()
         expect(page.locator('#tpl-close')).to_be_visible()
@@ -76,6 +88,12 @@ with sync_playwright() as pw:
         expect(page.locator('#live-channel-filters').get_by_text('SMS', exact=True)).to_have_count(0)
         page.locator('.channel-list [data-channel="Email"]').click()
         expect(template).to_be_hidden()
+        expect(hint).to_be_hidden()
+        for key, label in [('IG', 'Instagram'), ('FB', 'Messenger')]:
+            channel.click()
+            page.locator(f'.channel-list [data-channel="{key}"]').click()
+            expect(hint).to_contain_text(f'la persona tiene que escribirte de nuevo por {label}')
+            expect(hint).not_to_contain_text('plantilla')
         channel.click()
         page.locator('.channel-list [data-channel="WhatsApp"]').click()
         expect(template).to_be_visible()

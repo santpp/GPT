@@ -1927,7 +1927,6 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   }
   body:has(#view.ag .live-inbox-layout.chat-open:not(.contact-open)){overscroll-behavior:none}
   body:has(#view.ag .live-inbox-layout.chat-open:not(.contact-open)) :is(#tb,#tabbar){visibility:hidden}
-  #view.ag .live-rec #rec-editar{flex:none;min-height:44px!important}
   main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) #live-log{
     padding:10px 12px;gap:8px;touch-action:pan-y;scrollbar-width:thin;
     background:linear-gradient(180deg,color-mix(in srgb,var(--ag-2) 5%,var(--surface)) 0%,var(--fill-3) 50%)
@@ -2537,4 +2536,9 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   #view.ag .live-chat-tools:has(#live-template-toggle:not([hidden])) .channel-list { inset-inline: auto 0; }
   #view.ag .live-chat-footer :is(.channel-current, .channel-list button) { min-height: 44px; font-size: 14px; }
   #view.ag .live-chat-tools #live-template-toggle { min-height: 44px; padding-inline: 10px; }
+}
+
+
+@media (max-width: 1000px) {
+  #view.ag #live-messages #live-focus { display: none; }
 }
