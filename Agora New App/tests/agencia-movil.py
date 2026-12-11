@@ -43,6 +43,19 @@ with sync_playwright() as pw:
     expect(cards.first).to_be_visible(timeout=20000)
     total = cards.count()
     assert total >= 2, total
+    accounts = mobile.request.get(BASE + '/api/agency/accounts').json()['items']
+    for account in accounts:
+        facts = grid.locator(f'[data-id="{account["id"]}"] .agency-mobile-facts')
+        expect(facts.locator('dt')).to_have_text(['Plan', 'Usuarios', 'Pago recurrente', 'Fecha de corte'])
+        plan = (account['cobros'] or {}).get('plan', {})
+        saved = plan.get('monto')
+        if saved is None:
+            expect(facts.locator('dd').nth(0)).to_have_text('Sin monto registrado')
+        else:
+            amount = page.evaluate("""value => new Intl.NumberFormat('es-VE', {
+                minimumFractionDigits: 2, maximumFractionDigits: 2
+            }).format(value)""", saved)
+            expect(facts.locator('dd').nth(0)).to_contain_text(amount)
     sin_desborde(page)
     captura(page, 'subcuentas.png')
     page.set_viewport_size({'width': 320, 'height': 820})

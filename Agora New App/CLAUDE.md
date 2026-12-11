@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.39 · Tarjeta de Subcuentas en móvil.** «Plan» muestra el importe de `cobros.plan.monto` guardado en «Editar cobros y corte». «Pago recurrente» muestra el equivalente mensual del plan y los servicios activos. «Fecha de corte» mantiene la fecha guardada.
+
 - **2.46.38 · Funciones de Agencia en móvil.** Los accesos miden al menos 64 px de alto con rótulos de 16 px e iconos de 36 px. Los botones de Correo y Token miden al menos 52 px. Se conservan los SVG y los 12 px entre accesos. `tests/agencia-movil.py` verifica las medidas y el ancho de 320 px.
 
 - **2.46.37 · Agencia móvil.** «Ver lista» y «Ver tarjetas» reutilizan la entrada `launch-in` de Ágora durante 350 ms. El cambio es inmediato con «Reducir movimiento». `tests/agencia-movil.py` verifica la transición en ambos sentidos y la preferencia del dispositivo. Ver la [guía de Agencia móvil](../docs/DESIGN.md#agencia-móvil).
