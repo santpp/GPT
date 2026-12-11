@@ -2032,21 +2032,52 @@
     expand: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
     shrink: svg('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
     phone: svg('<path d="M5 4h3.5l1.5 4.2-2.2 1.4a11 11 0 0 0 6.6 6.6l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
+    video: svg('<rect x="3" y="6" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15 10 5-3v10l-5-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
     contact: svg('<circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>')
   };
   const EXECUTIVE_VOICE_LABEL = "Mensaje de Voz del Ejecutivo";
 
-  function contactCallHref(contact) {
+  const ATENEA_EXTERNAL_NOTICE = "Atenea detecta que existen mensajes en esta conversación enviados por el equipo fuera de la app. Ágora no se hace responsable de la comunicación fuera de la misma ni sobre aquello que no se relacione en la bitácora.";
+  const callPhone = contact => String(contact?.phone ?? "").replace(/[\s().-]/g, "");
+  function contactCall(contact, unavailable = false) {
+    if (!contact) return {notice: unavailable ? "No se pudo consultar la ficha del contacto." : "La ficha del contacto se está cargando."};
+    const phone = callPhone(contact);
+    if (!phone) return {notice: "El contacto no tiene número de teléfono agregado en la ficha."};
+    if (!/^\+?\d{6,15}$/.test(phone)) return {notice: "El número de teléfono de la ficha no es válido."};
+    if (contact.dnd) return {notice: "El contacto está marcado como «No contactar» en su ficha."};
     const caps = workspace.me?.user?.capabilities || {};
-    if (caps.viewConversations === false || caps.sendMessages === false || contact?.dnd) return "";
-    const phone = String(contact?.phone ?? "").replace(/[\s().-]/g, "");
-    return /^\+?\d{6,15}$/.test(phone) ? `tel:${phone}` : "";
+    if (caps.viewConversations === false || caps.sendMessages === false) return {notice: "Tu usuario no tiene permiso para llamar desde esta pantalla."};
+    return {href: `tel:${phone}`};
   }
   function contactCallLink(contact, id = "") {
-    const href = contactCallHref(contact);
-    if (!href && !id) return "";
-    return `<a class="ag-call" ${id ? `id="${id}"` : ""} ${href ? `href="${href}"` : "hidden"} aria-label="Llamar al contacto" title="Llamar al contacto">${UI_ICONS.phone}</a>`;
+    const {href, notice} = contactCall(contact);
+    return `<a class="ag-call" ${id ? `id="${id}"` : ""} href="${href || "#llamar"}" ${notice ? `data-call-notice="${esc6(notice)}" aria-haspopup="dialog"` : ""} aria-label="Llamar al contacto" title="Llamar al contacto">${UI_ICONS.phone}</a>`;
   }
+  function contactVideoButton() {
+    return `<button type="button" class="ag-video-call" data-contact-video aria-label="Videollamada" title="Videollamada" aria-haspopup="dialog">${UI_ICONS.video}</button>`;
+  }
+  function showContactNotice(title, message) {
+    const dialog = document.querySelector("#action-dialog");
+    if (dialog.open) return false;
+    const content = document.querySelector("#dialog-content");
+    content.innerHTML = `<h2 id="contact-notice-title">${esc6(title)}</h2><p id="contact-notice-text" class="dialog-copy">${esc6(message)}</p><div class="dialog-actions"><button type="button" class="primary" data-contact-notice-close>Entendido</button></div>`;
+    dialog.setAttribute("aria-labelledby", "contact-notice-title");
+    dialog.setAttribute("aria-describedby", "contact-notice-text");
+    dialog.addEventListener("close", () => {
+      dialog.removeAttribute("aria-labelledby");
+      dialog.removeAttribute("aria-describedby");
+    }, {once: true});
+    content.querySelector("[data-contact-notice-close]").onclick = () => dialog.close();
+    dialog.showModal();
+    return true;
+  }
+  document.addEventListener("click", e => {
+    const button = e.target.closest?.("[data-call-notice], [data-contact-video]");
+    if (!button) return;
+    e.preventDefault();
+    if (button.hasAttribute("data-contact-video")) showContactNotice("Videollamada", "Próximamente con integración Google Meet");
+    else showContactNotice("Llamar al contacto", button.dataset.callNotice);
+  });
 
   // agora/live-inbox.js
   document.addEventListener("click", (e) => {
@@ -2188,7 +2219,8 @@
     const pageSize = 8;
     let listPage = 0;
     let arrangeChat = null, pendingProfileShortcut = "";
-    let reminderTimer, windowHintTimer;
+    let reminderTimer, windowHintTimer, externalAlertTimer;
+    let externalAlertPending = false, externalAlertShown = false;
     const shownReminders = new Set();
     let clearVoice = () => {}, syncVoice = () => {};
     try {
@@ -2209,6 +2241,7 @@
         pulseTimer = setTimeout(pulseTick, Math.max(2, seconds) * 1e3 + Math.random()*5000);
       }, wake = function() {
         if (selected) pintarRecordatorio(selected);
+        showExternalAlert();
         updateWindowHint();
         clearTimeout(timer3);
         clearTimeout(chatTimer);
@@ -2539,6 +2572,14 @@
         };
         dialog.showModal();
         shownReminders.add(key);
+      }, showExternalAlert = function() {
+        clearTimeout(externalAlertTimer);
+        if (!externalAlertPending || externalAlertShown || !selected || !layout.classList.contains("chat-open") || document.hidden) return;
+        if (document.querySelector("dialog[open], #layer .scrim, #ag-tour") || layout.classList.contains("contact-open")) {
+          externalAlertTimer = setTimeout(showExternalAlert, 1000);
+          return;
+        }
+        externalAlertShown = showContactNotice("Atención", ATENEA_EXTERNAL_NOTICE);
       }, assignDialog = function(c, assignees, current2) {
         const dialog2 = document.querySelector("#action-dialog"), content = document.querySelector("#dialog-content");
         const connection = select.value, version = chatGeneration;
@@ -2779,7 +2820,7 @@
       }, contactProfile = function(profile2, labels = {}, opportunities = null, activity = null, editor = {}) {
         const details = [["Teléfono", profile2.phone], ["Correo", profile2.email], ["Empresa", profile2.companyName], ["Sitio web", profile2.website], ["Fuente", profile2.source], ["Responsable", profile2.assignedName], ["Última actividad", date(profile2.lastActivity)], ["Alta", date(profile2.dateAdded)], ["Nacimiento", profile2.dateOfBirth], ["Zona horaria", profile2.timezone], ["Dirección", profile2.address], ["No contactar", profile2.dnd ? "Sí" : null]].filter(([, value]) => value);
         const phone = String(profile2.phone || "").replace(/[^0-9+]/g, "");
-        return `<header class="live-profile-header"><div class="lp-quien">${contactAvatar(profile2)}<div><h2>${esc7(profile2.name)}</h2><p>${esc7(profile2.phone || profile2.email || "Sin datos de contacto")}</p></div></div>${contactCallLink(profile2)}<div class="live-profile-controls">${profile2.canEdit ? '<button id="live-edit-contact">Editar</button>' : ""}<button id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header><p id="live-profile-status" role="status"></p>${profile2.email ? `<div class="live-profile-actions"><a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">Escribir por correo</a></div>` : ""}<div class="live-profile-details">${details.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}</div><div class="section-label">Etiquetas</div><div class="live-profile-tags" tabindex="-1">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${(() => {
+        return `<header class="live-profile-header"><div class="lp-quien">${contactAvatar(profile2)}<div><h2>${esc7(profile2.name)}</h2><p>${esc7(profile2.phone || profile2.email || "Sin datos de contacto")}</p></div></div>${contactCallLink(profile2)}${contactVideoButton()}<div class="live-profile-controls">${profile2.canEdit ? '<button id="live-edit-contact">Editar</button>' : ""}<button id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header><p id="live-profile-status" role="status"></p>${profile2.email ? `<div class="live-profile-actions"><a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">Escribir por correo</a></div>` : ""}<div class="live-profile-details">${details.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}</div><div class="section-label">Etiquetas</div><div class="live-profile-tags" tabindex="-1">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${(() => {
           const filled2 = asList6(profile2.customFields).filter((field) => field.value !== "" && field.value != null);
           return filled2.length ? groupByFolder(filled2, editor.directory ? editor.directory() : []).map((g) => `<div class="folder-title">${esc7(g.title)}</div>` + g.items.map((field) => `<div><span>${esc7(labels[field.id] || field.label)}</span><strong>${esc7(field.value)}</strong></div>`).join("")).join("") : '<span class="muted">Sin campos con valor</span>';
         })()}</div><div class="section-label">Oportunidad activa</div><div class="live-profile-opportunities">${opportunitySection(opportunities, editor)}</div><div class="live-profile-activity">${activitySection(activity, editor.activityNotice)}</div>`;
@@ -2787,6 +2828,8 @@
         clearVoice();
         clearTimeout(reminderTimer);
         clearTimeout(windowHintTimer);
+        clearTimeout(externalAlertTimer);
+        externalAlertPending = externalAlertShown = false;
         selected = c;
         chatNeedsRefresh = false;
         chatGeneration++;
@@ -2805,6 +2848,7 @@
             <button type="button" id="live-back" aria-label="Volver a conversaciones" title="Volver a conversaciones">${UI_ICONS.back}<span class="live-back-text">Volver</span></button>
             <div class="live-chat-identity">${contactAvatar(c, "live-chat-avatar")}<div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div></div>
             ${contactCallLink(null, "live-call")}
+            ${contactVideoButton()}
             <button type="button" id="live-tags-shortcut" aria-label="Etiquetas del contacto" title="Etiquetas del contacto" aria-controls="live-contact-panel">${UI_ICONS.tag}</button>
             <button type="button" id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button>
             <button type="button" id="live-contact-toggle" aria-expanded="false" aria-controls="live-contact-panel" aria-label="Ficha del contacto" title="Ficha del contacto">${UI_ICONS.contact}<span class="assign-text">Ficha</span></button>
@@ -2865,6 +2909,7 @@
           clearTimeout(pollTimer);
           clearTimeout(reminderTimer);
           clearTimeout(windowHintTimer);
+          clearTimeout(externalAlertTimer);
           const id = selected?.id;
           selected = null;
           chatGeneration++;
@@ -3050,6 +3095,7 @@
         clearTimeout(pulseTimer);
         clearTimeout(reminderTimer);
         clearTimeout(windowHintTimer);
+        clearTimeout(externalAlertTimer);
         desktop.removeEventListener("change", changePhone);
         phone.removeEventListener("change", changePhone);
         viewport?.removeEventListener("resize", resizeChat);
@@ -3143,6 +3189,10 @@
           if (!active() || current2 !== chatGeneration) return;
           if (r.plantillas && flowWatch && flowWatch.generation === chatGeneration) flowStatus(r.plantillas);
           if (Array.isArray(r.channels)) syncChatChannels(selected, r.channels);
+          if (r.avisoChatExterno) {
+            externalAlertPending = true;
+            showExternalAlert();
+          }
           const log = $("#live-log"), height = log.scrollHeight, top = log.scrollTop, hadMessages = messages.size > 0;
           if ("reminder" in r) {
             const previousReminder = recordatorioDe(conversation);
@@ -3496,7 +3546,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.45");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.46");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;
@@ -3642,13 +3692,18 @@
           toggle?.focus({preventScroll: true});
         }
       }
-      function syncChatCall(contact) {
+      function syncChatCall(contact, unavailable = false) {
         const link = $("#live-call");
         if (!link) return;
-        const href = contactCallHref(contact);
-        if (href) link.setAttribute("href", href);
-        else link.removeAttribute("href");
-        link.hidden = !href;
+        const {href, notice} = contactCall(contact, unavailable);
+        link.setAttribute("href", href || "#llamar");
+        if (notice) {
+          link.dataset.callNotice = notice;
+          link.setAttribute("aria-haspopup", "dialog");
+        } else {
+          delete link.dataset.callNotice;
+          link.removeAttribute("aria-haspopup");
+        }
       }
       function syncChatChannels(conversation, offered) {
         chatChannels = replyChannels(offered);
@@ -3959,7 +4014,7 @@
           })();
         } catch (error) {
           if (active() && version === chatGeneration) {
-            syncChatCall(null);
+            syncChatCall(null, true);
             panel2.innerHTML = `<header class="live-profile-header"><h2>Ficha</h2><button id="live-profile-close" aria-label="Cerrar ficha">×</button></header><p class="empty">${esc7(friendly(error))}</p>`;
             panel2.querySelector("#live-profile-close").onclick = () => cerrarFichaChat();
           }
@@ -4246,7 +4301,8 @@
       return `${word}${data.partial?' · se muestran los más recientes':''}`;
     };
     function paint(data,search){
-      const filterVisible = key => !key || key === "reminder" || (!data.restricted && (key !== "mine" || data.canFilterMine));
+      const filterVisible = key => !key || key === "reminder" ||
+        (key === "mine" ? !data.restricted && data.canFilterMine === true : data.canViewUnassigned === true);
       if(!filterVisible(followFilter))followFilter="";
       filters.forEach(button=>{
         const key=button.dataset.contactFilter;
@@ -4446,7 +4502,7 @@
         ${backButton}
         ${contactAvatar(contact, "olive")}
         <div><h2>${esc(contact.name)}</h2><p>${esc(contact.email||contact.phone||'Sin datos de contacto')}</p></div>
-        <div class="record-actions">${contactCallLink(contact)}${canWrite()?'<button class="primary" id="record-message">Enviar mensaje</button>':''}${canWrite()&&window.agoraGanar?'<button class="secondary" id="record-win">¿Venta ganada?</button>':''}${record.canEdit?'<button class="secondary" id="record-edit">Editar ficha</button>':''}</div>
+        <div class="record-actions">${contactCallLink(contact)}${contactVideoButton()}${canWrite()?'<button class="primary" id="record-message">Enviar mensaje</button>':''}${canWrite()&&window.agoraGanar?'<button class="secondary" id="record-win">¿Venta ganada?</button>':''}${record.canEdit?'<button class="secondary" id="record-edit">Editar ficha</button>':''}</div>
        </header>
        <p id="record-save-status" role="status"></p>
        ${contact.dnd?'<p class="record-flag">Marcado como no contactar.</p>':''}

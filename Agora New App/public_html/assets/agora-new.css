@@ -2599,3 +2599,21 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   #view.ag[data-view="contacts"] .contact-row-extra > small { white-space: normal; overflow-wrap: anywhere; }
   #view.ag[data-view="contacts"] #contact-results .record-row { gap: 10px; min-height: 58px; }
 }
+
+#view.ag :is(.record-actions, .live-profile-header) .ag-video-call {
+  display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px;
+  padding: 0; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--fill-3); color: var(--ink);
+}
+#view.ag :is(.record-actions, .live-profile-header) .ag-video-call svg { width: 18px; height: 18px; }
+#view.ag .live-profile-header > .ag-video-call { order: 2; }
+@media (max-width: 600px) {
+  #view.ag :is(.record-actions, .live-profile-header) .ag-video-call { width: 44px; height: 44px; }
+}
+@media (max-width: 360px) {
+  #view.ag #live-messages .live-chat-header {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  #view.ag .live-chat-identity { grid-column: 2 / -1; }
+  #view.ag .live-chat-header :is(#live-call, #live-tags-shortcut, #live-contact-toggle, .ag-video-call) { justify-self: start; }
+}

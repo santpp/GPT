@@ -45,6 +45,7 @@ with sync_playwright() as pw:
     assert scope['restricted'] is True
     assert {row['assignedTo'] for row in scope['items']} == {'u-paola'}, scope['items']
     foreign = mobile.request.get(directory + '&query=Marcos&seguimiento=1', headers=headers)
+    assert foreign.json()['canViewUnassigned'] is False
     assert foreign.ok and all(row['assignedTo'] == 'u-paola' and row['id'] != 'k1' for row in foreign.json()['items'])
     mobile.request.get(BASE + f'/api/workspace/inbox?connectionId={ws}', headers=headers)
     reminder_endpoint = BASE + f'/api/workspace/reminders?connectionId={ws}&conversationId=c0'

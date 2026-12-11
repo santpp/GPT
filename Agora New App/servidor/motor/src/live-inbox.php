@@ -345,6 +345,7 @@ if($path==='/api/workspace/contacts'&&$method==='GET'){
             $ids=array_column($r['items'],'id');
             $viewer=$membership['external_user_id']??null;
             $r['canFilterMine']=is_string($viewer)&&$viewer!=='';
+            $r['canViewUnassigned']=($r['restricted']??true)===false;
             $reminders=isset($GLOBALS['motorPuente']['recordatoriosContactos'])?$GLOBALS['motorPuente']['recordatoriosContactos']($ids):[];
             $stages=[];
             $r['seguimiento']='ok';
@@ -595,10 +596,20 @@ if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $met
         if(!$cursor){try{require_once __DIR__.'/WhatsappFlows.php';$page['plantillas']=WhatsappFlows::track((int)$id,$conversation,$page['items']??[]);}catch(Throwable){$page['plantillas']=['vistas'=>[],'pendientes'=>[]];}}
         // Agora New App 2.19.1: quién envió cada mensaje saliente. «autores»: los enviados desde Ágora; «equipo»: nombres de los
         // usuarios de la cuenta, para los que la cuenta sí anota con su usuario. Solo nombres, nada más.
+        $autoresConfirmados=false;
         try{$ids=array_values(array_filter(array_map(fn($m)=>is_array($m)&&($m['direction']??'')==='outbound'?($m['id']??null):null,$page['items']??[]),'is_string'));
             $page['autores']=[];if($ids){$ph=implode(',',array_fill(0,count($ids),'?'));foreach(query("SELECT message_id,author_name FROM message_authors WHERE connection_id=? AND message_id IN ($ph)",array_merge([$id],$ids))->fetchAll() as $a)$page['autores'][$a['message_id']]=$a['author_name'];}
             $page['equipo']=[];foreach(query('SELECT external_user_id AS id,display_name AS name FROM external_users WHERE connection_id=? LIMIT 300',[$id])->fetchAll() as $eu)$page['equipo'][$eu['id']]=$eu['name'];
+            $autoresConfirmados=true;
         }catch(Throwable $e){$page['autores']=$page['autores']??[];$page['equipo']=$page['equipo']??[];}
+        if(isset($GLOBALS['motorPuente']['avisoChatExterno'])){
+            try{
+                require_once __DIR__.'/ExternalChatMessages.php';
+                $externo=$autoresConfirmados&&ExternalChatMessages::hasConfirmed((int)$id,$page['items']??[],$page['autores']);
+                $page['avisoChatExterno']=$externo;
+                $page['avisoChatExterno']=($GLOBALS['motorPuente']['avisoChatExterno'])($conversation,$externo);
+            }catch(Throwable $e){error_log('Agora aviso de chat externo: '.get_class($e));}
+        }
         if(!$cursor&&isset($GLOBALS['motorPuente']['recordatorioEnChat'])){
             try{$page['reminder']=($GLOBALS['motorPuente']['recordatorioEnChat'])($conversation,$page['items'],$page['autores']);}
             catch(Throwable $e){error_log('Agora recordatorio: '.get_class($e));}

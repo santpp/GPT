@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.46 · Contactos y Conversaciones (usuario, 11 dic).** El filtro «Sin asignar» exige permiso explícito del servidor. Ficha y chat comparten acciones de llamada y videollamada. Atenea revisa los salientes entregados con origen manual identificable al leer el historial. Cruza la autoría y los intentos de envío de Ágora. La detección se registra por subcuenta y conversación y en la misma transacción se crean los avisos y los trabajos de correo para sus administradores activos.
+
 - **2.46.45 · Contactos (usuario, 11 dic).** Seguimiento en escritorio y directorio compacto con datos ampliables en móvil. Las columnas son fijas y las etiquetas tienen fondo neutro. Los ejecutivos solo listan sus contactos asignados, incluso en búsquedas y filtros.
 
 - **2.46.44 · Avatar compartido (usuario, 11 dic).** Bandeja, chat y Contactos usan el mismo componente y los datos de foto de la integración. Los listados aprovechan las fichas ya leídas de la misma conexión si la respuesta no trae foto.

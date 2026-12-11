@@ -44,7 +44,7 @@ final class Borrado {
     foreach($this->db->all('SELECT id FROM agora_users WHERE local_tenant_id=?',[$tenant]) as $u)$this->limpiarUsuario((int)$u['id']);
     // facturas: las líneas cuelgan del documento
     $del('DELETE l FROM agora_fiscal_lines l JOIN agora_fiscal_documents d ON d.id=l.document_id WHERE d.org_id=?',[$tenant],'agora_fiscal_lines');
-    $agora=$mysql?$this->tablasCon('tenant_id','agora_'):['agora_audit','agora_cuenta_contactos','agora_cuenta_oportunidades','agora_dashboards','agora_ghl_connections','agora_idempotency','agora_jobs','agora_records','agora_settings','agora_signatures','agora_user_links','agora_widget_cache','agora_widget_formulas','agora_widget_variables','agora_assignments'];
+    $agora=$mysql?$this->tablasCon('tenant_id','agora_'):['agora_audit','agora_cuenta_contactos','agora_cuenta_oportunidades','agora_dashboards','agora_external_chat_alerts','agora_ghl_connections','agora_idempotency','agora_jobs','agora_records','agora_settings','agora_signatures','agora_user_links','agora_widget_cache','agora_widget_formulas','agora_widget_variables','agora_assignments'];
     foreach($agora as $tb)$del("DELETE FROM $tb WHERE tenant_id=?",[$tenant],$tb);
     $fiscal=$mysql?$this->tablasCon('org_id','agora_'):['agora_fiscal_documents','agora_fiscal_clients','agora_fiscal_profiles','agora_fiscal_ranges','agora_fiscal_sequences','agora_fiscal_tasas','agora_fiscal_tasas_ref'];
     foreach($fiscal as $tb)$del("DELETE FROM $tb WHERE org_id=?",[$tenant],$tb);

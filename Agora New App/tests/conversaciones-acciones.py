@@ -62,7 +62,8 @@ with sync_playwright() as pw:
         expect(header.locator('.live-chat-avatar img')).to_have_attribute('src', PHOTO, timeout=15000)
         expect(header.locator('.live-chat-avatar img')).to_have_attribute('referrerpolicy', 'no-referrer')
         expect(header.locator('#live-call')).to_have_attribute('href', 'tel:+584140000000')
-        assert header.locator('button').evaluate_all('(buttons) => buttons.map(button => button.id)') == [
+        expect(header.get_by_role('button', name='Videollamada')).to_be_visible()
+        assert header.locator('button[id]').evaluate_all('(buttons) => buttons.map(button => button.id)') == [
             'live-back', 'live-tags-shortcut', 'live-focus', 'live-contact-toggle']
         focus = header.locator('#live-focus')
         if width == 390:

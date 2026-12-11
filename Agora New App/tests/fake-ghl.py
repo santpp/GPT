@@ -18,8 +18,15 @@ CONVS=[{'id':f'c{i}','locationId':LOC,'contactId':k,'contactName':c['contactName
         'assignedTo':c['assignedTo'],'type':'TYPE_PHONE'} for i,(k,c) in enumerate(CONTACTS.items())]
 MSGS={cv['id']:[{'id':f"{cv['id']}-m{j}",'conversationId':cv['id'],'contactId':cv['contactId'],'locationId':LOC,'body':t,'direction':d,'dateAdded':f'2026-11-13T1{j}:00:00.000Z','messageType':cv['lastMessageType'],'status':'delivered','attachments':[],
       # 2.19.1: quién envió el saliente (en las pares, un usuario de la cuenta; en las impares, una automatización)
-      **({} if d!='outbound' else ({'userId':USERS[0]['id'],'source':'app'} if int(cv['id'][1:])%2==0 else {'source':'workflow'}))}
+      **({} if d!='outbound' else ({'userId':USERS[0]['id'],'source':'api'} if int(cv['id'][1:])%2==0 else {'source':'workflow'}))}
       for j,(t,d) in enumerate([('Hola, buenos días','inbound'),('¡Hola! ¿En qué te ayudo?','outbound'),(cv['lastMessageBody'],'inbound')])] for cv in CONVS}
+if os.getenv('AGORA_TEST_EXTERNAL_CHAT')=='1':
+    for key in ('phone','email'):
+        CONTACTS['k2'][key]=CONVS[2][key]=''
+    MSGS['c2'][1].pop('userId',None)
+    MSGS['c2'][1]['source']='whatsapp_business_app'
+    MSGS['c0'].append(dict(MSGS['c0'][1],id='c0-unknown',source='',userId=None))
+
 PIPES=[{'id':'p1','name':'Embudo de ventas','stages':[{'id':'s1','name':'Lead nuevo'},{'id':'s2','name':'Propuesta enviada'},{'id':'s3','name':'Negociación'}]}]
 OPPS=[{'id':f'o{i}','name':n,'contactId':k,'contact':{'id':k,'name':CONTACTS[k]['contactName'],'email':CONTACTS[k]['email'],'phone':CONTACTS[k]['phone']},'monetaryValue':v,'pipelineId':'p1','pipelineStageId':st,'status':s,'assignedTo':CONTACTS[k]['assignedTo'],'locationId':LOC,'updatedAt':'2026-11-12T10:00:00Z','lastStatusChangeAt':'2026-11-12T10:00:00Z','createdAt':'2026-11-01T10:00:00Z'}
       for i,(n,k,v,st,s) in enumerate([('Reserva sábado','k0',250,'s1','open'),('Plan anual','k2',900,'s2','open'),('Curso intensivo','k1',300,'s3','won'),('Asesoría','k3',150,'s1','open')])]

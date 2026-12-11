@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.46 · Contactos y Conversaciones.** «Sin asignar» solo aparece con permiso explícito. Ficha y chat mantienen Llamar visible. Si falta el número de la ficha, se explica en un modal. Videollamada abre la nota sobre Google Meet. Ficha conserva la entrada animada y el estado de carga. Atenea revisa el historial que se carga en el chat y avisa una sola vez por conversación a los administradores activos de la subcuenta por campana y correo. El modal aparece al abrir un chat detectado. Los envíos con origen identificable se contrastan con los IDs de Ágora. El correo usa el canal configurado en Agencia y la cola del cron.
+
 - **2.46.45 · Contactos.** Escritorio muestra columnas fijas de etapa, recordatorio y responsable con filtros sobre los resultados cargados. El motor consulta en bloque hasta 100 oportunidades abiertas y cruza los resultados por contacto y alcance. «Ver más datos» amplía las filas en móvil. El ejecutivo ve solo sus contactos por decisión del servidor. El tutorial se puede repetir desde Ayuda.
 
 - **2.46.44 · Avatar compartido.** Bandeja, chat y Contactos usan `contactAvatar` para mostrar la misma foto e iniciales. Las listas cargan las imágenes al acercarse a la vista. Las respuestas completan las fotos ausentes con fichas ya leídas en esa conexión, sin sumar llamadas a la cuenta por cada fila.

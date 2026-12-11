@@ -198,6 +198,8 @@ final class MotorMobile {
   }
   $GLOBALS['motorPuente']['guardarRecordatorio']=static fn(string $cid,string $method,array $body,array $conversation):array=>$mensajes->guardarRecordatorio($cid,$method,$body,$conversation);
   $GLOBALS['motorPuente']['recordatorioEnChat']=static fn(string $cid,array $history,array $authors):?array=>$mensajes->recordatorioTrasHistorial($cid,$history,$authors);
+  $GLOBALS['motorPuente']['avisoChatExterno']=static fn(string $cid,bool $confirmado):bool=>
+   \Agora\Services\AvisosChatExterno::detectar($erp,(int)$tenant,$cid,$confirmado);
   $u=['id'=>(int)$user['id'],'tenant_id'=>self::AGENCIA,'email'=>(string)$user['email'],'role'=>$restringido?'team':'administrator','identity_type'=>$restringido?'external':'native','ghl_user_id'=>null];
   $u['capabilities']=\PermissionPolicy::capabilities($u);
   $_GET['connectionId']=(string)$tenant;

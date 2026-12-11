@@ -21,17 +21,25 @@ try{
  foreach(['agora_sessions','agora_rate_limits'] as $table)$db->run("DELETE FROM $table WHERE expires_at<UTC_TIMESTAMP() LIMIT 5000");
  $db->run('DELETE FROM agora_idempotency WHERE created_at<DATE_SUB(UTC_TIMESTAMP(),INTERVAL 7 DAY) LIMIT 5000');
  $max=50;foreach($argv as $arg)if(str_starts_with($arg,'--max-jobs='))$max=max(1,min(100,(int)substr($arg,11)));
+ // Keep Atenea's emails pending while the agency email channel is unconfigured.
+ $correoListo=Agora\Core\MotorMobile::canalCorreo($db)!==null;
  for($n=0;$n<$max;$n++){
-  $job=$db->transaction(function()use($db){$r=$db->one("SELECT * FROM agora_jobs WHERE status='queued' AND available_at<=UTC_TIMESTAMP() ORDER BY id LIMIT 1 FOR UPDATE");if($r)$db->run("UPDATE agora_jobs SET status='running',attempts=attempts+1,locked_at=UTC_TIMESTAMP() WHERE id=?",[$r['id']]);return $r;});if(!$job)break;
+  $job=$db->transaction(function()use($db,$correoListo){$r=$db->one("SELECT * FROM agora_jobs WHERE status='queued' AND available_at<=UTC_TIMESTAMP() AND (?=1 OR kind<>'atenea.chat_externo') ORDER BY id LIMIT 1 FOR UPDATE",[(int)$correoListo]);if($r)$db->run("UPDATE agora_jobs SET status='running',attempts=attempts+1,locked_at=UTC_TIMESTAMP() WHERE id=?",[$r['id']]);return $r;});if(!$job)break;
   $sent=false;$status='failed';$error=null;$payload=json_decode($job['payload'],true);
   try{
-   // Agora New App: credenciales de la ficha de la subcuenta (cifradas); si no hay, las de config.php.
-   $c=(new Agora\Services\GhlConnection($db,$config))->credentials((int)$job['tenant_id']);if(!$c)throw new RuntimeException('Integración sin configurar.');
-   if($job['kind']!=='ghl.send')throw new RuntimeException('Tipo de trabajo no soportado.');
-   $contact=ghl($c,'GET','/contacts/'.rawurlencode($payload['contactId']));
-   if(($contact['contact']['locationId']??null)!==$c['location_id'])throw new RuntimeException('Contacto fuera de la ubicación configurada.');
-   $sent=true;$response=ghl($c,'POST','/conversations/messages',array_intersect_key($payload,array_flip(['contactId','type','message','subject'])));
-   if(empty($response['messageId']))throw new RuntimeException('El proveedor no confirmó un identificador de mensaje.');$status='done';
+   if($job['kind']==='atenea.chat_externo'){
+    $sent=true;
+    Agora\Services\AvisosChatExterno::enviarCorreo($db,$config,(int)$job['tenant_id'],$payload);
+    $status='done';
+   }else{
+    // Agora New App: credenciales de la ficha de la subcuenta (cifradas); si no hay, las de config.php.
+    $c=(new Agora\Services\GhlConnection($db,$config))->credentials((int)$job['tenant_id']);if(!$c)throw new RuntimeException('Integración sin configurar.');
+    if($job['kind']!=='ghl.send')throw new RuntimeException('Tipo de trabajo no soportado.');
+    $contact=ghl($c,'GET','/contacts/'.rawurlencode($payload['contactId']));
+    if(($contact['contact']['locationId']??null)!==$c['location_id'])throw new RuntimeException('Contacto fuera de la ubicación configurada.');
+    $sent=true;$response=ghl($c,'POST','/conversations/messages',array_intersect_key($payload,array_flip(['contactId','type','message','subject'])));
+    if(empty($response['messageId']))throw new RuntimeException('El proveedor no confirmó un identificador de mensaje.');$status='done';
+   }
   }catch(Throwable $e){$status=$sent?'manual_review':'failed';$error=$e->getMessage();}
   $db->transaction(function()use($db,$job,$payload,$status,$error){
    $db->run('UPDATE agora_jobs SET status=?,last_error=? WHERE id=?',[$status,$error,$job['id']]);

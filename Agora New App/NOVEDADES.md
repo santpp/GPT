@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.46 · Contactos y Conversaciones.** El ejecutivo ve solo sus contactos asignados. Llamar sigue visible y explica si falta el teléfono. Videollamada muestra el aviso de Google Meet. Atenea muestra un aviso en chats con envíos externos identificados y avisa a la administración de la subcuenta.
+
 - **2.46.45 · Contactos.** Escritorio presenta el seguimiento de cada contacto. En móvil, «Ver más datos» muestra teléfono, empresa, responsable y etiquetas cuando existen. El tutorial explica ambas vistas.
 
 - **2.46.44 · Foto del contacto.** La foto aparece en la lista de conversaciones, el chat y la lista de contactos. Las iniciales quedan como respaldo.
