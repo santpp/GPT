@@ -1,6 +1,6 @@
 # Contexto para Claude · Agora New App (ERP)
 
-- **2.46.37 · Agencia móvil.** Alternar Ver lista y Ver tarjetas reutiliza la entrada `launch-in` de Ágora. El cambio es inmediato con movimiento reducido.
+- **2.46.37 · Agencia móvil.** «Ver lista» y «Ver tarjetas» reutilizan la entrada `launch-in` de Ágora durante 350 ms. El cambio es inmediato con «Reducir movimiento». `tests/agencia-movil.py` verifica la transición en ambos sentidos y la preferencia del dispositivo. Ver la [guía de Agencia móvil](../docs/DESIGN.md#agencia-móvil).
 
 - **2.46.36 · Agencia móvil.** La lupa despliega el buscador de Subcuentas, le da foco y conserva la consulta al cerrar. Los accesos de Funciones de Agencia quedan separados por 12 px.
 
