@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.41 · Conversaciones y Agencia.** En móvil y escritorio, la cabecera del chat deja Volver, identidad, Llamar, Etiquetas y Ficha. El menú «+» junto al selector da acceso a notas, ganada, perdida, recordatorio y vista ampliada. El selector móvil tiene un área táctil de 44 px. Los envíos y filtros de SMS se retiran, con acceso al historial desde Todas. La cabecera intenta mostrar una foto HTTPS de los servicios admitidos cuando llega en el contacto o en la conversación, y usa iniciales si falta o falla. La franja de importes de Agencia usa el fondo neutro del sistema.
+
 - **2.46.40 · Tarjeta de Subcuentas en móvil.** La franja bajo el nombre de la subcuenta muestra el importe del plan, «Pago recurrente» y «Fecha de corte». El recuento de usuarios va debajo. La etiqueta de tipo de cuenta sigue en escritorio y en «Administrar subcuenta».
 
 - **2.46.39 · Tarjeta de Subcuentas en móvil.** «Plan» muestra el importe de `cobros.plan.monto` guardado en «Editar cobros y corte». «Pago recurrente» muestra el equivalente mensual del plan y los servicios activos. «Fecha de corte» mantiene la fecha guardada.
@@ -191,7 +193,7 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 
 ## Bandeja: «Lead perdido», asignar en la ficha y tutoriales (2.21.0)
 
-- **Lead perdido:** botón `#live-lost` (`.lost-button`) en la cabecera de la conversación, al lado de `#live-won`; llama a `window.agoraPerder({connection, conversationId, contactId, nombre, alTerminar})` (en `agora-app.js`, antes de `vgInterceptar()`). Ventana de confirmación con la oportunidad abierta (o `new` con su embudo), motivo opcional que se guarda como nota («Lead perdido: …») y `status: 'lost'` por `workspace/opportunity/edit` o `/new`. Decisión del usuario: siempre con confirmación.
+- **Lead perdido:** botón `#live-lost` (`.lost-button`) en el menú «+» de la conversación, al lado de `#live-won`; llama a `window.agoraPerder({connection, conversationId, contactId, nombre, alTerminar})` (en `agora-app.js`, antes de `vgInterceptar()`). Ventana de confirmación con la oportunidad abierta (o `new` con su embudo), motivo opcional que se guarda como nota («Lead perdido: …») y `status: 'lost'` por `workspace/opportunity/edit` o `/new`. Decisión del usuario: siempre con confirmación.
 - **Asignar** ya no va en la cabecera: el botón está en `.live-profile-controls` de la ficha (`bind()` en `agora-modulos.js`, `puedeAsignar`) y abre `assignDialog`. Decisión del usuario: solo en la ficha.
 - La cabecera es un contenedor (`container-type: inline-size`): bajo 720 px de panel las etiquetas pasan a cortas y bajo 560 px a solo ícono. El nombre se corta con «…».
 - **Tutoriales:** `public_html/assets/tutorial.js` (`window.AgoraTutorial`: `iniciar(mod, usuario)`, `alPintar`, `hay`, `activo`, `cerrar`, `modulo`). Pasos por módulo en `PASOS` (`sel` + `texto` opcional para buscar por texto; `abrir` hace clic para abrir algo antes; `dep` = depende de ese paso; `fuera` = no desplazar). La lista se fija al empezar; un paso sin su elemento se salta. Visto por persona, módulo y equipo en `localStorage` (`agora.tutorial.<id>.<mod>`). `paint()` llama a `alPintar(R.mod, ME.id)`; el menú de la cuenta tiene «Ver el tutorial de esta pantalla» (`data-tutorial`). **Con `navigator.webdriver` no se abre solo** salvo `localStorage['agora.tutorial.auto']='1'`: así no tapa las demás pruebas. Si cambias una pantalla de esos módulos, revisa sus selectores en `PASOS`. Prueba: `tests/fixes-2210.py`.
@@ -233,7 +235,7 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 
 ## Bandeja móvil (2.46.6)
 
-- A 600 px o menos, `renderLiveInbox()` en `agora-modulos.js` pagina la lista de ocho en ocho. «Volver», nombre y «Ficha» van en la primera fila de la cabecera. «Venta ganada», «Lead perdido» y el recordatorio van en la segunda fila desde 2.46.10. Se reubican los controles originales, con sus permisos y manejadores. El historial se desplaza por separado.
+- A 600 px o menos, `renderLiveInbox()` en `agora-modulos.js` pagina la lista de ocho en ocho. Desde 2.46.41, «Venta ganada», «Lead perdido» y el recordatorio se abren desde «+», con sus permisos y manejadores. El historial se desplaza por separado.
 - **Inicio móvil (2.46.10).** `agora-new.css` presenta tres cifras como una tarjeta principal y dos secundarias. La tarjeta principal usa la selección de `cajaRellenar()`. Las tarjetas de módulos usan la paleta e iconos existentes. Prueba `tests/fixes-24610.py`.
 - `visualViewport` ajusta el alto visible al escribir. La prueba `tests/fixes-2466.py` cubre 360 y 390 px, ficha, retorno, paginación y escritorio con una cuenta simulada. Queda por comprobar el gesto de zoom en un iPhone real.
 

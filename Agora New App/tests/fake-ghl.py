@@ -34,6 +34,9 @@ POSTS=[{'_id':'post-ig','summary':'Así fue la graduación de la cohorte de octu
  {'_id':'post-err','summary':'Clase abierta este sábado.','status':'failed','error':'Token de la página vencido','platform':'linkedin','accountIds':['acc-li'],'displayDate':'2026-11-12T15:00:00.000Z','media':[],'type':'post','source':'composer'}]
 # Casos aislados para probar la búsqueda de contratos sin alterar las demás pruebas.
 PRUEBA_CONTRATOS=os.getenv('AGORA_TEST_CONTRACT_SEARCH')=='1'
+if os.getenv('AGORA_TEST_CHAT_ACTIONS')=='1':
+    CONTACTS['k0']['profilePhoto']='https://scontent.example.fbcdn.net/agora-test-avatar.svg'
+
 if os.getenv('AGORA_TEST_WHATSAPP_AUDIO')=='1':
     MSGS['c0'][-1]['dateAdded']=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-60))
     for key in ('contactName','fullName'):

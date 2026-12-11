@@ -336,7 +336,6 @@
 #view.ag .live-subject-field { margin: 0; }
 #view.ag #live-reply { min-height: 76px; margin: 0; }
 #view.ag .live-composer-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-#view.ag #live-channel-name { color: var(--muted); font: 600 12.5px/1 var(--font-text); }
 #view.ag .live-composer-actions #live-send { margin-left: auto; }
 #view.ag #live-send-status { color: var(--muted); font-size: 12.5px; }
 #view.ag .live-readonly { padding: 14px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.55; }

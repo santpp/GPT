@@ -39,6 +39,7 @@ with sync_playwright() as pw:
     assert cleared.ok, cleared.text()
     page.reload()
     conversation.click()
+    page.locator('.live-chat-more summary').click()
     page.locator('#live-recordar').click()
     form = page.locator('#rec-form')
     form.get_by_role('button', name='Mañana').click()
@@ -87,7 +88,8 @@ with sync_playwright() as pw:
             response = action()
             if response.status != 429:
                 return response
-            time.sleep(int(response.headers.get('retry-after', '1')) + 0.1)
+            delay = response.headers.get('retry-after') or response.json().get('retryAfter') or 1
+            time.sleep(int(delay) + 0.1)
         return response
 
     message = {'requestId': str(uuid.uuid4()), 'channel': 'WhatsApp',

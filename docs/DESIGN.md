@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.40 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.41 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -144,9 +144,14 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **Correos a clientes (2.20.0):** misma plantilla que los códigos (logo, caja blanca, radio 16) con un botón vino en píldora («Revisar y firmar el convenio», «Ver la factura») y el enlace escrito debajo por si el botón no abre. **Página pública de la factura** (`factura.html`): logo, «Factura N.º …» y la empresa, botón vino «Imprimir o guardar en PDF», y la factura en una caja con borde y radio 16; al imprimir sale solo la factura.
 - **Quién envió (Bandeja, 2.19.1):** en cada burbuja saliente, abajo a la izquierda, un círculo de 22 px: iniciales en blanco sobre azul profundo (`--ag-2`) para una persona; ícono de automatización (dos nodos unidos y un rayo) en vino sobre vino suave para flujos, campañas, envíos masivos e integraciones; ícono de persona en gris si no se sabe quién. El nombre o el tipo va en el `title`.
 
+### Conversaciones
+
+- **Cabecera.** En móvil y escritorio, Volver e identidad van antes de Llamar, Etiquetas y Ficha. Usa la foto si la integración entrega una URL compatible. Si falta o no carga, muestra las iniciales.
+- **Compositor.** El selector queda visible junto al botón «+» y mide al menos 44 px en móvil. El menú da acceso a notas, venta ganada, lead perdido, recordatorio y vista ampliada. Los SMS históricos se consultan desde Todas.
+
 ### Agencia móvil
 
-- **Subcuentas.** Usa tarjetas blancas con los bordes, colores y SVG de Ágora. La franja bajo el nombre muestra el importe guardado del plan, el pago recurrente equivalente al mes y la fecha de corte. El recuento de usuarios va debajo de la franja. El carrusel deja asomar la siguiente tarjeta y concentra el desplazamiento horizontal. Las flechas muestran la posición. «Ver lista» apila las mismas tarjetas y «Ver tarjetas» vuelve al carrusel. En ambos sentidos se ejecuta la animación existente `launch-in` durante 350 ms. Con «Reducir movimiento», el cambio es inmediato.
+- **Subcuentas.** Usa tarjetas blancas con los bordes, colores y SVG de Ágora. La franja de fondo neutro bajo el nombre muestra el importe guardado del plan, el pago recurrente equivalente al mes y la fecha de corte. El recuento de usuarios va debajo de la franja. El carrusel deja asomar la siguiente tarjeta y concentra el desplazamiento horizontal. Las flechas muestran la posición. «Ver lista» apila las mismas tarjetas y «Ver tarjetas» vuelve al carrusel. En ambos sentidos se ejecuta la animación existente `launch-in` durante 350 ms. Con «Reducir movimiento», el cambio es inmediato.
 - **Búsqueda y filtros.** La lupa despliega el buscador y enfoca el campo. Al plegarlo se conserva la consulta y la lupa indica que sigue activa. Los filtros de estado quedan a la vista.
 - **Funciones de Agencia.** Correo, token y herramientas quedan debajo de las tarjetas. Los accesos a herramientas tienen 64 px de alto como mínimo y 12 px de separación, con rótulos de 16 px y los mismos SVG en bloques de 36 px. Los botones de Correo y Token miden al menos 52 px de alto. En «Administrar subcuenta», «Volver» y la identidad aparecen arriba. «Cobros y fecha de corte» abre de entrada y las demás secciones se despliegan al tocarlas.
 
@@ -200,7 +205,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **Eliminar usuario (2.46.24).** El diálogo pide elegir si se reasignan los leads creados en los últimos 14 días y luego resolver la operación de confirmación. Si se elige el reparto, muestra el total confirmado y las pausas de la cuenta. La baja termina después de la confirmación de la cuenta conectada. Los textos de la interfaz dicen «la cuenta» o «cuenta conectada».
 - **Verificación.** Comprueba StreamingNet con los tres campos vacíos y con números escritos a mano, en escritorio y teléfono. En ASOCIM, compara el PDF con una nota de varias líneas y con el campo vacío. Verifica la vista previa, el PDF del enlace y el PDF firmado.
 
-**Bandeja móvil (2.46.10).** Ocho conversaciones por página. Se distinguen las no leídas en vino y «Por responder» en ámbar. La primera fila de la cabecera contiene «Volver», el nombre y «Ficha». La segunda contiene «Venta ganada», «Lead perdido» y el recordatorio según los permisos de la persona. Los mensajes ocupan el espacio central con sus fechas y desplazamiento propio. Los campos miden al menos 16 px y el chat se adapta al alto del área visible. Se conservan los SVG del ERP.
+**Bandeja móvil (2.46.10).** Ocho conversaciones por página. Se distinguen las no leídas en vino y «Por responder» en ámbar. Desde 2.46.41, la cabecera compacta y el menú «+» siguen las reglas de la sección Conversaciones. Los mensajes ocupan el espacio central con sus fechas y desplazamiento propio. Los campos miden al menos 16 px y el chat se adapta al alto del área visible. Se conservan los SVG del ERP.
 
 **Inicio, módulos y Agencia en el teléfono (2.46.7).** Los módulos se abren desde botones compactos de dos columnas con los SVG existentes. Los datos destacados toman el color de su sección, las descripciones y valores secundarios siguen visibles y los listados largos usan páginas. «Volver» tiene una zona táctil de 44 px. Los cambios se aplican hasta 600 px de ancho.
 

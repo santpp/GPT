@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.41 · Conversaciones.** El chat reúne las acciones de seguimiento en «+» y muestra la foto del contacto cuando está disponible. SMS sale del selector y de los filtros. En Agencia, la franja de importes usa un fondo neutro.
+
 - **2.46.40 · Agencia móvil.** La franja bajo el nombre de cada subcuenta muestra el importe del plan, el pago recurrente y la fecha de corte.
 
 - **2.46.39 · Agencia móvil.** Las tarjetas muestran el importe del plan editado, el pago recurrente y la fecha de corte.

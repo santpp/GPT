@@ -29,17 +29,6 @@ html,body,button,input,select,textarea{font-family:var(--font-text)}
 .conexion-datos{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.6}
 .conexion-datos .is-disponible{color:#2f7a52}.conexion-datos .is-sin_permiso{color:#ad103c}.conexion-datos .is-no_disponible,.conexion-datos .is-sin_red{color:var(--muted,#5d6370)}
 
-/* Cabecera del chat en el teléfono: en 390 px no caben el nombre, «¿Venta ganada?» y cuatro botones.
-   «¿Ganada?» queda con su ✓ (el nombre completo sigue en su etiqueta) y «Ampliar» y el avatar se quitan (en el teléfono no aportan y quitan sitio al nombre). */
-@media(max-width:600px){
-  .live-chat-header{gap:4px;padding:10px 10px}
-  .live-chat-header > div{overflow:hidden;min-width:0}
-  .live-chat-header h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .live-chat-header .won-button{flex:none;padding:6px 10px}
-  .live-chat-header .won-button .won-short,.live-chat-header .won-button .won-long{display:none!important}
-  .live-chat-header #live-focus,.live-chat-header > .avatar{display:none!important}
-}
-
 /* Consumos (copiado de Ágora Mobile 1.10.14) */
 /* 1.10.2 · Consumos */
 .cons{display:grid;gap:18px;max-width:980px}
@@ -1263,10 +1252,6 @@ main#app#app :is(.g-hero,.grid):has(> .grid > .micro) > .grid{display:contents}
 .ntf-i:not(.nueva) b { font-weight: 500; color: var(--muted); }
 .pop.ntf .ntf-i { padding: 9px 12px 9px 24px !important; display: grid !important; grid-template-columns: minmax(0, 1fr) !important; justify-items: start; align-items: start; gap: 2px; white-space: normal; height: auto; min-height: 0; }
 
-/* 2.21.0 · Bandeja: «Lead perdido» junto a «¿Venta ganada?» (Asignar pasó a la ficha del contacto) */
-#view.ag .live-chat-header .lost-button { background: var(--bad-bg, #fdecee); color: var(--bad, #b42318); font-weight: 600; padding: 6px 13px; }
-#view.ag .live-chat-header .lost-button:hover, #view.ag .live-chat-header .lost-button:focus-visible { background: var(--bad, #b42318); color: #fff; }
-@media (max-width: 700px) { #view.ag .live-chat-header .lost-button { flex: none; padding: 6px 10px; } #view.ag .live-chat-header .lost-button .won-short, #view.ag .live-chat-header .lost-button .won-long { display: none !important; } }
 .lost-form textarea { width: 100%; resize: vertical; }
 /* 2.21.0 · Tutorial de bienvenida (tutorial.js): oscurece la pantalla, deja ver solo la parte explicada y una tarjeta con Atrás/Siguiente. */
 #ag-tour { position: fixed; inset: 0; z-index: 9000; pointer-events: auto; }
@@ -1284,15 +1269,10 @@ main#app#app :is(.g-hero,.grid):has(> .grid > .micro) > .grid{display:contents}
 @media (max-width: 639px) { #ag-tour .tour-card, #ag-tour .tour-card.tour-centro { left: 16px !important; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); top: auto !important; width: auto; transform: none !important; } }
 @media (max-width: 639px) { #ag-tour .tour-card.tour-arriba { top: calc(16px + env(safe-area-inset-top, 0px)) !important; bottom: auto; } } /* 2.32.0 */
 @media (prefers-reduced-motion: reduce) { #ag-tour .tour-hueco { transition: none; } }
-/* 2.21.0 · Cabecera de la conversación con «¿Venta ganada?» y «Lead perdido»: el nombre se corta con «…» y, si el panel es angosto,
-   «Recordar» y «Ficha» quedan en ícono, luego «Ganada» y «Perdido» en etiqueta corta y al final solo ícono (mide el panel, no la ventana). La ficha deja Asignar, Editar y cerrar en una línea. */
 #view.ag .live-chat-header { container-type: inline-size; }
 #view.ag .live-chat-header h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#view.ag .live-chat-header > div { flex: 1 1 90px; }
 #view.ag .live-chat-header > button { flex: none; }
-@container (max-width: 820px) { #view.ag .live-chat-header .rec-text, #view.ag .live-chat-header .assign-text { display: none; } }
-@container (max-width: 640px) { #view.ag .live-chat-header .won-long { display: none !important; } #view.ag .live-chat-header .won-short { display: inline !important; } }
-@container (max-width: 560px) { #view.ag .live-chat-header .won-short, #view.ag .live-chat-header .won-long { display: none !important; } }
+@container (max-width: 480px) { #view.ag .live-chat-header .assign-text { display: none; } }
 #view.ag .live-profile-header .live-profile-controls { flex-wrap: nowrap; flex: none; align-items: center; }
 #view.ag .live-profile-header > div:first-child { min-width: 0; }
 /* 2.22.0 · Invitar persona: casilla «Crearla también en la cuenta» y resultado de la invitación. */
@@ -1913,7 +1893,7 @@ main#app .agency-shell :is(.agency-tipo, .agency-meta span) { letter-spacing: -.
 main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 
 /* 2.46.6 · Bandeja móvil. La conversación tiene su propia pantalla y conserva las acciones del contacto. */
-#view.ag :where(.live-phone-top,.live-back-text,.live-phone-state,#live-phone-pages){display:none}
+#view.ag :where(.live-phone-state,#live-phone-pages){display:none}
 #view.ag #live-bubbles{display:contents}
 @media (max-width:600px){
   #view.ag[data-view="inbox"]{touch-action:pan-y}
@@ -1947,27 +1927,7 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   }
   body:has(#view.ag .live-inbox-layout.chat-open:not(.contact-open)){overscroll-behavior:none}
   body:has(#view.ag .live-inbox-layout.chat-open:not(.contact-open)) :is(#tb,#tabbar){visibility:hidden}
-  #view.ag .live-phone-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:calc(4px + env(safe-area-inset-top)) 12px 7px;border-bottom:1px solid var(--line);background:var(--surface)}
-  #view.ag .live-phone-top #live-back{align-items:center;gap:4px;min-height:44px;padding:0 9px;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:var(--fill-3);font-size:14px;font-weight:700}
-  #view.ag .live-phone-top .live-back-text{display:inline}
-  #view.ag .live-phone-top svg{width:18px;height:18px}
-  #view.ag .live-phone-top > div{min-width:0}
-  #view.ag .live-phone-top h2{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;line-height:1.15;font-weight:720}
-  #view.ag .live-phone-top p{margin:1px 0 0;font-size:12px;line-height:1.1}
-  #view.ag .live-phone-top #live-contact-toggle{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--fill-3);color:var(--ink);font-weight:700}
-  #view.ag .live-phone-top #live-contact-toggle .assign-text{display:inline}
-  #view.ag #live-messages .live-chat-header{display:none}
-  #view.ag .live-phone-actions{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center}
-  #view.ag .live-phone-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;min-width:0;padding:0 6px;border:1px solid var(--line);border-radius:12px;font-size:13px;font-weight:700;line-height:1.1;white-space:normal}
-  #view.ag .live-phone-actions #live-won{grid-column:1;background:var(--ok-bg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 23%,var(--line))}
-  #view.ag .live-phone-actions #live-lost{grid-column:2;background:var(--bad-bg);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 23%,var(--line))}
-  #view.ag .live-phone-actions #live-recordar{grid-column:3;min-width:44px;color:var(--ink-2);background:var(--fill-3)}
-  #view.ag .live-phone-actions #live-recordar.on{color:var(--brand);background:var(--brand-soft)}
   #view.ag .live-rec #rec-editar{flex:none;min-height:44px!important}
-  #view.ag .live-phone-actions :is(.won-short,.rec-text){display:none}
-  #view.ag .live-phone-actions .won-long{display:inline}
-  #view.ag .live-phone-top:not(:has(#live-won)){grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:5px}
-  #view.ag .live-phone-actions:not(:has(#live-won)){grid-column:4;grid-row:1;display:block}
   main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) #live-log{
     padding:10px 12px;gap:8px;touch-action:pan-y;scrollbar-width:thin;
     background:linear-gradient(180deg,color-mix(in srgb,var(--ag-2) 5%,var(--surface)) 0%,var(--fill-3) 50%)
@@ -1989,7 +1949,6 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   #view.ag .live-composer .channel-list{top:auto;bottom:calc(100% + 6px)}
   #view.ag .live-composer #live-reply{grid-column:1;grid-row:5;min-height:46px;height:46px;padding:10px;resize:none}
   #view.ag .live-composer .live-composer-actions{display:contents}
-  #view.ag .live-composer #live-channel-name{display:none}
   #view.ag .live-composer #live-template-toggle:not([hidden]){grid-column:2;grid-row:1;align-self:start;min-height:34px}
   #view.ag .live-composer #live-send{grid-column:2;grid-row:5;align-self:end;min-height:46px}
   main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) .live-composer:has(#live-mic:not([hidden])){
@@ -2324,15 +2283,6 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 #view.ag .live-profile-header>.ag-call{order:2}
 @media(max-width:600px){
   #view.ag .ag-call{width:44px;height:44px}
-  #view.ag .live-phone-actions:has(#live-won):has(#live-call:not([hidden])){
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto
-  }
-  #view.ag .live-phone-actions #live-call{grid-column:3;grid-row:1}
-  #view.ag .live-phone-actions:has(#live-call:not([hidden])) #live-recordar{grid-column:4;grid-row:1}
-  #view.ag .live-phone-top:not(:has(#live-won)):has(#live-call:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto}
-  #view.ag .live-phone-actions:not(:has(#live-won)):has(#live-call:not([hidden])){
-    grid-column:1/-1;grid-row:2;display:flex;justify-content:flex-end
-  }
   #view.ag #contact-record .record-actions .ag-call{align-self:center}
 }
 
@@ -2405,7 +2355,7 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
     margin: 8px 0 0;
     padding: 10px 12px;
     border-radius: 10px;
-    background: var(--brand-soft);
+    background: var(--fill-3);
   }
   .agency-mobile-facts > :last-child { grid-column: 1 / -1; }
   .agency-mobile-facts dt { font-size: 12px; color: var(--muted); }
@@ -2528,4 +2478,61 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 
 @media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
   .agency-shell .agency-grid.is-switching-view { animation: launch-in .35s ease-out; }
+}
+
+/* Conversaciones: las acciones de contacto quedan en la cabecera y el resto junto al selector. */
+#view.ag #live-messages .live-chat-header { gap: 8px; }
+#view.ag .live-chat-identity { display: flex; align-items: center; gap: 8px; }
+#view.ag .live-chat-identity > div { min-width: 0; }
+#view.ag .live-chat-identity p { margin: 2px 0 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#view.ag .live-chat-avatar { flex: 0 0 36px; width: 36px; height: 36px; overflow: hidden; }
+#view.ag .live-chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+#view.ag .live-chat-header button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 36px; min-width: 36px; border: 1px solid var(--line); border-radius: 12px;
+  color: var(--ink); background: var(--fill-3);
+}
+#view.ag #live-messages #live-back { display: inline-flex; }
+#view.ag .live-chat-header button .ui-icon { flex: none; width: 18px; height: 18px; }
+#view.ag .live-chat-footer { position: relative; }
+#view.ag .live-chat-more { position: absolute; z-index: 25; inset-inline-start: 18px; top: 14px; }
+#view.ag .live-chat-more summary {
+  display: grid; place-items: center; width: 38px; height: 38px; cursor: pointer;
+  list-style: none; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--fill-3); color: var(--ink);
+}
+#view.ag .live-chat-more summary::-webkit-details-marker { display: none; }
+#view.ag .live-chat-more summary .ui-icon { width: 20px; height: 20px; }
+#view.ag .live-chat-more[open] summary { color: var(--brand); background: var(--brand-soft); }
+#view.ag .live-chat-more-actions {
+  position: absolute; inset-inline-start: 0; bottom: calc(100% + 6px);
+  display: grid; gap: 3px; width: min(250px, calc(100vw - 32px)); padding: 6px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface);
+  box-shadow: var(--shadow-pop); max-height: min(290px, 42vh); overflow-y: auto;
+}
+#view.ag .live-chat-more:not([open]) .live-chat-more-actions { display: none; }
+#view.ag .live-chat-more-actions button {
+  display: flex; align-items: center; justify-content: flex-start; gap: 9px; min-height: 44px; padding: 6px 10px;
+  text-align: left; font-size: 14px; color: var(--ink); background: transparent; border-radius: 9px;
+}
+#view.ag .live-chat-more-actions button svg { flex: none; width: 18px; height: 18px; }
+#view.ag .live-chat-more-actions button:is(:hover, :focus-visible) { background: var(--fill-3); }
+#view.ag .live-chat-more-actions .won-button { color: var(--ok); }
+#view.ag .live-chat-more-actions .lost-button { color: var(--bad); }
+#view.ag .live-chat-more-actions #live-recordar.on { color: var(--brand); font-weight: 700; }
+#view.ag .live-chat-footer :is(.live-channels, .live-readonly) { padding-inline-start: 46px; min-height: 38px; }
+#view.ag .live-chat-footer .live-readonly { padding-inline-start: 64px; min-height: 66px; }
+#view.ag .live-chat-footer .channel-list { top: auto; bottom: calc(100% + 6px); }
+
+@media (max-width: 600px) {
+  #view.ag #live-messages .live-chat-header { gap: 5px; padding: calc(6px + env(safe-area-inset-top)) 8px 7px; }
+  #view.ag .live-chat-header button { min-width: 44px; min-height: 44px; padding: 0 7px; }
+  #view.ag .live-chat-header :is(.live-back-text, .assign-text) { display: none; }
+  #view.ag .live-chat-identity { gap: 5px; }
+  #view.ag .live-chat-avatar { flex-basis: 32px; width: 32px; height: 32px; }
+  #view.ag .live-chat-more { inset-inline-start: 12px; top: 6px; }
+  #view.ag .live-chat-more summary { width: 44px; height: 44px; }
+  #view.ag .live-chat-footer .live-channels { padding-inline-start: 50px; min-height: 44px; }
+  #view.ag .live-chat-footer :is(.channel-current, .channel-list button) { min-height: 44px; font-size: 14px; }
+  #view.ag .live-chat-footer #live-template-toggle:not([hidden]) { align-self: center; }
 }

@@ -6,12 +6,12 @@ final class SendProblem extends RuntimeException {
     public function __construct(public readonly string $reason,public readonly int $httpStatus,string $message,public readonly int $retryAfter=0){parent::__construct($message);}
 }
 final class MessageSender {
-    public const CHANNELS=['TYPE_SMS'=>'SMS','TYPE_WHATSAPP'=>'WhatsApp','TYPE_INSTAGRAM'=>'IG','TYPE_FACEBOOK'=>'FB','TYPE_EMAIL'=>'Email','TYPE_INSTAGRAM_COMMENT'=>'IG','TYPE_FACEBOOK_COMMENT'=>'FB'];
-    public const LABELS=['SMS'=>'SMS','WhatsApp'=>'WhatsApp','IG'=>'Instagram','FB'=>'Messenger','Email'=>'Email'];
+    public const CHANNELS=['TYPE_WHATSAPP'=>'WhatsApp','TYPE_INSTAGRAM'=>'IG','TYPE_FACEBOOK'=>'FB','TYPE_EMAIL'=>'Email','TYPE_INSTAGRAM_COMMENT'=>'IG','TYPE_FACEBOOK_COMMENT'=>'FB'];
+    public const LABELS=['WhatsApp'=>'WhatsApp','IG'=>'Instagram','FB'=>'Messenger','Email'=>'Email'];
     // A thread the contact opened can always be answered on its own channel. The
     // others need an address of the contact, so they are offered only when the
     // account's own record has one. Nothing here is taken from the browser.
-    private const NEEDS_PHONE=['SMS','WhatsApp'];
+    private const NEEDS_PHONE=['WhatsApp'];
     private const NEEDS_EMAIL=['Email'];
 
     /** @return list<array{type:string,label:string,needsSubject:bool}> */
