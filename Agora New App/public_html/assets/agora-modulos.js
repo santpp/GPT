@@ -2315,7 +2315,7 @@
         if (!usable.length || !c.contactId || me?.user?.capabilities?.sendMessages === false) return '<p class="live-readonly">Este canal todavía no admite respuestas desde aquí.</p>';
         const chosen = usable.find((o) => o.type === chatChannel) || usable[0];
         chatChannel = chosen.type;
-        return `<form id="live-composer" class="live-composer"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío">${pickerMarkup(offered)}</div><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" hidden>Han pasado más de 24 horas desde su último mensaje. WhatsApp sólo permite escribir con una plantilla aprobada.</p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><div class="live-voice-heading"><span id="live-voice-state" role="status"></span><time id="live-voice-time" hidden>0:00</time></div><canvas id="live-voice-wave" width="300" height="32" aria-hidden="true" hidden></canvas><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><button type="button" id="live-template-toggle" class="link-button" hidden>Usar plantilla</button><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary">Enviar</button></div><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p></form>`;
+        return `<form id="live-composer" class="live-composer"><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" hidden>Han pasado más de 24 horas desde su último mensaje. WhatsApp sólo permite escribir con una plantilla aprobada.</p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><div class="live-voice-heading"><span id="live-voice-state" role="status"></span><time id="live-voice-time" hidden>0:00</time></div><canvas id="live-voice-wave" width="300" height="32" aria-hidden="true" hidden></canvas><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary">Enviar</button></div><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p></form>`;
       }, applyChannels = function(c, offered, draft) {
         offered = replyChannels(offered);
         const row = $("#live-channel-row");
@@ -2324,6 +2324,7 @@
         const chosen = usable.find((o) => o.type === chatChannel) || usable[0];
         if (!chosen) return;
         chatChannel = chosen.type;
+        row.hidden = false;
         row.innerHTML = pickerMarkup(offered);
         row.classList.toggle("live-channels-single", asList6(offered).length < 2);
         syncTemplates(c);
@@ -2742,15 +2743,19 @@
           <div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div>
           <div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>
           <div class="live-chat-footer">
-            <details class="live-chat-more">
-              <summary aria-label="Más acciones" title="Más acciones">${UI_ICONS.plus}</summary>
-              <div class="live-chat-more-actions">
-                <button type="button" id="live-notes-shortcut">${window.AgoraHost?.icon("receipt") || ""}Notas del contacto</button>
-                ${canWin() ? `<button type="button" id="live-won" class="won-button">${window.AgoraHost?.icon("check") || ""}¿Venta ganada?</button><button type="button" id="live-lost" class="lost-button">${svg('<path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>')}Lead perdido</button>` : ""}
-                <button type="button" id="live-recordar">${window.AgoraHost?.icon("clock") || ""}Recordatorio de seguimiento</button>
-                <button type="button" id="live-focus">Ampliar la conversación</button>
-              </div>
-            </details>
+            <div class="live-chat-tools">
+              <button type="button" id="live-template-toggle" class="link-button" hidden>Usar plantilla</button>
+              <div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío" hidden></div>
+              <details class="live-chat-more">
+                <summary aria-label="Más acciones" title="Más acciones">${UI_ICONS.plus}</summary>
+                <div class="live-chat-more-actions">
+                  <button type="button" id="live-notes-shortcut">${window.AgoraHost?.icon("receipt") || ""}Notas del contacto</button>
+                  ${canWin() ? `<button type="button" id="live-won" class="won-button">${window.AgoraHost?.icon("check") || ""}¿Venta ganada?</button><button type="button" id="live-lost" class="lost-button">${svg('<path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>')}Lead perdido</button>` : ""}
+                  <button type="button" id="live-recordar">${window.AgoraHost?.icon("clock") || ""}Recordatorio de seguimiento</button>
+                  <button type="button" id="live-focus">Ampliar la conversación</button>
+                </div>
+              </details>
+            </div>
             ${composer(c)}
           </div>`;
         const historyActions = $(".live-history-actions");
@@ -2858,6 +2863,7 @@
         };
         paintFocus();
         bindComposer(c);
+        window.AgoraTutorial?.alAbrirConversacion(me?.user?.id);
         const profileVersion = chatGeneration;
         page().finally(() => {
           if (active() && profileVersion === chatGeneration) loadContact(c, profileVersion);
@@ -3405,7 +3411,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.41");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.42");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;
@@ -3567,7 +3573,13 @@
           const draft = drafts.get(select.value + ":" + conversation.id);
           if (draft) applyChannels(conversation, chatChannels, draft);
         } else if (form || (readonly && canReply)) {
-          if (form) clearVoice();
+          if (form) {
+            clearVoice();
+            $("#live-template-toggle").hidden = true;
+            const channelRow = $("#live-channel-row");
+            channelRow.replaceChildren();
+            channelRow.hidden = true;
+          }
           (form || readonly).outerHTML = composer(conversation, chatChannels);
           bindComposer(conversation);
         }

@@ -11,16 +11,20 @@
   'use strict';
   if (window.AgoraTutorial) return;
   const boton = t => ({texto: t});
+  const claveCambiosChat = 'bandeja.chat.2.46.42';
+  const cambiosChat = [
+    {abrir: '#live-list .live-conversation', sel: '.live-chat-more summary', t: 'Más acciones en el chat', x: 'Toca «+» a la derecha para abrir las notas, marcar una venta ganada o un lead perdido, programar un recordatorio o ampliar el chat. Las acciones dependen de tus permisos.'},
+    {sel: '#live-template-toggle', dep: true, t: 'Plantillas de WhatsApp', x: '«Usar plantilla» está a la izquierda, junto al selector de canal. Aparece cuando eliges WhatsApp.'},
+    {sel: '.live-chat-header', dep: true, t: 'Atajos del contacto', x: 'Arriba tienes Volver, la identidad del contacto y los accesos para llamar, gestionar etiquetas o abrir la ficha.'},
+  ];
   const PASOS = {
     bandeja: [
-      {t: 'Bandeja de conversaciones', x: 'Aquí llegan juntos los mensajes de tus clientes: WhatsApp, SMS, correo, Instagram y Facebook. Respondes desde aquí y queda todo en la cuenta.'},
+      {t: 'Bandeja de conversaciones', x: 'Aquí llegan juntos los mensajes de tus clientes de WhatsApp, correo, Instagram y Facebook. Respondes desde aquí y queda todo en la cuenta.'},
       {sel: '#live-search', t: 'Buscar', x: 'Busca por nombre, teléfono o algo que haya escrito el cliente.'},
       {sel: '#view button', ...boton('No leídas'), t: 'Filtros rápidos', x: '«No leídas» muestra lo que nadie ha abierto. «Sin respuesta», las conversaciones donde el cliente escribió último y espera tu respuesta.'},
-      {sel: '#live-channel-filters', t: 'Canales', x: 'Filtra por canal para ver solo WhatsApp, solo SMS o solo redes.'},
+      {sel: '#live-channel-filters', t: 'Canales', x: 'Filtra por canal para ver solo los mensajes de WhatsApp, correo o redes. El historial de SMS se consulta desde «Todas».'},
       {sel: '#live-list', t: 'Tus conversaciones', x: 'Toca una para abrirla. Las que tienen mensajes sin leer llevan un número.'},
-      {abrir: '#live-list .live-conversation', sel: '#live-won', t: '¿Venta ganada?', x: 'Cuando el cliente compra, márcalo aquí: eliges la oportunidad y se abre el formulario de la venta, el mismo de Ventas.'},
-      {sel: '#live-lost', dep: true, t: 'Lead perdido', x: 'Si el cliente no va a comprar, dalo por perdido. Siempre te pide confirmar y puedes anotar el motivo.'},
-      {sel: '#live-recordar', dep: true, t: 'Recordatorio', x: 'Programa un recordatorio de seguimiento para no olvidar escribirle.'},
+      ...cambiosChat,
       {sel: '#live-contact-toggle', dep: true, t: 'Ficha del contacto', x: 'Sus datos, etiquetas, oportunidades, observaciones y tareas. Desde la ficha también asignas la conversación a otra persona.'},
       {sel: '#live-reply', dep: true, t: 'Responder', x: 'Escribe tu respuesta y elige el canal. Cada mensaje que sale muestra quién lo envió: tus iniciales o el ícono de automatización.'},
       {abrir: '#live-contact-toggle', sel: '.live-profile-opportunities [data-op-etapa]', dep: true, t: 'Cambiar la etapa', x: 'En la oportunidad de la ficha, toca la etapa y elige la nueva: se guarda al momento en la cuenta. Para el valor, el responsable o el estado, usa «Editar oportunidad».'},
@@ -98,6 +102,9 @@
   const clave = (u, mod) => `agora.tutorial.${u || 'x'}.${mod}`;
   const visto = (u, mod) => { try { return localStorage.getItem(clave(u, mod)) === '1'; } catch { return true; } };
   const marcar = (u, mod) => { try { localStorage.setItem(clave(u, mod), '1'); } catch {} };
+  const autoPermitido = () => {
+    try { return !navigator.webdriver || localStorage.getItem('agora.tutorial.auto') === '1'; } catch { return false; }
+  };
   const visible = e => !!e && (e.offsetParent !== null || getComputedStyle(e).position === 'fixed') && e.getBoundingClientRect().width > 0;
   function buscar(p) {
     if (!p.sel) return null;
@@ -108,13 +115,14 @@
   let actual = null;
   function cerrar(terminado) {
     if (!actual) return;
-    const {raiz, mod, usuario, alTeclado, alMover} = actual;
+    const {raiz, marca, usuario, alTeclado, alMover, medirChat} = actual;
+    medirChat?.disconnect();
     raiz.remove(); document.removeEventListener('keydown', alTeclado, true); removeEventListener('resize', alMover); removeEventListener('scroll', alMover, true);
-    marcar(usuario, mod); actual = null;
+    marcar(usuario, marca); actual = null;
     if (terminado) try { window.dispatchEvent(new CustomEvent('agora:toast', {detail: 'Listo. Puedes repetirlo desde el menú de tu cuenta.'})); } catch {}
   }
-  function iniciar(mod, usuario) {
-    const pasos = PASOS[mod]; if (!pasos || actual) return false;
+  function iniciar(mod, usuario, pasos = PASOS[mod], marca = mod) {
+    if (!pasos || actual) return false;
     const raiz = document.createElement('div'); raiz.id = 'ag-tour'; raiz.setAttribute('role', 'dialog'); raiz.setAttribute('aria-modal', 'true'); raiz.setAttribute('aria-label', 'Tutorial');
     raiz.innerHTML = '<div class="tour-hueco"></div><div class="tour-card" tabindex="-1"><p class="tour-n"></p><h3></h3><p class="tour-x"></p><div class="tour-acc"><button type="button" class="tour-saltar">Saltar</button><span></span><button type="button" class="tour-atras">Atrás</button><button type="button" class="tour-sig">Siguiente</button></div></div>';
     document.body.appendChild(raiz);
@@ -141,6 +149,9 @@
       if (p.abrir && !buscar(p)) { const a = [...document.querySelectorAll(p.abrir)].find(visible); if (a) { await new Promise(r => setTimeout(r, 40)); /* 2.32.0: después del toque en «Siguiente», que si no cierra el menú recién abierto */ a.click(); for (let k = 0; k < 20 && !buscar(p); k++) await new Promise(r => setTimeout(r, 150)); } }
       objetivo = buscar(p);
       if (p.sel && !objetivo) { ir(n + paso, paso); return; }
+      const pieChat = medirChat && document.querySelector('.live-chat-footer');
+      if (pieChat) medirChat.observe(pieChat);
+      if (p === cambiosChat[0] && marca === mod) marcar(usuario, claveCambiosChat);
       if (objetivo && !p.fuera) objetivo.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
       card.querySelector('.tour-n').textContent = `Paso ${i + 1} de ${ps.length}`;
       card.querySelector('h3').textContent = p.t; card.querySelector('.tour-x').textContent = p.x;
@@ -158,7 +169,8 @@
     };
     const alMover = () => colocar();
     document.addEventListener('keydown', alTeclado, true); addEventListener('resize', alMover); addEventListener('scroll', alMover, true);
-    actual = {raiz, mod, usuario, alTeclado, alMover};
+    const medirChat = mod === 'bandeja' && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(alMover) : null;
+    actual = {raiz, mod, marca, usuario, alTeclado, alMover, medirChat};
     ir(0);
     return true;
   }
@@ -168,11 +180,15 @@
     clearTimeout(espera);
     if (!PASOS[mod] || !usuario || visto(usuario, mod) || actual) return;
     // Las pruebas automáticas no lo ven salvo que lo pidan (agora.tutorial.auto=1): así no tapa las demás pantallas.
-    try { if (navigator.webdriver && localStorage.getItem('agora.tutorial.auto') !== '1') return; } catch { return; }
+    if (!autoPermitido()) return;
     let intentos = 0;
     const listo = () => !document.getElementById('ag-entrada') && !document.querySelector('main#app .sk, main#app [data-placeholder], #layer .scrim');
     const probar = () => { if (++intentos > 40) return; if (!listo()) { espera = setTimeout(probar, 500); return; } espera = setTimeout(() => { if (listo() && !visto(usuario, mod)) iniciar(mod, usuario); }, 900); };
     espera = setTimeout(probar, 600);
   }
-  window.AgoraTutorial = {iniciar, alPintar, hay: mod => !!PASOS[mod], activo: () => !!actual, modulo: () => actual?.mod || null, cerrar: () => cerrar(false)};
+  function alAbrirConversacion(usuario) {
+    if (!usuario || actual || !autoPermitido() || !visto(usuario, 'bandeja') || visto(usuario, claveCambiosChat)) return;
+    iniciar('bandeja', usuario, cambiosChat, claveCambiosChat);
+  }
+  window.AgoraTutorial = {iniciar, alPintar, alAbrirConversacion, hay: mod => !!PASOS[mod], activo: () => !!actual, modulo: () => actual?.mod || null, cerrar: () => cerrar(false)};
 })();

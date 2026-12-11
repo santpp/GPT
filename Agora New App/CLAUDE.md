@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.42 · Conversaciones.** «Usar plantilla» va primero en la barra inferior cuando WhatsApp está seleccionado. Le siguen el canal y «+», alineado a la derecha. El tutorial general de Bandeja incluye estos cambios. Quienes ya lo vieron reciben un recorrido breve al abrir un chat por primera vez en este equipo.
+
 - **2.46.41 · Conversaciones y Agencia.** En móvil y escritorio, la cabecera del chat deja Volver, identidad, Llamar, Etiquetas y Ficha. El menú «+» junto al selector da acceso a notas, ganada, perdida, recordatorio y vista ampliada. El selector móvil tiene un área táctil de 44 px. Los envíos y filtros de SMS se retiran, con acceso al historial desde Todas. La cabecera intenta mostrar una foto HTTPS de los servicios admitidos cuando llega en el contacto o en la conversación, y usa iniciales si falta o falla. La franja de importes de Agencia usa el fondo neutro del sistema.
 
 - **2.46.40 · Tarjeta de Subcuentas en móvil.** La franja bajo el nombre de la subcuenta muestra el importe del plan, «Pago recurrente» y «Fecha de corte». El recuento de usuarios va debajo. La etiqueta de tipo de cuenta sigue en escritorio y en «Administrar subcuenta».

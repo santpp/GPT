@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.42 · Conversaciones (usuario, 11 dic).** Plantillas a la izquierda, selector de canal visible y «+» a la derecha en móvil y escritorio. El tutorial de Bandeja se actualiza y ofrece un recorrido breve una vez a quienes ya vieron la guía anterior.
+
 - **2.46.41 · Conversaciones y Agencia (usuario, 11 dic).** Cabecera de contacto y menú «+» en móvil y escritorio. Los envíos quedan en WhatsApp, Instagram, Messenger y correo según la conversación. La foto aprovecha los datos que la integración ya devuelve, con iniciales como alternativa. La franja de Agencia pierde el fondo rojo.
 
 - **2.46.40 · Agencia móvil (usuario, 11 dic).** El bloque de plan, pago recurrente y corte reemplaza la franja «Cliente de servicios · Cobro recurrente mensual». El recuento de usuarios queda debajo.

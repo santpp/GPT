@@ -1938,8 +1938,7 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   #view.ag #live-log .bubble.out{border-color:color-mix(in srgb,var(--brand) 17%,var(--line));border-radius:16px 6px 16px 16px;background:color-mix(in srgb,var(--brand) 9%,var(--surface))}
   #view.ag #live-log .bubble.failed{border-color:var(--bad)}
   #view.ag #live-log .bubble time{margin-top:4px}
-  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) .live-composer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:6px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-  #view.ag .live-composer > #live-channel-row{grid-column:1;grid-row:1;min-width:0;margin-bottom:4px}
+  main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) .live-composer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:5px 12px calc(8px + env(safe-area-inset-bottom))}
   #view.ag .live-composer > :is(#live-subject-slot,#live-window-hint,#live-template-slot,#live-send-status){grid-column:1/-1}
   #view.ag .live-composer > #live-subject-slot{grid-row:2}
   #view.ag .live-composer > #live-window-hint{grid-row:3;margin-bottom:5px;padding:6px 9px;line-height:1.25}
@@ -1949,12 +1948,11 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   #view.ag .live-composer .channel-list{top:auto;bottom:calc(100% + 6px)}
   #view.ag .live-composer #live-reply{grid-column:1;grid-row:5;min-height:46px;height:46px;padding:10px;resize:none}
   #view.ag .live-composer .live-composer-actions{display:contents}
-  #view.ag .live-composer #live-template-toggle:not([hidden]){grid-column:2;grid-row:1;align-self:start;min-height:34px}
   #view.ag .live-composer #live-send{grid-column:2;grid-row:5;align-self:end;min-height:46px}
   main#app #view.ag .live-inbox-layout.chat-open:not(.contact-open) .live-composer:has(#live-mic:not([hidden])){
     grid-template-columns:minmax(0,1fr) auto auto
   }
-  #view.ag .live-composer:has(#live-mic:not([hidden])) :is(#live-send,#live-template-toggle){grid-column:3}
+  #view.ag .live-composer:has(#live-mic:not([hidden])) #live-send{grid-column:3}
   #view.ag .live-composer #live-mic{grid-column:2;grid-row:5;align-self:end;width:48px;min-height:48px;margin:0}
   #view.ag .live-composer > #live-voice-panel{grid-column:1/-1;grid-row:5}
   #view.ag .live-composer > #live-voice-confirmation{grid-column:1/-1;grid-row:7}
@@ -2494,8 +2492,14 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 }
 #view.ag #live-messages #live-back { display: inline-flex; }
 #view.ag .live-chat-header button .ui-icon { flex: none; width: 18px; height: 18px; }
-#view.ag .live-chat-footer { position: relative; }
-#view.ag .live-chat-more { position: absolute; z-index: 25; inset-inline-start: 18px; top: 14px; }
+#view.ag .live-chat-footer { border-top: 1px solid var(--line); background: var(--surface); }
+#view.ag .live-chat-footer :is(.live-composer, .live-readonly) { border-top: 0; padding-top: 5px; }
+#view.ag .live-chat-tools { display: flex; align-items: center; gap: 8px; padding: 10px 18px 0; }
+#view.ag .live-chat-tools #live-template-toggle { min-height: 36px; flex: none; }
+#view.ag .live-chat-tools .live-channels { min-width: 0; }
+#view.ag .live-chat-tools :is(.channel-menu, .channel-current) { max-width: 100%; }
+#view.ag .live-chat-tools .channel-current .live-channel-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#view.ag .live-chat-more { position: relative; z-index: 25; margin-inline-start: auto; }
 #view.ag .live-chat-more summary {
   display: grid; place-items: center; width: 38px; height: 38px; cursor: pointer;
   list-style: none; border: 1px solid var(--line); border-radius: 12px;
@@ -2505,7 +2509,7 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 #view.ag .live-chat-more summary .ui-icon { width: 20px; height: 20px; }
 #view.ag .live-chat-more[open] summary { color: var(--brand); background: var(--brand-soft); }
 #view.ag .live-chat-more-actions {
-  position: absolute; inset-inline-start: 0; bottom: calc(100% + 6px);
+  position: absolute; inset-inline-end: 0; bottom: calc(100% + 6px);
   display: grid; gap: 3px; width: min(250px, calc(100vw - 32px)); padding: 6px;
   border: 1px solid var(--line); border-radius: 14px; background: var(--surface);
   box-shadow: var(--shadow-pop); max-height: min(290px, 42vh); overflow-y: auto;
@@ -2520,8 +2524,6 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 #view.ag .live-chat-more-actions .won-button { color: var(--ok); }
 #view.ag .live-chat-more-actions .lost-button { color: var(--bad); }
 #view.ag .live-chat-more-actions #live-recordar.on { color: var(--brand); font-weight: 700; }
-#view.ag .live-chat-footer :is(.live-channels, .live-readonly) { padding-inline-start: 46px; min-height: 38px; }
-#view.ag .live-chat-footer .live-readonly { padding-inline-start: 64px; min-height: 66px; }
 #view.ag .live-chat-footer .channel-list { top: auto; bottom: calc(100% + 6px); }
 
 @media (max-width: 600px) {
@@ -2530,9 +2532,9 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   #view.ag .live-chat-header :is(.live-back-text, .assign-text) { display: none; }
   #view.ag .live-chat-identity { gap: 5px; }
   #view.ag .live-chat-avatar { flex-basis: 32px; width: 32px; height: 32px; }
-  #view.ag .live-chat-more { inset-inline-start: 12px; top: 6px; }
+  #view.ag .live-chat-tools { padding: 6px 12px 0; }
   #view.ag .live-chat-more summary { width: 44px; height: 44px; }
-  #view.ag .live-chat-footer .live-channels { padding-inline-start: 50px; min-height: 44px; }
+  #view.ag .live-chat-tools:has(#live-template-toggle:not([hidden])) .channel-list { inset-inline: auto 0; }
   #view.ag .live-chat-footer :is(.channel-current, .channel-list button) { min-height: 44px; font-size: 14px; }
-  #view.ag .live-chat-footer #live-template-toggle:not([hidden]) { align-self: center; }
+  #view.ag .live-chat-tools #live-template-toggle { min-height: 44px; padding-inline: 10px; }
 }
