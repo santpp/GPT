@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.37 · Agencia móvil (usuario, 11 dic).** Ver lista y Ver tarjetas reutilizan la animación de entrada `launch-in` en ambos sentidos y respetan la preferencia del dispositivo de reducir el movimiento.
+
 - **2.46.36 · Agencia móvil (usuario, 11 dic).** El buscador se despliega desde la lupa para aprovechar el espacio. Plegarlo mantiene el filtro y señala que hay una consulta activa. Los accesos de Agencia tienen mayor separación.
 
 - **2.46.35 · Agencia móvil (usuario, 11 dic).** Subcuentas tiene carrusel táctil y vista de lista con la misma búsqueda y filtros. Las herramientas de Agencia quedan debajo de las tarjetas. Correo y token conservan sus formularios, API y permisos. La ficha de subcuenta pliega las secciones salvo Cobros y fecha de corte. El Centro de mando sigue disponible en escritorio.

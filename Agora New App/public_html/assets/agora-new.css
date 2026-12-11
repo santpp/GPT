@@ -2508,3 +2508,7 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 @media (max-width: 360px) {
   main#app .agency-shell .agency-card { padding: 12px; }
 }
+
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) {
+  .agency-shell .agency-grid.is-switching-view { animation: launch-in .35s ease-out; }
+}

@@ -81,6 +81,22 @@ with sync_playwright() as pw:
     assert cards.nth(1).bounding_box()['y'] > cards.first.bounding_box()['y']
     page.get_by_role('button', name='Ver tarjetas').click()
     expect(counter).to_have_text(f'1 de {total}')
+    expect(grid).to_have_css('animation-name', 'none')
+    page.emulate_media(reduced_motion='no-preference')
+    grid.evaluate("""node => {
+        let starts = 0;
+        node.addEventListener('animationstart', event => {
+            if (event.target === node && event.animationName === 'launch-in') {
+                node.dataset.testAnimationStarts = String(++starts);
+            }
+        });
+    }""")
+    for index, label in enumerate(('Ver lista', 'Ver tarjetas'), start=1):
+        page.get_by_role('button', name=label).click()
+        expect(grid).to_have_attribute('data-test-animation-starts', str(index))
+        expect(grid).to_have_css('animation-name', 'none')
+    page.emulate_media(reduced_motion='reduce')
+    expect(counter).to_have_text(f'1 de {total}')
     search = page.locator('#agency-search-input')
     search_toggle = page.get_by_role('button', name=re.compile('^Buscar subcuentas'))
     expect(search).to_be_hidden()

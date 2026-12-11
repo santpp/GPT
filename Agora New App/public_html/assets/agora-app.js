@@ -5148,7 +5148,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.36').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.37').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -5952,10 +5952,18 @@ function agenciaCarruselMounted(root) {
   };
   prev.onclick = () => goTo(index - 1);
   next.onclick = () => goTo(index + 1);
+  grid.addEventListener('animationend', e => {
+    if (e.target === grid && e.animationName === 'launch-in') grid.classList.remove('is-switching-view');
+  });
   mode.onclick = () => {
     const list = grid.classList.toggle('is-list');
     mode.textContent = list ? 'Ver tarjetas' : 'Ver lista';
     reset();
+    grid.classList.remove('is-switching-view');
+    if (!reduced()) {
+      void grid.offsetWidth;
+      grid.classList.add('is-switching-view');
+    }
   };
   return reset;
 }
