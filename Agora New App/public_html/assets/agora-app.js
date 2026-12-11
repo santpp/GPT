@@ -5148,7 +5148,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.35').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.36').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -5798,18 +5798,22 @@ function agenciaFiltrosMounted(root, accounts, alFiltrar) {
   const byId = new Map(accounts.map(a => [String(a.id), a]));
   const empty = root.querySelector('#agency-filter-empty');
   const chipsBar = root.querySelector('[data-adv-chips]');
-  const badge = root.querySelector('[data-adv-badge]');
+  const badges = root.querySelectorAll('[data-adv-badge]');
+  const search = root.querySelector('#agency-search-input');
+  const searchToggle = root.querySelector('[data-agency-search]');
   const drawer = root.querySelector('[data-adv-drawer]'), overlay = root.querySelector('[data-adv-overlay]');
   const count = root.querySelector('[data-adv-count]');
   const draft = () => ({...f, rubros: new Set(f.rubros)});
-  let work = draft();
+  let work = draft(), drawerTrigger;
 
   const apply = () => {
     let visible = 0;
     cards.forEach(c => { const ok = agenciaCoincide(byId.get(c.dataset.id), f); c.hidden = !ok; if (ok) visible++; });
     if (empty) empty.hidden = visible > 0 || !cards.length;
     const chips = agenciaChipsActivos(f);
-    if (badge) { badge.textContent = String(chips.length); badge.hidden = !chips.length; }
+    badges.forEach(badge => { badge.textContent = String(chips.length); badge.hidden = !chips.length; });
+    searchToggle?.classList.toggle('has-query', Boolean(f.q));
+    searchToggle?.setAttribute('aria-label', f.q ? 'Buscar subcuentas (búsqueda activa)' : 'Buscar subcuentas');
     if (chipsBar) {
       chipsBar.hidden = !chips.length;
       chipsBar.innerHTML = chips.length ? `<span class="agency-chips-label">Filtros activos</span>${chips.map(([id, l]) => `<span class="agency-active-chip"><span>${esc(l)}</span><button type="button" data-chip-off="${esc(id)}" aria-label="Quitar filtro ${esc(l)}">${icon('plus')}</button></span>`).join('')}<button type="button" class="link-btn" data-chip-clear>Limpiar todos</button>` : '';
@@ -5827,10 +5831,22 @@ function agenciaFiltrosMounted(root, accounts, alFiltrar) {
     drawer.querySelectorAll('[name=adv-campo]').forEach(r => { r.checked = r.value === work.fechaCampo; });
     preview();
   };
-  const open = () => { work = draft(); syncDrawer(); overlay.hidden = false; drawer.inert = false; drawer.setAttribute('aria-hidden', 'false'); requestAnimationFrame(() => drawer.classList.add('is-open')); drawer.querySelector('button')?.focus(); };
-  const close = () => { drawer.classList.remove('is-open'); drawer.setAttribute('aria-hidden', 'true'); drawer.inert = true; overlay.hidden = true; root.querySelector('[data-adv-toggle]')?.focus(); };
+  const open = e => {
+    drawerTrigger = e.currentTarget;
+    work = draft();
+    syncDrawer();
+    overlay.hidden = false;
+    drawer.inert = false;
+    drawer.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => {
+      if (drawer.inert) return;
+      drawer.classList.add('is-open');
+      drawer.querySelector('button')?.focus();
+    });
+  };
+  const close = () => { drawer.classList.remove('is-open'); drawer.setAttribute('aria-hidden', 'true'); drawer.inert = true; overlay.hidden = true; drawerTrigger?.focus(); };
 
-  root.querySelector('[data-adv-toggle]')?.addEventListener('click', open);
+  root.querySelectorAll('[data-adv-toggle]').forEach(button => button.addEventListener('click', open));
   drawer?.querySelector('[data-adv-close]')?.addEventListener('click', close);
   overlay?.addEventListener('click', close);
   drawer?.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
@@ -5851,8 +5867,28 @@ function agenciaFiltrosMounted(root, accounts, alFiltrar) {
   drawer?.querySelector('[data-adv-reset]')?.addEventListener('click', () => { work = {...agenciaFiltrosNuevos(), estado: f.estado, q: f.q}; syncDrawer(); });
   drawer?.querySelector('[data-adv-apply]')?.addEventListener('click', () => { Object.assign(f, work); apply(); close(); });
 
-  const search = root.querySelector('#agency-search-input');
-  if (search) { search.value = f.q; search.addEventListener('input', () => { f.q = search.value.trim().toLowerCase(); apply(); }); }
+  const showSearch = visible => {
+    search.closest('.agency-search-wrap').classList.toggle('is-open', visible);
+    searchToggle.setAttribute('aria-expanded', String(visible));
+  };
+  if (search) {
+    search.value = f.q;
+    search.addEventListener('input', () => { f.q = search.value.trim().toLowerCase(); apply(); });
+    if (searchToggle) {
+      showSearch(Boolean(f.q));
+      searchToggle.onclick = () => {
+        const opening = searchToggle.getAttribute('aria-expanded') === 'false';
+        showSearch(opening);
+        if (opening) search.focus();
+      };
+      search.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || !searchToggle.offsetWidth) return;
+        e.preventDefault();
+        showSearch(false);
+        searchToggle.focus();
+      });
+    }
+  }
   const estados = root.querySelectorAll('[data-agency-filter]');
   const marcarEstado = () => estados.forEach(b => { const on = b.dataset.agencyFilter === f.estado; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); });
   estados.forEach(b => b.onclick = () => { f.estado = b.dataset.agencyFilter; marcarEstado(); apply(); });
@@ -11883,20 +11919,21 @@ V.agencia = {
     }).join('') : '<p class="agency-empty">No hay subcuentas todavía. Crea la primera para comenzar.</p>';
     const name = String(ME?.nombre || 'equipo').split(' ')[0];
     const n = st => (accounts || []).filter(a => agenciaEstado(a) === st).length;
+    const advButton = mobile => `<button type="button" class="btn ${mobile ? 'agency-mobile-filter' : 'agency-desktop-filter'}" data-adv-toggle aria-haspopup="dialog" aria-label="Filtros avanzados" title="Filtros avanzados">${icon('tune')}${mobile ? '' : '<span>Filtros avanzados</span>'}<span class="agency-adv-badge" data-adv-badge hidden>0</span></button>`;
     const filterBar = accounts && accounts.length ? `
       <div class="agency-filter-bar">
-        <div class="agency-search-wrap"><span class="search-in">${icon('search')}<input type="search" id="agency-search-input" placeholder="Buscar subcuentas…" autocomplete="off" aria-label="Buscar subcuentas por empresa, código, rubro o plan"></span></div>
+        <div class="agency-search-wrap" id="agency-search-panel"><span class="search-in">${icon('search')}<input type="search" id="agency-search-input" placeholder="Buscar subcuentas…" autocomplete="off" aria-label="Buscar subcuentas por empresa, código, rubro o plan"></span></div>
         <div class="agency-status-filters" role="group" aria-label="Filtro rápido por estado">
           <button type="button" class="agency-status-btn" data-agency-filter="all">Todas <span class="agency-filter-count">${accounts.length}</span></button>
           <button type="button" class="agency-status-btn" data-agency-filter="activa">Activas <span class="agency-filter-count">${n('activa')}</span></button>
           <button type="button" class="agency-status-btn" data-agency-filter="inactiva">Inactivas <span class="agency-filter-count">${n('inactiva')}</span></button>
           <button type="button" class="agency-status-btn" data-agency-filter="pendiente">Pendientes <span class="agency-filter-count">${n('pendiente')}</span></button>
         </div>
-        <button type="button" class="btn" data-adv-toggle aria-haspopup="dialog" aria-label="Filtros avanzados">${icon('tune')}<span class="agency-adv-label">Filtros avanzados</span><span class="agency-adv-badge" data-adv-badge hidden>0</span></button>
+        ${advButton(false)}
       </div>
       <div class="agency-active-chips-bar" data-adv-chips hidden></div>
       <p class="agency-filter-empty" id="agency-filter-empty" hidden>No hay subcuentas que coincidan con los filtros.<br><button type="button" class="btn btn-sm" id="agency-filter-reset">Restablecer filtros</button></p>` : '';
-    return launcherFrame('agencia', `<div class="agency-shell"><header class="operations-heading"><p class="operations-eyebrow"><span></span>Administración de Agencia</p><h1>Hola, <em>${esc(name)}</em></h1><p class="operations-lede">Elige una empresa y entra a su espacio de trabajo.</p><p class="launch-summary"><strong>${accounts ? accounts.length : '—'} subcuentas</strong> · Cada empresa con sus usuarios, módulos y datos aparte.</p></header><section aria-labelledby="launch-accounts"><div class="launch-section-heading"><h2 id="launch-accounts">Todas las subcuentas</h2><div class="acts"><button type="button" class="btn" id="agency-export" ${accounts?.length ? '' : 'disabled'}>${icon('download')}Descargar informe</button><button type="button" class="btn btn-cta" data-agency-create ${esMaster() ? '' : 'disabled title="Solo el Master puede crear subcuentas"'}>${icon('plus')}Nueva subcuenta</button></div></div>${filterBar}<div class="agency-grid" id="agency-cards-grid">${cards}</div>
+    return launcherFrame('agencia', `<div class="agency-shell"><header class="operations-heading"><p class="operations-eyebrow"><span></span>Administración de Agencia</p><h1>Hola, <em>${esc(name)}</em></h1><p class="operations-lede">Elige una empresa y entra a su espacio de trabajo.</p><p class="launch-summary"><strong>${accounts ? accounts.length : '—'} subcuentas</strong> · Cada empresa con sus usuarios, módulos y datos aparte.</p></header><section aria-labelledby="launch-accounts"><div class="launch-section-heading"><h2 id="launch-accounts">Todas las subcuentas</h2><div class="acts"><button type="button" class="btn" id="agency-export" ${accounts?.length ? '' : 'disabled'} aria-label="Descargar informe" title="Descargar informe">${icon('download')}<span>Descargar informe</span></button><button type="button" class="btn btn-cta" data-agency-create ${esMaster() ? '' : 'disabled title="Solo el Master puede crear subcuentas"'}>${icon('plus')}Nueva subcuenta</button>${accounts?.length ? `<button type="button" class="btn agency-search-toggle" data-agency-search aria-label="Buscar subcuentas" title="Buscar subcuentas" aria-controls="agency-search-panel" aria-expanded="false">${icon('search')}</button>${advButton(true)}` : ''}</div></div>${filterBar}<div class="agency-grid" id="agency-cards-grid">${cards}</div>
       ${accounts?.length ? `<div class="agency-carousel-controls" data-agency-carousel hidden>
         <div class="agency-carousel-pager" data-agency-pager><button class="btn" type="button" data-agency-prev aria-label="Subcuenta anterior" aria-controls="agency-cards-grid">${icon('chevL')}</button><span data-agency-position role="status"></span><button class="btn" type="button" data-agency-next aria-label="Subcuenta siguiente" aria-controls="agency-cards-grid">${icon('chevR')}</button></div>
         <button class="btn" type="button" data-agency-mode aria-controls="agency-cards-grid">Ver lista</button>
@@ -11985,7 +12022,10 @@ function agenciaIniciarTour(step = 1) {
       runAction: () => {
         closeModal();
         const search = document.querySelector('#agency-search-input');
-        if (search) { search.focus(); }
+        if (!search) return;
+        const toggle = document.querySelector('[data-agency-search]');
+        if (toggle?.offsetWidth && toggle.getAttribute('aria-expanded') === 'false') toggle.click();
+        else search.focus();
       }
     },
     {

@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.36 · Agencia móvil.** Abre el buscador de Subcuentas desde la lupa. Los accesos debajo de las tarjetas tienen más espacio entre sí.
+
 - **2.46.35 · Agencia en el teléfono.** Desliza entre subcuentas o abre la lista. Configura el correo y el token debajo de las tarjetas. En Administrar subcuenta, los cobros y el corte están a mano y puedes desplegar los demás datos.
 
 - **2.46.34 · Leads entrantes sin asignar.** Nueva tarjeta opcional en Editar Dashboard. Muestra los contactos nuevos del período que siguen sin responsable.

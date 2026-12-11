@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.35 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.36 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -185,7 +185,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **Nombre en ASOCIM (2.46.8).** El formulario identifica al «estudiante o representante». Su nombre va en la cláusula inicial y en la columna «Estudiante/Representante». La columna «Por ASOCIM C.A.» identifica al ejecutivo.
 - **Al abrir el formulario (2.46.9).** El nombre y los demás datos se rellenan desde la ficha seleccionada. El formulario permite corregirlos antes de crear el convenio.
 - **Buscar contacto (2.46.21).** Mantener la animación mientras se consulta la cuenta o se espera turno. Mostrar las coincidencias que devuelve la cuenta. Si la lectura falla, conservar el término y el acceso a la carga manual en Contratos.
-- **Agencia móvil (2.46.35).** Tarjetas blancas con el borde y los SVG de Ágora. El carrusel deja asomar la siguiente tarjeta y solo él se desplaza en horizontal. Las flechas muestran la posición y el botón Ver lista apila las mismas tarjetas. Correo, token y herramientas de Agencia van debajo. En Administrar, la identidad y Volver preceden las secciones plegables. Cobros y fecha de corte abre de entrada.
+- **Agencia móvil (2.46.35).** Tarjetas blancas con el borde y los SVG de Ágora. El carrusel deja asomar la siguiente tarjeta y solo él se desplaza en horizontal. Las flechas muestran la posición y el botón Ver lista apila las mismas tarjetas. Correo, token y herramientas de Agencia van debajo. Desde 2.46.36, la lupa abre el buscador móvil y los accesos a herramientas se separan por 12 px. En Administrar, la identidad y Volver preceden las secciones plegables. Cobros y fecha de corte abre de entrada.
 - **Leads entrantes sin asignar (2.46.34).** La tarjeta del Dashboard sigue el diseño de las cifras existentes. Se activa desde Editar Dashboard y queda oculta de fábrica.
 - **Mensaje de Voz del Ejecutivo (2.46.32).** La cabecera del chat toma el nombre de la ficha del contacto. Durante la grabación, Bandeja muestra una onda vinotinto que responde al micrófono y un cronómetro. Después, la vista previa muestra el nombre de la grabación y los botones para descartarla o enviarla. La confirmación distingue la espera, la entrega y el rechazo.
 - **Resumen y Bandeja en móvil (2.46.27).** El resumen usa el panel de la web con fondo blanco, bordes superior e inferior azules, filas separadas y valores centrados. Cada fila conserva su acción Editar. Los filtros de estado de Bandeja comparten un fondo blanco y el filtro seleccionado se distingue por un contorno vino.

@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.36 · Agencia móvil.** La lupa despliega el buscador de Subcuentas, le da foco y conserva la consulta al cerrar. Los accesos de Funciones de Agencia quedan separados por 12 px.
+
 - **2.46.35 · Agencia móvil.** Subcuentas usa un carrusel táctil con flechas y modo lista. Los filtros reinician el carrusel. Debajo viven las funciones de Agencia. Correo y token reutilizan los formularios del Centro de mando, con sus mismos permisos. Administrar subcuenta abre Cobros y fecha de corte y pliega las demás secciones en móvil. Prueba en `tests/agencia-movil.py`.
 
 - **2.46.34 · Leads entrantes sin asignar.** Tarjeta del Dashboard oculta de fábrica. Cuenta los contactos creados en el período sin responsable con el filtro oficial `assignedTo not_exists` de la cuenta. La preferencia se guarda en Editar Dashboard y aplica solo en vistas con alcance de toda la subcuenta.
