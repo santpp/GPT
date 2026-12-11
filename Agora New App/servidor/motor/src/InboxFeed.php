@@ -279,6 +279,14 @@ final class InboxFeed {
         return is_array($value)?$value:null;
     }
 
+    /** The badge uses all known conversations inside the member's scope. */
+    public static function unreadBadge(int $id,array $membership):int {
+        $scope=($membership['capabilities']['assignedDataOnly']??false)===true;
+        $where=$scope?' AND assigned_to=?':'';
+        $args=$scope?[$id,(string)($membership['external_user_id']??'')]:[$id];
+        return (int)query('SELECT COALESCE(SUM(unread_count),0) FROM conversation_index WHERE connection_id=?'.$where,$args)->fetchColumn();
+    }
+
     public function markRead(array $connection,array $conversation):void {
         $this->gateway->execute($connection,fn(GhlClient $client)=>$client->markConversationRead($conversation['id'],$connection['location_id']),false,false,true);
         query('UPDATE conversation_index SET payload=JSON_SET(payload,\'$.unreadCount\',0),unread_count=0,content_hash=NULL,content_changed_at=CURRENT_TIMESTAMP(3) WHERE connection_id=? AND conversation_id=?',[$connection['id'],$conversation['id']]);

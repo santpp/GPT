@@ -288,9 +288,13 @@ final class Migracion {
  }
 
  /* ---------- Importación ---------- */
+ public static function esAltaManual(array $b):bool{
+  return ($b['manual']??false)===true&&($b['modo']??'')==='crear'&&is_array($b['filas']??null)
+   &&array_is_list($b['filas'])&&count($b['filas'])===1&&in_array($b['modulo']??'',['contactos','oportunidades','ventas','tareas'],true);
+ }
  private function importar(array $b):array{
   /* 2.1.19: «Agregar manual» crea un solo registro: basta el permiso de edición (lo revisa Api); la carga masiva sigue siendo de administración. */
-  $manual=($b['manual']??false)===true&&($b['modo']??'')==='crear'&&is_array($b['filas']??null)&&count($b['filas'])===1&&in_array($b['modulo']??'',['contactos','oportunidades','ventas','tareas'],true);
+  $manual=self::esAltaManual($b);
   if(!$manual)$this->auth->manage();$t=$this->tenant();
   // 2.4.0 · con la subcuenta conectada, contactos, oportunidades y tareas viven en la cuenta: aquí no se guardan copias.
   if(in_array($b['modulo']??'',['contactos','oportunidades','tareas'],true)&&\Agora\Core\MotorMobile::conectada($this->db,(int)$t))Http::fail('Esta subcuenta está conectada con su cuenta: los contactos, las oportunidades y las tareas se crean desde sus pantallas y quedan en la cuenta.',409);

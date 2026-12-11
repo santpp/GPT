@@ -433,7 +433,10 @@ function openPop(anchor, html, cls, {align = 'left'} = {}) {
   const el = document.createElement('div'); el.className = 'pop ' + cls; el.innerHTML = html; $('#layer').append(el);
   const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
   let left = align === 'right' ? r.right - w : r.left; left = Math.max(12, Math.min(innerWidth - w - 12, left));
-  let top = r.bottom + 8; if (top + h > innerHeight - 12) top = Math.max(12, r.top - h - 8);
+  let top = r.bottom + 8;
+  const opensAbove = top + h > innerHeight - 12;
+  if (opensAbove) top = Math.max(12, r.top - h - 8);
+  el.classList.toggle('opens-above', opensAbove);
   el.style.left = left + 'px'; el.style.top = top + 'px'; el.style.setProperty('--ox', Math.max(16, (r.left + r.width / 2) - left) + 'px');
   pop = el; popAnchor = anchor; anchor.setAttribute('aria-expanded', 'true');
   return el;
@@ -1868,7 +1871,7 @@ function topbar() {
     `<a href="${href('/agencia/actividad')}"${R.view === 'agencyActivity' ? ' aria-current="page"' : ''}>${icon('shield')}Actividad</a>`,
   ] : [`<a href="${href(homePath())}"${cur(homeMod())}>${icon('inicio')}Inicio</a>`,
     ...['bandeja', 'oportunidades'].filter(k => MODS[k] && moduleAllowed(k)).map(k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
-      return `<a href="${href(MODS[k].path + (k === 'oportunidades' ? '?tab=won' : ''))}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}${nombreTab[k]}${n ? `<b class="tab-n" aria-label="${n} pendientes">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
+      return `<a href="${href(MODS[k].path + (k === 'oportunidades' ? '?tab=won' : ''))}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}${nombreTab[k]}${n ? `<b class="tab-n" aria-label="${n} ${k === 'bandeja' ? 'mensajes sin leer' : 'pendientes'}">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
   if (agency) tabs.push(`<button type="button" data-open-modules>${icon('menu')}Menú</button>`);
   tabs.push(`<a data-nav-profile aria-label="Tú" href="${href('/perfil')}"${R.view === 'perfil' ? ' aria-current="page"' : ''}>${personalAvatar()}Tú</a>`);
   $('#tabbar').style.setProperty('--tabs', tabs.length);
@@ -1990,7 +1993,7 @@ function moduloTile(g, ids, i) {
   /* 2.9.4 · Toda la tarjeta lleva al módulo (enlace que la cubre) y cada etiqueta, directo a su herramienta. */
   return `<div class="mod-tile" style="--module-color:${G.c};--card-order:${i}">
     <a class="mod-tile-link" href="${href('/modulos/' + G.slug)}" aria-label="Entrar a ${esc(G.name)}"></a>
-    <span class="mod-tile-ic">${icon(G.icon)}</span>${badge ? `<span class="operation-badge">${int(badge)}</span>` : ''}
+    <span class="mod-tile-ic">${icon(G.icon)}</span>${badge ? `<span class="operation-badge">${badge > 99 ? '99+' : int(badge)}</span>` : ''}
     <span class="mod-tile-end" aria-hidden="true">${icon('chevR')}</span>
     <span class="mod-tile-tx"><h3>${esc(G.name)}</h3><p>${esc(G.desc)}</p></span>
     <span class="mod-tile-subs">${ids.map(id => moduleAllowed(id) ? `<a href="${href(MODS[id].path)}">${esc(MODS[id].name)}</a>` : `<span title="Sin acceso">${esc(MODS[id].name)}</span>`).join('')}</span>
@@ -2330,7 +2333,21 @@ const AG_TO_MOD = {dashboard: 'comercial', inbox: 'bandeja', contacts: 'contacto
 window.addEventListener('agora:toast', e => toast(String(e.detail || '')));
 window.addEventListener('agora:unread', e => { unread = Number(e.detail) || 0; const b = $('#tb .crumb-here .nav-b'); if (b && R.mod === 'bandeja') b.textContent = int(unread);
   // 2.32.0 · el número de la Bandeja en la barra de abajo del teléfono
-  const tab = document.querySelector('#tabbar a.tab-mod[href$="/bandeja"]'); if (tab) { tab.querySelector('.tab-n')?.remove(); if (unread) tab.insertAdjacentHTML('beforeend', `<b class="tab-n" aria-label="${unread} pendientes">${unread > 99 ? '99+' : unread}</b>`); } });
+  const tab = document.querySelector('#tabbar a.tab-mod[href$="/bandeja"]');
+  if (tab) {
+    let badge = tab.querySelector('.tab-n');
+    if (!badge && unread) {
+      badge = document.createElement('b');
+      badge.className = 'tab-n';
+      tab.append(badge);
+    }
+    if (badge) {
+      badge.hidden = !unread;
+      badge.textContent = unread > 99 ? '99+' : String(unread);
+      badge.setAttribute('aria-label', `${unread} mensajes sin leer`);
+    }
+  }
+});
 window.addEventListener('agora:won-alert', e => { wonPendientes = Number(e.detail?.count) || 0; });
 window.addEventListener('agora:goto', e => {
   const d = e.detail || {};
@@ -5155,7 +5172,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.47').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.48').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -11527,6 +11544,7 @@ async function teAgregarManual(ed, fila = null) {
         closeModal(); toast(`Listo: se agregó a ${mod}.`);
         try { window.dispatchEvent(new CustomEvent('agora:registro-agregado', {detail: {modulo: ed.reg}})); } catch { /* sin eventos */ }
         if (typeof DATOS !== 'undefined' && ed.reg === 'tareas') DATOS.tareas = null;
+        if (ed.reg === 'ventas') vgInvalidar();
         render();
       } else {
         const est = TE.cache[teLlave(ed.modulo)];

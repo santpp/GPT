@@ -2682,3 +2682,31 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   #view.ag .live-message-row .live-sender-contact { min-width: 44px; min-height: 44px; }
   #view.ag #live-bubbles .live-message-row { gap: 3px; }
 }
+
+/* Contadores centrados y avisos que caben en el teléfono. */
+:is(.tabbar .tab-n, .tb-notif .notif-n, .operation-badge) {
+  display: inline-grid; place-items: center; box-sizing: border-box;
+  width: max-content; min-width: 20px; height: 20px; padding: 0 4px; line-height: 1;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+:is(.tabbar .tab-n, .tb-notif .notif-n)[hidden] { display: none; }
+.tabbar .tab-n { top: 3px; left: calc(50% + 6px); outline: 2px solid var(--bg); }
+main#app :is(.operations-home .mod-tile, .grupo-v .operation-card) .operation-badge { min-width: 20px; height: 20px; }
+#toast { width: max-content; max-width: min(440px, calc(100vw - 28px)); border-radius: 15px; line-height: 1.35; }
+#toast:has(.rp-auto) { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+#toast:has(.rp-auto) .rp-auto { display: flex; width: fit-content; margin: 8px 0 0; align-items: center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #view.ag .live-chat-enter { animation: launch-in .24s var(--ease-out); }
+  #view.ag :is(.live-chat-more[open] .live-chat-more-actions, .live-chat-tools .channel-list:not([hidden])) {
+    animation: mdmIn .24s var(--ease-out) both; transform-origin: bottom right;
+  }
+  .pop:is(.ayuda-pop, .acct):not(.out) { animation-duration: .28s; }
+  .pop:is(.ayuda-pop, .acct).opens-above { transform-origin: var(--ox, 32px) calc(100% + 8px); }
+}
+#view.ag :is(.live-chat-header, .live-profile-header) .ag-call {
+  min-width: 36px; opacity: 1; visibility: visible;
+}
+@media (max-width: 760px) {
+  #view.ag :is(.live-chat-header, .live-profile-header) .ag-call { min-width: 44px; min-height: 44px; }
+}

@@ -157,10 +157,16 @@ final class Modulos {
   foreach($e as $m=>$accs)foreach($accs as $a=>$v)if(!$v&&$p[$m][$a])$out[$m][$a]=false;return $out;
  }
  /** Decide la ruta con los permisos de la persona. Si la permite, las comprobaciones de rol de esa ruta se dan por cumplidas. */
- public static function exigir(Auth $a,DB $db,string $path,string $method):void{
+ public static function reglaVentaManual(string $path,string $method,array $body):?array{
+  if($path==='workspace/campos'&&$method==='GET'&&($_GET['modulo']??null)==='ventas')return [['ventas','migracion'],'ver'];
+  if($path==='workspace/migracion/importar'&&$method==='POST'&&($body['modulo']??null)==='ventas'
+   &&\Agora\Controllers\Migracion::esAltaManual($body))return [['ventas'],'crear'];
+  return null;
+ }
+ public static function exigir(Auth $a,DB $db,string $path,string $method,array $body=[]):void{
   self::$ruta=false;$u=$a->user;if(!$u)return;
   if($path==='workspace/auditoria'&&$method!=='GET')return; // apuntar una descarga lo hace cualquier módulo
-  $regla=self::RUTAS[$path]??null;
+  $regla=self::reglaVentaManual($path,$method,$body)??self::RUTAS[$path]??null;
   if(!$regla){$mejor='';foreach(self::RUTAS as $r=>$x)if(str_ends_with($r,'/')&&str_starts_with($path,$r)&&strlen($r)>strlen($mejor)){$mejor=$r;$regla=$x;}}
   if(!$regla)return;
   $t=(int)($_SERVER['HTTP_X_WORKSPACE_ID']??0);if($t<=0)return;

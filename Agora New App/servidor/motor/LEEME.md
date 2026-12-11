@@ -1,5 +1,7 @@
 # Motor de Ágora Mobile dentro de Agora New App
 
+- Agora New App 2.46.48. El listado de Bandeja y la confirmación de lectura devuelven el total no leído del índice en el alcance del usuario. El filtro afecta solo a las filas, y el pulso usa el mismo alcance.
+
 - Agora New App 2.46.47. Bandeja filtra por asesor activo de la subcuenta con autorización del puente ERP y conserva la combinación con búsqueda y canal.
 
 - Agora New App 2.46.46. `ExternalChatMessages` identifica orígenes manuales en los salientes confirmados del historial y contrasta sus IDs con envíos de Ágora. `live-inbox.php` entrega el resultado al puente del ERP.

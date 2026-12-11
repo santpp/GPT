@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.47'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.48'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -132,7 +132,9 @@ final class Api {
   // 2.34.6 · Si la ruta ya la aprobó el permiso de su módulo (Contactos → Crear, Oportunidades → Editar, Tareas…), no se exige además
   // «Responder» o «Contactos → Editar»: antes, quien solo tenía el permiso del módulo no podía guardar.
   elseif($m!=='GET'&&!\Agora\Security\Modulos::$ruta)$permission='conversaciones.atender';
-  $this->a->permit($permission);
+  $ventasAutorizadas=\Agora\Security\Modulos::$ruta
+   &&($p==='workspace/ventas'||str_starts_with($p,'workspace/ventas/')||\Agora\Security\Modulos::reglaVentaManual($p,$m,$b)!==null);
+  if(!$ventasAutorizadas)$this->a->permit($permission);
   if(preg_match('~^workspace/(metricas|formulas|variables|tableros|alertas|plantillas|consultas)(/|$)~',$p))return (new \Agora\Widgets\Widgets($this))->route($p,$m,$b); // 2.14.0 · widgets
   if($p==='workspace/permisos'||$p==='workspace/usuarios/permisos')return $this->u->permissions($p,$m,$b);
   if($p==='workspace/branding'&&in_array($m,['GET','POST']))return $this->ag->branding($m,$b);

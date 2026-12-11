@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.48 · Ventas y Conversaciones.** El alta manual funciona con Ventas activo y Migración apagada. Conversaciones mantiene el contador al buscar y filtrar. El icono de llamada queda visible mientras se carga la ficha. El chat y los menús de Atenea, Tú y «+» usan transiciones de Ágora.
+
 - **2.46.47 · Navegación, chat y acceso.** La barra móvil lleva directo a Ganadas y al nuevo perfil Tú. Atenea reúne el agente, el manual y los tutoriales. Conversaciones muestra quién envió cada mensaje y permite abrir la ficha desde su avatar. Administración puede filtrar el chat por asesor. El código de acceso se destaca al comienzo del correo.
 
 - **2.46.46 · Contactos y Conversaciones.** El ejecutivo ve solo sus contactos asignados. Llamar sigue visible y explica si falta el teléfono. Videollamada muestra el aviso de Google Meet. Atenea muestra un aviso en chats con envíos externos identificados y avisa a la administración de la subcuenta.

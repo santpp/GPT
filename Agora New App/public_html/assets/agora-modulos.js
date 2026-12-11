@@ -2050,8 +2050,8 @@
     if (caps.viewConversations === false || caps.sendMessages === false) return {notice: "Tu usuario no tiene permiso para llamar desde esta pantalla."};
     return {href: `tel:${phone}`};
   }
-  function contactCallLink(contact, id = "") {
-    const {href, notice} = contactCall(contact);
+  function contactCallLink(contact, id = "", unavailable = false) {
+    const {href, notice} = contactCall(contact, unavailable);
     return `<a class="ag-call" ${id ? `id="${id}"` : ""} href="${href || "#llamar"}" ${notice ? `data-call-notice="${esc6(notice)}" aria-haspopup="dialog"` : ""} aria-label="Llamar al contacto" title="Llamar al contacto">${UI_ICONS.phone}</a>`;
   }
   function contactVideoButton() {
@@ -2207,6 +2207,9 @@
       throw error;
     }
     return data;
+  }
+  function publishUnread(count) {
+    if (Number.isInteger(count) && count >= 0) window.dispatchEvent(new CustomEvent("agora:unread", { detail: count }));
   }
   async function renderLiveInbox(container) {
     container.agoraLiveDispose?.();
@@ -2832,7 +2835,6 @@
         return `<div class="section-label">Tareas</div><div class="live-tasks">${tasks}</div><div class="section-label">Observaciones</div><div class="live-notes" tabindex="-1">${notes}</div><div class="section-label">Citas</div><div class="live-appointments">${appointments}</div>${status}${forms}`;
       }, contactProfile = function(profile2, labels = {}, opportunities = null, activity = null, editor = {}) {
         const details = [["Teléfono", profile2.phone], ["Correo", profile2.email], ["Empresa", profile2.companyName], ["Sitio web", profile2.website], ["Fuente", profile2.source], ["Responsable", profile2.assignedName], ["Última actividad", date(profile2.lastActivity)], ["Alta", date(profile2.dateAdded)], ["Nacimiento", profile2.dateOfBirth], ["Zona horaria", profile2.timezone], ["Dirección", profile2.address], ["No contactar", profile2.dnd ? "Sí" : null]].filter(([, value]) => value);
-        const phone = String(profile2.phone || "").replace(/[^0-9+]/g, "");
         return `<header class="live-profile-header"><div class="lp-quien">${contactAvatar(profile2)}<div><h2>${esc7(profile2.name)}</h2><p>${esc7(profile2.phone || profile2.email || "Sin datos de contacto")}</p></div></div>${contactCallLink(profile2)}${contactVideoButton()}<div class="live-profile-controls">${profile2.canEdit ? '<button id="live-edit-contact">Editar</button>' : ""}<button id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header><p id="live-profile-status" role="status"></p>${profile2.email ? `<div class="live-profile-actions"><a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">Escribir por correo</a></div>` : ""}<div class="live-profile-details">${details.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}</div><div class="section-label">Etiquetas</div><div class="live-profile-tags" tabindex="-1">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${(() => {
           const filled2 = asList6(profile2.customFields).filter((field) => field.value !== "" && field.value != null);
           return filled2.length ? groupByFolder(filled2, editor.directory ? editor.directory() : []).map((g) => `<div class="folder-title">${esc7(g.title)}</div>` + g.items.map((field) => `<div><span>${esc7(labels[field.id] || field.label)}</span><strong>${esc7(field.value)}</strong></div>`).join("")).join("") : '<span class="muted">Sin campos con valor</span>';
@@ -2857,7 +2859,7 @@
         if (matchMedia("(max-width: 1000px)").matches && !location.hash.startsWith("#/") && !history.state?.agChat) history.pushState({ ...(history.state || {}), agChat: 1 }, "", location.href);
         pendingProfileShortcut = "";
         $("#live-messages").innerHTML = `
-          <header class="live-chat-header">
+          <header class="live-chat-header live-chat-enter">
             <button type="button" id="live-back" aria-label="Volver a conversaciones" title="Volver a conversaciones">${UI_ICONS.back}<span class="live-back-text">Volver</span></button>
             <div class="live-chat-identity">${contactAvatar(c, "live-chat-avatar")}<div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div></div>
             ${contactCallLink(null, "live-call")}
@@ -2867,8 +2869,8 @@
             <button type="button" id="live-contact-toggle" aria-expanded="false" aria-controls="live-contact-panel" aria-label="Ficha del contacto" title="Ficha del contacto">${UI_ICONS.contact}<span class="assign-text">Ficha</span></button>
           </header>
           <div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div>
-          <div id="live-log" class="messages live-message-log" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>
-          <div class="live-chat-footer">
+          <div id="live-log" class="messages live-message-log live-chat-enter" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>
+          <div class="live-chat-footer live-chat-enter">
             <div class="live-chat-tools">
               <button type="button" id="live-template-toggle" class="link-button" hidden>Usar plantilla</button>
               <div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío" hidden></div>
@@ -2965,10 +2967,14 @@
         const won = $("#live-won");
         if (won) won.onclick = () => winDialog(c);
         if (Number(c.unreadCount) > 0 && me?.csrf) {
-          request2(`workspace/read?connectionId=${encodeURIComponent(select.value)}&conversationId=${encodeURIComponent(c.id)}`, "POST", me.csrf).then(() => {
+          const connection = select.value;
+          request2(`workspace/read?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(c.id)}`, "POST", me.csrf).then(result => {
+            if (!active() || connection !== select.value) return;
             c.unreadCount = 0;
-            if (active()) list();
-            window.dispatchEvent(new CustomEvent("agora:unread", { detail: conversations.reduce((sum, item) => sum + (Number(item.unreadCount) || 0), 0) }));
+            const row = conversations.find(item => item.id === c.id);
+            if (row) row.unreadCount = 0;
+            list();
+            publishUnread(result.unreadBadge);
           }).catch(() => {
           });
         }
@@ -2997,10 +3003,9 @@
         window.AgoraTutorial?.alAbrirConversacion(me?.user?.id);
         const profileVersion = chatGeneration;
         page().finally(() => {
-          if (!active() || profileVersion !== chatGeneration) return;
-          pintarRecordatorio(c);
-          loadContact(c, profileVersion);
+          if (active() && profileVersion === chatGeneration) pintarRecordatorio(c);
         });
+        loadContact(c, profileVersion);
         say();
         scheduleChat();
         schedulePulse(2);
@@ -3071,7 +3076,7 @@
           const beat = await request2(`workspace/pulse?connectionId=${encodeURIComponent(connection)}`);
           if (!active() || connection !== select.value) return;
           if (beat.retryAfter) pause = Math.max(pause, Date.now() / 1e3 + Number(beat.retryAfter));
-          window.dispatchEvent(new CustomEvent("agora:unread", { detail: Number(beat.unread) || 0 }));
+          publishUnread(beat.unread);
           say(beat.reason === "paused" ? "En espera unos segundos para respetar la cuota de la cuenta" : beat.reason === "failed" ? "Reintentando la conexión con la cuenta" : "");
           if (beat.token && beat.token !== pulseToken) {
             const first = pulseToken === null;
@@ -3561,7 +3566,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.47");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.48");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;
@@ -3784,7 +3789,9 @@
       }
       async function loadContact(c, version) {
         const panel2 = $("#live-contact-panel");
-        panel2.innerHTML = skeleton("lines", 6);
+        const profilePlaceholder = (unavailable = false) => `<header class="live-profile-header"><div class="lp-quien"><h2>${esc7(name(c))}</h2></div>${contactCallLink(null, "", unavailable)}${contactVideoButton()}<div class="live-profile-controls"><button type="button" id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header>`;
+        panel2.innerHTML = profilePlaceholder() + skeleton("lines", 6);
+        panel2.querySelector("#live-profile-close").onclick = () => cerrarFichaChat();
         try {
           let bindEdit = function() {
             const form = panel2.querySelector("#live-contact-form");
@@ -4036,7 +4043,7 @@
         } catch (error) {
           if (active() && version === chatGeneration) {
             syncChatCall(null, true);
-            panel2.innerHTML = `<header class="live-profile-header"><h2>Ficha</h2><button id="live-profile-close" aria-label="Cerrar ficha">×</button></header><p class="empty">${esc7(friendly(error))}</p>`;
+            panel2.innerHTML = profilePlaceholder(true) + `<p class="empty">${esc7(friendly(error))}</p>`;
             panel2.querySelector("#live-profile-close").onclick = () => cerrarFichaChat();
           }
         }
@@ -4166,7 +4173,7 @@
               open(conversations.find((c) => c.id === target.id) || target);
             }
           }
-          window.dispatchEvent(new CustomEvent("agora:unread", { detail: Number(data.unread) || 0 }));
+          publishUnread(data.unreadBadge);
           const scope = [filter === "unread" ? "no leídas" : filter === "mine" ? "mías" : filter === "waiting" ? "sin respuesta" : null, channelNames[channelFilter], searchTerm ? `«${searchTerm}»` : null].filter(Boolean).join(" · ");
           feedback.textContent = data.items.length ? `${data.items.length} de ${data.total} conversaciones${scope ? " · " + scope : ""}${data.partial ? " · las más recientes" : ""}` : scope ? `Ninguna conversación con este filtro (${scope}).` : "Esta cuenta todavía no tiene conversaciones.";
           if (data.stale) feedback.textContent += data.reason === "paused" ? ` · Mostrando la última lista, de ${date(data.syncedAt)}; la consulta está en espera.` : ` · Mostrando la última lista, de ${date(data.syncedAt)}; no se pudo leer la cuenta ahora.`;

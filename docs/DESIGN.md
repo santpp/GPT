@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.47 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.48 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -153,7 +153,8 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 ### Conversaciones
 
 - **Cabecera.** En móvil y escritorio, Volver e identidad van antes de Llamar, Videollamada, Etiquetas y Ficha. La cabecera del chat y las listas de conversaciones y contactos usan el mismo avatar circular. Si hay una foto compatible, se muestra. Si falta o no carga, se muestran las iniciales. «Ampliar la conversación» aparece solo en la cabecera de escritorio.
-- **Llamadas y avisos.** Llamar y Videollamada comparten los SVG del ERP y aparecen en chat y ficha. Si falta teléfono se explica en el modal de Ágora. Videollamada muestra «Próximamente con integración Google Meet». El aviso de Atenea también usa ese modal y espera a que se cierre la ficha, otro diálogo o el tutorial. La ficha conserva sus transiciones y el indicador de carga.
+- **Llamadas y avisos.** Llamar y Videollamada comparten los SVG del ERP y aparecen en chat y ficha. El icono sigue visible mientras se carga la ficha y si la consulta falla. Si falta teléfono se explica en el modal de Ágora. Videollamada muestra «Próximamente con integración Google Meet». El aviso de Atenea también usa ese modal y espera a que se cierre la ficha, otro diálogo o el tutorial. La ficha conserva sus transiciones y el indicador de carga.
+- **Movimiento y contadores.** El chat anima sus secciones al entrar y los menús animan su apertura con las transiciones existentes. Se respeta Reducir movimiento. Los globos ajustan su ancho al número y lo centran. En Conversaciones, el número corresponde al alcance del usuario y se conserva al filtrar. El aviso con botón de reporte usa una tarjeta que cabe en móvil.
 - **Mensajes.** Se usa una burbuja alineada al lado de cada participante. El círculo del remitente saliente queda a la derecha. El avatar entrante abre la ficha. El compositor usa el SVG de envío con el nombre accesible «Enviar mensaje». El filtro por asesor aparece a administración y dueños con acceso a toda la subcuenta.
 - **Compositor.** «Usar plantilla» va a la izquierda cuando el canal es WhatsApp. Le siguen el selector de canal, que mide al menos 44 px en móvil, y «+» a la derecha. El tutorial de Bandeja señala sus posiciones. El menú da acceso a notas, venta ganada, lead perdido y recordatorio. El recordatorio vencido se muestra en un modal del chat con «Reprogramar» y «Volver al chat». El aviso de las 24 horas indica el canal cuyo plazo venció y cómo continuar. Los SMS históricos se consultan desde Todas.
 

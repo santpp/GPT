@@ -62,7 +62,7 @@ try{
  if($method!=='GET')$api->a->exigirContextoActuacion($path,$body);
  // 2.39.0 · Con una clave temporal, primero se crea la clave propia: nada más se guarda hasta entonces.
  if($api->a->user&&!$api->a->viewer&&(int)($api->a->user['clave_temporal']??0)&&$method!=='GET'&&!in_array($path,['clave/temporal','logout','reportes','session/csrf','push','biometria'],true))\Agora\Core\Http::fail('Antes de seguir, crea tu propia clave.',403);
- if($api->a->user)\Agora\Security\Modulos::exigir($api->a,$db,$path,$method);
+ if($api->a->user)\Agora\Security\Modulos::exigir($api->a,$db,$path,$method,$body);
  if($api->a->viewer&&$method!=='GET'&&!in_array($path,['entrar-como/salir','logout','workspace/active','ghl/contactos/buscar','contratos/calculo'],true)){
   register_shutdown_function(static function()use($api,$path,$method,$requestId):void{
    try{$api->a->auditarActuacion($path,$method,http_response_code()?:200,$requestId);}

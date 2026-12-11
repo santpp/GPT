@@ -467,7 +467,7 @@ if(in_array($path,['/api/workspace/inbox','/api/ghl/inbox'],true) && $method==='
         // Quien ve toda la subcuenta ve también de quién es cada conversación: se envían los nombres del equipo.
         $team=($membership['capabilities']['assignedDataOnly']??false)===true?null:query('SELECT external_user_id AS id,display_name AS name FROM external_users WHERE connection_id=? AND active=TRUE',[$id])->fetchAll(PDO::FETCH_KEY_PAIR);
         if(isset($GLOBALS['motorPuente']['recordatorios']))$feed['reminders']=($GLOBALS['motorPuente']['recordatorios'])();
-        respond($feed+['syncIntervalSeconds'=>max(60,(int)$connection['sync_interval_seconds']),'limit'=>$limit,'state'=>$state?:null,'team'=>$team,'canFilterAdvisor'=>$puedeFiltrarAsesor]);
+        respond($feed+['syncIntervalSeconds'=>max(60,(int)$connection['sync_interval_seconds']),'limit'=>$limit,'state'=>$state?:null,'team'=>$team,'canFilterAdvisor'=>$puedeFiltrarAsesor,'unreadBadge'=>InboxFeed::unreadBadge((int)$id,$membership)]);
     }
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Esperando turno para buscar en la cuenta.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){if($e->status===429){$espera=max(30,$e->retryAfter);header('Retry-After: '.$espera);respond(['error'=>'Esperando turno para buscar en la cuenta.','retryAfter'=>$espera],429);}respond(['error'=>'No se pudo consultar la bandeja. Revisa los permisos de lectura.','code'=>'inbox_upstream_'.$e->status],424);}
@@ -495,7 +495,7 @@ if($path==='/api/workspace/read'&&$method==='POST'){
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);
     $known=InboxFeed::known($id,$conversation);
     if(!$known||!InboxPropias::puedeAbrir($connection,$known,$membership))respond(['error'=>'Conversación no disponible en esta cuenta'],404);
-    try{(new InboxFeed())->markRead($connection,$known);respond(['read'=>true]);}
+    try{(new InboxFeed())->markRead($connection,$known);respond(['read'=>true,'unreadBadge'=>InboxFeed::unreadBadge((int)$id,$membership)]);}
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La marca de leído está en espera.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudo marcar como leída. Revisa el permiso de escritura de conversaciones.','code'=>'read_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'No se pudo marcar como leída.','code'=>'read_failed'],424);}
