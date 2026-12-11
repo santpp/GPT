@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.39 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.40 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -146,7 +146,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 
 ### Agencia móvil
 
-- **Subcuentas.** Usa tarjetas blancas con los bordes, colores y SVG de Ágora. Cada tarjeta muestra el importe guardado del plan, la cantidad de usuarios, el pago recurrente equivalente al mes y la fecha de corte. El carrusel deja asomar la siguiente tarjeta y concentra el desplazamiento horizontal. Las flechas muestran la posición. «Ver lista» apila las mismas tarjetas y «Ver tarjetas» vuelve al carrusel. En ambos sentidos se ejecuta la animación existente `launch-in` durante 350 ms. Con «Reducir movimiento», el cambio es inmediato.
+- **Subcuentas.** Usa tarjetas blancas con los bordes, colores y SVG de Ágora. La franja bajo el nombre muestra el importe guardado del plan, el pago recurrente equivalente al mes y la fecha de corte. El recuento de usuarios va debajo de la franja. El carrusel deja asomar la siguiente tarjeta y concentra el desplazamiento horizontal. Las flechas muestran la posición. «Ver lista» apila las mismas tarjetas y «Ver tarjetas» vuelve al carrusel. En ambos sentidos se ejecuta la animación existente `launch-in` durante 350 ms. Con «Reducir movimiento», el cambio es inmediato.
 - **Búsqueda y filtros.** La lupa despliega el buscador y enfoca el campo. Al plegarlo se conserva la consulta y la lupa indica que sigue activa. Los filtros de estado quedan a la vista.
 - **Funciones de Agencia.** Correo, token y herramientas quedan debajo de las tarjetas. Los accesos a herramientas tienen 64 px de alto como mínimo y 12 px de separación, con rótulos de 16 px y los mismos SVG en bloques de 36 px. Los botones de Correo y Token miden al menos 52 px de alto. En «Administrar subcuenta», «Volver» y la identidad aparecen arriba. «Cobros y fecha de corte» abre de entrada y las demás secciones se despliegan al tocarlas.
 

@@ -5148,7 +5148,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.39').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.40').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -11911,6 +11911,7 @@ V.agencia = {
       const st = agenciaEstado(a), d = agenciaVence(a);
       const venceCls = d === null ? '' : d < 0 ? 'is-bad' : d <= 7 ? 'is-warn' : d <= AGENCIA_UMBRAL_VENCE ? 'is-soon' : '';
       const montoPlan = a.cobros?.plan?.monto;
+      const users = Number(a.usuarios || 0);
       const dato = (label, value, cls = '') => `<div><dt>${label}</dt><dd class="${cls}">${esc(value)}</dd></div>`;
       return `<article class="agency-card" data-id="${esc(a.id)}" data-status="${st}" style="--card-order:${i}">
         <div class="agency-card-top"><span class="agency-initial">${agenciaLogoHtml(a)}</span><span class="agency-status agency-status-${st}">${estadoTx[st]}</span></div>
@@ -11919,10 +11920,10 @@ V.agencia = {
         <div class="agency-meta">${a.codigo ? `<span class="agency-code-badge">${esc(a.codigo)}</span>` : ''}<span>${esc(a.plan || 'Plan sin configurar')}</span>${a.cobroMensual !== null && a.cobroMensual !== undefined ? `<span class="agency-cobro">${esc(agenciaCobroTexto(a))}</span>` : ''}<span>${Number(a.usuarios || 0)} ${Number(a.usuarios) === 1 ? 'usuario' : 'usuarios'}</span>${d !== null ? `<span class="agency-vence ${venceCls}">${esc(agenciaVenceTexto(a))}</span>` : ''}</div>
         <dl class="agency-mobile-facts">
           ${dato('Plan', montoPlan == null ? 'Sin monto registrado' : agenciaMonto(montoPlan, a.moneda))}
-          ${dato('Usuarios', NI.format(Number(a.usuarios || 0)))}
           ${dato('Pago recurrente', agenciaCobroTexto(a))}
           ${dato('Fecha de corte', a.vence ? agenciaFechaLarga(a.vence) : 'Sin fecha', venceCls)}
         </dl>
+        <p class="agency-mobile-users"><strong>${NI.format(users)}</strong> ${users === 1 ? 'usuario' : 'usuarios'}</p>
         <div class="agency-actions"><button type="button" class="btn btn-cta" data-agency-open="${esc(a.id)}" ${st === 'activa' ? '' : 'disabled title="Reactívala para entrar"'}>Ir a subcuenta ${icon('chevR')}</button><button type="button" class="btn" data-agency-manage="${esc(a.id)}">Administrar</button></div>
       </article>`;
     }).join('') : '<p class="agency-empty">No hay subcuentas todavía. Crea la primera para comenzar.</p>';

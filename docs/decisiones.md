@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.40 · Agencia móvil (usuario, 11 dic).** El bloque de plan, pago recurrente y corte reemplaza la franja «Cliente de servicios · Cobro recurrente mensual». El recuento de usuarios queda debajo.
+
 - **2.46.39 · Agencia móvil (usuario, 11 dic).** En la tarjeta, «Plan» usa el monto del plan guardado. «Pago recurrente» reemplaza «Cobro mensual» y conserva el equivalente mensual. La fecha de corte ocupa su campo propio.
 
 - **2.46.38 · Agencia móvil (usuario, 11 dic).** Se amplían los accesos completos a herramientas y los botones de conexión y correo. Las medidas quedan en la guía de diseño.

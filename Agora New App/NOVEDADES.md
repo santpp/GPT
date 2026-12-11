@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.40 · Agencia móvil.** La franja bajo el nombre de cada subcuenta muestra el importe del plan, el pago recurrente y la fecha de corte.
+
 - **2.46.39 · Agencia móvil.** Las tarjetas muestran el importe del plan editado, el pago recurrente y la fecha de corte.
 
 - **2.46.38 · Agencia móvil.** Los accesos a las herramientas y los botones de correo y token ahora son más grandes. Los rótulos y los iconos también ganan tamaño.

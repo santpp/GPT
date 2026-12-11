@@ -45,8 +45,11 @@ with sync_playwright() as pw:
     assert total >= 2, total
     accounts = mobile.request.get(BASE + '/api/agency/accounts').json()['items']
     for account in accounts:
-        facts = grid.locator(f'[data-id="{account["id"]}"] .agency-mobile-facts')
-        expect(facts.locator('dt')).to_have_text(['Plan', 'Usuarios', 'Pago recurrente', 'Fecha de corte'])
+        card = grid.locator(f'[data-id="{account["id"]}"]')
+        facts = card.locator('.agency-mobile-facts')
+        expect(card.locator('.agency-tipo')).to_be_hidden()
+        expect(card.locator('.agency-mobile-users')).to_be_visible()
+        expect(facts.locator('dt')).to_have_text(['Plan', 'Pago recurrente', 'Fecha de corte'])
         plan = (account['cobros'] or {}).get('plan', {})
         saved = plan.get('monto')
         if saved is None:
@@ -192,6 +195,8 @@ with sync_playwright() as pw:
     expect(wide.locator('.agency-section-toggle').first).to_be_hidden()
     wide.goto(BASE + '/agencia')
     expect(wide.locator('#agency-cards-grid .agency-card').first).to_be_visible(timeout=20000)
+    expect(wide.locator('.agency-card .agency-tipo').first).to_be_visible()
+    expect(wide.locator('.agency-card .agency-mobile-facts').first).to_be_hidden()
     expect(wide.locator('.agency-mobile-tools')).to_be_hidden()
     expect(wide.locator('#agency-search-input')).to_be_visible()
     expect(wide.locator('[data-agency-search]')).to_be_hidden()

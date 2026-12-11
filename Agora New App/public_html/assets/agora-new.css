@@ -2337,7 +2337,7 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 }
 
 /* Agencia móvil: subcuentas, funciones de agencia y ficha de administración. */
-.agency-carousel-controls, .agency-mobile-facts, .agency-mobile-tools,
+.agency-carousel-controls, .agency-mobile-facts, .agency-mobile-users, .agency-mobile-tools,
 .agency-section-heading, .agency-only-mobile,
 .agency-shell .btn:is(.agency-mobile-filter, .agency-search-toggle) { display: none; }
 
@@ -2397,19 +2397,25 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
     transform: none;
   }
   main#app .agency-shell .agency-card h2 { font-size: 19px; }
-  .agency-shell .agency-card :is(.agency-meta, .agency-industry) { display: none; }
+  main#app .agency-shell .agency-card :is(.agency-meta, .agency-industry, .agency-tipo) { display: none; }
   .agency-shell .agency-card .agency-mobile-facts {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px 12px;
-    margin: 12px 0 0;
-    padding-top: 11px;
-    border-top: 1px solid var(--line);
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--brand-soft);
   }
+  .agency-mobile-facts > :last-child { grid-column: 1 / -1; }
   .agency-mobile-facts dt { font-size: 12px; color: var(--muted); }
   .agency-mobile-facts dd { margin: 2px 0 0; font-size: 13px; font-weight: 700; }
   .agency-mobile-facts dd.is-warn, .agency-mobile-facts dd.is-soon { color: var(--warn); }
   .agency-mobile-facts dd.is-bad { color: var(--bad); }
+  main#app .agency-shell .agency-card > .agency-mobile-users {
+    display: block;
+    margin: 10px 0 0;
+  }
   main#app .agency-shell .agency-actions { margin-top: auto; padding-top: 14px; gap: 6px; }
   main#app .agency-shell .agency-actions .btn { min-height: 44px; padding-inline: 9px; }
 
