@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     abrir(page, '/bandeja')
     tabbar = page.locator('#tabbar')
     expect(tabbar.get_by_role('link')).to_have_count(4)
-    for index, name in enumerate(['Inicio', 'Conversaciones', 'Oportunidades', 'Tú']):
+    for index, name in enumerate(['Inicio', 'Conversaciones', 'Ventas', 'Tú']):
         expect(tabbar.get_by_role('link').nth(index)).to_have_accessible_name(re.compile('^' + name))
     expect(page.locator('#tb .brand small')).to_be_visible()
     expect(page.locator('#b-ayuda')).to_have_count(0)
@@ -81,10 +81,14 @@ with sync_playwright() as pw:
     page.locator('[data-live-id="c0"]').click()
     incoming = page.get_by_role('button', name='Abrir ficha de Lucía Fernández').first
     expect(incoming).to_be_visible(timeout=25000)
-    author = page.locator('.live-message-row.is-outbound .msg-who').first
-    expect(author).to_be_visible()
-    bubble = page.locator('.live-message-row.is-outbound .bubble').first
-    assert author.bounding_box()['x'] > bubble.bounding_box()['x']
+    page.wait_for_function("""
+        () => {
+            const row = document.querySelector('.live-message-row.is-outbound');
+            const bubble = row?.querySelector('.bubble');
+            const author = row?.querySelector('.msg-who');
+            return bubble && author && author.getBoundingClientRect().left > bubble.getBoundingClientRect().left;
+        }
+    """)
     send = page.get_by_role('button', name='Enviar mensaje', exact=True)
     expect(send.locator('svg')).to_be_visible()
     captura(page, 'burbujas-movil.png')
@@ -92,9 +96,21 @@ with sync_playwright() as pw:
     expect(page.locator('#live-contact-toggle')).to_have_attribute('aria-expanded', 'true')
     page.locator('#live-profile-close').click()
     page.get_by_role('button', name='Volver a conversaciones').click()
-    tabbar.get_by_role('link', name='Oportunidades').click()
-    expect(page.get_by_role('tab', name=re.compile('^Ganadas'))).to_have_attribute('aria-selected', 'true')
-    expect(page.get_by_text('Monto vendido', exact=True)).to_be_visible(timeout=25000)
+    tabbar.get_by_role('link', name='Ventas', exact=True).click()
+    expect(page).to_have_url(BASE + '/ventas')
+    expect(page.get_by_role('heading', name=re.compile('^Ventas( registradas)?$'), level=1)).to_be_visible(timeout=25000)
+    more = tabbar.get_by_role('button', name='Más', exact=True)
+    more.click()
+    expect(more).to_have_attribute('aria-expanded', 'true')
+    menu = page.get_by_role('dialog', name='Menú Inicio')
+    search_menu = menu.get_by_role('searchbox', name='Buscar en el menú')
+    search_menu.fill('Oportunidades')
+    expect(menu.locator('[data-mi-ir="/oportunidades"]')).to_be_visible()
+    captura(page, 'mas-modulos.png')
+    page.keyboard.press('Escape')
+    expect(menu).to_be_hidden()
+    expect(more).to_be_focused()
+    captura(page, 'barra-ventas.png')
     tabbar.get_by_role('link', name='Tú').click()
     expect(page.get_by_role('heading', name='Tú', exact=True)).to_be_visible()
     expect(page.get_by_role('link', name='Contactos', exact=True)).to_be_visible()

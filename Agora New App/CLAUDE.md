@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.49 · Barra móvil.** En subcuenta, Inicio, Conversaciones, Ventas, Tú y Más. Ventas va a `/ventas`. Más abre el menú existente de módulos, incluido Oportunidades.
+
 - **2.46.48 · Ventas y Conversaciones.** «Agregar manual» lee sus campos y guarda una venta con los permisos de Ventas. La carga masiva sigue requiriendo Migración. El listado se actualiza al guardar. El globo de Conversaciones usa los no leídos del índice de la subcuenta dentro del alcance del usuario. Mantiene esa cifra al filtrar y la actualiza al marcar leído. El marcador del chat y de la ficha permanece visible durante la carga y si la ficha falla. El chat y sus menús reutilizan transiciones de Ágora.
 
 - **2.46.47 · Navegación, chat y acceso.** El ERP móvil de subcuenta usa Inicio, Conversaciones, Oportunidades y Tú según los permisos. Oportunidades abre Ganadas y su monto total. Tú reúne el perfil, Contactos, Ajustes y seguridad. Agencia conserva sus accesos de Subcuentas, Actividad y Menú y suma Tú. En escritorio, Tú sustituye el icono de perfil. Atenea reúne el agente, tutoriales y manual. Conversaciones usa burbujas con remitente a la derecha y el avatar entrante abre la ficha. El filtro por asesor solo se acepta para administradores y dueños dentro del ámbito autorizado. El correo de acceso muestra los seis dígitos en un bloque seleccionable. Gmail decide si ofrece su tarjeta nativa para copiar.

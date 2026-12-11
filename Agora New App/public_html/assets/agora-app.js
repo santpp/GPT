@@ -1856,24 +1856,25 @@ function topbar() {
   try { aplicarNombres(); } catch { /* aún no hay módulos */ }
   /* 2.45.0 · Botón Inicio (menú del colega, como el de Windows 11) y la ubicación en texto plano. */
   $('#tb').innerHTML = `<a class="brand" href="${href(homePath())}" title="Ir al inicio" aria-label="Ágora Digital App, ir al inicio">${LOGO}<small>Digital App</small></a>
-    ${ME || AGORA_ME ? `<button class="tb-start" id="b-start" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="mi-panel" title="Abrir el menú Inicio">${icon('inicio')}<span>Inicio</span></button>` : ''}
+    ${ME || AGORA_ME ? `<button class="tb-start" id="b-start" type="button" aria-haspopup="dialog" aria-expanded="${!!window.AgoraMenuInicio?.abiertoDesde('#b-start')}" aria-controls="mi-panel" title="Abrir el menú Inicio">${icon('inicio')}<span>Inicio</span></button>` : ''}
     ${(() => { const c = crumb(); return c ? `<span class="crumb-sep" aria-hidden="true">/</span>${c}` : ''; })()}
     ${''/* 2.1.11: la barra superior solo lleva la marca Ágora; el logo del cliente vive en su Inicio. */}
     <div class="tb-mid">${periodBar()}</div>
     <div class="tb-r">${rightCluster()}</div>`;
-  // 2.32.0 · En el teléfono el ERP reemplaza a Mobile: a un toque lo del día (Bandeja, Contactos, Oportunidades), como en Mobile, y «Más» con todos los módulos.
-  // Solo salen los módulos que la persona puede ver; si falta alguno, ese lugar lo ocupan Buscar y Cuenta.
+  // La barra móvil muestra los accesos habilitados y conserva el menú de módulos en «Más».
   const cur = k => R?.mod === k ? ' aria-current="page"' : '';
-  const nombreTab = {bandeja: 'Conversaciones', oportunidades: 'Oportunidades'};
+  const nombreTab = {bandeja: 'Conversaciones', ventas: 'Ventas'};
   const agency = esSuperAdmin() && (AGENCY_CONTEXT || path().startsWith('/agencia'));
   const tabs = agency ? [
     `<a href="${href('/agencia')}"${['agencia', 'agencyAccount'].includes(R.view) ? ' aria-current="page"' : ''}>${icon('users')}Subcuentas</a>`,
     `<a href="${href('/agencia/actividad')}"${R.view === 'agencyActivity' ? ' aria-current="page"' : ''}>${icon('shield')}Actividad</a>`,
   ] : [`<a href="${href(homePath())}"${cur(homeMod())}>${icon('inicio')}Inicio</a>`,
-    ...['bandeja', 'oportunidades'].filter(k => MODS[k] && moduleAllowed(k)).map(k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
-      return `<a href="${href(MODS[k].path + (k === 'oportunidades' ? '?tab=won' : ''))}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}${nombreTab[k]}${n ? `<b class="tab-n" aria-label="${n} ${k === 'bandeja' ? 'mensajes sin leer' : 'pendientes'}">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
-  if (agency) tabs.push(`<button type="button" data-open-modules>${icon('menu')}Menú</button>`);
+    ...['bandeja', 'ventas'].filter(k => MODS[k] && moduleAllowed(k)).map(k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
+      return `<a href="${href(MODS[k].path)}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}${nombreTab[k]}${n ? `<b class="tab-n" aria-label="${n} ${k === 'bandeja' ? 'mensajes sin leer' : 'pendientes'}">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
+  const more = `<button type="button" data-open-modules aria-haspopup="dialog" aria-expanded="${!!window.AgoraMenuInicio?.abiertoDesde('[data-open-modules]')}" aria-controls="mi-panel">${icon('menu')}${agency ? 'Menú' : 'Más'}</button>`;
+  if (agency) tabs.push(more);
   tabs.push(`<a data-nav-profile aria-label="Tú" href="${href('/perfil')}"${R.view === 'perfil' ? ' aria-current="page"' : ''}>${personalAvatar()}Tú</a>`);
+  if (!agency) tabs.push(more);
   $('#tabbar').style.setProperty('--tabs', tabs.length);
   $('#tabbar').innerHTML = tabs.join('');
   $('#navigation-context')?.remove();
@@ -1932,9 +1933,9 @@ function sideNav() {
    el desplegable anterior (.wm-*). Se abre con el botón «Inicio» de arriba o «Menú» en el teléfono, sin atajos de teclado.
    El menú lateral sigue a elegir: «Fijar menú lateral» en el menú de Usuario (2.41.1). */
 function menuModo() { return store.get('menuModo', 'top') === 'side' ? 'side' : 'top'; }
-function moduleMenu() {
+function moduleMenu(trigger) {
   if (SWITCHING) return;
-  window.AgoraMenuInicio?.abrir();
+  window.AgoraMenuInicio?.abrir(trigger);
 }
 
 function launcherRecent(agency = false) {
@@ -2372,7 +2373,12 @@ window.addEventListener('agora:reminder', e => {
 
 /* ---------- Controles propios del armazón ---------- */
 document.addEventListener('change', e => { if (['profile-sub-account', 'nav-sub-account'].includes(e.target?.id)) { if (!esSuperAdmin() || !e.target.value) { topbar(); return; } abrirCuentaAgencia(e.target.value); } });
-document.addEventListener('click', e => { if (e.target.closest('[data-open-modules]')) moduleMenu(); else if (e.target.closest('[data-nav-search]')) moduleMenu(); else if (e.target.closest('[data-nav-account]')) openAccount(e.target.closest('[data-nav-account]')); });
+document.addEventListener('click', e => {
+  const menu = e.target.closest('[data-open-modules], [data-nav-search]');
+  if (menu) { moduleMenu(menu); return; }
+  const account = e.target.closest('[data-nav-account]');
+  if (account) openAccount(account);
+});
 document.addEventListener('click', e => {
   const t = e.target;
   if (t?.closest?.('[data-agora-login]')) { closeAll(); toast('Usa el acceso unificado de Ágora.'); return; }
@@ -5172,7 +5178,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.48').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.49').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

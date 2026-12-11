@@ -24,7 +24,7 @@
   const anclados = d => { const v = st().get(claveAncla(d), null); return Array.isArray(v) ? v : ANCLA_DEF[d.contexto] || []; };
   const guardarAncla = (d, ids) => st().set(claveAncla(d), ids);
 
-  let panel = null, datos = null, editando = false, verTodosRec = false, filtro = '';
+  let panel = null, trigger = null, datos = null, editando = false, verTodosRec = false, filtro = '';
 
   const todosItems = d => {
     const vistos = new Set(), out = [];
@@ -106,12 +106,12 @@
     if (foco) panel.querySelector(foco)?.focus({preventScroll: true});
   }
 
-  function abrir() {
+  function abrir(button = $('#b-start')) {
     if (!H()?.menuDatos) return;
     if (panel) { cerrar(); return; }
     try { datos = H().menuDatos(); } catch (e) { console.warn('Menú Inicio:', e); return; }
     editando = false; verTodosRec = false; filtro = ''; abiertas.clear();
-    const btn = $('#b-start');
+    trigger = button;
     const d = datos, p = d.persona || {};
     const scrim = document.createElement('div'); scrim.className = 'mi-scrim'; scrim.dataset.miCerrar = '';
     panel = document.createElement('div');
@@ -126,12 +126,13 @@
         </span>
       </footer>`;
     document.body.append(scrim, panel);
-    const r = btn?.getBoundingClientRect();
+    const anchor = button?.closest('#tabbar') ? $('#tb') : button;
+    const r = anchor?.getBoundingClientRect();
     const top = Math.round((r ? r.bottom : 56) + 6);
     panel.style.setProperty('--mi-top', top + 'px');
     if (r && innerWidth > 760) panel.style.setProperty('--mi-left', Math.max(8, Math.round(r.left)) + 'px');
     pintar();
-    btn?.setAttribute('aria-expanded', 'true');
+    trigger?.setAttribute('aria-expanded', 'true');
     document.documentElement.classList.add('mi-abierto');
     if (!reducido()) panel.animate([{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)'});
     const q = panel.querySelector('#mi-q');
@@ -142,20 +143,32 @@
     });
     panel.addEventListener('keydown', teclas);
     panel.addEventListener('click', clic);
-    scrim.addEventListener('click', cerrar);
+    scrim.addEventListener('click', cerrarConFoco);
     arrastre(panel);
     setTimeout(() => q.focus({preventScroll: true}), 30);
+  }
+
+  function disparadorVisible() {
+    if (!trigger || trigger.isConnected) return trigger;
+    return trigger.id === 'b-start' ? $('#b-start') : $('#tabbar [data-open-modules]');
   }
 
   function cerrar() {
     if (!panel) return;
     panel.remove(); document.querySelector('.mi-scrim')?.remove(); panel = null;
     document.documentElement.classList.remove('mi-abierto');
-    const b = $('#b-start'); if (b) b.setAttribute('aria-expanded', 'false');
+    disparadorVisible()?.setAttribute('aria-expanded', 'false');
+    trigger = null;
+  }
+
+  function cerrarConFoco() {
+    const button = disparadorVisible();
+    cerrar();
+    button?.focus({preventScroll: true});
   }
 
   function teclas(e) {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); $('#b-start')?.focus(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarConFoco(); return; }
     if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key) || e.target.id === 'mi-q') return;
     const its = [...panel.querySelectorAll('.mi-body .mi-it:not(.is-off)')];
     const i = its.indexOf(document.activeElement); if (i < 0) return;
@@ -203,7 +216,7 @@
   document.addEventListener('click', e => { if (e.target.closest?.('#b-start')) { e.preventDefault(); abrir(); } });
   addEventListener('hashchange', cerrar); addEventListener('popstate', cerrar);
   /* 2.45.0 · Esc cierra el menú aunque el foco haya quedado fuera del panel (por ejemplo, tras quitar un anclado). */
-  document.addEventListener('keydown', e => { if (panel && e.key === 'Escape' && !panel.contains(e.target)) { e.preventDefault(); cerrar(); $('#b-start')?.focus(); } });
+  document.addEventListener('keydown', e => { if (panel && e.key === 'Escape' && !panel.contains(e.target)) { e.preventDefault(); cerrarConFoco(); } });
   /* 2.40.3 · «Cargar logo de la empresa» (Inicio de la subcuenta) abre Ajustes y baja hasta «Identidad del espacio». */
   document.addEventListener('click', e => {
     const a = e.target.closest?.('[data-ir-identidad]'); if (!a) return;
@@ -211,5 +224,5 @@
     let n = 0; const t = setInterval(() => { const el = document.getElementById('identidad-espacio'); if (el || ++n > 40) { clearInterval(t); if (el) { el.scrollIntoView({block: 'start', behavior: reducido() ? 'auto' : 'smooth'}); el.focus({preventScroll: true}); } } }, 150);
   });
 
-  window.AgoraMenuInicio = {abrir, cerrar};
+  window.AgoraMenuInicio = {abrir, cerrar, abiertoDesde: selector => Boolean(panel && trigger?.matches(selector))};
 })();

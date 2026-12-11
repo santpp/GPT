@@ -26,7 +26,7 @@
   const PASOS = {
     navegacion: [
       {sel: '#b-ath', fuera: true, t: 'Atenea y ayuda', x: 'Abre Atenea arriba para elegir si quieres conversar con ella, consultar el manual o repetir un tutorial.'},
-      {sel: '#tabbar', fuera: true, t: 'Navegación en móvil', x: 'Inicio y Conversaciones están en la barra inferior. Oportunidades abre Ganadas y su monto total.'},
+      {sel: '#tabbar', fuera: true, t: 'Navegación en móvil', x: 'En la barra inferior tienes Inicio, Conversaciones, Ventas y Tú. «Ventas» abre el submódulo directamente. En «Más» encuentras Oportunidades y el resto de los módulos.'},
       {sel: '#tabbar [data-nav-profile], #b-acct', fuera: true, t: 'Tu perfil está en Tú', x: 'En el teléfono, toca «Tú» abajo. Ahí están tu foto, tus datos y los accesos a Contactos, Ajustes y seguridad. En escritorio, «Tú» está en la cabecera.'},
     ],
     perfil: [

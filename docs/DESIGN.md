@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.48 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.49 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -146,7 +146,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 
 ### Navegación y perfil
 
-- En móvil, Inicio, Conversaciones, Oportunidades y Tú forman la barra inferior de la subcuenta. La pestaña de Oportunidades abre Ganadas y su monto total. Las herramientas de Agencia conservan sus propios accesos.
+- En móvil, Inicio, Conversaciones, Ventas, Tú y Más forman la barra inferior de la subcuenta. Ventas abre su submódulo y Más abre el menú de módulos, incluido Oportunidades. Las herramientas de Agencia conservan sus propios accesos.
 - La cabecera muestra Ágora Digital App. Atenea abre un menú con el agente, el manual y los tutoriales. En móvil, el perfil se abre desde Tú abajo. En escritorio, Tú aparece como acceso de texto.
 - El perfil Tú muestra foto redonda, nombre y grupos de accesos para Contactos, Ajustes, ayuda y seguridad. La edición y la apariencia reutilizan los controles existentes.
 
