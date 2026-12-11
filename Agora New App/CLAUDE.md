@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.51 · Visibilidad de ventas.** Al importar, el vendedor activo se identifica por correo o nombre completo con una coincidencia única dentro de la subcuenta. Una venta manual de un ejecutivo con alcance propio queda a su nombre. La migración 026 recupera ventas históricas importadas sin vendedor identificado cuando el nombre o correo coincide de forma inequívoca y la venta quedó a cargo de administración, supervisión o su propio vendedor. Conserva los casos sin coincidencia, homónimos y ventas con vendedor ya identificado.
+
 - **2.46.50 · Cabecera móvil.** Se amplía la separación entre la campana de notificaciones y Atenea a 16 px.
 
 - **2.46.49 · Barra móvil.** En subcuenta, Inicio, Conversaciones, Ventas, Tú y Más. Ventas va a `/ventas`. Más abre el menú existente de módulos, incluido Oportunidades.

@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.51 · Ventas importadas (usuario, 11 dic).** Una coincidencia única con un vendedor activo fija `owner_id` y `vendedorId`. La migración 026 enlaza las ventas históricas sin ID con una coincidencia inequívoca y respeta las asignaciones confirmadas. La consulta del ejecutivo conserva su alcance.
+
 - **2.46.50 · Cabecera móvil (usuario, 11 dic).** La campana y Atenea quedan separadas por 16 px, incluido el globo de notificaciones.
 
 - **2.46.49 · Barra móvil (usuario, 11 dic).** Ventas reemplaza el acceso directo a Oportunidades. Más reutiliza el menú Inicio y recupera el foco al cerrar con Escape.

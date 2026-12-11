@@ -5178,7 +5178,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.50').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.51').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -11507,7 +11507,8 @@ function teInput(c, v) {
 async function teAgregarManual(ed, fila = null) {
   let cols = ed.cols;
   if (ed.tipo === 'campos') { try { const cs = await camposDe(ed.reg); cols = cs.map(c => ({id: c.clave, titulo: c.titulo, tipo: c.tipo, opciones: c.opciones, visible: c.visible, requerido: c.requerido, propia: c.personalizado, ayuda: c.ayuda})); } catch (x) { toast(x.message); return; } }
-  cols = cols.filter(c => c.visible && c.id !== 'id');
+  const ventaPropia = ed.tipo === 'campos' && ed.reg === 'ventas' && ESPACIO?.permisos?.soloAsignado === true;
+  cols = cols.filter(c => c.visible && c.id !== 'id' && (!ventaPropia || c.id !== 'vendedor'));
   if (!cols.length) { toast('Esta tabla no tiene columnas visibles. Muestra alguna desde «Columnas».'); return; }
   const mod = MODS[ed.modulo]?.name || ed.modulo, per = tePeriodo(ed.modulo);
   const mes = per ? new Date(per + '-15').toLocaleDateString('es-VE', {month: 'long', year: 'numeric'}) : '';

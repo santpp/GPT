@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.51 · Ventas.** Las ventas importadas con vendedor identificado aparecen en su vista. Se recupera el acceso a ventas históricas con una coincidencia inequívoca.
+
 - **2.46.50 · Cabecera móvil.** Más espacio entre la campana de notificaciones y Atenea.
 
 - **2.46.49 · Barra móvil.** Ventas abre su submódulo y Más da acceso a Oportunidades y al resto de herramientas.

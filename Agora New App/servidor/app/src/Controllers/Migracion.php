@@ -99,6 +99,7 @@ final class Migracion {
   ]],
  ];
  private array $cacheUsuarios=[];
+ private array $vendedoresImportacion=[];
  public function __construct(public DB $db,public Auth $auth,public Records $records){}
 
  public function route(string $p,string $m,array $b):array{
@@ -322,7 +323,7 @@ final class Migracion {
   }
   if($modulo==='productos')$this->importarProductos($validas,$modo,$res,$campos);
   else foreach($validas as [$n,$v,$cf]){
-   try{$this->importarRegistro($modulo,$d['kind'],$n,$v,$cf,$modo,$res,$campos);}
+   try{$this->importarRegistro($modulo,$d['kind'],$n,$v,$cf,$modo,$res,$campos,$manual);}
    catch(\Agora\Core\HttpError $e){$res['errores'][]=['fila'=>$n,'campo'=>'','mensaje'=>$e->getMessage()];}
   }
   if(count($res['errores'])>2000)$res['errores']=array_slice($res['errores'],0,2000);
@@ -351,7 +352,14 @@ final class Migracion {
   foreach($nuevos as $f)$o[$f['id']]=$f;
   return array_values($o);
  }
- private function importarRegistro(string $modulo,string $kind,int $n,array $v,array $cf,string $modo,array &$res,array $campos):void{
+ private function vendedorDeImportacion(string $texto):?array{
+  $texto=trim($texto);
+  if(array_key_exists($texto,$this->vendedoresImportacion))return $this->vendedoresImportacion[$texto];
+  $campo=str_contains($texto,'@')?'email':'name';
+  $coincidentes=$this->db->all("SELECT id,name,active FROM agora_users WHERE local_tenant_id=? AND LOWER(TRIM($campo))=LOWER(?) LIMIT 2",[$this->tenant(),$texto]);
+  return $this->vendedoresImportacion[$texto]=count($coincidentes)===1&&(int)$coincidentes[0]['active']===1?$coincidentes[0]:null;
+ }
+ private function importarRegistro(string $modulo,string $kind,int $n,array $v,array $cf,string $modo,array &$res,array $campos,bool $manual):void{
   $falla=function(string $campo,string $m)use($n,&$res){$res['errores'][]=['fila'=>$n,'campo'=>$campo,'mensaje'=>$m];};
   $titulo=[];foreach($campos as $c)$titulo[$c['clave']]=$c['titulo'];
   $uid=isset($v['id'])?(string)$v['id']:null;$old=$uid?$this->existe($kind,$uid):null;
@@ -398,7 +406,16 @@ final class Migracion {
    if(empty($data['titulo'])){$falla($titulo['titulo']??'Tarea','Es obligatorio.');return;}
    $label=$data['titulo'];$status=$data['estado'];$period=substr((string)($data['vence']??''),0,7);
   }else{ // ventas
+   // A registered seller is the owner, regardless of who loads the spreadsheet.
+   $vendedor=null;
+   if($manual&&$this->auth->assignedOnly()){
+    $vendedor=$this->auth->user;
+   }elseif(isset($v['vendedor'])&&!$this->auth->assignedOnly()){
+    $vendedor=$this->vendedorDeImportacion((string)$v['vendedor']);
+    if(!$vendedor&&!empty($old['vendedorId']))unset($v['vendedor']); // Retain a confirmed assignment.
+   }
    foreach($v as $k=>$x)if($k!=='id')$data[$k]=is_string($x)?mb_substr($x,0,500):$x;
+   if($vendedor){$owner=(int)$vendedor['id'];$data['vendedorId']=$owner;$data['vendedor']=$vendedor['name'];}
    if(isset($v['monto'])&&($v['monto']<0||$v['monto']>1000000000)){$falla($titulo['monto']??'Monto','Debe estar entre 0 y 1.000.000.000.');return;}
    if(isset($v['cuotas'])&&($v['cuotas']<0||$v['cuotas']>600||floor((float)$v['cuotas'])!=(float)$v['cuotas'])){$falla($titulo['cuotas']??'Cuotas','Debe ser un número entero entre 0 y 600.');return;}
    $data['moneda']??='USD';if(!$old)$data['origen']='migracion';

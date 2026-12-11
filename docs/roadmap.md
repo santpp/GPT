@@ -1,5 +1,7 @@
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.
 
+- **ERP 2.46.51 · Ventas (11 dic).** Visibilidad de ventas importadas y recuperación de asociaciones históricas inequívocas. Pendiente instalar en producción.
+
 - **ERP 2.46.50 · Cabecera móvil (11 dic).** Más espacio entre la campana y Atenea. Pendiente instalar en producción.
 
 - **ERP 2.46.49 · Barra móvil (11 dic).** Ventas abre su submódulo y Más despliega el menú. Pendiente instalar en producción.
