@@ -159,7 +159,7 @@ const convPorCorreo = correo => (DATA.contratos || []).filter(c => correo && nor
    En un archivo abierto desde el disco se usa #/ruta (no hay servidor que atienda las rutas).
    ===================================================================================== */
 const HASH = location.protocol === 'file:' || window.__CONTRATOS_HASH === true;
-const path = () => (HASH ? location.hash.slice(1) : location.pathname).replace(/\/+$/, '') || '/';
+const path = () => (HASH ? location.hash.slice(1).split('?')[0] : location.pathname).replace(/\/+$/, '') || '/';
 const href = p => (HASH ? '#' : '') + p;
 function go(p, {replace} = {}) {
   if (SWITCHING) return;
@@ -172,7 +172,7 @@ function go(p, {replace} = {}) {
 window.addEventListener(HASH ? 'hashchange' : 'popstate', () => { if (!HASH && R?.view === 'ag_inbox' && window.agoraChatAtras?.()) return; render(true); });
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]');
-  if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+  if (!a || a.target || a.hasAttribute('download') || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
   const h = a.getAttribute('href');
   if (HASH ? h.startsWith('#/') : (h.startsWith('/') && !h.startsWith('/api/'))) { e.preventDefault(); closeAll(); go(HASH ? h.slice(1) : h); }
 });
@@ -379,7 +379,7 @@ function render(focus) {
       .catch(err => { if (gen === GEN && !err.staleContext) { paint(failed(err.message || 'No se pudo cargar el módulo.')); } });
   }
   if (R.mod) anotarHistorial();
-  document.title = `${R.view === 'nuevo' ? 'Nuevo convenio' : MODS[R.mod]?.name || (R.view === 'perfil' ? 'Perfil de cuenta' : 'Inicio')} · Agora Digital App`;
+  document.title = `${R.view === 'nuevo' ? 'Nuevo convenio' : MODS[R.mod]?.name || (R.view === 'perfil' ? 'Tú' : 'Inicio')} · Ágora Digital App`;
   if (focus) $('#app').focus({preventScroll: true});
   if (focus) scrollTo({top: 0});
 }
@@ -1426,11 +1426,12 @@ function applyTheme() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 function toggleTheme() { store.set('tema', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); toast(document.documentElement.dataset.theme === 'dark' ? 'Tema oscuro' : 'Tema claro'); }
-function openAccount() {
+function openAccount(anchor = $('#b-acct')) {
   const bloqueada = ESPACIO?.bloqueado === true, puedeBloquear = esSuperAdmin();
   const opcion = (attrs, icono, rotulo, atajo = '') => `<button class="acct-op" type="button" ${attrs}>${icon(icono)}<span>${rotulo}</span>${atajo ? `<kbd>${atajo}</kbd>` : ''}</button>`;
   // 2.34.3 · Sin la fila «Sesión unificada · Activa» (pedido del usuario): el menú empieza en Apariencia.
-  const el = openPop($('#b-acct'), `${aparienciaHtml()}
+  if (!anchor) return;
+  const el = openPop(anchor, `${aparienciaHtml()}
     <div class="acct-ops">
       ${opcion(`data-ir="${href('/perfil')}"`, 'user', 'Perfil de cuenta')}
       ${opcion(`data-ir="${href(homePath())}"`, 'home', 'Ir al inicio')}
@@ -1438,7 +1439,6 @@ function openAccount() {
       ${opcion(`data-ir="${href(MODS.conexiones.path)}"`, 'gear', 'Ajustes')}
       ${ME && !esSuperAdmin() ? opcion('data-clave', 'lock', 'Cambiar mi clave') : ''}
       ${opcion('data-keys', 'keyboard', 'Atajos del teclado', '?')}
-      ${ME && window.AgoraTutorial?.hay(R.mod) ? opcion('data-tutorial', 'info', 'Ver el tutorial de esta pantalla') : ''}
       ${ME && window.PublicKeyCredential ? opcion('data-biometria', 'finger', 'Acceso biométrico') : ''}
       ${ME ? opcion('data-push', 'bell', 'Avisos en este equipo') : ''}
       ${!instalada() ? opcion('data-instalar', 'download', 'Instalar Ágora en este equipo') : ''}
@@ -1461,7 +1461,6 @@ function openAccount() {
   el.querySelector('[data-instalar]')?.addEventListener('click', () => { closePop(); instalar(); }); // 2.32.0
   el.querySelector('[data-biometria]')?.addEventListener('click', () => { closePop(); bioVentana(); }); // 2.32.0
   el.querySelector('[data-push]')?.addEventListener('click', () => { closePop(); pushVentana(); }); // 2.34.0
-  el.querySelector('[data-tutorial]')?.addEventListener('click', () => { closePop(); window.AgoraTutorial?.iniciar(R.mod, ME?.id); }); // 2.21.0
   el.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', e => { closePop(); go(e.currentTarget.dataset.ir.replace(/^#/, '')); }));
   const bl = el.querySelector('[data-bloqueo]');
   if (bl) bl.onclick = async e => {
@@ -1811,7 +1810,7 @@ function crumb() {
   /* En las pantallas de inicio (Inicio de la subcuenta y Subcuentas de la agencia) no se repite «/ Inicio»: ya lo dice el botón. */
   if (R.mod === 'centro' || R.view === 'agencia') return '';
   const m = R.grupo && GRUPOS[R.grupo] ? {...GRUPOS[R.grupo], n: null} : MODS[R.mod];
-  const agNombres = {perfil: 'Mi perfil', agencyAccount: 'Subcuenta', agencyControl: AG_GOB_NOMBRE, agencia: 'Subcuentas', agencyTeam: 'Gestión de usuarios', agencyActivity: 'Registro de actividad',
+  const agNombres = {perfil: 'Tú', agencyAccount: 'Subcuenta', agencyControl: AG_GOB_NOMBRE, agencia: 'Subcuentas', agencyTeam: 'Gestión de usuarios', agencyActivity: 'Registro de actividad',
     agencyConsumos: 'Consumos', agencyConsolidado: 'Consolidado', agencyAccesos: 'Accesos con código', agencyErrores: 'Errores y reportes', agencyTexts: 'Textos del panel', agencyStudio: 'Estudio IA'};
   if (!m) { const t = agNombres[R.view]; if (!t) return ''; const sup = R.view !== 'agencia' && R.view !== 'perfil' ? `<a class="crumb crumb-g" href="${href('/agencia')}">Agencia</a><span class="crumb-sep" aria-hidden="true">/</span>` : '';
     return `${sup}<span class="crumb crumb-here" aria-current="location"><span>${esc(t)}</span></span>`; }
@@ -1844,9 +1843,8 @@ function rightCluster() {
   return `
     <button class="tb-ic" id="b-hist" type="button" aria-haspopup="true" aria-expanded="false" title="Historial de lo que has visto">${icon('history')}</button>
     ${ME ? `<button class="tb-ic tb-notif" id="b-notif" type="button" aria-haspopup="true" aria-expanded="false" title="Notificaciones" aria-label="Notificaciones${NOTIF.n ? `, ${NOTIF.n} sin leer` : ''}">${icon('bell')}<span class="notif-n" ${NOTIF.n ? '' : 'hidden'}>${NOTIF.n > 99 ? '99+' : NOTIF.n}</span></button>` : ''}
-    ${ME ? `<button class="tb-ic" id="b-ayuda" type="button" aria-haspopup="true" aria-expanded="false" title="Ayuda: tutorial y manual" aria-label="Ayuda: tutorial y manual">${icon('help')}</button>` : ''}
-    <button class="tb-ath" id="b-ath" type="button" aria-haspopup="dialog" aria-expanded="false" title="Atenea, tu agente">${athenaAvatar()}<span>Atenea</span></button>
-    <button class="avatar avatar-ic ${bloqueada ? 'is-off' : ''}" id="b-acct" type="button" aria-haspopup="true" aria-expanded="false" title="Perfil de cuenta y opciones" aria-label="Perfil de cuenta y opciones">${personalAvatar()}</button>`;
+    <button class="tb-ath" id="b-ath" type="button" aria-expanded="false" aria-controls="athena-options" title="Atenea y ayuda" aria-label="Atenea y ayuda">${athenaAvatar()}<span>Atenea</span></button>
+    ${ME ? `<button class="tb-you${bloqueada ? ' is-off' : ''}" id="b-acct" type="button" aria-expanded="false" title="Tu perfil y opciones">Tú</button>` : ''}`;
 }
 
 const quienSoy = () => ME ? ME.nombre : (AGORA_ME?.user?.email || '');
@@ -1854,7 +1852,7 @@ const quienSoy = () => ME ? ME.nombre : (AGORA_ME?.user?.email || '');
 function topbar() {
   try { aplicarNombres(); } catch { /* aún no hay módulos */ }
   /* 2.45.0 · Botón Inicio (menú del colega, como el de Windows 11) y la ubicación en texto plano. */
-  $('#tb').innerHTML = `<a class="brand" href="${href(homePath())}" title="Ir al inicio" aria-label="Agora Digital App, ir al inicio">${LOGO}<small>Digital App</small></a>
+  $('#tb').innerHTML = `<a class="brand" href="${href(homePath())}" title="Ir al inicio" aria-label="Ágora Digital App, ir al inicio">${LOGO}<small>Digital App</small></a>
     ${ME || AGORA_ME ? `<button class="tb-start" id="b-start" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="mi-panel" title="Abrir el menú Inicio">${icon('inicio')}<span>Inicio</span></button>` : ''}
     ${(() => { const c = crumb(); return c ? `<span class="crumb-sep" aria-hidden="true">/</span>${c}` : ''; })()}
     ${''/* 2.1.11: la barra superior solo lleva la marca Ágora; el logo del cliente vive en su Inicio. */}
@@ -1863,19 +1861,16 @@ function topbar() {
   // 2.32.0 · En el teléfono el ERP reemplaza a Mobile: a un toque lo del día (Bandeja, Contactos, Oportunidades), como en Mobile, y «Más» con todos los módulos.
   // Solo salen los módulos que la persona puede ver; si falta alguno, ese lugar lo ocupan Buscar y Cuenta.
   const cur = k => R?.mod === k ? ' aria-current="page"' : '';
-  const nombreTab = {bandeja: 'Bandeja', contactos: 'Contactos', oportunidades: 'Oportunidades'};
+  const nombreTab = {bandeja: 'Conversaciones', oportunidades: 'Oportunidades'};
   const agency = esSuperAdmin() && (AGENCY_CONTEXT || path().startsWith('/agencia'));
   const tabs = agency ? [
     `<a href="${href('/agencia')}"${['agencia', 'agencyAccount'].includes(R.view) ? ' aria-current="page"' : ''}>${icon('users')}Subcuentas</a>`,
     `<a href="${href('/agencia/actividad')}"${R.view === 'agencyActivity' ? ' aria-current="page"' : ''}>${icon('shield')}Actividad</a>`,
   ] : [`<a href="${href(homePath())}"${cur(homeMod())}>${icon('inicio')}Inicio</a>`,
-    ...['bandeja', 'contactos', 'oportunidades'].filter(k => MODS[k] && moduleAllowed(k)).map(k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
-      return `<a href="${href(MODS[k].path)}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}${nombreTab[k]}${n ? `<b class="tab-n" aria-label="${n} pendientes">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
-  if (!agency) {
-    const sobra = [`<button type="button" data-nav-search>${icon('search')}Buscar</button>`, `<button type="button" data-nav-account>${icon('user')}Cuenta</button>`];
-    while (tabs.length < 4 && sobra.length) tabs.push(sobra.shift());
-  }
-  tabs.push(`<button type="button" data-open-modules>${icon('menu')}Menú</button>`);
+    ...['bandeja', 'oportunidades'].filter(k => MODS[k] && moduleAllowed(k)).map(k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
+      return `<a href="${href(MODS[k].path + (k === 'oportunidades' ? '?tab=won' : ''))}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}${nombreTab[k]}${n ? `<b class="tab-n" aria-label="${n} pendientes">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
+  if (agency) tabs.push(`<button type="button" data-open-modules>${icon('menu')}Menú</button>`);
+  tabs.push(`<a data-nav-profile aria-label="Tú" href="${href('/perfil')}"${R.view === 'perfil' ? ' aria-current="page"' : ''}>${personalAvatar()}Tú</a>`);
   $('#tabbar').style.setProperty('--tabs', tabs.length);
   $('#tabbar').innerHTML = tabs.join('');
   $('#navigation-context')?.remove();
@@ -2091,7 +2086,8 @@ V.perfil = {
     const seccion = (ic, titulo, desc, cuerpo, extra = '') => `<section class="panel pf-sec" ${extra}><header class="pf-sec-h"><span class="pf-sec-ic" aria-hidden="true">${icon(ic)}</span><div><h2>${titulo}</h2><p>${desc}</p></div></header>${cuerpo}</section>`;
     const fila = (titulo, desc, accion) => `<div class="pf-row"><div class="pf-row-tx"><b>${titulo}</b><small>${desc}</small></div>${accion}</div>`;
     const accesos = agencia ? `<div class="pf-links"><a class="pf-link" href="${href('/agencia/control')}">${icon('pie')}${esc(AG_GOB_NOMBRE)}${icon('chevR')}</a><a class="pf-link" href="${href('/agencia/usuarios')}">${icon('team')}Gestión de usuarios${icon('chevR')}</a><a class="pf-link" href="${href('/agencia/actividad')}">${icon('shield')}Registro de actividad${icon('chevR')}</a></div>` : '';
-    const contenido = `<div class="pf">${head('Mi cuenta', 'Mi perfil', 'Tus datos, tu foto y la seguridad de tu acceso, en un solo lugar.', `<a class="btn" href="${href(homePath())}">${icon('home')}Volver al inicio</a>`)}
+    const accesoPerfil = (hrefValue, ic, label) => `<a class="pf-link" href="${href(hrefValue)}">${icon(ic)}<span>${label}</span>${icon('chevR')}</a>`;
+    const contenido = `<div class="pf pf-you"><header class="pf-you-heading"><h1>Tú</h1><button type="button" class="btn" data-nav-account aria-expanded="false">${icon('gear')}Opciones</button></header>
       <div class="pf-grid">
         <aside class="panel pf-card" aria-label="Tu identidad">
           <div class="pf-avatar">${personalAvatar()}<label class="pf-cam" for="personal-photo-input" title="${foto ? 'Cambiar foto' : 'Agregar foto'}"><span class="sr-only">${foto ? 'Cambiar foto' : 'Agregar foto'}</span>${icon('upload')}</label></div>
@@ -2105,6 +2101,12 @@ V.perfil = {
           <dl class="pf-meta"><div><dt>Espacio</dt><dd>${esc(espacio)}</dd></div><div><dt>Rol</dt><dd>${esc(role)}</dd></div></dl>
         </aside>
         <div class="pf-main">
+          <nav class="panel pf-you-links" aria-label="Tus accesos">
+            <button type="button" class="pf-link" data-pf-details>${icon('user')}<span>Editar datos personales</span>${icon('chevR')}</button>
+            ${!agencia && moduleAllowed('contactos') ? accesoPerfil(MODS.contactos.path, 'users', 'Contactos') : ''}
+            ${moduleAllowed('conexiones') ? accesoPerfil(MODS.conexiones.path, 'gear', 'Ajustes') : ''}
+            <button type="button" class="pf-link" data-pf-help>${icon('info')}<span>Atenea y ayuda</span>${icon('chevR')}</button>
+          </nav>
           ${profileEditForm()}
           ${seccion('lock', 'Seguridad', 'Protege tu acceso a Ágora.', (esSuperAdmin() ? fila('Clave', 'La clave de un dueño se cambia solo desde la terminal del servidor. Pídelo a quien administra el servidor (php servidor/bin/cambiar-clave.php).', '') : fila('Clave', 'Al cambiarla se cierran tus otras sesiones abiertas.', `<button class="btn btn-sm" type="button" data-pf-clave>${icon('lock')}Cambiar clave</button>`)) + fila('Cerrar sesión', 'Sal de Ágora en este equipo.', `<button class="btn btn-sm" type="button" data-pf-salir>${icon('logout')}Cerrar sesión</button>`))}
           ${seccion('briefcase', 'Tu rol', esc(role), `<p class="pf-text">${perfilRolTexto()}</p>${accesos}`)}
@@ -2129,6 +2131,8 @@ V.perfil = {
       } catch (err) { if (status.isConnected) status.textContent = err.message; }
       finally { input.disabled = false; input.value = ''; }
     });
+    root.querySelector('[data-pf-details]')?.addEventListener('click', () => root.querySelector('#personal-details [name="nombre"]')?.focus());
+    root.querySelector('[data-pf-help]')?.addEventListener('click', () => { $('#b-ath')?.focus(); ayudaPop(); });
     root.querySelector('[data-pf-clave]')?.addEventListener('click', () => claveModal());
     root.querySelector('[data-pf-salir]')?.addEventListener('click', () => salir());
     root.querySelector('[data-photo-remove]').addEventListener('click',async () => {
@@ -2191,19 +2195,23 @@ function notifIr(x) {
   if (c) { if (ws) ws.pendingContact = c[1]; go(MODS.contactos.path); return; }
   if (x.enlace && x.enlace.startsWith('/')) go(x.enlace);
 }
-/* 2.25.0 · Ayuda en la cabecera (pedido del usuario): repetir el tutorial de la pantalla, abrir el manual o descargarlo. */
 function ayudaPop() {
-  const tut = !!window.AgoraTutorial?.hay(R.mod);
-  const el = openPop($('#b-ayuda'), `<p class="mdm-gt">Ayuda</p>
-    ${tut ? `<button type="button" class="acct-op" data-ay="tutorial">${icon('info')}<span>Ver el tutorial de esta pantalla</span></button>` : ''}
+  const tutorial = R.view === 'perfil' ? 'perfil' : R.mod;
+  const el = openPop($('#b-ath'), `<p class="mdm-gt">Atenea y ayuda</p>
+    <button type="button" class="acct-op" data-ay="atenea">${icon('athena')}<span>Preguntarle a Atenea</span></button>
+    ${window.AgoraTutorial?.hay(tutorial) ? `<button type="button" class="acct-op" data-ay="tutorial">${icon('info')}<span>Ver el tutorial de esta pantalla</span></button>` : ''}
+    <button type="button" class="acct-op" data-ay="navegacion">${icon('inicio')}<span>Tutorial de navegación</span></button>
     <button type="button" class="acct-op" data-ay="manual">${icon('receipt')}<span>Ver el manual</span></button>
-    <a class="acct-op" href="/assets/manual-erp.pdf" download data-ay="pdf">${icon('download')}<span>Descargar el manual (PDF)</span></a>
-    ${tut ? '' : '<p class="ay-nota">Esta pantalla no tiene tutorial. Los hay en Bandeja, Contactos, Oportunidades, Tareas, Dashboard, Gestión Comercial y Ventas.</p>'}`, 'ctx ayuda-pop', {align: 'right'});
+    <a class="acct-op" href="/assets/manual-erp.pdf" download data-ay="pdf">${icon('download')}<span>Descargar el manual (PDF)</span></a>`, 'ctx ayuda-pop', {align: 'right'});
   if (!el) return;
-  el.setAttribute('role', 'menu');
-  el.querySelector('[data-ay="tutorial"]')?.addEventListener('click', () => { closePop(); window.AgoraTutorial.iniciar(R.mod, ME?.id); });
-  el.querySelector('[data-ay="manual"]').addEventListener('click', () => { closePop(); go(MODS.ayuda.path); });
-  el.querySelector('[data-ay="pdf"]').addEventListener('click', () => closePop());
+  el.id = 'athena-options';
+  el.setAttribute('role', 'group');
+  el.setAttribute('aria-label', 'Atenea y ayuda');
+  el.querySelector('[data-ay="atenea"]').onclick = () => { closePop(); abrirAthena(); };
+  el.querySelector('[data-ay="tutorial"]')?.addEventListener('click', () => { closePop(); window.AgoraTutorial.iniciar(tutorial, ME?.id); });
+  el.querySelector('[data-ay="navegacion"]').onclick = () => { closePop(); window.AgoraTutorial?.iniciar('navegacion', ME?.id); };
+  el.querySelector('[data-ay="manual"]').onclick = () => { closePop(); go(MODS.ayuda.path); };
+  el.querySelector('[data-ay="pdf"]').onclick = () => closePop();
 }
 function notifPop() {
   const hora = iso => { const t = new Date(iso), h = new Date(); return t.toDateString() === h.toDateString() ? t.toLocaleTimeString('es-VE', {hour: 'numeric', minute: '2-digit'}) : t.toLocaleDateString('es-VE', {day: 'numeric', month: 'short'}); };
@@ -2347,14 +2355,13 @@ window.addEventListener('agora:reminder', e => {
 
 /* ---------- Controles propios del armazón ---------- */
 document.addEventListener('change', e => { if (['profile-sub-account', 'nav-sub-account'].includes(e.target?.id)) { if (!esSuperAdmin() || !e.target.value) { topbar(); return; } abrirCuentaAgencia(e.target.value); } });
-document.addEventListener('click', e => { if (e.target.closest('[data-open-modules]')) moduleMenu(); else if (e.target.closest('[data-nav-search]')) moduleMenu(); else if (e.target.closest('[data-nav-account]')) openAccount(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-open-modules]')) moduleMenu(); else if (e.target.closest('[data-nav-search]')) moduleMenu(); else if (e.target.closest('[data-nav-account]')) openAccount(e.target.closest('[data-nav-account]')); });
 document.addEventListener('click', e => {
   const t = e.target;
   if (t?.closest?.('[data-agora-login]')) { closeAll(); toast('Usa el acceso unificado de Ágora.'); return; }
   if (t?.closest?.('#b-hist')) { historialPop(); return; }
   if (t?.closest?.('#b-notif')) { notifPop(); return; } // 2.20.0
-  if (t?.closest?.('#b-ayuda')) { ayudaPop(); return; } // 2.25.0
-  if (t?.closest?.('#b-ath')) { closePop(); abrirAthena(); return; }
+  if (t?.closest?.('#b-ath')) { ayudaPop(); return; }
   if (t?.closest?.('[data-ath-go]')) { cerrarAthena(); return; }
   const mes = t?.closest?.('[data-mes]');
   if (mes) { ponerPeriodo(mes.dataset.mes); return; }
@@ -5148,7 +5155,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.46').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.47').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

@@ -1,5 +1,7 @@
 # Motor de Ágora Mobile dentro de Agora New App
 
+- Agora New App 2.46.47. Bandeja filtra por asesor activo de la subcuenta con autorización del puente ERP y conserva la combinación con búsqueda y canal.
+
 - Agora New App 2.46.46. `ExternalChatMessages` identifica orígenes manuales en los salientes confirmados del historial y contrasta sus IDs con envíos de Ágora. `live-inbox.php` entrega el resultado al puente del ERP.
 
 - Agora New App 2.46.22: un 429 del proveedor en una escritura simple de ficha u oportunidad se devuelve como pausa con Retry-After. Las operaciones que pudieron aplicarse parcialmente mantienen el bloqueo de repeticiones inciertas.

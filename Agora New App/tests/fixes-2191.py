@@ -22,14 +22,14 @@ with sync_playwright() as pw:
         for w,h in ((1280,800),(390,844)):
             pg=entrar(br,'admin.asocim@agora.test',w,h);pg.goto(B+'/bandeja');pg.wait_for_selector('[data-live-id="c0"]',timeout=20000)
             pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000)
-            pg.locator('[data-live-id="c0"]').first.click();pg.wait_for_selector('#live-log .bubble.out .msg-who',timeout=15000);pg.wait_for_timeout(800)
-            quien=pg.evaluate("[...document.querySelectorAll('#live-log .bubble.out')].map(b=>{const q=b.querySelector('.msg-who');return [b.textContent.slice(0,40),q?q.textContent.trim():null,q?q.getAttribute('title'):null,q?q.className:null]})")
+            pg.locator('[data-live-id="c0"]').first.click();pg.wait_for_selector('#live-log .live-message-row.is-outbound .msg-who',timeout=15000);pg.wait_for_timeout(800)
+            quien=pg.evaluate("[...document.querySelectorAll('#live-log .live-message-row.is-outbound')].map(b=>{const q=b.querySelector('.msg-who');return [b.querySelector('.bubble').textContent.slice(0,40),q?q.textContent.trim():null,q?q.getAttribute('title'):null,q?q.className:null]})")
             ok(any(q[1]=='VC' and 'Valentina Castillo' in q[2] for q in quien),f'{w}px: el saliente del usuario de la cuenta muestra sus iniciales (VC) {quien[:2]}')
             ok(any('Te escribo desde Ágora' in q[0] and q[1]==''.join(p[0] for p in [nombre.split()[0],nombre.split()[-1]]).upper() and 'Enviado por '+nombre in q[2] and 'msg-auto' not in q[3] for q in quien),f'{w}px: el enviado desde Ágora muestra las iniciales de quien lo envió')
             ok(all(q[1] is not None for q in quien),f'{w}px: todos los salientes dicen quién los envió')
             if not pg.locator('[data-live-id="c1"]').first.is_visible():pg.goto(B+'/bandeja');pg.wait_for_selector('[data-live-id="c1"]',state='visible',timeout=20000)
-            pg.locator('[data-live-id="c1"]').first.click();pg.wait_for_selector('#live-log .bubble.out .msg-auto',timeout=15000)
-            t=pg.locator('#live-log .bubble.out .msg-auto').first
+            pg.locator('[data-live-id="c1"]').first.click();pg.wait_for_selector('#live-log .live-message-row.is-outbound .msg-auto',timeout=15000)
+            t=pg.locator('#live-log .live-message-row.is-outbound .msg-auto').first
             ok(t.locator('svg').count()==1 and 'automatización' in t.get_attribute('title'),f'{w}px: el saliente de una automatización muestra el ícono de automatización')
             ok(pg.locator('#live-log .bubble.in .msg-who, #live-log .bubble:not(.out) .msg-who').count()==0,f'{w}px: los entrantes no llevan marca')
             if w==1280:pg.locator('[data-live-id="c0"]').first.click();pg.wait_for_timeout(1500);pg.locator('#live-log').screenshot(path=os.environ.get('SHOT','/tmp')+'/quien.png')

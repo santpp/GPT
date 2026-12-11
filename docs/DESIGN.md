@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.46 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.47 (11 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -144,10 +144,17 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **Correos a clientes (2.20.0):** misma plantilla que los códigos (logo, caja blanca, radio 16) con un botón vino en píldora («Revisar y firmar el convenio», «Ver la factura») y el enlace escrito debajo por si el botón no abre. **Página pública de la factura** (`factura.html`): logo, «Factura N.º …» y la empresa, botón vino «Imprimir o guardar en PDF», y la factura en una caja con borde y radio 16; al imprimir sale solo la factura.
 - **Quién envió (Bandeja, 2.19.1):** en cada burbuja saliente, abajo a la izquierda, un círculo de 22 px: iniciales en blanco sobre azul profundo (`--ag-2`) para una persona; ícono de automatización (dos nodos unidos y un rayo) en vino sobre vino suave para flujos, campañas, envíos masivos e integraciones; ícono de persona en gris si no se sabe quién. El nombre o el tipo va en el `title`.
 
+### Navegación y perfil
+
+- En móvil, Inicio, Conversaciones, Oportunidades y Tú forman la barra inferior de la subcuenta. La pestaña de Oportunidades abre Ganadas y su monto total. Las herramientas de Agencia conservan sus propios accesos.
+- La cabecera muestra Ágora Digital App. Atenea abre un menú con el agente, el manual y los tutoriales. En móvil, el perfil se abre desde Tú abajo. En escritorio, Tú aparece como acceso de texto.
+- El perfil Tú muestra foto redonda, nombre y grupos de accesos para Contactos, Ajustes, ayuda y seguridad. La edición y la apariencia reutilizan los controles existentes.
+
 ### Conversaciones
 
 - **Cabecera.** En móvil y escritorio, Volver e identidad van antes de Llamar, Videollamada, Etiquetas y Ficha. La cabecera del chat y las listas de conversaciones y contactos usan el mismo avatar circular. Si hay una foto compatible, se muestra. Si falta o no carga, se muestran las iniciales. «Ampliar la conversación» aparece solo en la cabecera de escritorio.
 - **Llamadas y avisos.** Llamar y Videollamada comparten los SVG del ERP y aparecen en chat y ficha. Si falta teléfono se explica en el modal de Ágora. Videollamada muestra «Próximamente con integración Google Meet». El aviso de Atenea también usa ese modal y espera a que se cierre la ficha, otro diálogo o el tutorial. La ficha conserva sus transiciones y el indicador de carga.
+- **Mensajes.** Se usa una burbuja alineada al lado de cada participante. El círculo del remitente saliente queda a la derecha. El avatar entrante abre la ficha. El compositor usa el SVG de envío con el nombre accesible «Enviar mensaje». El filtro por asesor aparece a administración y dueños con acceso a toda la subcuenta.
 - **Compositor.** «Usar plantilla» va a la izquierda cuando el canal es WhatsApp. Le siguen el selector de canal, que mide al menos 44 px en móvil, y «+» a la derecha. El tutorial de Bandeja señala sus posiciones. El menú da acceso a notas, venta ganada, lead perdido y recordatorio. El recordatorio vencido se muestra en un modal del chat con «Reprogramar» y «Volver al chat». El aviso de las 24 horas indica el canal cuyo plazo venció y cómo continuar. Los SMS históricos se consultan desde Todas.
 
 ### Contactos

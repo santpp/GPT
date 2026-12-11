@@ -439,12 +439,23 @@ if($path==='/api/workspace/contact-fields'&&$method==='GET'){
 }
 if(in_array($path,['/api/workspace/inbox','/api/ghl/inbox'],true) && $method==='GET') {
     session_write_close();
+    $puedeFiltrarAsesor=($GLOBALS['motorPuente']['filtrarAsesor']??false)===true
+        &&($membership['capabilities']['assignedDataOnly']??false)!==true;
+    $advisor=$_GET['advisor']??null;
+    if($advisor!==null){
+        if(!$puedeFiltrarAsesor)respond(['error'=>'El filtro por asesor está disponible para administración.'],403);
+        if(!is_string($advisor)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$advisor)
+            ||!query('SELECT 1 FROM external_users WHERE connection_id=? AND active=TRUE AND external_user_id=?',[$id,$advisor])->fetchColumn()){
+            respond(['error'=>'Ese asesor no está en el equipo activo de la subcuenta.'],422);
+        }
+    }
     $state=query('SELECT last_success_at,last_error,next_sync_at,request_not_before,enabled,requests_today,quota FROM ghl_sync_state WHERE connection_id=?',[$id])->fetch();
     $requested=filter_var($_GET['limit']??null,FILTER_VALIDATE_INT);
     $limit=in_array($requested,[20,50,100],true)?$requested:(int)(query('SELECT inbox_limit FROM connection_preferences WHERE connection_id=?',[$id])->fetchColumn()?:20);
     if(!in_array($limit,[20,50,100],true))$limit=20;
     if(!isset($_GET['query']))query('INSERT INTO connection_preferences(connection_id,inbox_limit) VALUES(?,?) ON DUPLICATE KEY UPDATE inbox_limit=VALUES(inbox_limit)',[$id,$limit]);
     ['filters'=>$filters]=InboxFeed::readFilters($_GET,$membership);
+    if($advisor!==null)$filters['assignedTo']=$advisor;
     if(isset($_GET['query'])&&!isset($filters['query']))respond(['error'=>'Escribe un término de búsqueda válido.'],422);
     // The position to continue from is the one the previous page handed back.
     $cursor=$_GET['startAfter']??null;
@@ -456,7 +467,7 @@ if(in_array($path,['/api/workspace/inbox','/api/ghl/inbox'],true) && $method==='
         // Quien ve toda la subcuenta ve también de quién es cada conversación: se envían los nombres del equipo.
         $team=($membership['capabilities']['assignedDataOnly']??false)===true?null:query('SELECT external_user_id AS id,display_name AS name FROM external_users WHERE connection_id=? AND active=TRUE',[$id])->fetchAll(PDO::FETCH_KEY_PAIR);
         if(isset($GLOBALS['motorPuente']['recordatorios']))$feed['reminders']=($GLOBALS['motorPuente']['recordatorios'])();
-        respond($feed+['syncIntervalSeconds'=>max(60,(int)$connection['sync_interval_seconds']),'limit'=>$limit,'state'=>$state?:null,'team'=>$team]);
+        respond($feed+['syncIntervalSeconds'=>max(60,(int)$connection['sync_interval_seconds']),'limit'=>$limit,'state'=>$state?:null,'team'=>$team,'canFilterAdvisor'=>$puedeFiltrarAsesor]);
     }
     catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Esperando turno para buscar en la cuenta.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){if($e->status===429){$espera=max(30,$e->retryAfter);header('Retry-After: '.$espera);respond(['error'=>'Esperando turno para buscar en la cuenta.','retryAfter'=>$espera],429);}respond(['error'=>'No se pudo consultar la bandeja. Revisa los permisos de lectura.','code'=>'inbox_upstream_'.$e->status],424);}

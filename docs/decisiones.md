@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.47 · Navegación, chat y acceso (usuario, 11 dic).** El filtro de asesor de Bandeja valida el rol efectivo y la pertenencia del asesor a la subcuenta. Reutiliza el parámetro de responsable del listado en la cuenta. La barra móvil abre Oportunidades con `?tab=won` y Tú desde `/perfil`. Atenea reutiliza el menú contextual y los tutoriales. El correo mantiene los dígitos contiguos en la vista previa y en el bloque visible. La tarjeta superior de copia depende del cliente de correo.
+
 - **2.46.46 · Contactos y Conversaciones (usuario, 11 dic).** El filtro «Sin asignar» exige permiso explícito del servidor. Ficha y chat comparten acciones de llamada y videollamada. Atenea revisa los salientes entregados con origen manual identificable al leer el historial. Cruza la autoría y los intentos de envío de Ágora. La detección se registra por subcuenta y conversación y en la misma transacción se crean los avisos y los trabajos de correo para sus administradores activos.
 
 - **2.46.45 · Contactos (usuario, 11 dic).** Seguimiento en escritorio y directorio compacto con datos ampliables en móvil. Las columnas son fijas y las etiquetas tienen fondo neutro. Los ejecutivos solo listan sus contactos asignados, incluso en búsquedas y filtros.

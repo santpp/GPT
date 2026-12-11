@@ -230,11 +230,12 @@ final class AccessChannel {
             ?'<img src="'.$esc($logo).'" width="132" height="55" alt="Ágora" style="display:block;width:132px;height:auto;border:0;outline:none">'
             :'<span style="'.$f.'font-size:22px;font-weight:700;color:#ad103c;letter-spacing:.5px">Ágora</span>';
         $block=$code===null?'':
-            '<p style="margin:0 0 6px;'.$f.'font-size:13px;line-height:1.4;color:#5b6170">Tu código de acceso es</p>'
-            .'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px"><tr><td align="center" style="padding:20px 12px;background:#f4f2f6;border:1px solid #e5e4e9;border-radius:14px">'
-            .'<span style="'.$f.'font-size:38px;line-height:1;font-weight:700;letter-spacing:10px;color:#282e49;-webkit-user-select:all;user-select:all;white-space:nowrap">'.$esc($code).'</span>'
-            .'</td></tr></table>'
-            .'<p style="margin:0 0 24px;'.$f.'font-size:12px;line-height:1.5;color:#7d8590;text-align:center">Mantén pulsado el número para copiarlo.</p>';
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px"><tr>'
+            .'<td align="center" style="padding:18px 12px;background:#f8edf1;border:1px solid #ecd7e0;border-radius:14px">'
+            .'<p style="margin:0 0 10px;'.$f.'font-size:13px;font-weight:700;color:#762039">Tu código de un solo uso</p>'
+            .'<span dir="ltr" style="display:inline-block;font-family:Consolas,Menlo,monospace;font-size:36px;font-weight:700;line-height:1.15;letter-spacing:5px;color:#282e49;-webkit-user-select:all;user-select:all;white-space:nowrap">'.$esc($code).'</span>'
+            .'<p style="margin:9px 0 0;'.$f.'font-size:12px;line-height:1.5;color:#5b4752">Selecciona el código para copiarlo.</p>'
+            .'</td></tr></table>';
         return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>'.$esc($title).'</title></head>'
             .'<body style="margin:0;padding:0;background:#f7f7fa">'
             .'<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">'.$esc($pre).'</div>'
@@ -243,8 +244,8 @@ final class AccessChannel {
             .'<tr><td style="padding:28px 28px 0">'.$marca.'</td></tr>'
             .'<tr><td style="padding:22px 28px 8px">'
             .'<h1 style="margin:0 0 10px;'.$f.'font-size:22px;line-height:1.3;font-weight:700;color:#282e49">'.$esc($title).'</h1>'
-            .'<p style="margin:0 0 22px;'.$f.'font-size:15px;line-height:1.6;color:#5b6170">'.$esc($intro).'</p>'
             .$block
+            .'<p style="margin:0 0 22px;'.$f.'font-size:15px;line-height:1.6;color:#5b6170">'.$esc($intro).'</p>'
             .($boton&&preg_match('#^https?://[^\s"<>]+$#',(string)($boton[1]??''))
               ?'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px"><tr><td style="border-radius:999px;background:#ad103c"><a href="'.$esc($boton[1]).'" style="display:inline-block;padding:13px 26px;'.$f.'font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:999px">'.$esc((string)$boton[0]).'</a></td></tr></table>'
                .'<p style="margin:0 0 22px;'.$f.'font-size:12px;line-height:1.5;color:#7d8590;word-break:break-all">Si el botón no abre, copia este enlace: '.$esc($boton[1]).'</p>':'')

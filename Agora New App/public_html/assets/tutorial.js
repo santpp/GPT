@@ -24,15 +24,26 @@
     {sel: '.live-chat-header', dep: true, t: 'Atajos del contacto', x: 'Arriba tienes Volver, la identidad del contacto y los accesos para llamar, gestionar etiquetas o abrir la ficha. En escritorio también puedes ampliar el chat.'},
   ];
   const PASOS = {
+    navegacion: [
+      {sel: '#b-ath', fuera: true, t: 'Atenea y ayuda', x: 'Abre Atenea arriba para elegir si quieres conversar con ella, consultar el manual o repetir un tutorial.'},
+      {sel: '#tabbar', fuera: true, t: 'Navegación en móvil', x: 'Inicio y Conversaciones están en la barra inferior. Oportunidades abre Ganadas y su monto total.'},
+      {sel: '#tabbar [data-nav-profile], #b-acct', fuera: true, t: 'Tu perfil está en Tú', x: 'En el teléfono, toca «Tú» abajo. Ahí están tu foto, tus datos y los accesos a Contactos, Ajustes y seguridad. En escritorio, «Tú» está en la cabecera.'},
+    ],
+    perfil: [
+      {sel: '.pf-you .pf-avatar', t: 'Tu foto y tu nombre', x: 'Cambia la foto desde el círculo. Tus datos de acceso se editan en Datos personales.'},
+      {sel: '.pf-you-links', t: 'Tu cuenta y tus accesos', x: 'Consulta tus contactos, tus ajustes o la ayuda desde los accesos que tienes habilitados. «Opciones» abre la apariencia y la configuración de este equipo.'},
+      {sel: '#b-ath', fuera: true, t: 'Atenea y ayuda', x: 'Toca Atenea en la cabecera para conversar con ella, abrir el manual o repetir un tutorial.'},
+    ],
     bandeja: [
       {t: 'Bandeja de conversaciones', x: 'Aquí llegan juntos los mensajes de tus clientes de WhatsApp, correo, Instagram y Facebook. Respondes desde aquí y queda todo en la cuenta.'},
       {sel: '#live-search', t: 'Buscar', x: 'Busca por nombre, teléfono o algo que haya escrito el cliente.'},
       {sel: '#view button', ...boton('No leídas'), t: 'Filtros rápidos', x: '«No leídas» muestra lo que nadie ha abierto. «Sin respuesta», las conversaciones donde el cliente escribió último y espera tu respuesta.'},
+      {sel: '#live-advisor', t: 'Filtrar por asesor', x: 'Administración y los dueños pueden ver las conversaciones de un asesor de la subcuenta.'},
       {sel: '#live-channel-filters', t: 'Canales', x: 'Filtra por canal para ver solo los mensajes de WhatsApp, correo o redes. El historial de SMS se consulta desde «Todas».'},
       {sel: '#live-list', t: 'Tus conversaciones', x: 'Toca una para abrirla. Las que tienen mensajes sin leer llevan un número.'},
       ...cambiosChat,
-      {sel: '#live-contact-toggle', dep: true, t: 'Ficha del contacto', x: 'Sus datos, etiquetas, oportunidades, observaciones y tareas. Desde la ficha también asignas la conversación a otra persona.'},
-      {sel: '#live-reply', dep: true, t: 'Responder', x: 'Escribe tu respuesta y elige el canal. Cada mensaje que sale muestra quién lo envió: tus iniciales o el ícono de automatización.'},
+      {sel: '#live-contact-toggle', dep: true, t: 'Ficha del contacto', x: 'Toca el círculo junto a un mensaje del contacto o el botón de la cabecera para abrir su ficha y consultar sus datos, etiquetas y oportunidades.'},
+      {sel: '#live-reply', dep: true, t: 'Responder', x: 'Escribe tu respuesta, elige el canal y toca el icono de envío. El círculo a la derecha del mensaje identifica a quien lo envió.'},
       {abrir: '#live-contact-toggle', sel: '.live-profile-opportunities [data-op-etapa]', dep: true, t: 'Cambiar la etapa', x: 'En la oportunidad de la ficha, toca la etapa y elige la nueva: se guarda al momento en la cuenta. Para el valor, el responsable o el estado, usa «Editar oportunidad».'},
     ],
     contactos: [
@@ -126,7 +137,7 @@
     medirChat?.disconnect();
     raiz.remove(); document.removeEventListener('keydown', alTeclado, true); removeEventListener('resize', alMover); removeEventListener('scroll', alMover, true);
     marcar(usuario, marca); actual = null;
-    if (terminado) try { window.dispatchEvent(new CustomEvent('agora:toast', {detail: 'Listo. Puedes repetirlo desde el menú de tu cuenta.'})); } catch {}
+    if (terminado) try { window.dispatchEvent(new CustomEvent('agora:toast', {detail: 'Listo. Puedes repetirlo desde Atenea y ayuda.'})); } catch {}
   }
   function iniciar(mod, usuario, pasos = PASOS[mod], marca = mod) {
     if (!pasos || actual) return false;

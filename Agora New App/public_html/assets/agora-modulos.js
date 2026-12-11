@@ -2025,6 +2025,7 @@
   }
   var svg = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon">${path}</svg>`;
   var UI_ICONS = {
+    send: svg('<path fill="currentColor" d="M3.3 4.3a1 1 0 0 1 1.3-.9l16 7.1a1.6 1.6 0 0 1 0 3l-16 7.1a1 1 0 0 1-1.4-1.1L5 13.4l8.4-1a.4.4 0 0 0 0-.8l-8.4-1-1.8-6.1z"/><path d="M2.8 12h4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'),
     plus: svg('<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
     tag: svg('<path d="M3 4h8l10 10-7 7L3 10V4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.5" cy="8" r="1.2" fill="currentColor"/>'),
     mic: svg('<rect x="9" y="3" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
@@ -2315,6 +2316,7 @@
           syncVoiceConfirmation();
         });
         const bubbles = $("#live-bubbles");
+        const contact = selected;
         const ordered = [...messages.values()].sort((a, b) => (Date.parse(a.dateAdded) || 0) - (Date.parse(b.dateAdded) || 0));
         const dayLabel = new Intl.DateTimeFormat("es", { dateStyle: "long" });
         let previousDay = "";
@@ -2331,9 +2333,19 @@
           const dmButton = dm && m.direction !== "outbound" ? `<button type="button" class="reply-dm" data-dm="${dm}">Responder como DM</button>` : "";
           const por = m.direction === "outbound" ? hiloQuien(m, HILO.nombres.get(select.value)) : null; // 2.40.0 · quién lo envió, escrito
           const porTxt = por ? `<span class="msg-por msg-por-${por.tipo}">${por.tipo === "auto" ? ICONO_AUTO : ""}${esc7(por.txt)}${por.flujo ? ` · ${esc7(por.flujo)}` : ""}</span>` : "";
-          return `${divider}<div class="bubble ${m.direction === "outbound" ? "out" : ""}${failed ? " failed" : ""}" data-mid="${esc7(m.id)}">${porTxt}${tag}${body}${dmButton}${files.length ? `<div class="live-attachments">${files.map(attachmentMarkup).join("")}</div>` : ""}${quienMarkup(m)}${statusMarkup(m, date(m.dateAdded))}</div>`;
+          const outbound = m.direction === "outbound";
+          const sender = outbound ? quienMarkup(m) : `<button type="button" class="live-sender-contact" data-chat-sender aria-label="Abrir ficha de ${esc7(name(contact))}">${contactAvatar(contact, "", true)}</button>`;
+          return `${divider}<div class="live-message-row${outbound ? " is-outbound" : ""}">
+            <div class="bubble${outbound ? " out" : ""}${failed ? " failed" : ""}" data-mid="${esc7(m.id)}">${porTxt}${tag}${body}${dmButton}${files.length ? `<div class="live-attachments">${files.map(attachmentMarkup).join("")}</div>` : ""}${statusMarkup(m, date(m.dateAdded))}</div>
+            ${sender}</div>`;
         }).join("") || '<p class="empty">No hay mensajes disponibles.</p>';
         bindAttachments(log);
+        loadContactAvatars(bubbles);
+        bubbles.onclick = (event) => {
+          if (!event.target.closest("[data-chat-sender]")) return;
+          const toggle = $("#live-contact-toggle");
+          if (toggle?.getAttribute("aria-expanded") !== "true") toggle?.click();
+        };
         log.querySelectorAll("[data-dm]").forEach((button) => button.onclick = () => {
           const row = $("#live-channel-row"), target = row?.querySelector(`[data-channel="${button.dataset.dm}"]`), notice = $("#live-send-status");
           const already = chatChannel === button.dataset.dm;
@@ -2379,7 +2391,7 @@
         if (!usable.length || !c.contactId || me?.user?.capabilities?.sendMessages === false) return '<p class="live-readonly">Este canal todavía no admite respuestas desde aquí.</p>';
         const chosen = usable.find((o) => o.type === chatChannel) || usable[0];
         chatChannel = chosen.type;
-        return `<form id="live-composer" class="live-composer"><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" role="status" hidden></p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><div class="live-voice-heading"><span id="live-voice-state" role="status"></span><time id="live-voice-time" hidden>0:00</time></div><canvas id="live-voice-wave" width="300" height="32" aria-hidden="true" hidden></canvas><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary">Enviar</button></div><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p></form>`;
+        return `<form id="live-composer" class="live-composer"><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" role="status" hidden></p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><div class="live-voice-heading"><span id="live-voice-state" role="status"></span><time id="live-voice-time" hidden>0:00</time></div><canvas id="live-voice-wave" width="300" height="32" aria-hidden="true" hidden></canvas><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary" type="submit" aria-label="Enviar mensaje" title="Enviar mensaje">${UI_ICONS.send}</button></div><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p></form>`;
       }, applyChannels = function(c, offered, draft) {
         offered = replyChannels(offered);
         const row = $("#live-channel-row");
@@ -2743,7 +2755,8 @@
           }
           if (send) {
             send.disabled = draft.sending;
-            send.textContent = draft.sending ? "Enviando…" : "Enviar";
+            send.setAttribute("aria-label", draft.sending ? "Enviando mensaje" : "Enviar mensaje");
+            send.setAttribute("aria-busy", String(draft.sending));
           }
           if (notice) notice.textContent = draft.notice;
           syncVoice();
@@ -3011,7 +3024,7 @@
       const me = await request2("me");
       const { items } = await request2("workspace/connections");
       if (!active()) return;
-      container.innerHTML = `<div class="live-toolbar"><p id="live-feedback" class="live-feedback" role="status"></p><label>Mostrar<select id="live-limit" aria-label="Cantidad de conversaciones"><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></label></div><p id="live-auto-status" class="live-auto-status" role="status" hidden></p><div class="live-inbox-layout"><section class="live-sidebar" aria-label="Lista de conversaciones"><label class="search"><span aria-hidden="true">⌕</span><input id="live-search" type="search" placeholder="Buscar nombre, teléfono, correo o mensaje" aria-label="Buscar conversaciones en la cuenta"></label><div class="tabs"><button data-live-filter="all" class="active" aria-pressed="true">Todas</button><button data-live-filter="unread" aria-pressed="false">No leídas</button><button data-live-filter="waiting" aria-pressed="false" title="Conversaciones donde lo último lo escribió el cliente">Sin respuesta</button><button data-live-filter="mine" aria-pressed="false" id="live-filter-mine" hidden>Mías</button><span class="live-channel-filters" id="live-channel-filters"></span><span id="live-count"></span></div><div id="live-list"></div><nav id="live-phone-pages" aria-label="Páginas de conversaciones" hidden></nav></section><section id="live-messages" aria-label="Conversación"><p class="empty">Selecciona una conversación para consultar su historial.</p></section><aside id="live-contact-panel" class="live-contact-panel" aria-label="Ficha del contacto"></aside></div>`;
+      container.innerHTML = `<div class="live-toolbar"><p id="live-feedback" class="live-feedback" role="status"></p><label>Mostrar<select id="live-limit" aria-label="Cantidad de conversaciones"><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></label></div><p id="live-auto-status" class="live-auto-status" role="status" hidden></p><div class="live-inbox-layout"><section class="live-sidebar" aria-label="Lista de conversaciones"><label class="search"><span aria-hidden="true">⌕</span><input id="live-search" type="search" placeholder="Buscar nombre, teléfono, correo o mensaje" aria-label="Buscar conversaciones en la cuenta"></label><div class="tabs"><button data-live-filter="all" class="active" aria-pressed="true">Todas</button><button data-live-filter="unread" aria-pressed="false">No leídas</button><button data-live-filter="waiting" aria-pressed="false" title="Conversaciones donde lo último lo escribió el cliente">Sin respuesta</button><button data-live-filter="mine" aria-pressed="false" id="live-filter-mine" hidden>Mías</button><span class="live-channel-filters" id="live-channel-filters"></span><label class="live-advisor-filter" hidden><span class="sr-only">Filtrar por asesor</span><select id="live-advisor" aria-label="Filtrar por asesor"><option value="">Todos los asesores</option></select></label><span id="live-count"></span></div><div id="live-list"></div><nav id="live-phone-pages" aria-label="Páginas de conversaciones" hidden></nav></section><section id="live-messages" aria-label="Conversación"><p class="empty">Selecciona una conversación para consultar su historial.</p></section><aside id="live-contact-panel" class="live-contact-panel" aria-label="Ficha del contacto"></aside></div>`;
       const $ = (s) => container.querySelector(s), limit = $("#live-limit"), feedback = $("#live-feedback"), layout = $(".live-inbox-layout");
       const resizeChat = () => {
         if (viewport && phone.matches && layout.classList.contains("chat-open") && Math.abs(viewport.scale - 1) < .02) {
@@ -3027,7 +3040,7 @@
         arrangeChat?.();
         list();
       };
-      const mineButton = $("#live-filter-mine");
+      const mineButton = $("#live-filter-mine"), advisorFilter = $("#live-advisor");
       if (mineButton && me?.user?.identity_type === "external") mineButton.hidden = false;
       const select = { get value() {
         return workspace.current();
@@ -3124,7 +3137,8 @@
         }
         await sync(true);
       }
-      let hiloUltimo = null, team = null, generation = 0, chatGeneration = 0, conversations = [], selected = null, filter = "all", nextCursor = null, hasMore = false, loadingMore = false, pulseToken = null, pulseTimer = null, messages = /* @__PURE__ */ new Map(), cursor = null, chatChannel = null, chatChannels = null, channelFilter = "", searchTerm = "", searchTimer = null, channelNames = {}, templates = { open: false, items: null, configured: true, error: "", chosen: "", values: {}, sending: false, notice: "", generation: -1 };
+      let advisorChoices = "";
+      let hiloUltimo = null, team = null, advisor = "", generation = 0, chatGeneration = 0, conversations = [], selected = null, filter = "all", nextCursor = null, hasMore = false, loadingMore = false, pulseToken = null, pulseTimer = null, messages = /* @__PURE__ */ new Map(), cursor = null, chatChannel = null, chatChannels = null, channelFilter = "", searchTerm = "", searchTimer = null, channelNames = {}, templates = { open: false, items: null, configured: true, error: "", chosen: "", values: {}, sending: false, notice: "", generation: -1 };
       if (["waiting", "unread", "mine"].includes(workspace.pendingFilter)) {
         filter = workspace.pendingFilter;
         workspace.pendingFilter = null;
@@ -3138,6 +3152,7 @@
         const parts = [`connectionId=${encodeURIComponent(select.value)}`, `limit=${encodeURIComponent(limit.value || "20")}`];
         if (filter === "unread") parts.push("status=unread");
         if (filter === "mine") parts.push("mine=1");
+        if (advisor) parts.push("advisor=" + encodeURIComponent(advisor));
         if (filter === "waiting") parts.push("direction=inbound");
         if (channelFilter) parts.push("channel=" + encodeURIComponent(channelFilter));
         if (searchTerm) parts.push("query=" + encodeURIComponent(searchTerm));
@@ -3546,7 +3561,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.46");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.47");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;
@@ -3759,6 +3774,12 @@
           headline.querySelector(".live-chat-avatar").outerHTML = contactAvatar(conversation, "live-chat-avatar");
           loadContactAvatars(headline);
         }
+        const bubbles = $("#live-bubbles");
+        bubbles?.querySelectorAll("[data-chat-sender]").forEach(button => {
+          button.setAttribute("aria-label", `Abrir ficha de ${name(conversation)}`);
+          button.innerHTML = contactAvatar(conversation, "", true);
+        });
+        if (bubbles) loadContactAvatars(bubbles);
         list();
       }
       async function loadContact(c, version) {
@@ -4087,6 +4108,17 @@
           }
           limit.value = String(data.limit || 20);
           team = data.team && typeof data.team === "object" ? data.team : null;
+          const showAdvisors = data.canFilterAdvisor === true && team;
+          advisorFilter.parentElement.hidden = !showAdvisors;
+          if (showAdvisors) {
+            const people = Object.entries(team).sort((a, b) => a[1].localeCompare(b[1], "es"));
+            const signature = JSON.stringify(people);
+            if (signature !== advisorChoices) {
+              advisorChoices = signature;
+              advisorFilter.replaceChildren(new Option("Todos los asesores", ""), ...people.map(([id, name]) => new Option(name, id)));
+              advisorFilter.value = advisor;
+            }
+          }
           if (data.reminders && typeof data.reminders === "object") {
             recordatorios.clear();
             for (const [id, r] of Object.entries(data.reminders)) recordatorios.set(id, r);
@@ -4149,6 +4181,10 @@
           return false;
         }
       }
+      advisorFilter.onchange = () => {
+        advisor = advisorFilter.value;
+        load();
+      };
       $("#live-search").oninput = (event) => {
         clearTimeout(searchTimer);
         const value = searchText(event.target.value);
@@ -4920,7 +4956,8 @@
       container.innerHTML = `<p class="empty">${esc10(workspace.noAccountText("oportunidades"))}</p>`;
       return;
     }
-    let tab = workspace.pendingOppTab || sessionStorage.getItem("agora-opp-tab") || "funnels";
+    const directTab = new URLSearchParams(location.search || location.hash.split("?")[1]).get("tab");
+    let tab = workspace.pendingOppTab || directTab || sessionStorage.getItem("agora-opp-tab") || "funnels";
     workspace.pendingOppTab = null;
     if (!["funnels", "won"].includes(tab)) tab = "funnels";
     const badge = () => {

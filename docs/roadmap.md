@@ -1,5 +1,7 @@
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.
 
+- **ERP 2.46.47 · Navegación, chat y acceso (11 dic).** Barra móvil con Tú y acceso a Ganadas, ayuda dentro de Atenea, filtro por asesor, burbujas y correo con código destacado. Pendiente instalar en producción.
+
 - **ERP 2.46.46 · Contactos y Conversaciones (11 dic).** Accesos de llamada y videollamada, filtro «Sin asignar» según permisos y avisos de Atenea a la subcuenta. Pendiente instalar en producción.
 
 - **ERP 2.46.45 · Contactos (11 dic).** Seguimiento en escritorio, directorio ampliable en móvil y tutorial actualizado. Pendiente instalar en producción.
