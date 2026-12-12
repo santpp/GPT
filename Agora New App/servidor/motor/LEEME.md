@@ -1,5 +1,7 @@
 # Motor de Ágora Mobile dentro de Agora New App
 
+- Agora New App 2.46.52. El cierre autorizado de un ejecutivo usa su identidad enlazada para asignar la oportunidad ganada antes de abrir el formulario de Ventas.
+
 - Agora New App 2.46.48. El listado de Bandeja y la confirmación de lectura devuelven el total no leído del índice en el alcance del usuario. El filtro afecta solo a las filas, y el pulso usa el mismo alcance.
 
 - Agora New App 2.46.47. Bandeja filtra por asesor activo de la subcuenta con autorización del puente ERP y conserva la combinación con búsqueda y canal.

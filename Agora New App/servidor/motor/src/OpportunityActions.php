@@ -43,7 +43,7 @@ final class OpportunityActions {
         $assignee=$this->assignee($connection,$input,$membership,true);
         if(($membership['can_assign']??false)!==true&&$assignee!==''&&$assignee!==null&&$assignee!==($membership['self_id']??$membership['external_user_id']??null))throw new ActionProblem('assign_forbidden',403,'Sólo los administradores de esta subcuenta pueden elegir otro responsable.');
         if($assignee!==null&&$assignee!=='')$payload['assignedTo']=$assignee;
-        if($payload['status']==='won')$payload['assignedTo']=self::responsableGanada($contact['assignedTo']??null,$payload['assignedTo']??null,$membership['self_id']??null);
+        if($payload['status']==='won')$payload['assignedTo']=self::responsableDelCierre($contact['assignedTo']??null,$payload['assignedTo']??null,$membership);
         $result=$this->run($connection,$contactId,$membership,$input,'create',$payload,
             fn(GhlClient $client):array=>$client->createOpportunity($payload),$contactId);
         if(is_string($result['id']??null))self::remember($connection,$result['id'],$payload['status'],(float)($payload['monetaryValue']??0),$payload['assignedTo']??null,true);
@@ -94,13 +94,22 @@ final class OpportunityActions {
             $status=self::state($input['status']);
             if($status!==($current['status']??null))$payload['status']=$status;
         }
-        if($ganada)$payload['assignedTo']=self::responsableGanada($contacto['assignedTo']??null,$payload['assignedTo']??($current['assignedTo']??null),$membership['self_id']??null);
+        if($ganada)$payload['assignedTo']=self::responsableDelCierre($contacto['assignedTo']??null,$payload['assignedTo']??($current['assignedTo']??null),$membership);
         if($payload===[])throw new ActionProblem('nothing_to_change',422,'No has cambiado nada en la oportunidad.');
         $result=$this->run($connection,$opportunityId,$membership,$input,'update',$payload,
             fn(GhlClient $client):array=>$client->updateOpportunity($opportunityId,$payload),$contactId,$ganada);
         self::remember($connection,$opportunityId,$payload['status']??($current['status']??null),
             (float)($payload['monetaryValue']??($current['monetaryValue']??0)),$payload['assignedTo']??($current['assignedTo']??null),isset($payload['status']));
         return $result;
+    }
+
+    private static function responsableDelCierre(mixed $lead,mixed $oportunidad,array $membership):string {
+        $quienCierra=$membership['self_id']??null;
+        if(($membership['close_as_self']??false)===true){
+            return self::identifier($quienCierra)
+                ??throw new ActionProblem('won_without_assignee',422,'Enlaza tu usuario con la cuenta antes de cerrar la oportunidad.');
+        }
+        return self::responsableGanada($lead,$oportunidad,$quienCierra);
     }
 
     public static function responsableGanada(mixed $lead,mixed $oportunidad,mixed $quienCierra):string {

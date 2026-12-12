@@ -139,6 +139,9 @@ final class Modulos {
   if(in_array($rol,self::DUENOS,true))return false;$a=is_array($s)?($s['alcance']??null):null;
   return $a==='propio'?true:($a==='todo'?false:in_array($rol,self::SOLO_PROPIO,true));
  }
+ public static function cierrePropio(array $usuario,bool $soloAsignado):bool{
+  return $soloAsignado||($usuario['role']??'')==='EJECUTIVO';
+ }
  public static function de(DB $db,array $u,int $t):array{
   $e=self::efectivos($u['role'],$t>0?self::guardado($db,$t,(int)$u['id']):[]);
   foreach(self::deAgencia($db,$t) as $m)if(isset($e[$m]))foreach($e[$m] as $a=>$_)$e[$m][$a]=false; // 2.35.0: apagado por la agencia

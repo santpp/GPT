@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.52 · Cierres propios (usuario, 11 dic).** El puente entrega al motor el criterio de cierre propio. Para un ejecutivo, la oportunidad ganada y la venta usan su identidad vinculada dentro de su alcance autorizado. La migración 027 recupera la titularidad local de cierres históricos auditados, con revisión manual para ventas editadas. La consulta mensual de Ventas solo acepta como vigente la última petición activa.
+
 - **2.46.51 · Ventas importadas (usuario, 11 dic).** Una coincidencia única con un vendedor activo fija `owner_id` y `vendedorId`. La migración 026 enlaza las ventas históricas sin ID con una coincidencia inequívoca y respeta las asignaciones confirmadas. La consulta del ejecutivo conserva su alcance.
 
 - **2.46.50 · Cabecera móvil (usuario, 11 dic).** La campana y Atenea quedan separadas por 16 px, incluido el globo de notificaciones.

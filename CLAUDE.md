@@ -28,7 +28,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 ## Git y entregas
 
 - Rama de trabajo `ccr-78b82221-4a0crl`. Sube los cambios probados con `git push -u origin ccr-78b82221-4a0crl`. Espera la autorización explícita del usuario antes de actualizar `main`.
-- **Estado verificado el 11 dic 2026.** ERP 2.46.51 en la rama de trabajo, con paquete y pruebas locales. `main` sigue en 2.46.3. La instalación y la verificación en producción están pendientes.
+- **Estado verificado el 11 dic 2026.** ERP 2.46.52 en la rama de trabajo, con paquete y pruebas locales. `main` sigue en 2.46.3. La instalación y la verificación en producción están pendientes.
 - Los commits terminan con las líneas de atribución que indique el sistema. No pongas el nombre del modelo en código ni documentos.
 - Cada versión se entrega como **ZIP + `.sha256`**, se borra del repo el ZIP anterior (`git rm`) y se envía con SendUserFile. El manual PDF va aparte.
 
@@ -38,7 +38,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 |---|---|---|
 | Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android. **Soporte terminado el 2 dic 2026** | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia). **El producto activo** |
 | Dónde | Ya no sirve: nueva.agoradigital.app abre el ERP (`nueva.sh`; Mobile guardado en `public_html-mobile`) | Producción: mi.agoradigital.app y nueva.agoradigital.app (copia automática). Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
-| Versión | **1.10.39** | **2.46.51** |
+| Versión | **1.10.39** | **2.46.52** |
 | Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `public_html/assets/agora-app.js` (un archivo grande, se va a refactorizar), `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |
@@ -66,6 +66,7 @@ Cuando el usuario pide «prueba todo / no arregles nada»:
 - **ASOCIM desde 2.46.9.** Al abrir un convenio, el formulario consulta la ficha seleccionada por ID. Si se abre desde «Con convenio», usa el cliente del convenio que aparece en esa ficha.
 - **ERP móvil desde 2.46.10.** Inicio presenta cifras y módulos como tarjetas independientes.
 - **Contactos (2.46.45).** Seguimiento con columnas fijas en escritorio y «Ver más datos» en móvil. La lista del ejecutivo se limita a sus asignados y el tutorial cambia con el formato de pantalla.
+- **Cierres propios (2.46.52).** La venta registrada y la oportunidad ganada siguen al ejecutivo que registra el cierre autorizado. La migración 027 recupera la titularidad local de cierres históricos verificables.
 - **Ventas (2.46.51).** La importación asigna al vendedor identificado por nombre completo o correo. La migración 026 recupera el acceso a ventas históricas inequívocas.
 - **Barra móvil (2.46.49).** Ventas abre su submódulo. Más mantiene el acceso a Oportunidades y al resto de módulos.
 - **Ventas y Conversaciones (2.46.48).** Ventas decide el alta manual y Migración conserva la carga masiva. El globo del chat mantiene el total del usuario al filtrar. Llamar sigue visible en la ficha y en el chat mientras se consultan los datos.

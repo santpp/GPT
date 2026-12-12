@@ -167,19 +167,23 @@ final class Ventas {
   $mio=(new \Agora\Services\UserLinks($this->db))->forUser((int)$this->auth->tenant,['id'=>$this->auth->user['id'],'email'=>$this->auth->user['email']])['id']??null;
   if(!$mio||(($o['assignedTo']??null)!==$mio&&!(($o['status']??null)==='open'&&($contacto['assignedTo']??null)===$mio)))Http::fail('Esa oportunidad no está asignada a ti.',403);
  }
+ private function registraComoVendedor():bool{
+  return \Agora\Security\Modulos::cierrePropio($this->auth->user,$this->auth->assignedOnly());
+ }
  private function contextoCuenta(string $opId,?array $venta):array{
   require_once dirname(__DIR__,3).'/motor/src/ContactProfile.php';
   $t=(int)$this->auth->tenant;$r=\Agora\Core\MotorMobile::oportunidadCuenta($this->db,$this->auth->config,$t,$opId);$o=$r['op'];$ct=$r['contacto']??[];$this->soloSuya($o,$ct);
-  $venta??=$this->ventaDeOportunidad($opId);
+  if(!$venta&&($existente=$this->ventaDeOportunidad($opId)))$venta=$this->records->payload($this->records->get('venta',$existente['id']));
   $externo=($ct['assignedTo']??null)?:($o['assignedTo']??null);
-  $owner=\Agora\Core\MotorMobile::usuarioDe($this->db,$t,is_string($externo)?$externo:null);
+  $owner=$this->registraComoVendedor()?(int)$this->auth->user['id']:
+   \Agora\Core\MotorMobile::usuarioDe($this->db,$t,is_string($externo)?$externo:null);
   $cid=(string)($ct['id']??($o['contactId']??''));
   $nombre=\ContactProfile::nombre($ct);
   $op=['id'=>$opId,'name'=>(string)($o['name']??''),'contactId'=>$cid,'contactName'=>$nombre!==''?$nombre:(string)($o['contact']['name']??''),'monetaryValue'=>$o['monetaryValue']??0,'status'=>(string)($o['status']??''),'ownerId'=>$owner,'enCuenta'=>true];
   $contacto=$ct?['id'=>$cid,'name'=>$nombre,'firstName'=>$ct['firstName']??'','lastName'=>$ct['lastName']??'','email'=>$ct['email']??'','phone'=>$ct['phone']??'','address1'=>$ct['address1']??'','city'=>$ct['city']??'','companyName'=>$ct['companyName']??'','documento'=>'']:null;
   $catalogo=$this->db->setting($t,'catalogo.productos',['rubros'=>[],'productos'=>[]]);
   return ['oportunidad'=>$op,'contacto'=>$contacto,'venta'=>$venta,'enCuenta'=>true,'catalogo'=>['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]],
-   'perfil'=>$this->db->setting($t,'cuenta.perfil',null),'vendedores'=>$this->vendedores(),'yo'=>(int)$this->auth->user['id'],'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()];
+   'perfil'=>$this->db->setting($t,'cuenta.perfil',null),'vendedores'=>$this->vendedores(),'yo'=>(int)$this->auth->user['id'],'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()&&!$this->auth->assignedOnly()];
  }
  private function crearCuenta(array $b,string $opId):array{
   $t=(int)$this->auth->tenant;
@@ -190,9 +194,15 @@ final class Ventas {
   $enlaces=new \Agora\Services\UserLinks($this->db);
   require_once dirname(__DIR__,3).'/motor/src/OpportunityActions.php';
   $yo=$enlaces->forUser($t,$this->auth->user)['id']??null;
-  try{$responsable=\OpportunityActions::responsableGanada($ct['assignedTo']??null,$o['assignedTo']??null,$yo);}
-  catch(\ActionProblem $e){Http::fail($e->getMessage(),$e->httpStatus);}
-  $owner=\Agora\Core\MotorMobile::usuarioDe($this->db,$t,$responsable)??(int)$this->auth->user['id'];
+  if($this->registraComoVendedor()){
+   if(!$yo)Http::fail('Enlaza tu usuario con la cuenta antes de guardar la venta.',422);
+   $responsable=$yo;
+   $owner=(int)$this->auth->user['id'];
+  }else{
+   try{$responsable=\OpportunityActions::responsableGanada($ct['assignedTo']??null,$o['assignedTo']??null,$yo);}
+   catch(\ActionProblem $e){Http::fail($e->getMessage(),$e->httpStatus);}
+   $owner=\Agora\Core\MotorMobile::usuarioDe($this->db,$t,$responsable)??(int)$this->auth->user['id'];
+  }
   $catalogo=$this->db->setting($t,'catalogo.productos',['rubros'=>[],'productos'=>[]]);
   $v=$this->leer($b,$catalogo,$owner,null);
   if($v['vendedorId']!==$owner){
@@ -232,7 +242,7 @@ final class Ventas {
    $op=['id'=>'','name'=>'','contactName'=>(string)($venta['cliente']['nombre']??''),'monetaryValue'=>(float)($venta['monto']??0),'ownerId'=>$own&&$own['owner_id']!==null?(int)$own['owner_id']:null];
    return ['oportunidad'=>$op,'contacto'=>null,'venta'=>$venta,'sinOportunidad'=>true,'catalogo'=>['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]],
     'perfil'=>$this->db->setting((int)$this->auth->tenant,'cuenta.perfil',null),'vendedores'=>$this->vendedores(),'yo'=>(int)$this->auth->user['id'],
-    'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()];
+    'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()&&!$this->auth->assignedOnly()];
   }
   if(!preg_match(self::ID,$opId))Http::fail('Falta la oportunidad.');
   if($this->conectada()&&(!$venta||!empty($venta['oportunidadEnCuenta'])))return $this->contextoCuenta($opId,$venta);
@@ -244,7 +254,7 @@ final class Ventas {
   $op['ownerId']=$owner?(int)$owner['owner_id']:null;
   return ['oportunidad'=>$op,'contacto'=>$contacto,'venta'=>$venta,'catalogo'=>['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]],
    'perfil'=>$this->db->setting((int)$this->auth->tenant,'cuenta.perfil',null),'vendedores'=>$this->vendedores(),'yo'=>(int)$this->auth->user['id'],
-   'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()];
+   'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()&&!$this->auth->assignedOnly()];
  }
 
  /* ---------- Escritura ---------- */
@@ -418,7 +428,7 @@ final class Ventas {
   // Vendedor: por defecto el dueño de la oportunidad; cambiarlo requiere supervisar.
   // 2.8.15: una venta importada con el vendedor escrito lo conserva si no se elige otro (no se toma a quien la importó).
   $vid=isset($b['vendedorId'])&&$b['vendedorId']!==''&&$b['vendedorId']!==null?Http::integer($b['vendedorId'],1,PHP_INT_MAX):($antes&&empty($antes['vendedorId'])?0:$ownerActual);
-  if($vid!==$ownerActual&&$vid!==0&&!$this->administra())Http::fail('Solo supervisión o administración puede cambiar el vendedor.',403);
+  if($vid!==$ownerActual&&$vid!==0&&(!$this->administra()||$this->auth->assignedOnly()))Http::fail('Solo supervisión o administración puede cambiar el vendedor.',403);
   // 2.8.14: venta importada sin usuario vendedor: se conserva el nombre tal como vino.
   $vendedorTexto=null;
   if($vid===0&&$antes){$vendedorTexto=mb_substr(trim((string)($b['vendedor']??$antes['vendedor']??'')),0,120);if($vendedorTexto==='')$vendedorTexto=null;/* 2.12.14 · M7: sin vendedor queda null, no '' */}

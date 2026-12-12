@@ -5178,7 +5178,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.51').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.52').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -8104,7 +8104,7 @@ const vgFecha = ymd => { if (!ymd) return '—'; const [y, m, d] = String(ymd).s
 const vgHoy = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; };
 const vgPuede = () => !['USUARIO', 'CONSULTA', 'VISOR'].includes((AGORA_ME && AGORA_ME.rol) || (ME && ME.rol) || 'CONSULTA');
 function vgInvalidar() {
-  VG.datos = null; VG.t = 0; VG.contacto = {};
+  VG.datos = null; VG.carga = null; VG.t = 0; VG.contacto = {};
   if (typeof DATOS !== 'undefined' && DATOS) DATOS.tareas = null;
   if (typeof CATALOGO !== 'undefined') CATALOGO = null;
   if (typeof TABLERO_DATOS !== 'undefined') TABLERO_DATOS = null;
@@ -8117,9 +8117,14 @@ function vgCargar(force) {
   const mes = (typeof PERIODO === 'string' && PERIODO) || vgHoy().slice(0, 7);
   if (!force && VG.datos && VG.mes === mes && Date.now() - VG.t < 30000) return Promise.resolve(VG.datos);
   if (VG.carga && VG.mes === mes) return VG.carga;
+  if (VG.mes !== mes) VG.datos = null;
   VG.mes = mes;
-  VG.carga = agoraApi('workspace/ventas?mes=' + encodeURIComponent(mes)).then(d => { VG.datos = d; VG.t = Date.now(); return d; }).finally(() => { VG.carga = null; });
-  return VG.carga;
+  const carga = agoraApi('workspace/ventas?mes=' + encodeURIComponent(mes)).then(d => {
+    if (VG.carga === carga) { VG.datos = d; VG.t = Date.now(); }
+    return d;
+  }).finally(() => { if (VG.carga === carga) VG.carga = null; });
+  VG.carga = carga;
+  return carga;
 }
 
 /* ---------- 1. Detección del "ganado" (capa sobre fetch, sin tocar el bundle) ---------- */
@@ -10138,7 +10143,7 @@ function vgRegistradasMontar(root) {
 if (typeof V === 'object' && V.tc_ventas) {
   const base = V.tc_ventas;
   const conReporte = () => typeof TB !== 'undefined' && TB.estado === 'listo';
-  const tab = () => { if (!conReporte()) return 'registradas'; let t = ''; try { t = store.get('vg.tab', ''); } catch { t = ''; } return t === 'reporte' || t === 'registradas' ? t : 'reporte'; };
+  const tab = () => { if (!conReporte()) return 'registradas'; let t = ''; try { t = store.get('vg.tab', ''); } catch { t = ''; } return t === 'reporte' || t === 'registradas' ? t : (ESPACIO?.permisos?.soloAsignado ? 'registradas' : 'reporte'); };
   const tabs = t => !conReporte() ? '' : `<div class="vg-tabs" role="tablist" aria-label="Vistas de Ventas"><button type="button" role="tab" class="agency-chip-btn ${t === 'registradas' ? 'is-active' : ''}" aria-selected="${t === 'registradas'}" data-vg-tab="registradas">${icon('receipt')}Ventas registradas${VG.datos?.pendientes?.length ? ` <span class="vg-badge">${VG.datos.pendientes.length}</span>` : ''}</button><button type="button" role="tab" class="agency-chip-btn ${t === 'reporte' ? 'is-active' : ''}" aria-selected="${t === 'reporte'}" data-vg-tab="reporte">${icon('pie')}Reporte del mes</button></div>`;
   V.tc_ventas = {
     need: () => Promise.allSettled([base.need ? base.need() : null, vgCargar()]).then(r => { if (r[1].status === 'rejected' && tab() === 'registradas') throw r[1].reason; }),

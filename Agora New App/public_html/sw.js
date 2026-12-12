@@ -5,7 +5,7 @@
    Nació del de Ágora 1.10.0. Desde 2.34.0 los avisos push son los del ERP: cualquier
    notificación de la campana (mensaje, lead, convenio, tarea…), y tocarla abre lo que avisa.
    ===================================================================================== */
-const CACHE="agora-digital-app-2.46.51-20261211";
+const CACHE="agora-digital-app-2.46.52-20261211";
 const SHELL=["/", "/manifest.webmanifest", "/assets/backend-client.js", "/assets/marca.css", "/assets/diseno.css", "/assets/ecosistema.css", "/assets/agora-new.css", "/assets/menu-inicio.css", "/assets/athena/athena-saludo.webp", "/assets/fonts/Author-Variable.woff2", "/assets/fonts/Author-VariableItalic.woff2", "/assets/sistema.css", "/assets/modulos.css", "/assets/config.js", "/assets/agora-modulos.js", "/assets/agora-app.js", "/assets/widgets.js", "/assets/menu-inicio.js", "/assets/diagnostico.js", "/assets/tutorial.js", "/assets/agora-logo.png", "/assets/agora-mark.png", "/assets/favicon.ico", "/assets/icons/icon-192.png", "/assets/icons/icon-512.png", "/assets/icons/badge-96.png", "/assets/icons/apple-touch-icon.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('message',e=>{

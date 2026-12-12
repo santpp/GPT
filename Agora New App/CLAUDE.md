@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.52 · Ventas registradas por ejecutivos.** En un cierre autorizado, la oportunidad ganada y la venta registrada se asignan al ejecutivo que la registra, aunque el contacto tenga otro responsable. La migración 027 recupera el dueño local desde la auditoría inequívoca de cierres en la cuenta y deja para revisión las ventas editadas. La recuperación histórica cambia la vista de Ventas en Ágora. La cuenta conserva el responsable histórico de su oportunidad. Con alcance propio, Ventas abre Ventas registradas cuando la persona aún no eligió una vista.
+
 - **2.46.51 · Visibilidad de ventas.** Al importar, el vendedor activo se identifica por correo o nombre completo con una coincidencia única dentro de la subcuenta. Una venta manual de un ejecutivo con alcance propio queda a su nombre. La migración 026 recupera ventas históricas importadas sin vendedor identificado cuando el nombre o correo coincide de forma inequívoca y la venta quedó a cargo de administración, supervisión o su propio vendedor. Conserva los casos sin coincidencia, homónimos y ventas con vendedor ya identificado.
 
 - **2.46.50 · Cabecera móvil.** Se amplía la separación entre la campana de notificaciones y Atenea a 16 px.
