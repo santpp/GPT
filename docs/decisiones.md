@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.54 · Ventas registradas (usuario, 12 dic).** El selector de año reutiliza el cambio de período y conserva el mes. La lista empieza en 2026 e incluye el año siguiente y el año activo.
+
 - **2.46.53 · Ventas registradas (usuario, 12 dic).** El período visible y la consulta usan el mismo límite de enero de 2026. El período global permanece disponible para el Reporte del mes y las demás pantallas.
 
 - **2.46.52 · Cierres propios (usuario, 11 dic).** El puente entrega al motor el criterio de cierre propio. Para un ejecutivo, la oportunidad ganada y la venta usan su identidad vinculada dentro de su alcance autorizado. La migración 027 recupera la titularidad local de cierres históricos auditados, con revisión manual para ventas editadas. La consulta mensual de Ventas solo acepta como vigente la última petición activa.

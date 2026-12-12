@@ -61,6 +61,19 @@ with sync_playwright() as pw:
         period = page.locator('main nav[aria-label="Periodo"]')
         expect(period.locator(f'[data-mes="{current}"][aria-current="true"]')).to_contain_text(current[:4])
         assert not any('/api/workspace/ventas?mes=2023-12' in url for url in requests)
+        year = period.get_by_role('combobox', name='Año de ventas')
+        expect(year).to_have_value(current[:4])
+        target = f'{int(current[:4]) + 1}{current[4:]}'
+        with page.expect_response(lambda r: f'/api/workspace/ventas?mes={target}' in r.url) as changed:
+            year.select_option(target[:4])
+        assert changed.value.ok, changed.value.text()
+        expect(period.locator(f'[data-mes="{target}"][aria-current="true"]')).to_be_visible()
+        with page.expect_response(lambda r: f'/api/workspace/ventas?mes={current}' in r.url):
+            period.get_by_role('button', name='Mes en curso').click()
+        expect(year).to_have_value(current[:4])
+        page.set_viewport_size({'width': 320, 'height': 850})
+        assert period.evaluate('(nav) => nav.getBoundingClientRect().right <= innerWidth')
+        page.set_viewport_size({'width': 390, 'height': 850})
         page.get_by_role('button', name='Agregar manual').first.click(timeout=25000)
         form = page.locator('.te-form')
         expect(form).to_be_visible(timeout=20000)

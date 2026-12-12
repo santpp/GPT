@@ -2711,3 +2711,15 @@ main#app :is(.operations-home .mod-tile, .grupo-v .operation-card) .operation-ba
 @media (max-width: 760px) {
   #view.ag :is(.live-chat-header, .live-profile-header) .ag-call { min-width: 44px; min-height: 44px; }
 }
+
+.per .per-year {
+  flex: none; min-height: 36px; padding: 3px 4px 3px 8px; border: 0; border-radius: var(--r-xs);
+  background: var(--seg-thumb); color: var(--ink); font: 650 13px/1.2 var(--font-text); cursor: pointer;
+}
+@media (max-width: 760px) {
+  .per .per-year { min-height: 44px; font-size: 16px; }
+  .per:has(.per-year) .per-b { min-height: 44px; }
+}
+@media (max-width: 350px) {
+  .per:has(.per-year) .per-b { padding-inline: 9px; }
+}

@@ -1829,12 +1829,18 @@ function crumb() {
 /** Los meses: el anterior, el de ahora y el que viene, con su estado. */
 function periodBar() {
   if (!MODS[R.mod]?.periodo) return '';
-  const periodo = periodoVisible(), registradas = esPeriodoVentasRegistradas(), anioAtras = mesSuma(periodo, -12);
+  const periodo = periodoVisible(), registradas = esPeriodoVentasRegistradas();
   const meses = [mesSuma(periodo, -1), periodo, mesSuma(periodo, 1)];
+  const anio = periodo.slice(0, 4), primerAnio = Number(VENTAS_DESDE.slice(0, 4));
+  const ultimoAnio = Number(mesActualYM().slice(0, 4)) + 1;
+  const anios = registradas ? Array.from({length: Math.max(0, ultimoAnio - primerAnio + 1)}, (_, i) => String(ultimoAnio - i)) : [];
+  if (registradas && !anios.includes(anio)) anios.unshift(anio);
   const punto = ym => mesEstado(ym) === 'curso' ? '<i class="pt pt-curso" aria-hidden="true"></i>' : mesEstado(ym) === 'proximo' ? '<i class="pt pt-prox" aria-hidden="true"></i>' : '';
   const desactivado = ym => registradas && !mesVentaValido(ym) ? ' disabled' : '';
   return `<nav class="per" aria-label="Periodo">
-    <button class="per-b" type="button" data-mes="${anioAtras}" title="Un año atrás" aria-label="Un año atrás"${desactivado(anioAtras)}>${icon('chevL')}</button>
+    ${registradas
+      ? `<select class="per-year" data-ventas-anio aria-label="Año de ventas">${anios.map(y => `<option value="${y}"${y === anio ? ' selected' : ''}>${y}</option>`).join('')}</select>`
+      : `<button class="per-b" type="button" data-mes="${mesSuma(periodo, -12)}" title="Un año atrás" aria-label="Un año atrás">${icon('chevL')}</button>`}
     ${meses.map(ym => `<button class="per-b ${ym === periodo ? 'is-on' : ''}" type="button" data-mes="${ym}" aria-current="${ym === periodo}" aria-label="${mesNombre(ym)}"${desactivado(ym)}>${mesCorto(ym)}${registradas && ym === periodo ? ' ' + ym.slice(0, 4) : ''}${punto(ym)}</button>`).join('')}
     <button class="per-b" type="button" data-mes="${mesActualYM()}" title="Volver al mes en curso" aria-label="Mes en curso">${icon('home')}</button>
   </nav>`;
@@ -2378,6 +2384,10 @@ window.addEventListener('agora:reminder', e => {
 });
 
 /* ---------- Controles propios del armazón ---------- */
+document.addEventListener('change', e => {
+  const selector = e.target.closest?.('[data-ventas-anio]');
+  if (selector && esPeriodoVentasRegistradas()) ponerPeriodo(selector.value + periodoVisible().slice(4));
+});
 document.addEventListener('change', e => { if (['profile-sub-account', 'nav-sub-account'].includes(e.target?.id)) { if (!esSuperAdmin() || !e.target.value) { topbar(); return; } abrirCuentaAgencia(e.target.value); } });
 document.addEventListener('click', e => {
   const menu = e.target.closest('[data-open-modules], [data-nav-search]');
@@ -5184,7 +5194,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.53').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.54').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

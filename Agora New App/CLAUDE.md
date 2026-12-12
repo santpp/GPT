@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.54 · Ventas registradas.** El selector de año conserva el mes y permite saltar entre los años admitidos. La casita vuelve al mes en curso.
+
 - **2.46.53 · Período de Ventas registradas.** Si el navegador conserva un mes anterior a enero de 2026, Ventas registradas consulta el mes actual y muestra su año en el selector. El Reporte del mes conserva su período histórico. Los períodos válidos siguen seleccionables.
 
 - **2.46.52 · Ventas registradas por ejecutivos.** En un cierre autorizado, la oportunidad ganada y la venta registrada se asignan al ejecutivo que la registra, aunque el contacto tenga otro responsable. La migración 027 recupera el dueño local desde la auditoría inequívoca de cierres en la cuenta y deja para revisión las ventas editadas. La recuperación histórica cambia la vista de Ventas en Ágora. La cuenta conserva el responsable histórico de su oportunidad. Con alcance propio, Ventas abre Ventas registradas cuando la persona aún no eligió una vista.
