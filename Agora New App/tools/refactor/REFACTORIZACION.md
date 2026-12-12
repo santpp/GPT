@@ -87,7 +87,26 @@ Qué se hizo, qué sirve, qué no sirvió y qué falta. Se actualiza en cada pas
    Quedan 6 diferencias y ninguna es de la refactorización: «Última sesión» en Usuarios (las propias pruebas entran), una
    cifra en vivo de Comercial (comprobado: el original también da 0 % ahora), y dos carreras de tiempo que ya existían
    (en Productos y en la animación de Oportunidades la diferencia aparece en un sentido en una persona y en el otro en otra).
-5. **Regresión completa:** ver «Regresión» abajo.
+5. **Regresión completa:** ninguna falla nueva (detalle en «Regresión»).
+
+## Regresión (12 dic 2026)
+
+Se corrieron todas las pruebas de `tests/` con el archivo unido (2.46.56). Las que fallaron se repitieron con el
+`agora-app.js` original de 2.46.55, en la misma base y con el mismo navegador, para separar lo nuevo de lo que ya fallaba.
+
+- **Pasan con los dos archivos (20):** motor-puente (26), permisos (44), enlaces (13), tareas (15), redes, campanas,
+  tarjetas, ventas-importadas, estudiantes, ui-estados, fixes-296 (26), facturacion (36), fixes-2117, consumos-reparto (24),
+  fixes-2120 (40), fixes-2123 (23), fixes-2440 (37), fixes-24656 (22), botones-movil y entrar-como.
+- **Fallan igual con los dos (18), en la misma comprobación y con el mismo mensaje:** contactos («Entraron hoy»),
+  menu-principal, herramientas, graficos-gestion, costos-editar, facturacion-ui, fixes-2111, tipografia, atajos,
+  fixes-2121, fixes-2190, fixes-2411, fixes-2450, fixes-2451, fixes-2460, agencia-movil, fixes-24610 y fixes-2466.
+  Son pruebas que quedaron atrás de cambios de pantalla de versiones anteriores (barra móvil 2.46.47–2.46.49, Atenea,
+  Inicio de agencia) o de los datos locales. Van a `FIXES-PENDIENTES.txt` (P-24656).
+- **Fallas nuevas por la refactorización: ninguna.**
+
+Cómo repetirlo: `scratchpad/qa/regresion.sh <pruebas…>` (11 s y `delete from agora_rate_limits` entre una y otra;
+`CHROMIUM_PATH=/opt/pw-browsers/chromium` para las que lo piden). Para comparar con el original, copiarlo encima de
+`public_html/assets/agora-app.js`, correr y después `python3 tools/unir-app.py` (el `--check` avisa si quedó el viejo).
 
 ## Lo que no funcionó (y por qué)
 
