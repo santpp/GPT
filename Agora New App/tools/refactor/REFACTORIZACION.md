@@ -1,0 +1,124 @@
+# Refactorización de `agora-app.js` · bitácora
+
+© 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados.
+
+Qué se hizo, qué sirve, qué no sirvió y qué falta. Se actualiza en cada paso.
+
+## Punto de partida (2.46.55, 12 dic 2026)
+
+- `public_html/assets/agora-app.js`: **12.539 líneas** en un solo archivo, todo dentro de una función que se llama sola
+  (`(() => { … })();`), más dos bloques sueltos al final (tablas como fichas en el teléfono y el visor `<agora-pdf>`).
+- 1.093 sentencias de primer nivel, 965 nombres propios, 133 secciones con rótulo.
+- Se carga como script clásico con `defer` en `index.html`, después de `agora-modulos.js` y antes de `widgets.js` y `menu-inicio.js`.
+- Herramientas preparadas en 2.41.0 (sin aplicar): `mapa.js`, `verificar.js`, `html-igual.py`, `plan.json`.
+
+## Herramientas
+
+| Herramienta | Qué hace | Estado |
+|---|---|---|
+| `node tools/refactor/mapa.js` | Lee el archivo con el analizador de TypeScript y escribe `salida/PLAN.md`: módulos, estado compartido, pantallas envueltas, riesgos de orden | **Sirve** |
+| `mapa.js --trozos` | Parte el archivo en orden (50 trozos) y comprueba que unidos dan el original byte a byte | Sirve como prueba del corte; **no se usa** para publicar (50 trozos intercalados no ayudan a mantener) |
+| `mapa.js --modulos` | Módulos ES con `import`/`export`, setters y router | **No sirve todavía** (ver «Lo que no funcionó») |
+| `mapa.js --clasicos` | **Paso 1 (2.46.56).** Un archivo por módulo en orden; lo que al cargar necesita algo de un archivo posterior pasa a `arranque.js`. Deja `salida/clasicos/MOVIDOS.md` con cada sentencia movida y su razón | **Sirve, aplicado** |
+| `mapa.js --nombres` | Lista de nombres propios (para buscar choques con `window` y otros scripts) | Sirve |
+| `tools/unir-app.py` | Une `fuente/app/*.js` en `public_html/assets/agora-app.js`; `--check` avisa si no corresponden | **Sirve, en uso** |
+| `verificar.js` | Sintaxis, nombres sin definir, imports sobrantes, escrituras sobre imports | Sirve |
+| `html-igual.py` | HTML de todas las pantallas con 3 roles × ordenador/teléfono, antes y después | Sirve |
+
+## Paso 1 · aplicado en 2.46.56
+
+**Cómo queda**
+
+- La fuente del navegador vive en **`fuente/app/`**: `nucleo.js`, `agencia.js`, `contratos.js`, `personas.js`, `tablero.js`,
+  `ventas.js`, `estudio.js`, `descargas.js`, `gestion.js`, `costos.js` y `arranque.js` (orden en `fuente/app/orden.json`).
+- Cada archivo empieza con 3 líneas fijas: derechos, `"use strict";` y qué es.
+- `public_html/assets/agora-app.js` **ya no se edita a mano**: lo arma `python3 tools/unir-app.py`, que pone los archivos en ese
+  orden dentro de la misma función de siempre. `index.html`, `sw.js` y el servidor no cambian.
+- `tools/package.py` se niega a empaquetar si `agora-app.js` no corresponde a la fuente.
+- `arranque.js` lleva lo que necesita todos los módulos cargados, el arranque con `render();` y, después, los dos bloques
+  que siempre corrieron al final (tablas como fichas y el visor `<agora-pdf>`). Lo nuevo va en su módulo, nunca después del arranque.
+
+**Cómo se trabaja ahora**
+
+1. Editar el archivo del módulo en `fuente/app/`.
+2. `python3 tools/unir-app.py`.
+3. Probar como siempre. Al cambiar de versión, el `?v=` de `consumption.js` está en `fuente/app/` (luego se une).
+
+**Reglas del reparto**
+
+- Cada sentencia va al módulo que dice `plan.json` según el rótulo de su sección y conserva su orden dentro del módulo.
+- Si al cargar usa algo de un archivo posterior (directo, o dentro de una función que llama en ese momento, o en el callback de
+  un `forEach`/`map`), se mueve a `arranque.js`.
+- **Pantallas (`V.x`):** toda sentencia que al cargar lee o escribe `V.x` o algo suyo (`V.x.render = …`,
+  `const r = V.x.mounted`) conserva su orden respecto a las demás que tocan `V.x`. Se mira con el analizador (lo de adentro de
+  una función que no corre al cargar no cuenta). Las pantallas con nombre calculado (`V[tbVista(id)]`, crea las `tc_*`) se
+  declaran en `plan.json` → `vistasCalculadas`; una `V[…]` no declarada conserva su orden respecto a todas.
+- Lo que estaba fuera de la función principal (tablas como fichas, visor `<agora-pdf>`) va al final de `arranque.js`.
+- El comentario al final de una línea se queda con su sentencia.
+
+**Resultado del reparto (12 dic 2026, sobre 2.46.55)**
+
+| Archivo | Líneas |
+|---|---:|
+| nucleo.js | 4.101 |
+| agencia.js | 1.393 |
+| contratos.js | 862 |
+| personas.js | 1.335 |
+| tablero.js | 1.138 |
+| ventas.js | 847 |
+| estudio.js | 637 |
+| descargas.js | 328 |
+| gestion.js | 1.338 |
+| costos.js | 490 |
+| arranque.js | 237 |
+
+14 sentencias pasaron a `arranque.js` (lista y razón de cada una en `salida/clasicos/MOVIDOS.md` al regenerar): el arranque
+(`let R = route()…`, instalación de la cuenta, `bootContratos/bootAgora` con `render()`), la vigilancia de `ws`, `rpVigilar`,
+`vgInterceptar`, `TB_VIVO`, tres `AgoraTabla.alPintar`, la envoltura de `V.usuarios` y los dos bloques del final.
+
+**Comprobaciones hechas**
+
+1. **Ninguna línea perdida ni repetida:** las líneas del `agora-app.js` unido son exactamente las del original más la cabecera
+   nueva (comparación de multiconjuntos de líneas: faltan 0, sobran 2 = cabecera y una línea en blanco).
+2. **Sintaxis:** `node --check` sobre el archivo unido.
+3. **`tests/fixes-24656.py`:** fuente y archivo corresponden, cabeceras, orden, arranque al final; dueña, administración y
+   ejecutivo entran sin errores en ordenador y teléfono.
+4. **HTML antes y después (`html-igual.py`):** 118 pantallas (3 roles × ordenador y teléfono × cada pantalla que el rol abre).
+   Quedan 6 diferencias y ninguna es de la refactorización: «Última sesión» en Usuarios (las propias pruebas entran), una
+   cifra en vivo de Comercial (comprobado: el original también da 0 % ahora), y dos carreras de tiempo que ya existían
+   (en Productos y en la animación de Oportunidades la diferencia aparece en un sentido en una persona y en el otro en otra).
+5. **Regresión completa:** ver «Regresión» abajo.
+
+## Lo que no funcionó (y por qué)
+
+1. **Módulos ES directos (`--modulos`).** Pasan la revisión estática (0 nombres sin definir), pero en el navegador la app no
+   arranca: «Cannot access 'MODS' before initialization». Los módulos se importan en círculo (el núcleo usa tablas con
+   pantallas de todos los módulos y los módulos usan el núcleo) y, con `import`, el navegador evalúa primero las hojas. Hace
+   falta antes deshacer esos círculos (paso 2).
+2. **Publicar 11 scripts separados en `index.html`.** El análisis dio pocos choques de nombres (8, todos inofensivos:
+   `AgoraExcel`, `AgoraTabla`, `TablaEd`, `camposDe`, `AGORA_API`, `CONTRATOS_API` ya salen a `window` a propósito; `toast` es el
+   id de un elemento; `when` es un método nuevo de los navegadores), pero entre un script y el siguiente el navegador puede
+   ejecutar temporizadores, respuestas de red y promesas. En un teléfono lento, algo registrado por el núcleo podría correr antes
+   de que exista lo de `arranque.js`. Por eso se descartó: un solo archivo unido no tiene ese riesgo.
+3. **Los 50 trozos en orden (`--trozos`).** Correctos, pero los módulos quedan intercalados (el núcleo aparece en 11 tramos):
+   no mejoran el mantenimiento.
+
+4. **Analizar el archivo ya unido.** Después de aplicar, `mapa.js` volvió a leer `public_html/assets/agora-app.js`, que ya era
+   el unido y reordenado: el análisis daba por bueno el orden nuevo y la app no arrancaba («Cannot read properties of undefined
+   (reading 'render')»). Arreglo: `mapa.js` se niega a partir un archivo que diga «GENERADO por tools/unir-app.py»; para
+   repetir el corte hay que darle el original de 2.46.55 (`git show`).
+5. **Reconocer envolturas por texto.** La primera regla buscaba `V.x.render =` con una expresión regular y con una clave por
+   propiedad: no vio que un bloque del núcleo envolvía `V.usuarios` (que se crea en personas.js). Se cambió por el analizador
+   y una clave por pantalla.
+6. **Juntar cualquier `V[…]` calculado con todas las pantallas.** Seguro pero excesivo: movía 31 sentencias a `arranque.js`
+   (pantallas de Agencia incluidas). Se declaró el único caso (`V[tbVista(…)]` → `tc_*`) en `plan.json` y bajó a 14.
+7. **Dejar los bloques del final en su módulo.** Tablas como fichas pasó a correr antes que `AgoraTabla` y cambió el orden de
+   las clases de las tablas (`t-fichas xt-t`): sin efecto visible, pero distinto. Ahora van al final de `arranque.js`.
+
+## Lo que falta
+
+- **Paso 2 · importaciones.** Deshacer los círculos (sacar del núcleo las tablas que nombran pantallas de los módulos, p. ej.
+  `MODS` y el router), pasar a `import`/`export` con los setters del estado compartido (34 variables) y cargar como módulo.
+  Entonces `unir-app.py` deja de hacer falta.
+- **Partir el núcleo** (más de 4.000 líneas) en utilidades, sesión, menús y router.
+- **Limpieza UI** (lista en `FIXES-PENDIENTES.txt` § Limpieza UI), después del paso 2.

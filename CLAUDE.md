@@ -28,7 +28,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 ## Git y entregas
 
 - Rama de trabajo `ccr-78b82221-4a0crl`. Sube los cambios probados con `git push -u origin ccr-78b82221-4a0crl`. Espera la autorización explícita del usuario antes de actualizar `main`.
-- **Estado verificado el 12 dic 2026.** ERP 2.46.55 en la rama de trabajo y en `main` (autorizado por el usuario). La instalación y la verificación en producción están pendientes.
+- **Estado verificado el 12 dic 2026.** ERP 2.46.56 en la rama de trabajo (refactorización paso 1); `main` en 2.46.55 (autorizado por el usuario). La instalación y la verificación en producción están pendientes.
 - Los commits terminan con las líneas de atribución que indique el sistema. No pongas el nombre del modelo en código ni documentos.
 - Cada versión se entrega como **ZIP + `.sha256`**, se borra del repo el ZIP anterior (`git rm`) y se envía con SendUserFile. El manual PDF va aparte.
 
@@ -38,8 +38,8 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 |---|---|---|
 | Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android. **Soporte terminado el 2 dic 2026** | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia). **El producto activo** |
 | Dónde | Ya no sirve: nueva.agoradigital.app abre el ERP (`nueva.sh`; Mobile guardado en `public_html-mobile`) | Producción: mi.agoradigital.app y nueva.agoradigital.app (copia automática). Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
-| Versión | **1.10.39** | **2.46.55** |
-| Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `public_html/assets/agora-app.js` (un archivo grande, se va a refactorizar), `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
+| Versión | **1.10.39** | **2.46.56** |
+| Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `fuente/app/*.js` (un archivo por módulo desde 2.46.56) unidos en `public_html/assets/agora-app.js` con `tools/unir-app.py`, `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |
 
@@ -77,7 +77,7 @@ Cuando el usuario pide «prueba todo / no arregles nada»:
 - **Venta ganada desde 2.46.11.** Al crear una oportunidad, se distinguen los rechazos por duplicado en un embudo y por acceso del responsable. Si se puede recuperar una única oportunidad abierta del mismo embudo, la pantalla permite seleccionarla para continuar.
 - **Edición después de la firma (2.46.17).** Solo StreamingNet permite editar los tres identificadores opcionales. El PDF firmado conserva los valores que aceptó el cliente. La ficha y el PDF administrativo muestran los valores posteriores. ASOCIM, IESO y las demás plantillas mantienen el bloqueo tras la firma.
 - **Contratos (2.46.4–2.46.5).** En StreamingNet, los números de contrato, factura o recibo y abonado parten vacíos y el ejecutivo puede llenarlos o borrarlos a mano. En ASOCIM, «Observaciones» sale con sus saltos de línea en el PDF cuando tiene texto. Para incorporar la nota a un convenio ya enviado, se emite una nueva versión. Ver el [contexto de Contratos](Agora%20New%20App/CLAUDE.md#contratos--streamingnet-y-asocim-24642465).
-- Lo mínimo para no romper nada: `agora-app.js` termina en `render();` (lo nuevo va antes); permisos con `moduleAllowed`; con la subcuenta conectada, lo de la cuenta se escribe en la cuenta.
+- Lo mínimo para no romper nada: la fuente del navegador está en `Agora New App/fuente/app/` (un archivo por módulo; `arranque.js` lleva el arranque con `render();`) y `agora-app.js` se arma con `python3 tools/unir-app.py`, nunca a mano; permisos con `moduleAllowed`; con la subcuenta conectada, lo de la cuenta se escribe en la cuenta.
 
 ## Pruebas en local
 
@@ -89,7 +89,7 @@ Cuando el usuario pide «prueba todo / no arregles nada»:
 
 ## Estado y decisiones vigentes (detalle en `docs/decisiones.md`)
 
-- **Refactorización de `agora-app.js` (ERP): después del lanzamiento, cuando el usuario avise.** Después de ella, la **limpieza UI** (lista en `Agora New App/FIXES-PENDIENTES.txt` § Limpieza UI). Plan (Etapa 1): una herramienta lee el archivo y escribe los archivos; primero en orden sin importaciones, luego importaciones y router generados; se verifica con nombres sin definir, HTML idéntico antes y después y todas las pruebas. Mobile no entra.
+- **Refactorización de `agora-app.js` (ERP): en curso desde el 12 dic 2026.** Paso 1 (fuente por módulo + `unir-app.py`) en 2.46.56; paso 2 (importaciones) pendiente. Bitácora: `Agora New App/tools/refactor/REFACTORIZACION.md`. Después de ella, la **limpieza UI** (lista en `Agora New App/FIXES-PENDIENTES.txt` § Limpieza UI). Plan (Etapa 1): una herramienta lee el archivo y escribe los archivos; primero en orden sin importaciones, luego importaciones y router generados; se verifica con nombres sin definir, HTML idéntico antes y después y todas las pruebas. Mobile no entra.
 - **ERP en espera:** módulo de agenda de citas (pedido del cliente).
 - **ERP futuro lejano:** inventario (antes de Mobile; pasó al ERP el 2 dic 2026).
 - **Por confirmar con la cuenta real:** escrituras (enviar, asignar, editar contacto, mover/crear oportunidad, marcar ganada, tareas, nuevo contacto), cifras de redes y Campañas de Meta.

@@ -93,7 +93,7 @@ Se carga junto con el `CLAUDE.md` de la raíz (reglas generales, Git, entregas, 
 
 | Parte | Dónde |
 |---|---|
-| Pantallas | `public_html/assets/agora-app.js` (un solo archivo grande que termina en `render();`; **el código nuevo va antes del arranque**). Pantallas de Mobile empaquetadas: `agora-modulos.js` |
+| Pantallas | **Fuente en `fuente/app/`** (2.46.56, refactorización paso 1): un archivo por módulo (`nucleo`, `agencia`, `contratos`, `personas`, `tablero`, `ventas`, `estudio`, `descargas`, `gestion`, `costos`) y `arranque.js` al final, con el arranque (`render();`) y los dos bloques que siempre corrieron después (tablas como fichas, visor PDF); el código nuevo va en su módulo, nunca en el arranque. `public_html/assets/agora-app.js` **no se edita**: lo arma `python3 tools/unir-app.py` (y `package.py` se niega si no corresponde). Bitácora: `tools/refactor/REFACTORIZACION.md`. Pantallas de Mobile empaquetadas: `agora-modulos.js` |
 | Estilos | Nuevos en `assets/agora-new.css`. Base: `diseno.css`, `sistema.css`, `modulos.css` |
 | API | `public_html/api/index.php` → `servidor/app/src/Controllers/Api.php` (y los demás controladores) |
 | Cuenta en vivo | `servidor/app/src/Core/MotorMobile.php` (puente al motor) |
@@ -168,7 +168,7 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 2. **Reproduce primero** en local (abajo), en el modo que tiene el usuario (con o sin reporte; teléfono o escritorio) y con su rol.
 3. **Cambia lo mínimo** y aplica el criterio de edición y el lenguaje visual de arriba.
 4. **Prueba:** una prueba nueva `tests/<tema>.py` con lo que se arregló (servidor y pantalla, teléfono y escritorio, rol sin permiso), más las pruebas que toquen el módulo. Revisa con captura solo lo que cambió.
-5. **Versión** (todo a la vez; `tests/ui-estados.py` comprueba que coincidan): `?v=X` en `index.html` y en el `import` de `motor/consumption.js` dentro de `agora-app.js`, `CACHE` en `sw.js`, `version.json`, `'version'` de `health` en `Api.php`, versión por defecto en `tools/package.py`, `ANALISIS.md`, `NOVEDADES.md`, `ERRORES.md` y `../docs/roadmap.md`, y la versión en el `CLAUDE.md` de la raíz.
+5. **Versión** (todo a la vez; `tests/ui-estados.py` comprueba que coincidan): `?v=X` en `index.html` y en el `import` de `motor/consumption.js` dentro de `fuente/app/` (luego `python3 tools/unir-app.py`), `CACHE` en `sw.js`, `version.json`, `'version'` de `health` en `Api.php`, versión por defecto en `tools/package.py`, `ANALISIS.md`, `NOVEDADES.md`, `ERRORES.md` y `../docs/roadmap.md`, y la versión en el `CLAUDE.md` de la raíz.
 6. **Entrega:** borra `servidor/config/config.php` y `tests/fake-ghl.log`, luego `python3 tools/package.py` (revisa secretos) → ZIP + `.sha256`. Haz `git rm` del ZIP anterior, commit y push a la rama de trabajo, y envíalo con SendUserFile. Actualiza `main` cuando el usuario lo autorice explícitamente.
 7. **Revisión completa** («prueba todo, no arregles nada»): sigue la metodología del `CLAUDE.md` raíz. Lo que no se arregla va a `FIXES-PENDIENTES.txt`.
 
@@ -286,7 +286,7 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 - **Futuro lejano:** inventario (estaba en Mobile; pasó al ERP el 2 dic 2026, cuando terminó el soporte de Mobile).
 - **En pausa:** publicar o borrar publicaciones, conexión directa con Meta. (Avisos push: hechos en 2.34.0.)
 - **Limpieza UI:** después de la refactorización (lista en `FIXES-PENDIENTES.txt` § Limpieza UI).
-- **Refactorización de `agora-app.js`:** después del lanzamiento, cuando el usuario avise. Hasta entonces se trabaja sobre el archivo actual.
+- **Refactorización de `agora-app.js`:** empezó el 12 dic 2026 a pedido del usuario. **Paso 1 aplicado en 2.46.56** (fuente por módulo en `fuente/app/`, se une con `tools/unir-app.py`). Paso 2 (importaciones) pendiente. Qué sirvió y qué no: `tools/refactor/REFACTORIZACION.md`.
   - **Motor listo (2.41.0, sin aplicar):** `node tools/refactor/mapa.js` → `tools/refactor/salida/PLAN.md` (secciones, módulos, imports/exports, estado con setters, pantallas envueltas, riesgos de orden). `--trozos` parte en orden y comprueba byte a byte; `--modulos` genera módulos ES de prueba y corre `verificar.js`. `html-igual.py --capturar/--comparar` para el HTML antes/después. El reparto está en `tools/refactor/plan.json` (propuesta). `salida/` no va a Git.
 - **Bandeja y reasignaciones (2.46.0):** `servidor/motor/src/InboxPropias.php`. Para `assignedDataOnly`, `InboxFeed::load()` (primera página) llama a `completar()` y todas las comprobaciones de `live-inbox.php` usan `InboxPropias::puedeAbrir()` en lugar de `Actor::filterConversations`. La verdad es el responsable del contacto. Prueba: `tests/fixes-2460.py`.
 - **Inicio de agencia (2.46.0):** `launcherFrame` sin riel; las conexiones (`#agency-conn`, `#agency-correo`) viven en `V.agencyControl` → `#ag-conexiones`.

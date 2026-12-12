@@ -30,6 +30,21 @@ function programa(archivos) {
   return {p, ch: p.getTypeChecker()};
 }
 const esFuncion = n => ts.isFunctionLike(n) || ts.isClassStaticBlockDeclaration(n);
+/* 2.46.56 · Una función corre al cargar si se llama en el acto ((() => {…})()) o si es el callback de un recorrido de arreglo
+   (forEach, map…). Las de addEventListener, setTimeout, then… quedan para después. */
+const RECORRIDOS = new Set(['forEach', 'map', 'filter', 'some', 'every', 'reduce', 'find', 'findIndex', 'flatMap', 'sort', 'replace', 'replaceAll', 'from']);
+function corre(f) {
+  if (!ts.isFunctionExpression(f) && !ts.isArrowFunction(f)) return false;
+  let x = f.parent; while (x && ts.isParenthesizedExpression(x)) x = x.parent;
+  let y = f; while (y.parent && ts.isParenthesizedExpression(y.parent)) y = y.parent;
+  if (x && (ts.isCallExpression(x) || ts.isNewExpression(x)) && x.expression === y) return true;
+  return !!(x && ts.isCallExpression(x) && x.arguments.includes(y) && ts.isPropertyAccessExpression(x.expression) && RECORRIDOS.has(x.expression.name.text));
+}
+/* El identificador se llama (f(), new F(), f`…`) o se llama un método suyo (obj.m()). */
+function llamado(n) {
+  let x = n; if (x.parent && ts.isPropertyAccessExpression(x.parent) && x.parent.expression === x) x = x.parent;
+  const p = x.parent; return !!p && ((ts.isCallExpression(p) || ts.isNewExpression(p)) && p.expression === x || ts.isTaggedTemplateExpression(p) && p.tag === x);
+}
 const nombresDeEnlace = (n, out = []) => {
   if (ts.isIdentifier(n)) out.push(n);
   else if (ts.isObjectBindingPattern(n) || ts.isArrayBindingPattern(n)) n.elements.forEach(e => !ts.isOmittedExpression(e) && nombresDeEnlace(e.name, out));
@@ -58,6 +73,9 @@ function rotulo(trivia) {
 /* ---------- 1. Leer y mapear ---------- */
 function mapear() {
   const texto = fs.readFileSync(ORIGEN, 'utf8');
+  /* 2.46.56 · El paso 1 ya se aplicó: agora-app.js sale de fuente/app. Este mapa solo tiene sentido sobre el archivo de antes
+     (git show <commit de 2.46.55>:… > otro archivo y ORIGEN=…). */
+  if (texto.includes('GENERADO por tools/unir-app.py') && !process.env.REF_ORIGEN_UNIDO) { console.error('agora-app.js ya sale de fuente/app (paso 1 aplicado): no se vuelve a partir. Ver tools/refactor/REFACTORIZACION.md.'); process.exit(2); }
   const {p, ch} = programa([ORIGEN]);
   const sf = p.getSourceFile(ORIGEN);
   const linea = pos => sf.getLineAndCharacterOfPosition(pos).line + 1;
@@ -80,7 +98,7 @@ function mapear() {
     } else if ((ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s)) && s.name) nombres.push({id: s.name, mutable: false, var: ts.isFunctionDeclaration(s)});
     for (const n of nombres) { const sym = ch.getSymbolAtLocation(n.id); if (sym) decl.set(sym, {nombre: n.id.text, i, mutable: n.mutable, var: n.var}); }
     return {i, desde: s.getFullStart(), hasta: s.end, lineas: [linea(s.getStart(sf)), linea(s.end)], seccion, modulo,
-      declara: nombres.map(n => n.id.text), efecto: !nombres.length && !ts.isEmptyStatement(s), usa: new Map(), lee: new Set(), escribe: [], inmediato: new Set()};
+      declara: nombres.map(n => n.id.text), efecto: !nombres.length && !ts.isEmptyStatement(s), usa: new Map(), lee: new Set(), escribe: [], inmediato: new Set(), llama: new Set(), llamaInm: new Set(), texto: s};
   });
   // referencias
   lista.forEach((s, i) => {
@@ -92,8 +110,9 @@ function mapear() {
         if (d && !(st[i].declara.includes(n.text) && d.i === i)) {
           st[i].usa.set(d.nombre, d.i);
           const w0 = escritura(n); if (!(w0 && w0.tipo === 'asig' && w0.nodo.operatorToken.kind === ts.SyntaxKind.EqualsToken)) st[i].lee.add(d.nombre);
-          let diferido = false; for (let x = n.parent; x && x !== s.parent; x = x.parent) if (esFuncion(x)) { diferido = true; break; }
+          let diferido = false; for (let x = n.parent; x && x !== s.parent; x = x.parent) if (esFuncion(x) && !corre(x)) { diferido = true; break; }
           if (!diferido) st[i].inmediato.add(d.nombre);
+          if (llamado(n)) { st[i].llama.add(d.nombre); if (!diferido) st[i].llamaInm.add(d.nombre); }
           const w = escritura(n); if (w) st[i].escribe.push({nombre: d.nombre, dueno: d.i, tipo: w.tipo, nodo: w.nodo, id: n});
         } else if (d && d.i === i) {
           const w = escritura(n); if (w && !ts.isVariableDeclaration(n.parent)) st[i].escribe.push({nombre: d.nombre, dueno: i, tipo: w.tipo, nodo: w.nodo, id: n});
@@ -230,7 +249,88 @@ function modulos(mapa, res) {
   if (r.status) process.exitCode = r.status;
 }
 
+
+/* ---------- 3c. Paso 1 (2.46.56): scripts clásicos por módulo, en orden y sin imports ----------
+   El cuerpo de la función que envolvía todo pasa a nivel superior de varios <script defer> que comparten el ámbito global.
+   Cada sentencia va al archivo de su módulo, en su orden original. Si al cargar necesita algo de un archivo que carga
+   después (directo, o dentro de una función que llama en el acto), se mueve a «arranque.js», que carga de último. */
+function clasicos(mapa, res) {
+  const {texto, sf, st} = mapa, dir = path.join(SALIDA, 'clasicos');
+  fs.rmSync(dir, {recursive: true, force: true}); fs.mkdirSync(dir, {recursive: true});
+  const principal = sf.statements[1], cuerpoPrincipal = principal.expression.expression.expression.body;
+  const orden = [...res.orden, 'arranque.js'], ARR = orden.length - 1;
+  const nombre = m => path.basename(m);
+  const f = st.map(s => orden.indexOf(s.modulo));
+  // Lo que ya estaba fuera de la función principal (tablas como fichas, visor PDF) corría después de todo: sigue al final.
+  const razon = {};
+  st.forEach((s, i) => { if (i > 0 && s.texto.parent === sf) { f[i] = ARR; razon[i] = 'estaba después de la función principal'; } });
+  // lo que cada sentencia necesita al cargar
+  const deps = st.map((s, i) => {
+    const out = new Set(), vistos = new Set(), cola = [];
+    for (const n of s.inmediato) { const j = s.usa.get(n); if (j == null) continue; out.add(j); if (s.llamaInm.has(n)) cola.push(j); }
+    while (cola.length) { const j = cola.pop(); if (vistos.has(j)) continue; vistos.add(j);
+      for (const [n, k] of st[j].usa) { out.add(k); if (st[j].llama.has(n)) cola.push(k); } }
+    out.delete(i); return out;
+  });
+  // pantallas envueltas: sus asignaciones conservan el orden relativo
+  /* Pantallas (V.x): toda sentencia que al cargar lee o escribe V.x o algo suyo (V.x.render = …, const r = V.x.mounted)
+     conserva su orden respecto a las demás que tocan V.x. Se mira con el analizador, no con el texto: lo de adentro de una
+     función que no corre al cargar no cuenta. */
+  const grupos = {};
+  st.forEach((s, i) => {
+    const vistos = new Set();
+    const ver = n => {
+      if (esFuncion(n) && !corre(n)) return;
+      if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'V') vistos.add(n.name.text);
+      if (ts.isElementAccessExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'V') vistos.add('*');
+      ts.forEachChild(n, ver);
+    };
+    if (!(ts.isFunctionDeclaration(s.texto) || ts.isClassDeclaration(s.texto))) ver(s.texto);
+    for (const k of vistos) (grupos[k] ||= []).push(i);
+  });
+  if (grupos['*']) { console.log(`Aviso: V[…] calculado al cargar en las líneas ${grupos['*'].map(i => st[i].lineas[0]).join(', ')} (revisar a mano)`); const calc = grupos['*']; delete grupos['*'];
+    for (const i of calc) {
+      const t = texto.slice(st[i].desde, st[i].hasta), regla = (PLAN.vistasCalculadas || []).find(([re]) => new RegExp(re).test(t));
+      for (const [k, g] of Object.entries(grupos)) if (!regla || new RegExp(regla[1]).test(k)) { g.push(i); g.sort((a, b) => a - b); }
+    } }
+  // trozo de cada sentencia: el comentario que sigue en su misma línea (x = 1; // …) se queda con ella
+  const hermana = i => i + 1 < st.length && st[i + 1].desde === st[i].hasta;
+  const fin = i => { if (!hermana(i)) return st[i].hasta; const m = /^[ \t]*(?:\/\/[^\n]*|\/\*[^\n]*?\*\/[ \t]*)+/.exec(texto.slice(st[i].hasta, st[i].hasta + 400)); return st[i].hasta + (m ? m[0].length : 0); };
+  const trozo = i => texto.slice(i > 0 && hermana(i - 1) ? fin(i - 1) : st[i].desde, fin(i));
+  for (let cambio = true; cambio;) {
+    cambio = false;
+    for (let i = 1; i < st.length; i++) if (f[i] !== ARR) for (const j of deps[i]) if (f[j] > f[i]) { razon[i] = `necesita «${st[j].declara[0] || '?'}» (${nombre(orden[f[j]])})`; f[i] = ARR; cambio = true; break; }
+    for (const [k, g] of Object.entries(grupos)) { let max = -1; for (const i of g) { if (f[i] < max) { f[i] = ARR; razon[i] = `mantiene el orden de V.${k}`; cambio = true; } max = Math.max(max, f[i]); } }
+  }
+  const cab = '/* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */\n"use strict";\n';
+  const desc = {'nucleo.js': 'núcleo: utilidades, estado, sesión, menús, router', 'arranque.js': 'arranque: lo que necesita todos los módulos cargados; termina en render()'};
+  const archivos = orden.map((m, k) => ({nombre: nombre(m), partes: [], k}));
+  st.forEach((s, i) => { if (i === 0) return; archivos[f[i]].partes.push(trozo(i)); });
+  const intro = texto.slice(st[0].hasta, principal.getStart(sf));
+  const cola = texto.slice(cuerpoPrincipal.statements.at(-1).end, cuerpoPrincipal.end - 1);
+  if (cola.trim()) archivos[0].partes.push(cola);
+  archivos[0].partes.unshift(intro);
+  for (const a of archivos) {
+    const t = cab + `/* Ágora · ${desc[a.nombre] || 'módulo ' + a.nombre.replace('.js', '')}. Fuente de public_html/assets/agora-app.js: se edita aquí y luego python3 tools/unir-app.py. */\n` + a.partes.join('') + '\n';
+    fs.writeFileSync(path.join(dir, a.nombre), t); a.lineas = t.split('\n').length;
+  }
+  // comprobación: cada sentencia aparece una vez
+  const todas = st.slice(1).map((s, i) => trozo(i + 1)).sort().join('\u0000');
+  const salen = archivos.flatMap(a => a.partes).filter(x => !(x === intro || x === cola)).sort().join('\u0000');
+  const movidos = Object.keys(razon).map(Number).sort((a, b) => a - b);
+  const L = ['# Paso 1 · scripts por módulo (generado)', '', `Orden de carga: ${archivos.map(a => a.nombre).join(' → ')}`, '',
+    '| Archivo | Líneas |', '|---|---:|', ...archivos.map(a => `| ${a.nombre} | ${a.lineas} |`), '',
+    `## Sentencias movidas a arranque.js (${movidos.length})`, '',
+    ...movidos.map(i => `- línea ${st[i].lineas[0]} (${nombre(st[i].modulo)}): ${razon[i]} · \`${texto.slice(st[i].texto.getStart(sf), st[i].texto.getStart(sf) + 70).replace(/\s+/g, ' ').replace(/`/g, "'")}\``)];
+  fs.writeFileSync(path.join(dir, 'MOVIDOS.md'), L.join('\n') + '\n');
+  fs.writeFileSync(path.join(dir, 'orden.json'), JSON.stringify(archivos.map(a => a.nombre)));
+  console.log(`Clásicos: ${archivos.map(a => `${a.nombre} ${a.lineas}`).join(' · ')} · movidas a arranque: ${movidos.length} · todas las sentencias una vez: ${todas === salen ? 'SÍ' : 'NO'}`);
+  if (todas !== salen) process.exitCode = 1;
+}
+
 const mapa = mapear(), res = resumir(mapa);
 escribirPlan(mapa, res);
 if (args.includes('--trozos')) trozos(mapa);
 if (args.includes('--modulos')) modulos(mapa, res);
+if (args.includes('--clasicos')) clasicos(mapa, res);
+if (args.includes('--nombres')) { fs.writeFileSync(path.join(SALIDA, 'nombres.json'), JSON.stringify([...new Set([...mapa.decl.values()].map(d => d.nombre))].sort())); console.log('Nombres → salida/nombres.json'); }
