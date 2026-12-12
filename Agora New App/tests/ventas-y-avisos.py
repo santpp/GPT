@@ -51,7 +51,16 @@ with sync_playwright() as pw:
         set_modules(list((set(original['apagados']) | {'migracion'}) - {'ventas'}))
         page = phone.new_page()
         page.emulate_media(color_scheme='dark')
-        open_page(page, '/ventas')
+        page.add_init_script("localStorage.setItem('agora_periodo', JSON.stringify('2023-12'));")
+        requests = []
+        page.on('request', lambda request: requests.append(request.url))
+        current = datetime.now(timezone.utc).strftime('%Y-%m')
+        with page.expect_response(lambda r: f'/api/workspace/ventas?mes={current}' in r.url) as loaded:
+            open_page(page, '/ventas')
+        assert loaded.value.ok, loaded.value.text()
+        period = page.locator('main nav[aria-label="Periodo"]')
+        expect(period.locator(f'[data-mes="{current}"][aria-current="true"]')).to_contain_text(current[:4])
+        assert not any('/api/workspace/ventas?mes=2023-12' in url for url in requests)
         page.get_by_role('button', name='Agregar manual').first.click(timeout=25000)
         form = page.locator('.te-form')
         expect(form).to_be_visible(timeout=20000)

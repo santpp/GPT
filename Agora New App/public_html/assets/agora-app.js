@@ -1727,6 +1727,10 @@ var PERIODO = (() => {
   const h = new Date();
   return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}`;
 })();
+const VENTAS_DESDE = '2026-01-01';
+const esPeriodoVentasRegistradas = () => R?.mod === 'ventas' && vgVistaVentas() === 'registradas';
+const mesVentaValido = ym => /^\d{4}-(0[1-9]|1[0-2])$/.test(ym) && ym >= VENTAS_DESDE.slice(0, 7);
+const periodoVisible = () => esPeriodoVentasRegistradas() && !mesVentaValido(PERIODO) ? mesActualYM() : PERIODO;
 const mesActualYM = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}`; };
 const mesNombre = ym => { const [y, m] = String(ym).split('-'); return `${cap(MESES[Number(m) - 1] || '')} ${y}`; };
 const mesCorto = ym => { const [, m] = String(ym).split('-'); return cap((MESES[Number(m) - 1] || '').slice(0, 3)); };
@@ -1734,7 +1738,7 @@ const mesSuma = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d =
 /** En curso el mes corriente; por delante, el que todavía no empieza. */
 const mesEstado = ym => ym === mesActualYM() ? 'curso' : (ym > mesActualYM() ? 'proximo' : 'cerrado');
 function ponerPeriodo(ym) {
-  if (ym === PERIODO) return;
+  if (ym === PERIODO || (esPeriodoVentasRegistradas() && !mesVentaValido(ym))) return;
   PERIODO = ym; store.set('periodo', ym);
   if (typeof TB !== 'undefined' && TB.estado === 'listo') TB.irAlMes(ym);
   render();
@@ -1825,11 +1829,13 @@ function crumb() {
 /** Los meses: el anterior, el de ahora y el que viene, con su estado. */
 function periodBar() {
   if (!MODS[R.mod]?.periodo) return '';
-  const meses = [mesSuma(PERIODO, -1), PERIODO, mesSuma(PERIODO, 1)];
+  const periodo = periodoVisible(), registradas = esPeriodoVentasRegistradas(), anioAtras = mesSuma(periodo, -12);
+  const meses = [mesSuma(periodo, -1), periodo, mesSuma(periodo, 1)];
   const punto = ym => mesEstado(ym) === 'curso' ? '<i class="pt pt-curso" aria-hidden="true"></i>' : mesEstado(ym) === 'proximo' ? '<i class="pt pt-prox" aria-hidden="true"></i>' : '';
+  const desactivado = ym => registradas && !mesVentaValido(ym) ? ' disabled' : '';
   return `<nav class="per" aria-label="Periodo">
-    <button class="per-b" type="button" data-mes="${mesSuma(PERIODO, -12)}" title="Un año atrás" aria-label="Un año atrás">${icon('chevL')}</button>
-    ${meses.map(ym => `<button class="per-b ${ym === PERIODO ? 'is-on' : ''}" type="button" data-mes="${ym}" aria-current="${ym === PERIODO}">${mesCorto(ym)}${punto(ym)}</button>`).join('')}
+    <button class="per-b" type="button" data-mes="${anioAtras}" title="Un año atrás" aria-label="Un año atrás"${desactivado(anioAtras)}>${icon('chevL')}</button>
+    ${meses.map(ym => `<button class="per-b ${ym === periodo ? 'is-on' : ''}" type="button" data-mes="${ym}" aria-current="${ym === periodo}" aria-label="${mesNombre(ym)}"${desactivado(ym)}>${mesCorto(ym)}${registradas && ym === periodo ? ' ' + ym.slice(0, 4) : ''}${punto(ym)}</button>`).join('')}
     <button class="per-b" type="button" data-mes="${mesActualYM()}" title="Volver al mes en curso" aria-label="Mes en curso">${icon('home')}</button>
   </nav>`;
 }
@@ -5178,7 +5184,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.52').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.53').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -8114,7 +8120,7 @@ if (typeof ORIGEN === 'object' && ORIGEN) ORIGEN.venta = 'Venta ganada';
 
 /** Lista del mes (PERIODO) + resumen + cobros próximos + pendientes. Caché de 30 s. */
 function vgCargar(force) {
-  const mes = (typeof PERIODO === 'string' && PERIODO) || vgHoy().slice(0, 7);
+  const mes = periodoVisible();
   if (!force && VG.datos && VG.mes === mes && Date.now() - VG.t < 30000) return Promise.resolve(VG.datos);
   if (VG.carga && VG.mes === mes) return VG.carga;
   if (VG.mes !== mes) VG.datos = null;
@@ -8417,7 +8423,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     monto: () => { const m = leerMonto(val('monto')); return !val('monto') || m === null || !(m > 0) ? 'Escribe un monto mayor que cero. Usa coma para los decimales.' : ''; },
     cuotas: () => { const c = cobro(), q = val('cuotas'); if (c === 'venta') return ''; if (c === 'unico' && q === '') return ''; return q !== '' && !(/^\d{1,3}$/.test(q) && +q >= 1 && +q <= (c === 'unico' ? 120 : 600)) ? `Debe ser un número entero entre 1 y ${c === 'unico' ? 120 : 600}.` : ''; },
     cantidad: () => { if (cobro() !== 'venta') return ''; const q = val('cantidad'); if (!/^\d{1,6}$/.test(q) || +q < 1) return 'La cantidad debe ser 1 o más.'; const p = prod(); return p && p.cobro === 'venta' && p.stock != null && +q > Number(p.stock) + (v && v.productoId === p.id ? Number(v.cantidad || 0) : 0) ? `Solo quedan ${p.stock} en existencia.` : ''; },
-    fechaInicio: () => !/^\d{4}-\d{2}-\d{2}$/.test(val('fechaInicio')) ? 'Elige la fecha de inicio.' : val('fechaInicio') < '2026-01-01' ? 'Las ventas se registran desde el 1 de enero de 2026.' : '',
+    fechaInicio: () => !/^\d{4}-\d{2}-\d{2}$/.test(val('fechaInicio')) ? 'Elige la fecha de inicio.' : val('fechaInicio') < VENTAS_DESDE ? 'Las ventas se registran desde el 1 de enero de 2026.' : '',
     diaCobro: () => val('diaCobro') && !(/^\d{1,2}$/.test(val('diaCobro')) && +val('diaCobro') >= 1 && +val('diaCobro') <= 28) ? 'El día de cobro va del 1 al 28.' : '',
     fecha: () => !/^\d{4}-\d{2}-\d{2}$/.test(val('fecha')) ? 'Elige la fecha de la venta.' : val('fecha') > vgHoy() ? 'La fecha de la venta no puede ser futura.' : '',
   };
@@ -10085,7 +10091,7 @@ function vgRegistradasHtml() {
   const d = VG.datos;
   const acts = `<button class="btn" type="button" data-vg-tarjetas>${icon('edit')}Editar Dashboard</button>` ; // 2.9.5: sin «Exportar CSV» aparte: «Excel» → «Descargar lo que ves»
   const cabeza = head('Ventas', 'Ventas registradas', 'Lo que se vende al ganar una oportunidad: cliente, producto, cobros y vendedor, en un solo registro.', acts);
-  if (!d) return cabeza + loading();
+  if (!d || VG.mes !== periodoVisible()) return cabeza + loading();
   const r = d.resumen || {}, mes = typeof mesNombre === 'function' ? mesNombre(VG.mes) : VG.mes;
   const f = VG.filtro, q = norm(f.q || '');
   const items = vgFiltradas();
@@ -10140,17 +10146,25 @@ function vgRegistradasMontar(root) {
     catch (x) { busy(b, false); toast(x.message); }
   });
 }
+const vgConReporte = () => typeof TB !== 'undefined' && TB.estado === 'listo';
+function vgVistaVentas() {
+  if (!vgConReporte()) return 'registradas';
+  const vista = store.get('vg.tab', '');
+  return vista === 'reporte' || vista === 'registradas' ? vista : (ESPACIO?.permisos?.soloAsignado ? 'registradas' : 'reporte');
+}
 if (typeof V === 'object' && V.tc_ventas) {
   const base = V.tc_ventas;
-  const conReporte = () => typeof TB !== 'undefined' && TB.estado === 'listo';
-  const tab = () => { if (!conReporte()) return 'registradas'; let t = ''; try { t = store.get('vg.tab', ''); } catch { t = ''; } return t === 'reporte' || t === 'registradas' ? t : (ESPACIO?.permisos?.soloAsignado ? 'registradas' : 'reporte'); };
-  const tabs = t => !conReporte() ? '' : `<div class="vg-tabs" role="tablist" aria-label="Vistas de Ventas"><button type="button" role="tab" class="agency-chip-btn ${t === 'registradas' ? 'is-active' : ''}" aria-selected="${t === 'registradas'}" data-vg-tab="registradas">${icon('receipt')}Ventas registradas${VG.datos?.pendientes?.length ? ` <span class="vg-badge">${VG.datos.pendientes.length}</span>` : ''}</button><button type="button" role="tab" class="agency-chip-btn ${t === 'reporte' ? 'is-active' : ''}" aria-selected="${t === 'reporte'}" data-vg-tab="reporte">${icon('pie')}Reporte del mes</button></div>`;
+  const tabs = t => !vgConReporte() ? '' : `<div class="vg-tabs" role="tablist" aria-label="Vistas de Ventas"><button type="button" role="tab" class="agency-chip-btn ${t === 'registradas' ? 'is-active' : ''}" aria-selected="${t === 'registradas'}" data-vg-tab="registradas">${icon('receipt')}Ventas registradas${VG.datos?.pendientes?.length ? ` <span class="vg-badge">${VG.datos.pendientes.length}</span>` : ''}</button><button type="button" role="tab" class="agency-chip-btn ${t === 'reporte' ? 'is-active' : ''}" aria-selected="${t === 'reporte'}" data-vg-tab="reporte">${icon('pie')}Reporte del mes</button></div>`;
   V.tc_ventas = {
-    need: () => Promise.allSettled([base.need ? base.need() : null, vgCargar()]).then(r => { if (r[1].status === 'rejected' && tab() === 'registradas') throw r[1].reason; }),
-    render() { const t = tab(); return tabs(t) + (t === 'reporte' ? base.render() : vgRegistradasHtml()); },
+    need: () => Promise.allSettled([base.need ? base.need() : null, vgCargar()]).then(r => { if (r[1].status === 'rejected' && vgVistaVentas() === 'registradas') throw r[1].reason; }),
+    render() { const t = vgVistaVentas(); return tabs(t) + (t === 'reporte' ? base.render() : vgRegistradasHtml()); },
     mounted(root) {
-      root.querySelectorAll('[data-vg-tab]').forEach(b => b.onclick = () => { try { store.set('vg.tab', b.dataset.vgTab); } catch { /* sin almacenamiento */ } repaint(); });
-      if (tab() === 'reporte') base.mounted?.(root); else vgRegistradasMontar(root);
+      root.querySelectorAll('[data-vg-tab]').forEach(b => b.onclick = () => {
+        if (b.dataset.vgTab === vgVistaVentas()) return;
+        store.set('vg.tab', b.dataset.vgTab);
+        render();
+      });
+      if (vgVistaVentas() === 'reporte') base.mounted?.(root); else vgRegistradasMontar(root);
     },
   };
 }
@@ -11160,7 +11174,10 @@ window.addEventListener?.('agora:account-changing', () => { TE.cache = {}; TE.ca
 
 const teNorm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
 const teHash = s => { let a = 5381, b = 52711; for (const ch of String(s)) { const c = ch.codePointAt(0); a = (((a << 5) + a) + c) >>> 0; b = (((b << 5) + b) ^ c) >>> 0; } return (a.toString(36) + b.toString(36)).replace(/[^a-z0-9]/g, '').padEnd(10, '0').slice(0, 10); };
-const tePeriodo = mod => (MODS[mod]?.periodo && typeof PERIODO !== 'undefined' && /^\d{4}-\d{2}$/.test(PERIODO || '')) ? PERIODO : '';
+const tePeriodo = mod => {
+  const periodo = mod === R?.mod ? periodoVisible() : PERIODO;
+  return MODS[mod]?.periodo && /^\d{4}-\d{2}$/.test(periodo || '') ? periodo : '';
+};
 const teAdmin = () => { try { return esAdmin(); } catch { return false; } };
 const tePuedeEscribir = () => { const rol = (typeof AGORA_ME !== 'undefined' && AGORA_ME?.rol) || (typeof ME !== 'undefined' && ME?.rol) || ''; return rol !== 'USUARIO' && rol !== 'CONSULTA'; };
 const teTituloTh = th => { if (!th) return ''; const c = th.cloneNode(true); c.querySelectorAll('.te-thm, .sr-only, svg').forEach(x => x.remove()); return (c.textContent || '').replace(/[↑↓]/g, '').replace(/\s+/g, ' ').trim(); };

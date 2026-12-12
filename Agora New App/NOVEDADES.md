@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.53 · Ventas.** Ventas registradas abre el mes actual cuando el período guardado es anterior a enero de 2026. El selector muestra el año del mes activo.
+
 - **2.46.52 · Ventas.** Los cierres de un ejecutivo aparecen en su vista de Ventas registradas aunque el contacto tenga otro responsable. Las ventas históricas atribuibles por auditoría recuperan visibilidad en Ágora.
 
 - **2.46.51 · Ventas.** Las ventas importadas con vendedor identificado aparecen en su vista. Se recupera el acceso a ventas históricas con una coincidencia inequívoca.

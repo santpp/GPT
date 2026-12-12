@@ -3566,7 +3566,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.52");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.53");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;
