@@ -52,6 +52,11 @@ SIN PROBAR (no se puede desde el entorno de desarrollo)
 
 - **Entorno de pruebas · `tests/atajos.py`, parte 3 (Equipo sin reporte) (2.34.3).** Qué pasa: espera que la subcuenta 1 sea «Prueba SA» sin reporte, pero en la base local la 1 es ASOCIM (con reporte), así que Equipo no muestra las tarjetas en vivo y la comprobación da []. No es del producto (no cambió nada en Equipo). Idea: que la prueba busque la subcuenta sin reporte por nombre en vez de usar connectionId 1.
 
+== Pruebas que fallan desde antes de 2.46.55 (vistas el 12 dic 2026, ya fallaban en 2.46.54) ==
+
+- Dashboard pide su resumen dos veces al abrir en escritorio (tests/fixes-2190.py, «el Dashboard pide cada cifra de la cuenta una sola vez»: workspace/dashboard = 2). Importa porque gasta lecturas de la cuenta. Cómo verlo: correr fixes-2190.py. Idea: ver qué segundo render dispara la carga y reutilizar la promesa en curso.
+- Inicio de agencia en 1280 px muestra las conexiones (tests/fixes-2460.py, «sin riel, sin conexiones ni Guía»: conn = True). Los cambios de Agencia móvil (2.46.35–2.46.45) pusieron correo y token bajo las tarjetas. Decidir si la prueba se actualiza a ese diseño o si las conexiones vuelven solo a Centro de mando (decisión de 2.46.0).
+
 == Revisión de permisos del 3 dic 2026 (2.34.7): menores que quedan ==
 - Ventas decide «puede escribir» y «cambiar vendedor» por el ROL (Ventas.php puedeEscribir/administra), no por los permisos de la
   persona. Por qué importa: si a alguien de consulta se le enciende Ventas → Editar, igual no puede cambiar el estado de una venta.

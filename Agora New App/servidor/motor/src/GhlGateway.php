@@ -30,12 +30,13 @@ final class GhlGateway {
             if(!$fresh || !hash_equals($fresh['token_ciphertext'],$connection['token_ciphertext']))throw new GhlCooldown(2);
             query('INSERT IGNORE INTO ghl_sync_state(connection_id) VALUES(?)',[$id]);
             $state=query('SELECT * FROM ghl_sync_state WHERE connection_id=?',[$id])->fetch();$now=time();$day=gmdate('Y-m-d');
-            if((int)$state['request_not_before']>$now)throw new GhlCooldown((int)$state['request_not_before']-$now);
+            // Agora New App 2.46.55: lo urgente (enviar, marcar leído) solo espera si la cuenta de verdad pidió esperar (429), no por nuestras pausas tras un fallo de lectura ni por el tope de ráfaga.
+            if((int)$state['request_not_before']>$now&&(!$urgente||($state['last_error']??'')==='rate_limited'))throw new GhlCooldown((int)$state['request_not_before']-$now);
             $used=$state['budget_day']===$day?(int)$state['requests_today']:0;
             if($used>=self::DAILY_BUDGET)throw new GhlCooldown(strtotime('tomorrow UTC')-$now);
             $windowStart=(int)($state['rate_window_start']??0);$windowCount=(int)($state['rate_window_count']??0);
             if($now-$windowStart>=self::WINDOW){$windowStart=$now;$windowCount=0;}
-            if($windowCount>=self::BURST)throw new GhlCooldown(max(1,$windowStart+self::WINDOW-$now));
+            if(!$urgente&&$windowCount>=self::BURST)throw new GhlCooldown(max(1,$windowStart+self::WINDOW-$now));
             query('UPDATE ghl_sync_state SET budget_day=?,requests_today=?,rate_window_start=?,rate_window_count=? WHERE connection_id=?',[$day,$used+1,$windowStart,$windowCount+1,$id]);
             $client=$this->factory ? ($this->factory)($connection) : new GhlClient(TokenVault::fromEnvironment()->open($connection['token_ciphertext'],(int)$connection['tenant_id'],$connection['location_id']));
             try {

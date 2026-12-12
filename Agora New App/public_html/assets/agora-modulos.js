@@ -2123,7 +2123,7 @@
       if (typeof candidate !== "string" || candidate.length > 2048) continue;
       try {
         const url = new URL(candidate);
-        const photoHosts = /(?:^|\.)(fbcdn\.net|cdninstagram\.com|whatsapp\.net|leadconnectorhq\.com|gohighlevel\.com)$/i;
+        const photoHosts = /(?:^|\.)(fbcdn\.net|cdninstagram\.com|whatsapp\.net)$/i; // Agora New App 2.46.55: el navegador nunca carga nada de la cuenta directamente
         if (url.protocol === "https:" && !url.username && !url.password && !url.port && photoHosts.test(url.hostname)) return url.href;
       } catch {}
     }
@@ -3566,7 +3566,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.54");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.55");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;

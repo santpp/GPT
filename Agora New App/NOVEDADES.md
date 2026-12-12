@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.55 · Envíos y seguridad.** Enviar un mensaje ya no se detiene con «Envío pausado… Espera N» por pausas internas: solo espera si la cuenta lo pide. Las fotos de contacto guardadas en la cuenta ya no se cargan directo desde el navegador.
+
 - **2.46.54 · Ventas.** Selector de año en Ventas registradas, junto al selector de meses.
 
 - **2.46.53 · Ventas.** Ventas registradas abre el mes actual cuando el período guardado es anterior a enero de 2026. El selector muestra el año del mes activo.

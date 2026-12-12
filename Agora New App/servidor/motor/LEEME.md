@@ -1,5 +1,7 @@
 # Motor de Ágora Mobile dentro de Agora New App
 
+- Agora New App 2.46.55. `GhlGateway::execute` con `$urgente` (enviar, marcar leído) ignora el tope de ráfaga y la pausa tras fallos propios; solo respeta la espera cuando el último error fue un 429 de la cuenta.
+
 - Agora New App 2.46.52. El cierre autorizado de un ejecutivo usa su identidad enlazada para asignar la oportunidad ganada antes de abrir el formulario de Ventas.
 
 - Agora New App 2.46.48. El listado de Bandeja y la confirmación de lectura devuelven el total no leído del índice en el alcance del usuario. El filtro afecta solo a las filas, y el pulso usa el mismo alcance.
