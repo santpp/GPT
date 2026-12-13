@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.57 · Conversaciones y Venta ganada.** Envía mensajes con Enter, corrige el nombre de la ficha desde el cierre y lleva la observación y el plan compatible al convenio de ASOCIM.
+
 - **2.46.56 · Refactorización, paso 1.** El código de las pantallas queda repartido en un archivo por módulo (`fuente/app/`) y se une en el mismo `agora-app.js` de siempre. En pantalla no cambia nada: 118 pantallas comparadas antes y después con tres roles en ordenador y teléfono. Detalle en `tools/refactor/REFACTORIZACION.md`.
 
 - **2.46.55 · Envíos y seguridad.** Enviar un mensaje ya no se detiene con «Envío pausado… Espera N» por pausas internas: solo espera si la cuenta lo pide. Las fotos de contacto guardadas en la cuenta ya no se cargan directo desde el navegador.

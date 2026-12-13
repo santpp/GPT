@@ -15,7 +15,11 @@ final class ContactProfile {
             if(!$refresh&&$cached){$value=json_decode($cached['payload'],true);if(is_array($value))return $value;}
             throw $e;
         }
-        $profile=$this->normalize($response['contact']??null,$connection,$contactId);
+        return $this->guardar($connection,$contactId,$response['contact']??null);
+    }
+
+    public function guardar(array $connection,string $contactId,mixed $contact):array {
+        $profile=$this->normalize($contact,$connection,$contactId);
         query('INSERT INTO contact_profile_cache(connection_id,contact_id,payload) VALUES(?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload),fetched_at=CURRENT_TIMESTAMP',[$connection['id'],$contactId,json_encode($profile,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
         return $profile;
     }
@@ -64,22 +68,24 @@ final class ContactProfile {
         return null;
     }
 
-    /** Completa las fotos de los resultados autorizados con fichas ya leídas en esta conexión. */
-    public static function completarFotos(int $connectionId,array $items,string $idKey):array {
+    /** Completa las fotos y, en la Bandeja, los nombres de las fichas ya leídas en esta conexión. */
+    public static function completarFotos(int $connectionId,array $items,string $idKey,bool $conNombres=false):array {
         $missing=[];
         foreach($items as $item){
             $id=$item[$idKey]??null;
-            if(is_string($id)&&$id!==''&&self::foto($item)===null)$missing[$id]=$id;
+            if(is_string($id)&&$id!==''&&($conNombres||self::foto($item)===null))$missing[$id]=$id;
         }
         if(!$missing)return $items;
         $slots=implode(',',array_fill(0,count($missing),'?'));
-        $photos=query("SELECT contact_id,JSON_UNQUOTE(JSON_EXTRACT(payload,'$.profilePhoto')) FROM contact_profile_cache
+        $profiles=query("SELECT contact_id,payload FROM contact_profile_cache
             WHERE connection_id=? AND contact_id IN ($slots)",[$connectionId,...array_values($missing)])->fetchAll(PDO::FETCH_KEY_PAIR);
         foreach($items as &$item){
             $id=$item[$idKey]??null;
-            if(is_string($id)&&is_string($photos[$id]??null)&&self::foto($item)===null){
-                $photo=self::foto(['profilePhoto'=>$photos[$id]]);
-                if($photo!==null)$item['profilePhoto']=$photo;
+            $profile=is_string($id)&&isset($profiles[$id])?json_decode($profiles[$id],true):null;
+            if(!is_array($profile))continue;
+            if(self::foto($item)===null&&($photo=self::foto($profile))!==null)$item['profilePhoto']=$photo;
+            if($conNombres&&($profile['firstName']??$profile['lastName']??null)){
+                $item['contactName']=$profile['name'];
             }
         }
         unset($item);

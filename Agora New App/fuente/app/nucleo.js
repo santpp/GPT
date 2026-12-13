@@ -2655,7 +2655,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.56').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.57').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -3439,7 +3439,7 @@ const VG_PASOS = [['user', 'Cliente'], ['wallet', 'Producto y cobro'], ['edit', 
 async function vgAbrir(oportunidadId, {nueva = false, ventaId = null, desdeGanar = false} = {}) {
   if (!oportunidadId && !ventaId) return;
   const titulo = ventaId ? 'Editar venta' : 'Venta ganada';
-  const s = openModal(modalHead(titulo, ventaId ? 'Cambia lo que haga falta: la oportunidad, el contacto y los cobros se actualizan solos.' : 'Completa los datos una sola vez: se guardan en el contacto, la oportunidad, Ventas, Tareas y Cobros.') +
+  const s = openModal(modalHead(titulo, ventaId ? 'Revisa los datos de la venta y su plan de cobros.' : 'Completa los datos del cliente y del cobro para registrar la venta.') +
     `<div class="vg-cargando" aria-busy="true"><div class="vg-pasos">${VG_PASOS.map(() => '<span class="sk w60"></span>').join('')}</div><div class="bx-grid"><div class="bx"><span class="sk w40"></span><span class="sk w80"></span><span class="sk w60"></span></div><div class="bx"><span class="sk w40"></span><span class="sk w80"></span><span class="sk w60"></span></div></div></div>`, {wide: true, cls: 'modal vg-modal'});
   let guardada = false, ctx, campos;
   // Cerrar sin guardar (X, Esc o "Completar después"): la oportunidad queda "venta por completar".
@@ -3475,6 +3475,8 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
   const c = v?.cliente || {nombre: ct.name || [ct.firstName, ct.lastName].filter(Boolean).join(' ') || op.contactName || '', documento: ct.documento || '', correo: ct.email || '', telefono: ct.phone || '', direccion: [ct.address1, ct.city].filter(Boolean).join(', '), empresa: ct.companyName || ''};
   const valorOp = Number(op.monetaryValue) > 1 ? Number(op.monetaryValue) : 0;
   const ini = v ? {...v, fechaInicio: v.fechaInicio || v.fecha, frecuencia: v.frecuencia || 'mensual', cantidad: v.cantidad || 1} : {cobro: p0?.cobro || 'recurrente', monto: p0 && !(valorOp && !prodPorNombre) ? p0.precio : (valorOp || p0?.precio || ''), moneda: p0?.moneda || ESPACIO?.moneda || 'USD', frecuencia: p0?.frecuencia || perfil.frecuencia || 'mensual', cuotas: p0?.cobro === 'recurrente' ? p0?.duracion : 1, cantidad: 1, fechaInicio: vgHoy(), diaCobro: perfil.diaCobro || '', vendedorId: op.ownerId || ctx.yo, notas: '', fecha: vgHoy()};
+  const puedeRenombrar = !v && ctx.puedeRenombrarContacto === true;
+  const conObservacionesConvenio = plContrato() === 'asocim' && moduleAllowed('convenios') && puedeMod('convenios', 'crear');
   const cf = Object.fromEntries((Array.isArray(v?.customFields) ? v.customFields : []).map(x => [x.clave ?? x.id, x.valor ?? x.value]));   // 2.1.17: también acepta {id,value} de Migración
   const grupos = [...rubros.map(r => [r.nombre, productos.filter(p => p.rubroId === r.id)]), ['Sin rubro', productos.filter(p => !rubros.some(r => r.id === p.rubroId))]].filter(([, l]) => l.length);
   const opcionesProd = grupos.map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(p => `<option value="${esc(p.id)}" ${p.id === p0?.id ? 'selected' : ''}>${esc(p.nombre)}${p.codigo ? ' · ' + esc(p.codigo) : ''}</option>`).join('')}</optgroup>`).join('');
@@ -3489,14 +3491,15 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     <section class="vg-paso-c" data-paso="0">
       <div class="bx-grid">
         <fieldset class="bx"><legend>${icon('user')}Cliente</legend>
-          ${fld('nombre', 'Nombre y apellido', c.nombre, {req: true, ph: 'Como aparecerá en el contacto'})}
+          ${fld('nombre', 'Nombre y apellido', c.nombre, {req: true, ph: 'Nombre del cliente'})}
+          ${puedeRenombrar ? '<label class="fld"><span><input type="checkbox" name="actualizarNombreContacto" checked> Actualizar el nombre en la ficha del contacto</span><small class="vg-ayuda">Desmarca esta opción si los datos de la venta son de un titular o representante distinto.</small></label>' : ''}
           <div class="bx-row">${fld('documento', 'Cédula o RIF', c.documento, {ph: 'V-12345678', max: 40})}${fld('telefono', 'Teléfono', c.telefono, {ph: '+58 414 0000000', max: 40, modo: 'tel'})}</div>
           ${fld('correo', 'Correo', c.correo, {type: 'email', ph: 'nombre@correo.com', max: 254, modo: 'email'})}
         </fieldset>
         <fieldset class="bx"><legend>${icon('home')}Dirección y empresa</legend>
           ${fld('direccion', 'Dirección', c.direccion, {max: 254, ph: 'Calle, ciudad'})}
           ${fld('empresa', 'Empresa', c.empresa, {ph: 'Opcional'})}
-          <p class="bx-help">${ct.id ? `Se toman de la ficha de <b>${esc(ct.name || 'el contacto')}</b>. Lo que cambies aquí se guarda también en la ficha.` : 'Se guardan en la ficha del contacto.'}</p>
+          <p class="bx-help">${ct.id ? `Datos iniciales de la ficha de <b>${esc(ct.name || 'el contacto')}</b>.` : 'Se guardan en la ficha del contacto.'}</p>
         </fieldset>
       </div>
     </section>
@@ -3527,6 +3530,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
           <div class="bx-row"><label class="fld">Vendedor<select name="vendedorId" ${ctx.puedeCambiarVendedor ? '' : 'disabled'}>${sinVend ? `<option value="" selected>${esc(v.vendedor || 'Sin vendedor')} · como vino del Excel</option>` : ''}${vendedores.map(u => `<option value="${esc(u.id)}" ${String(u.id) === String(ini.vendedorId) ? 'selected' : ''}>${esc(u.name)}</option>`).join('') || '<option value="">Tú</option>'}</select>${ctx.puedeCambiarVendedor ? '' : '<small class="vg-ayuda">Es quien tiene la oportunidad.</small>'}</label>
             ${fld('fecha', 'Fecha de la venta', ini.fecha || vgHoy(), {type: 'date', max: 10, req: true})}</div>
           <label class="fld">Notas<textarea name="notas" rows="3" maxlength="2000" placeholder="Acuerdos, condiciones especiales, cómo pagará…">${esc(ini.notas || '')}</textarea></label>
+          ${conObservacionesConvenio ? `<label class="fld">Observación para el convenio<textarea name="observacionesConvenio" rows="3" maxlength="500" placeholder="Opcional. Aparece en el PDF del convenio.">${esc(ini.observacionesConvenio || '')}</textarea></label>` : ''}
         </fieldset>
         <fieldset class="bx"><legend>${icon('split')}Campos de la venta</legend>
           ${campos.length ? `<div class="vg-campos">${campos.map(x => vgCampoHtml(x, cf[x.clave])).join('')}</div>` : `<p class="bx-help">Esta subcuenta no tiene campos propios para ventas.${typeof esAdmin === 'function' && esAdmin() ? ' Puedes crearlos en Ajustes → Campos.' : ''}</p>`}
@@ -3590,6 +3594,11 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     const vend = vendedores.find(u => String(u.id) === val('vendedorId'))?.name || (sinVend ? v.vendedor || 'Sin vendedor' : 'Tú');
     const tareasN = 1 + Math.max(1, pl.filter(x => x.fecha <= new Date(Date.now() + 31 * 864e5).toISOString().slice(0, 10)).length);
     const cambios = [['nombre', 'name', 'nombre'], ['correo', 'email', 'correo'], ['telefono', 'phone', 'teléfono'], ['documento', 'documento', 'documento'], ['direccion', 'address1', 'dirección'], ['empresa', 'companyName', 'empresa']].filter(([k, ck]) => val(k) && val(k) !== String(ct[ck] || '')).map(x => x[2]);
+    const actualizaFicha = f.elements.actualizarNombreContacto?.checked;
+    const cambiosFicha = ctx.enCuenta ? [
+      ...(actualizaFicha && cambios.includes('nombre') ? ['nombre'] : []),
+      ...(actualizaFicha !== false && !ventaId ? [['correo', 'email'], ['teléfono', 'phone']].filter(([k, ck]) => cambios.includes(k) && !ct[ck]).map(([k]) => k) : []),
+    ] : cambios;
     const stock = p && c === 'venta' && p.stock != null ? `${p.stock} → ${Math.max(0, p.stock - (+val('cantidad') || 1) + (v && v.productoId === p.id && v.cobro === 'venta' ? Number(v.cantidad || 0) : 0))}` : '';
     const item = (ic, t, d) => `<li><span class="vg-r-ic" aria-hidden="true">${icon(ic)}</span><div><b>${t}</b><small>${d}</small></div></li>`;
     return `<div class="vg-resumen">
@@ -3597,7 +3606,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
       <div><p class="vg-r-l">Al ${ventaId ? 'guardar' : 'registrar'} se ${ventaId ? 'actualiza' : 'crea'}:</p><ul class="vg-r-lista">
         ${item('receipt', ventaId ? 'La venta' : 'Una venta en Ventas registradas', `${pl.length}${c === 'recurrente' && !q ? '+' : ''} ${pl.length === 1 ? 'cobro' : 'cobros'} · ${c === 'recurrente' && !q ? 'sin fecha de fin' : 'total ' + esc(vgMonto(pl.reduce((t, x) => t + x.monto, 0), mon))}`)}
         ${item('trend', 'La oportunidad', `Queda ganada con valor ${esc(vgMonto(m, mon))} y la marca "Venta registrada".`)}
-        ${item('user', 'El contacto', cambios.length ? `Se actualiza: ${esc(cambios.join(', '))}. Lleva la etiqueta "cliente".` : 'Lleva la etiqueta "cliente" y los campos de la venta.')}
+        ${(!ctx.enCuenta || cambiosFicha.length) ? item('user', 'Ficha del contacto', cambiosFicha.length ? `Se actualiza ${esc(cambiosFicha.join(', '))}.` : 'Lleva la etiqueta "cliente" y los campos de la venta.') : ''}
         ${ventaId ? '' : item('check', 'Tareas de seguimiento', `${tareasN}: dar la bienvenida y ${tareasN - 1 === 1 ? 'el primer cobro' : `los ${tareasN - 1} cobros del próximo mes`}, para ${esc(vend)}.`)}
         ${stock ? item('wallet', 'Existencia del producto', esc(stock)) : ''}
       </ul></div>
@@ -3651,15 +3660,23 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
       vendedorId: val('vendedorId') ? +val('vendedorId') || val('vendedorId') : null, ...(sinVend && !val('vendedorId') ? {vendedor: v.vendedor || ''} : {}), fecha: val('fecha'), notas: val('notas'),
       customFields: campos.map(x => { const el = f.elements.namedItem('cf__' + x.clave); return {clave: x.clave, nombre: x.nombre, valor: el ? (el.type === 'checkbox' ? (el.checked ? 'Sí' : 'No') : String(el.value).trim()) : ''}; }),
     };
+    if (puedeRenombrar) {
+      const actualizar = f.elements.actualizarNombreContacto.checked;
+      if (!actualizar || body.cliente.nombre !== String(ct.name || c.nombre || '').trim()) body.actualizarNombreContacto = actualizar;
+    }
+    if (conObservacionesConvenio) body.observacionesConvenio = val('observacionesConvenio');
     if (ventaId) { body.id = ventaId; body.version = v?.version; }
     const b = f.querySelector('[data-guardar]'); busy(b, true, ventaId ? 'Guardando…' : 'Registrando…');
     try {
       const r = await agoraApi('workspace/ventas', {method: ventaId ? 'PUT' : 'POST', body});
       alGuardar(); delete VG.borrador[op.id]; vgInvalidar();
       closeModal();
-      toast(r.aviso ? r.aviso /* 2.34.9 */ : ventaId ? 'Venta actualizada en todo el sistema.' : `Venta registrada: ${vgMonto(r.venta.monto, r.venta.moneda)}. Ya está en el contacto, Tareas y Ventas.`);
+      toast(r.aviso || (ventaId ? 'Venta actualizada.' : `Venta registrada: ${vgMonto(r.venta.monto, r.venta.moneda)}.${r.contactoActualizado ? ' Nombre actualizado en la ficha.' : ''}`));
       // Para los indicadores (KPI) y cualquier módulo que quiera refrescarse.
       window.dispatchEvent?.(new CustomEvent('agora:venta-ganada', {detail: r.venta}));
+      if (r.contactoActualizado) {
+        window.dispatchEvent(new CustomEvent('agora:venta-contacto-actualizado', {detail: {contact: r.contactoActualizado, connectionId: String(ESPACIO?.id || '')}}));
+      }
       if (!ventaId) convenioDesdeVenta(body, r.venta); // 2.36.0
       window.dispatchEvent?.(new Event('agora:opportunity-edited'));
       vgRefrescar();

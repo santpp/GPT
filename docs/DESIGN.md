@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.54 (12 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.57 (13 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -156,7 +156,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **Llamadas y avisos.** Llamar y Videollamada comparten los SVG del ERP y aparecen en chat y ficha. El icono sigue visible mientras se carga la ficha y si la consulta falla. Si falta teléfono se explica en el modal de Ágora. Videollamada muestra «Próximamente con integración Google Meet». El aviso de Atenea también usa ese modal y espera a que se cierre la ficha, otro diálogo o el tutorial. La ficha conserva sus transiciones y el indicador de carga.
 - **Movimiento y contadores.** El chat anima sus secciones al entrar y los menús animan su apertura con las transiciones existentes. Se respeta Reducir movimiento. Los globos ajustan su ancho al número y lo centran. En Conversaciones, el número corresponde al alcance del usuario y se conserva al filtrar. El aviso con botón de reporte usa una tarjeta que cabe en móvil.
 - **Mensajes.** Se usa una burbuja alineada al lado de cada participante. El círculo del remitente saliente queda a la derecha. El avatar entrante abre la ficha. El compositor usa el SVG de envío con el nombre accesible «Enviar mensaje». El filtro por asesor aparece a administración y dueños con acceso a toda la subcuenta.
-- **Compositor.** «Usar plantilla» va a la izquierda cuando el canal es WhatsApp. Le siguen el selector de canal, que mide al menos 44 px en móvil, y «+» a la derecha. El tutorial de Bandeja señala sus posiciones. El menú da acceso a notas, venta ganada, lead perdido y recordatorio. El recordatorio vencido se muestra en un modal del chat con «Reprogramar» y «Volver al chat». El aviso de las 24 horas indica el canal cuyo plazo venció y cómo continuar. Los SMS históricos se consultan desde Todas.
+- **Compositor.** Enter envía desde el cuadro de respuesta y Mayús + Enter inserta un salto de línea. El teclado móvil muestra la acción de envío si la admite. «Usar plantilla» va a la izquierda cuando el canal es WhatsApp. Le siguen el selector de canal, que mide al menos 44 px en móvil, y «+» a la derecha. El tutorial de Bandeja señala sus posiciones. El menú da acceso a notas, venta ganada, lead perdido y recordatorio. El recordatorio vencido se muestra en un modal del chat con «Reprogramar» y «Volver al chat». El aviso de las 24 horas indica el canal cuyo plazo venció y cómo continuar. Los SMS históricos se consultan desde Todas.
 
 ### Contactos
 
@@ -202,7 +202,9 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 
 **Tutoriales (2.41.1):** Personalizar tiene el suyo. Todos terminan con «Tu cuenta», «Fijar menú lateral», «Acceso biométrico» y «Avisos en este equipo» (los que no aplican se saltan). El aspecto de la tarjeta es el de 2.21.0 (sección 4 bis).
 
-## 4 quater. Agora New App (ERP) · Contratos y PDF (2.46.4–2.46.5)
+## 4 quater. Agora New App (ERP) · Contratos y PDF
+
+- **Desde Venta ganada.** La ficha se puede renombrar con la casilla de Cliente. «Observación para el convenio» indica que el texto aparecerá en el PDF de ASOCIM y queda visible para revisarlo al preparar el convenio.
 
 - **StreamingNet.** En «Nuevo contrato de servicios» y «Editar contrato», los números de contrato, de factura o recibo y de abonado van bajo «Identificadores opcionales». Los campos se presentan vacíos inicialmente y muestran el valor guardado al editarlos. En el PDF se dejan en blanco las líneas del original si siguen vacíos. En la pantalla de firma solo aparecen los identificadores informados. Se conservan las ocho páginas del contrato y, al firmar, el certificado va en una hoja adicional.
 - **Después de la firma (2.46.17).** Solo StreamingNet presenta «Editar identificadores» al ejecutivo con permiso de edición. El formulario tiene los tres datos opcionales. El PDF firmado sigue siendo la vista previa. Cuando los valores difieren, se ofrece «PDF administrativo sin firma» junto al PDF firmado y se señala su carácter administrativo en cada página.

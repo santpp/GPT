@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.46.57 · Piloto del cierre y convenio (usuario, 13 dic).** Enter envía y Mayús + Enter conserva el salto de línea. El cierre corrige el nombre real en la cuenta solo con permiso de editar la ficha y dentro del alcance del ejecutivo. La casilla permite conservar la ficha cuando firma un representante distinto. ASOCIM incorpora una observación específica para el PDF y usa la fecha de inicio y los importes compatibles con la plantilla. La automatización del enlace se pospone.
+
 - **2.46.54 · Ventas registradas (usuario, 12 dic).** El selector de año reutiliza el cambio de período y conserva el mes. La lista empieza en 2026 e incluye el año siguiente y el año activo.
 
 - **2.46.53 · Ventas registradas (usuario, 12 dic).** El período visible y la consulta usan el mismo límite de enero de 2026. El período global permanece disponible para el Reporte del mes y las demás pantallas.

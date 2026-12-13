@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.57 · Piloto de Conversaciones y Venta ganada.** Enter envía el mensaje, el nombre corregido se confirma en la cuenta, y el convenio de ASOCIM recibe su observación y fecha de inicio. El flujo automático de entrega del enlace queda pendiente.
+
 - **2.46.55 · «Envío pausado… Espera N» al responder.** El envío esperaba por el tope interno de ráfaga y por la pausa tras un fallo de lectura. Ahora enviar y marcar leído solo esperan si la cuenta respondió que hay que esperar. **Fotos de contacto:** el navegador cargaba fotos alojadas en la cuenta; ahora solo acepta las de WhatsApp, Facebook e Instagram y las demás muestran iniciales. **Prueba de licencias:** `fixes-2190.py` excluye `assets/vendor` (código de terceros con su licencia).
 
 - **2.46.33 · Recordatorios de chats conectados.** El formulario valida la conversación en la cuenta conectada y el botón «Cambiar» usa el permiso de edición de Tareas.

@@ -463,7 +463,7 @@ if(in_array($path,['/api/workspace/inbox','/api/ghl/inbox'],true) && $method==='
     try{
         $feed=(new InboxFeed())->load($connection,$limit,$filters,$membership,$cursor!==null?$cursor:null);
         require_once __DIR__.'/ContactProfile.php';
-        $feed['items']=ContactProfile::completarFotos((int)$id,$feed['items'],'contactId');
+        $feed['items']=ContactProfile::completarFotos((int)$id,$feed['items'],'contactId',true);
         // Quien ve toda la subcuenta ve también de quién es cada conversación: se envían los nombres del equipo.
         $team=($membership['capabilities']['assignedDataOnly']??false)===true?null:query('SELECT external_user_id AS id,display_name AS name FROM external_users WHERE connection_id=? AND active=TRUE',[$id])->fetchAll(PDO::FETCH_KEY_PAIR);
         if(isset($GLOBALS['motorPuente']['recordatorios']))$feed['reminders']=($GLOBALS['motorPuente']['recordatorios'])();
