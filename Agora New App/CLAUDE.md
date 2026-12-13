@@ -1,5 +1,7 @@
 # Contexto para Claude · Agora New App (ERP)
 
+- **2.46.58 · Automatización de firma.** La agencia elige un flujo publicado de cada subcuenta y guarda cifrada la dirección de su disparador entrante. El ERP le entrega el enlace de esa emisión junto con el correo verificado del contacto. El correo se envía por su vía habitual y Contratos muestra por separado si la automatización aceptó la solicitud.
+
 - **2.46.57 · Conversaciones y Venta ganada.** Enter envía desde el cuadro de respuesta y Mayús + Enter inserta una línea. La confirmación del cierre permite corregir el nombre en la cuenta con el permiso de editar Contactos y su alcance. Si el cliente de la venta es otra persona, se desmarca la edición de la ficha. ASOCIM precarga la observación destinada al PDF desde la venta guardada, junto con el mes de inicio y los datos compatibles del plan. Las notas de trabajo siguen en Ventas. La automatización del enlace queda pendiente.
 
 - **2.46.54 · Ventas registradas.** El selector de año conserva el mes y permite saltar entre los años admitidos. La casita vuelve al mes en curso.

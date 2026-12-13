@@ -1242,7 +1242,8 @@ V.agencyAccount = {
             `<button type="button" class="btn btn-sm" data-acc-editar>${icon('edit')}Editar datos</button>`)}
           ${seccion('sidebar', 'Módulos', 'Qué módulos tiene esta subcuenta. Lo apagado aquí no lo ve nadie en ella, ni siquiera desde Personalizar.',
             agenciaModulosResumen(a),
-            `<button type="button" class="btn btn-sm" data-acc-modulos>${icon('edit')}Elegir módulos</button>`)}
+            `<div class="row"><button type="button" class="btn btn-sm" data-acc-modulos>${icon('edit')}Elegir módulos</button>
+              <button type="button" class="btn btn-sm" data-acc-flujo-firma>Automatización de firma</button></div>`)}
           ${seccion('team', 'Personas', 'Quién entra a esta subcuenta y con qué rol.',
             `<div class="acc-stats"><div><b>${NI.format(usuarios)}</b><small>${usuarios === 1 ? 'usuario' : 'usuarios'}</small></div><div><b>${NI.format(activos)}</b><small>con acceso</small></div><div><b>${NI.format(Math.max(0, usuarios - activos))}</b><small>sin acceso</small></div></div>`,
             `<button type="button" class="btn btn-sm" data-acc-personas>${icon('users')}Administrar usuarios</button>`)}
@@ -1268,6 +1269,7 @@ V.agencyAccount = {
     root.querySelector('[data-acc-tipo]')?.addEventListener('click', () => perfilEditar(a));
     root.querySelector('[data-acc-personas]')?.addEventListener('click', () => agenciaUsuarios(a.id, AGENCY_ACCOUNTS || []));
     root.querySelector('[data-acc-modulos]')?.addEventListener('click', () => agenciaModulosEditar(a));
+    root.querySelector('[data-acc-flujo-firma]')?.addEventListener('click', () => agenciaFlujoFirma(a));
     root.querySelector('[data-acc-estado]')?.addEventListener('click', () => agenciaCambiarEstado(a, agenciaEstado(a) === 'activa' ? 'inactiva' : 'activa'));
     root.querySelector('[data-acc-borrar]')?.addEventListener('click', () => agenciaBorrarSubcuenta(a));
     root.querySelectorAll('[data-log]').forEach(b => b.onclick = () => fichaForenseAuditoria(b.dataset.log));
@@ -1324,6 +1326,42 @@ function agenciaModulosEditar(a) {
       await Promise.all([cargarAgencia(), cargarActividadAgencia(), bootEspacio()]).catch(() => {});
       repaint(); toast('Módulos de la subcuenta guardados.');
     } catch (x) { busy(b, false); s.querySelector('.fld-err').textContent = x.message || 'No se pudo guardar.'; }
+  };
+}
+async function agenciaFlujoFirma(a) {
+  const ruta = 'agency/accounts/flujo-firma';
+  const m = openModal(modalHead('Automatización de firma', esc(a.nombre || a.name))
+    + '<p data-flujo-estado role="status">Cargando flujos de la subcuenta…</p>');
+  const estado = m.querySelector('[data-flujo-estado]');
+  let data;
+  try { data = await agoraApi(ruta + '?id=' + encodeURIComponent(a.id)); }
+  catch (e) { estado.textContent = e.message; return; }
+  estado.outerHTML = `<form class="form" data-flujo-firma>
+    <label class="fld">Flujo de firma<select name="flujo"><option value="">Desactivado</option>
+    ${data.flujos.map(f => `<option value="${esc(f.id)}" ${f.id === data.flujo ? 'selected' : ''}>${esc(f.nombre)}</option>`).join('')}</select></label>
+    ${data.flujo && !data.flujos.some(f => f.id === data.flujo) ? `<p class="bx-help">${esc(data.nombre)} ya no aparece entre los flujos publicados.</p>` : ''}
+    <label class="fld" data-flujo-url>Dirección del disparador entrante
+      <input name="disparador" type="password" maxlength="350" autocomplete="off" placeholder="Pega la dirección del flujo elegido">
+      <small class="hint">Usa el disparador del mismo flujo. Mapea «correo» para encontrar al contacto y «enlace» en el mensaje.</small>
+    </label>
+    <p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Guardar automatización</button></div>
+  </form>`;
+  const form = m.querySelector('form'), flujo = form.elements.flujo, disparador = form.elements.disparador;
+  const sync = () => {
+    form.querySelector('[data-flujo-url]').hidden = !flujo.value;
+    disparador.required = !!flujo.value && flujo.value !== data.flujo;
+    disparador.placeholder = flujo.value && flujo.value === data.flujo ? 'Dirección guardada. Pega otra para cambiarla.' : 'Pega la dirección del flujo elegido';
+  };
+  flujo.onchange = sync; sync();
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const b = form.querySelector('[type=submit]'), err = form.querySelector('.fld-err');
+    err.textContent = ''; busy(b, true, 'Guardando…');
+    try {
+      await agoraApi(ruta, {method: 'PUT', body: {id: a.id, flujo: flujo.value, disparador: disparador.value.trim()}});
+      closeModal(); toast(flujo.value ? 'Automatización de firma guardada.' : 'Automatización de firma desactivada.');
+    } catch (e) { busy(b, false); err.textContent = e.message; }
   };
 }
 function agenciaDetalleModal(a) {

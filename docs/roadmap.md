@@ -1,5 +1,7 @@
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.
 
+- **ERP 2.46.58 · Automatización de firma (13 dic).** Se puede seleccionar por subcuenta el flujo que entrega el enlace de firma. Queda por conectar y comprobar el flujo publicado de cada subcuenta que lo use.
+
 - **ERP 2.46.57 · Conversaciones y Venta ganada (13 dic).** Envío con Enter, corrección del nombre en la ficha y datos precargados en el convenio. La automatización del enlace queda pendiente.
 
 - **ERP 2.46.56 · Refactorización, paso 1 (12 dic).** Fuente por módulo en `fuente/app/` (11 archivos) unida en `agora-app.js` con `tools/unir-app.py`; `package.py` se niega si no corresponde. Sin cambios en pantalla (118 pantallas comparadas). Pendiente instalar en producción. Paso 2 (importaciones) por hacer.

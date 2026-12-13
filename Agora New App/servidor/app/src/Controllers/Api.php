@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.57'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.58'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -60,6 +60,10 @@ final class Api {
    return ['ok'=>true,'id'=>$id,'nombre'=>$r['nombre']];
   }
   // 2.35.0 · Interruptor de módulos por subcuenta (solo dueños). PUT {id, apagados:[ids]}.
+  if($p==='agency/accounts/flujo-firma'&&in_array($m,['GET','PUT'],true)){
+   $this->a->agency();$id=Http::integer($b['id']??$_GET['id']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id,true);
+   return (new \Agora\Services\FlujoFirma($this->db,$this->a))->configurar($id,$m,$b);
+  }
   if($p==='agency/accounts/modulos'&&in_array($m,['GET','PUT'],true)){$this->a->agency();$id=Http::integer($b['id']??$_GET['id']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id,true);
    if($m==='GET')return ['id'=>$id,'apagados'=>\Agora\Security\Modulos::deAgencia($this->db,$id),'fijos'=>\Agora\Security\Modulos::FIJOS,'plantilla'=>\Agora\Services\Plantillas::de($this->db,$id),'plantillas'=>\Agora\Services\Plantillas::opciones()];
    // 2.37.0 · Con Contratos encendido, la subcuenta necesita su plantilla de contrato.

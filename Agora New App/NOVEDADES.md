@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.58 · Automatización de firma.** Configura el flujo por subcuenta para que su mensaje incluya el enlace del convenio o contrato al enviarlo.
+
 - **2.46.57 · Conversaciones y Venta ganada.** Envía mensajes con Enter, corrige el nombre de la ficha desde el cierre y lleva la observación y el plan compatible al convenio de ASOCIM.
 
 - **2.46.56 · Refactorización, paso 1.** El código de las pantallas queda repartido en un archivo por módulo (`fuente/app/`) y se une en el mismo `agora-app.js` de siempre. En pantalla no cambia nada: 118 pantallas comparadas antes y después con tres roles en ordenador y teléfono. Detalle en `tools/refactor/REFACTORIZACION.md`.

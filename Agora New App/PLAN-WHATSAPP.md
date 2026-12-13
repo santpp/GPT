@@ -34,3 +34,14 @@ La guía para la agencia (pasos 1 a 4 de arriba) va en el manual y en `INSTALAR-
 - Ágora no ve si Meta rechazó el envío: solo ve si el mensaje aparece en la conversación (fase 3).
 - Si alguien despublica o borra el flujo, el envío falla con un aviso claro y la plantilla se marca «revisar».
 - Mobile no cambia (se decide y entrega aparte).
+
+## Flujo del enlace de firma
+
+1. Crea un flujo de la subcuenta con el disparador **Inbound Webhook**. La cuenta debe tener disponible este disparador. Guarda su dirección y configura el mapeo con datos ficticios antes de publicar.
+2. En **Buscar contacto**, mapea `correo` al correo de la ficha. Continúa por la rama que encontró el contacto. Usa `enlace` como variable del mensaje. Si vas a usar WhatsApp fuera de la ventana de conversación, configura una plantilla aprobada.
+3. Publica el flujo. En Ágora, abre **Agencia → Subcuentas → Administrar → Módulos → Automatización de firma**. Selecciona ese flujo y pega la dirección de su propio disparador.
+4. Prueba con un contacto de prueba vinculado al documento y con el mismo correo que el firmante. En Contratos, «La automatización recibió el enlace» confirma el disparo. Comprueba el mensaje en Conversaciones o en el historial del flujo.
+
+Para el mapeo inicial puedes usar `{"correo":"prueba@example.test","enlace":"https://example.test/firmar"}` como muestra en el flujo sin publicar. La solicitud de Ágora contiene `correo`, `enlace`, `contactoId`, `eventoId`, `contratoId`, `version`, `tipo` y `vence`. El valor de `eventoId` identifica una emisión. Cada reenvío explícito con un enlace nuevo genera otro evento e invalida el enlace anterior.
+
+[Configuración del disparador entrante](https://help.gohighlevel.com/support/solutions/articles/48001237383-how-to-use-the-inbound-webhook-workflow-premium-trigger)

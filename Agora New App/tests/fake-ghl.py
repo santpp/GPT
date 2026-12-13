@@ -103,6 +103,15 @@ class H(BaseHTTPRequestHandler):
         except Exception:return {}
     def route(self,m):
         u=urlparse(self.path);p=u.path;q={k:v[0] for k,v in parse_qs(u.query).items()}
+        if p=='/__firma-solicitudes' and m=='GET':
+            return self.out(200,{'solicitudes':getattr(H,'firma_solicitudes',[])})
+        if p.startswith(f'/hooks/{LOC}/webhook-trigger/') and m=='POST':
+            data=self.body()
+            if self.headers.get('Authorization') or not isinstance(data.get('enlace'),str):
+                return self.out(422,{'message':'Invalid contract delivery'})
+            H.firma_solicitudes=getattr(H,'firma_solicitudes',[])+[data]
+            code=400 if p.endswith('rechazo-pruebas-0001') else 200
+            return self.out(code,{})
         if p=='/__post.png':
             import zlib,struct
             def ch(t,d):return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
@@ -246,6 +255,8 @@ class H(BaseHTTPRequestHandler):
         if p=='/contacts/search' and m=='POST':
             items=list(CONTACTS.values())
             for f in b.get('filters',[]):
+                if f.get('field')=='email' and f.get('operator')=='eq':
+                    items=[c for c in items if c.get('email','').casefold()==f['value'].casefold()]
                 if f.get('field')=='assignedTo':
                     if f.get('operator')=='not_exists':
                         items=[c for c in items if not c.get('assignedTo')]

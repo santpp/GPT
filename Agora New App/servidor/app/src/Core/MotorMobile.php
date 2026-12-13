@@ -346,7 +346,7 @@ final class MotorMobile {
   }catch(\FlowProblem $e){if($e->retryAfter)header('Retry-After: '.$e->retryAfter);Http::fail($e->getMessage(),$e->httpStatus);}
   Http::fail('Acción desconocida.',400);
  }
- private static function conexion(DB $erp,array $config,int $tenant):array{
+ public static function conexion(DB $erp,array $config,int $tenant):array{
   self::instalar($erp,$config);self::arrancar($config);
   $c=\query('SELECT * FROM ghl_connections WHERE id=? AND tenant_id=?',[$tenant,self::AGENCIA])->fetch();
   if(!$c){self::sincronizar($erp,$config,$tenant);$c=\query('SELECT * FROM ghl_connections WHERE id=? AND tenant_id=?',[$tenant,self::AGENCIA])->fetch();}
