@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.57'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.46.59'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -60,6 +60,10 @@ final class Api {
    return ['ok'=>true,'id'=>$id,'nombre'=>$r['nombre']];
   }
   // 2.35.0 · Interruptor de módulos por subcuenta (solo dueños). PUT {id, apagados:[ids]}.
+  if($p==='agency/accounts/flujo-firma'&&in_array($m,['GET','PUT'],true)){
+   $this->a->agency();$id=Http::integer($b['id']??$_GET['id']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id,true);
+   return (new \Agora\Services\FlujoFirma($this->db,$this->a))->configurar($id,$m,$b);
+  }
   if($p==='agency/accounts/modulos'&&in_array($m,['GET','PUT'],true)){$this->a->agency();$id=Http::integer($b['id']??$_GET['id']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id,true);
    if($m==='GET')return ['id'=>$id,'apagados'=>\Agora\Security\Modulos::deAgencia($this->db,$id),'fijos'=>\Agora\Security\Modulos::FIJOS,'plantilla'=>\Agora\Services\Plantillas::de($this->db,$id),'plantillas'=>\Agora\Services\Plantillas::opciones()];
    // 2.37.0 · Con Contratos encendido, la subcuenta necesita su plantilla de contrato.
@@ -261,7 +265,7 @@ final class Api {
   if($p==='workspace/dashboard/asesores'&&$m==='GET'){if($this->a->assignedOnly())return ['puede'=>false,'asesores'=>[]];
    return ['puede'=>true,'asesores'=>array_map(fn($r)=>['id'=>$r['external_user_id'],'nombre'=>$r['display_name']?:$r['email']],$this->db->all('SELECT external_user_id,display_name,email FROM external_users WHERE connection_id=? AND active=TRUE ORDER BY display_name LIMIT 300',[(int)$this->a->tenant]))];}
   if($p==='workspace/dashboard'&&$m==='GET')return $this->metrics->dashboard();
-  if($p==='workspace/board-month'){if($m==='GET')return $this->metrics->month();if($m==='POST'){$this->a->manage();if(!array_diff(array_keys($b),['period','requestId']))Http::fail('No llegaron cifras para guardar: no se cambió nada.',422); /* 2.20.0: un guardado vacío borraba las metas y costos del mes */ $period=Http::period($_GET['period']??$b['period']??gmdate('Y-m'));if(strlen(DB::json($b))>10000)Http::fail('Configuración demasiado grande.');$b=self::costosMes($b);$this->db->saveSetting($this->a->tenant,'board.'.$period,$b);/* 2.46.57: los widgets guardan las cifras del mes hasta 10 min; al cambiar costos o metas se ven al momento */try{$this->db->run('DELETE FROM agora_widget_cache WHERE tenant_id=? AND clave=?',[$this->a->tenant,'mes|'.$period]);}catch(\Throwable){}$this->a->audit('metas.actualizadas','ajuste',$period);return ['saved'=>true];}}
+  if($p==='workspace/board-month'){if($m==='GET')return $this->metrics->month();if($m==='POST'){$this->a->manage();if(!array_diff(array_keys($b),['period','requestId']))Http::fail('No llegaron cifras para guardar: no se cambió nada.',422); /* 2.20.0: un guardado vacío borraba las metas y costos del mes */ $period=Http::period($_GET['period']??$b['period']??gmdate('Y-m'));if(strlen(DB::json($b))>10000)Http::fail('Configuración demasiado grande.');$b=self::costosMes($b);$this->db->saveSetting($this->a->tenant,'board.'.$period,$b);/* 2.46.59: los widgets guardan las cifras del mes hasta 10 min; al cambiar costos o metas se ven al momento */try{$this->db->run('DELETE FROM agora_widget_cache WHERE tenant_id=? AND clave=?',[$this->a->tenant,'mes|'.$period]);}catch(\Throwable){}$this->a->audit('metas.actualizadas','ajuste',$period);return ['saved'=>true];}}
   if($p==='workspace/resumen'&&$m==='GET')return ['mrr'=>null,'mrrAnterior'=>null,'clientesActivos'=>null,'recaudado'=>null,'arr'=>null,'caja'=>null,'churn'=>null,'churnPct'=>null,'egresos'=>null,'inversion'=>null,'serie'=>[],'espacios'=>[$this->ag->branding('GET',[])],'superadmins'=>[],'porVencer'=>[]];
   if($p==='workspace/ads'&&$m==='GET')return ['estado'=>'not_connected'];
   if($p==='workspace/dia'&&$m==='GET'){$d=$this->metrics->dashboard();return ['conversacionesDia'=>null,'atendidas'=>null,'sinLeer'=>$d['conversations']['unread'],'sinLeerPorAsesor'=>[],'slaIncumplido'=>null,'slaPromedio'=>'Sin medición','slaPromedioSeg'=>null,'slaMetaTexto'=>'Sin configurar','peorRespuesta'=>'Sin medición','leads'=>null,'leadsPorFuente'=>[],'leadsPorUsuario'=>[]];}

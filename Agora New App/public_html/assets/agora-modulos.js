@@ -2123,7 +2123,7 @@
       if (typeof candidate !== "string" || candidate.length > 2048) continue;
       try {
         const url = new URL(candidate);
-        const photoHosts = /(?:^|\.)(fbcdn\.net|cdninstagram\.com|whatsapp\.net)$/i; // Agora New App 2.46.56: el navegador nunca carga nada de la cuenta directamente
+        const photoHosts = /(?:^|\.)(fbcdn\.net|cdninstagram\.com|whatsapp\.net)$/i; // Agora New App 2.46.57: el navegador nunca carga nada de la cuenta directamente
         if (url.protocol === "https:" && !url.username && !url.password && !url.port && photoHosts.test(url.hostname)) return url.href;
       } catch {}
     }
@@ -2394,7 +2394,7 @@
         if (!usable.length || !c.contactId || me?.user?.capabilities?.sendMessages === false) return '<p class="live-readonly">Este canal todavía no admite respuestas desde aquí.</p>';
         const chosen = usable.find((o) => o.type === chatChannel) || usable[0];
         chatChannel = chosen.type;
-        return `<form id="live-composer" class="live-composer"><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" role="status" hidden></p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><div class="live-voice-heading"><span id="live-voice-state" role="status"></span><time id="live-voice-time" hidden>0:00</time></div><canvas id="live-voice-wave" width="300" height="32" aria-hidden="true" hidden></canvas><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary" type="submit" aria-label="Enviar mensaje" title="Enviar mensaje">${UI_ICONS.send}</button></div><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p></form>`;
+        return `<form id="live-composer" class="live-composer"><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" role="status" hidden></p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><div class="live-voice-heading"><span id="live-voice-state" role="status"></span><time id="live-voice-time" hidden>0:00</time></div><canvas id="live-voice-wave" width="300" height="32" aria-hidden="true" hidden></canvas><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" enterkeyhint="send" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary" type="submit" aria-label="Enviar mensaje" title="Enviar mensaje">${UI_ICONS.send}</button></div><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p></form>`;
       }, applyChannels = function(c, offered, draft) {
         offered = replyChannels(offered);
         const row = $("#live-channel-row");
@@ -2766,6 +2766,13 @@
         };
         show2();
         text.oninput = () => draft.message = text.value;
+        text.onkeydown = (event) => {
+          if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey
+            || event.isComposing || event.keyCode === 229) return;
+          event.preventDefault();
+          const send = $("#live-send");
+          if (!event.repeat && send && !send.disabled && draft.message.trim()) form.requestSubmit(send);
+        };
         if (subject) subject.oninput = () => draft.subject = subject.value;
         form.onsubmit = async (e) => {
           e.preventDefault();
@@ -3104,6 +3111,7 @@
         await page(false, true);
       }
       container.agoraLiveDispose = () => {
+        window.removeEventListener("agora:venta-contacto-actualizado", onSaleContactUpdated);
         clearVoice();
         disposed = true;
         document.body.classList.remove("agora-focus");
@@ -3209,7 +3217,7 @@
           if (!active() || current2 !== chatGeneration) return;
           if (r.plantillas && flowWatch && flowWatch.generation === chatGeneration) flowStatus(r.plantillas);
           if (Array.isArray(r.channels)) syncChatChannels(selected, r.channels);
-          // Agora New App 2.46.57 · como el tutorial y los avisos: con un navegador automatizado el aviso de Atenea no se abre solo (tapaba el chat
+          // Agora New App 2.46.59 · como el tutorial y los avisos: con un navegador automatizado el aviso de Atenea no se abre solo (tapaba el chat
           // en las pruebas) salvo localStorage agora.atenea.auto = '1'. El aviso a la administración lo hace el servidor igual.
           if (r.avisoChatExterno && (!navigator.webdriver || (() => { try { return localStorage.getItem("agora.atenea.auto") === "1"; } catch { return false; } })())) {
             externalAlertPending = true;
@@ -3568,7 +3576,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.57");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.59");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;
@@ -3765,7 +3773,7 @@
       function syncChatContact(conversation, contact) {
         syncChatCall(contact);
         if (!contact || contact.id !== conversation.contactId) return;
-        const freshName = contactName(contact);
+        const freshName = [contact.firstName, contact.lastName].filter(Boolean).join(" ") || contactName(contact);
         const photo = contactPhoto(contact);
         const renamed = freshName && freshName !== name(conversation);
         const newPhoto = photo && photo !== contactPhoto(conversation);
@@ -3789,6 +3797,18 @@
         if (bubbles) loadContactAvatars(bubbles);
         list();
       }
+      function onSaleContactUpdated(event) {
+        const {contact, connectionId} = event.detail;
+        if (!active() || connectionId !== select.value) return;
+        if (selected?.contactId === contact.id) syncChatContact(selected, contact);
+        else if (conversations.some(item => item.contactId === contact.id)) {
+          for (const item of conversations) {
+            if (item.contactId === contact.id) item.contactName = contact.name;
+          }
+          list();
+        }
+      }
+      window.addEventListener("agora:venta-contacto-actualizado", onSaleContactUpdated);
       async function loadContact(c, version) {
         const panel2 = $("#live-contact-panel");
         const profilePlaceholder = (unavailable = false) => `<header class="live-profile-header"><div class="lp-quien"><h2>${esc7(name(c))}</h2></div>${contactCallLink(null, "", unavailable)}${contactVideoButton()}<div class="live-profile-controls"><button type="button" id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header>`;
@@ -4586,7 +4606,7 @@
     phone.addEventListener('change',changePhone);
     container.agoraLiveDispose=()=>{clearTimeout(timer);phone.removeEventListener('change',changePhone);container.agoraViewInstance=null};
     await load();
-    // Agora New App 2.46.57 · al entrar por /contactos/<id> en una pestaña nueva la pantalla se monta dos veces: si esta se descarta enseguida, devuelve la ficha pendiente a la siguiente.
+    // Agora New App 2.46.59 · al entrar por /contactos/<id> en una pestaña nueva la pantalla se monta dos veces: si esta se descarta enseguida, devuelve la ficha pendiente a la siguiente.
     if(workspace.pendingContact&&active()){const id=workspace.pendingContact,desde=Date.now(),soltar=container.agoraLiveDispose;workspace.pendingContact=null;container.agoraLiveDispose=()=>{soltar();if(Date.now()-desde<4000&&!workspace.pendingContact)workspace.pendingContact=id};open(id)}
   }
 

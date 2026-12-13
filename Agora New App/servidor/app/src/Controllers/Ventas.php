@@ -167,6 +167,16 @@ final class Ventas {
   $mio=(new \Agora\Services\UserLinks($this->db))->forUser((int)$this->auth->tenant,['id'=>$this->auth->user['id'],'email'=>$this->auth->user['email']])['id']??null;
   if(!$mio||(($o['assignedTo']??null)!==$mio&&!(($o['status']??null)==='open'&&($contacto['assignedTo']??null)===$mio)))Http::fail('Esa oportunidad no está asignada a ti.',403);
  }
+ private function puedeRenombrarContacto(array $ct,?string $yo=null):bool{
+  if(empty($ct['id']))return false;
+  $tenant=(int)$this->auth->tenant;$user=$this->auth->user;
+  if(in_array('contactos',\Agora\Security\Modulos::deAgencia($this->db,$tenant),true))return false;
+  if(!in_array($user['role'],['MASTER','SUPERADMIN'],true)
+   &&!(\Agora\Security\Modulos::de($this->db,$user,$tenant)['contactos']['editar']??false))return false;
+  if(!$this->auth->assignedOnly())return true;
+  $yo??=(new \Agora\Services\UserLinks($this->db))->forUser($tenant,$user)['id']??null;
+  return $yo!==null&&($ct['assignedTo']??null)===$yo;
+ }
  private function registraComoVendedor():bool{
   return \Agora\Security\Modulos::cierrePropio($this->auth->user,$this->auth->assignedOnly());
  }
@@ -182,7 +192,7 @@ final class Ventas {
   $op=['id'=>$opId,'name'=>(string)($o['name']??''),'contactId'=>$cid,'contactName'=>$nombre!==''?$nombre:(string)($o['contact']['name']??''),'monetaryValue'=>$o['monetaryValue']??0,'status'=>(string)($o['status']??''),'ownerId'=>$owner,'enCuenta'=>true];
   $contacto=$ct?['id'=>$cid,'name'=>$nombre,'firstName'=>$ct['firstName']??'','lastName'=>$ct['lastName']??'','email'=>$ct['email']??'','phone'=>$ct['phone']??'','address1'=>$ct['address1']??'','city'=>$ct['city']??'','companyName'=>$ct['companyName']??'','documento'=>'']:null;
   $catalogo=$this->db->setting($t,'catalogo.productos',['rubros'=>[],'productos'=>[]]);
-  return ['oportunidad'=>$op,'contacto'=>$contacto,'venta'=>$venta,'enCuenta'=>true,'catalogo'=>['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]],
+  return ['oportunidad'=>$op,'contacto'=>$contacto,'venta'=>$venta,'enCuenta'=>true,'puedeRenombrarContacto'=>$this->puedeRenombrarContacto($ct),'catalogo'=>['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]],
    'perfil'=>$this->db->setting($t,'cuenta.perfil',null),'vendedores'=>$this->vendedores(),'yo'=>(int)$this->auth->user['id'],'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()&&!$this->auth->assignedOnly()];
  }
  private function crearCuenta(array $b,string $opId):array{
@@ -226,8 +236,20 @@ final class Ventas {
    $this->auth->audit('venta.ganada','ventas',$id,['oportunidad'=>$opId,'contacto'=>$ctId,'enCuenta'=>true,'producto'=>$venta['producto'],'monto'=>$venta['monto'],'moneda'=>$venta['moneda'],'cobro'=>$venta['cobro'],'cobros'=>count($venta['plan'])]);
    return ['ok'=>true,'venta'=>$venta];
   });
-  // 3. El contacto de la cuenta recibe el correo o el teléfono si no los tenía (no se reemplaza nada).
-  if($ct&&($aviso=\Agora\Core\MotorMobile::completarContacto($this->db,$this->auth->config,$t,$ct,$v['datos']['cliente'])))$out['aviso']=$aviso;
+  $cliente=$v['datos']['cliente'];
+  $renombrar=($b['actualizarNombreContacto']??false)===true;
+  $permitido=!$renombrar||$this->puedeRenombrarContacto($ct,$yo);
+  // Completa datos faltantes solo si el cliente de la venta es el mismo contacto.
+  if($permitido&&($b['actualizarNombreContacto']??null)!==false
+   &&($aviso=\Agora\Core\MotorMobile::completarContacto($this->db,$this->auth->config,$t,$ct,$cliente)))$out['aviso']=$aviso;
+  if($renombrar&&$permitido){
+   require_once dirname(__DIR__,3).'/motor/src/ContactProfile.php';
+   $nombre=preg_replace('/\s+/u',' ',$cliente['nombre']);
+   if(preg_replace('/\s+/u',' ',\ContactProfile::nombre($ct))!==$nombre){
+    try{$out['contactoActualizado']=\Agora\Core\MotorMobile::renombrarContactoVenta($this->db,$this->auth->config,$t,$ct,$nombre);}
+    catch(\Throwable){$out['aviso']='Venta registrada. La cuenta no confirmó el cambio de nombre. Revisa la ficha del contacto.';}
+   }
+  }elseif($renombrar)$out['aviso']='Venta registrada. Tu acceso no permite cambiar el nombre en esta ficha.';
   return $out;
  }
 
@@ -443,7 +465,7 @@ final class Ventas {
    'datos'=>['cliente'=>$cliente,'documento'=>$cliente['documento'],'correo'=>$cliente['correo'],'telefono'=>$cliente['telefono'],
     'productoId'=>$pid,'producto'=>(string)$prod['nombre'],'codigo'=>(string)($prod['codigo']??''),'rubro'=>$rubro,'cantidad'=>$cantidad,
     'monto'=>$monto,'moneda'=>$moneda,'cobro'=>$cobro,'frecuencia'=>$frecuencia,'cuotas'=>$cuotas,'fechaInicio'=>$inicio,'diaCobro'=>$diaCobro,
-    'vendedorId'=>$vid?:null,'vendedor'=>($vid===0&&$antes)?$vendedorTexto:$this->nombreDe($vid),'notas'=>Http::text($b,'notas',2000,false),'customFields'=>$custom]];
+    'vendedorId'=>$vid?:null,'vendedor'=>($vid===0&&$antes)?$vendedorTexto:$this->nombreDe($vid),'notas'=>Http::text($b,'notas',2000,false),'observacionesConvenio'=>Http::text($b+['observacionesConvenio'=>$antes['observacionesConvenio']??''],'observacionesConvenio',500,false),'customFields'=>$custom]];
  }
 
  /**

@@ -73,13 +73,13 @@ limpiar();sup=C('supervisor.asocim@agora.test',P)
 ok(sup.call('workspace/metricas/catalogo')[1].get('puedeEditar') is True,'supervisión sí puede crear (decisión: solo administración)')
 # ---- fórmulas y variables (administración)
 limpiar();adm=C('admin.asocim@agora.test',P)
-for _ in range(3):  # 2.46.57 · varias pasadas: las que dejó una corrida cortada se usan entre sí
+for _ in range(3):  # 2.46.59 · varias pasadas: las que dejó una corrida cortada se usan entre sí
     for f in adm.call('workspace/formulas')[1].get('formulas',[]):
         if f['nombre'].startswith('Prueba '):adm.call('workspace/formulas','DELETE',{'id':f['id']})
 ok(adm.call('workspace/variables','PUT',{'nombre':'Prueba sueldo','valor':500,'unidad':'dinero'})[0]==200,'variable con valor general')
 ok(adm.call('workspace/variables','PUT',{'nombre':'Prueba sueldo','valor':600,'unidad':'dinero','periodo':'2026-11'})[0]==200,'la misma variable con otro valor para noviembre')
 ok(adm.call('workspace/variables','PUT',{'nombre':'Prueba sueldo','valor':1,'unidad':'porcentaje','periodo':'2026-10'})[0]==409,'una variable no cambia de tipo entre meses')
-# 2.46.57 · costos fijos de noviembre propios de la prueba (antes dependía de lo que dejaba otra); se restauran al terminar
+# 2.46.59 · costos fijos de noviembre propios de la prueba (antes dependía de lo que dejaba otra); se restauran al terminar
 def _costos_nov(c):
     import atexit
     st,g=c.call('workspace/board-month?period=2026-11');antes=(g or {}).get('settings') or {}

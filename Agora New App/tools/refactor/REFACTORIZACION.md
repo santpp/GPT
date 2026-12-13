@@ -108,7 +108,7 @@ Cómo repetirlo: `scratchpad/qa/regresion.sh <pruebas…>` (11 s y `delete from 
 `CHROMIUM_PATH=/opt/pw-browsers/chromium` para las que lo piden). Para comparar con el original, copiarlo encima de
 `public_html/assets/agora-app.js`, correr y después `python3 tools/unir-app.py` (el `--check` avisa si quedó el viejo).
 
-## Pruebas al día y arreglos (2.46.57, 13 dic 2026)
+## Pruebas al día y arreglos (2.46.59, 13 dic 2026)
 
 Pedido del usuario: «Arregla tus pruebas. Arregla lo que no sirve (usa imports si ves necesario)». Se corrió cada prueba
 aislada y, por cada falla, se buscó si era del producto o de la prueba.
@@ -153,6 +153,10 @@ chat (por el cambio del aviso de Atenea con un navegador automatizado), quedaron
 `fixes-2210` buscaba «Asignar» en toda la página y no solo en la cabecera, y `widgets-p7` no ponía meta al mes en curso (el
 Inicio siempre avisa del mes en curso).
 
+Al unir la rama con las 2.46.57 y 2.46.58 del colega (piloto de chat y venta ganada, enlace de firma al flujo) lo de esta
+sesión pasó a 2.46.59 y se repitió la corrida completa: 125 pruebas (las 123 y sus dos nuevas) en verde; solo `fixes-2349`
+buscaba el texto exacto de una línea que el colega reescribió.
+
 ## Lo que no funcionó (y por qué)
 
 1. **Módulos ES directos (`--modulos`).** Pasan la revisión estática (0 nombres sin definir), pero en el navegador la app no
@@ -181,7 +185,7 @@ Inicio siempre avisa del mes en curso).
 
 ## Lo que falta
 
-- **Paso 2 · importaciones (en pausa desde 2.46.57, ver arriba).** Deshacer los círculos (sacar del núcleo las tablas que nombran pantallas de los módulos, p. ej.
+- **Paso 2 · importaciones (en pausa desde 2.46.59, ver arriba).** Deshacer los círculos (sacar del núcleo las tablas que nombran pantallas de los módulos, p. ej.
   `MODS` y el router), pasar a `import`/`export` con los setters del estado compartido (34 variables) y cargar como módulo.
   Entonces `unir-app.py` deja de hacer falta.
 - **Partir el núcleo** (más de 4.000 líneas) en utilidades, sesión, menús y router.

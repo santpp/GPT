@@ -31,7 +31,7 @@ def entrar(br,u,w=1280,h=800,periodo=None):
     pg.errs=[];pg.on('pageerror',lambda e:pg.errs.append(str(e)))
     pg.goto(B+'/entrar');pg.wait_for_timeout(1200)
     pg.locator('input').first.fill(u);pg.locator('input[type=password]').fill(P);pg.keyboard.press('Enter');pg.wait_for_timeout(3000)
-    if periodo:pg.evaluate("p=>localStorage.setItem('agora_periodo',JSON.stringify(p))",periodo)  # 2.46.57 · mes fijo para pruebas que dependen del reporte de noviembre
+    if periodo:pg.evaluate("p=>localStorage.setItem('agora_periodo',JSON.stringify(p))",periodo)  # 2.46.59 · mes fijo para pruebas que dependen del reporte de noviembre
     return pg
 def abrir_ed(pg):
     """2.18.0: los widgets se editan desde «Editar Dashboard» del módulo."""
@@ -41,12 +41,12 @@ def abrir_ed(pg):
 def limpiar_datos():
     limpiar();a=C('admin.asocim@agora.test')
     for m in ('ventas','comercial'):a.call(f'workspace/tableros?modulo={m}','DELETE',{'modulo':m})
-    for _ in range(3):  # 2.46.57 · también las «Prueba …» que deja otra prueba cortada a mitad; varias pasadas por las que se usan entre sí
+    for _ in range(3):  # 2.46.59 · también las «Prueba …» que deja otra prueba cortada a mitad; varias pasadas por las que se usan entre sí
         for f in a.call('workspace/formulas')[1].get('formulas',[]):
             if f['nombre'].startswith('Prueba '):a.call('workspace/formulas','DELETE',{'id':f['id']})
     return a
 adm=limpiar_datos()
-# 2.46.57 · costos fijos de noviembre propios de la prueba (antes dependía de lo que dejaba otra); se restauran al terminar
+# 2.46.59 · costos fijos de noviembre propios de la prueba (antes dependía de lo que dejaba otra); se restauran al terminar
 def _costos_nov(c):
     import atexit
     st,g=c.call('workspace/board-month?period=2026-11');antes=(g or {}).get('settings') or {}

@@ -2,7 +2,7 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
 declare(strict_types=1);
 namespace Agora\Controllers;
-use Agora\Core\{DB,Http};use Agora\Security\Auth;use Agora\Services\{Records,Pdf,ConvenioPdf,IesoPdf,StreamingNetPdf,Plantillas};
+use Agora\Core\{DB,Http};use Agora\Security\Auth;use Agora\Services\{Records,Pdf,ConvenioPdf,IesoPdf,StreamingNetPdf,Plantillas,FlujoFirma};
 /**
  * Convenios de pago. 2.36.0 · Contratos dentro de Ágora con el motor de ASOCIM (reglas de cálculo, PDF con su diseño,
  * firma del cliente en tres lugares y firma y sello del jefe de ventas). Los convenios anteriores (sin «formato»)
@@ -52,7 +52,14 @@ final class Contracts {
   if(isset($b['venta'])&&is_string($b['venta'])&&preg_match('/^[A-Za-z0-9_-]{6,64}$/D',$b['venta']))$d['venta']=$b['venta'];
   $this->r->save('contract',$uid,$d,$client['nombre'].' '.$client['correo'],'BORRADOR');$this->auth->audit('convenio.crear','contrato',$uid,['venta'=>$d['venta']??null]);return ['uid'=>$uid];}
  public function mutate(string $id,string $action,array $b):array{
-  $this->auth->write();$row=$this->r->get('contract',$id,true);$d=$this->r->payload($row);unset($d['version']);
+  $this->auth->write();
+  $lock='agora-firma:'.$this->auth->tenant.':'.$id;
+  if(!(int)($this->db->one('SELECT GET_LOCK(?,0) AS ok',[$lock])['ok']??0))Http::fail('Ya se está procesando este documento.',409);
+  try{return $this->mutar($id,$action,$b);}
+  finally{$this->db->one('SELECT RELEASE_LOCK(?) AS ok',[$lock]);}
+ }
+ private function mutar(string $id,string $action,array $b):array{
+  $row=$this->r->get('contract',$id,true);$d=$this->r->payload($row);unset($d['version']);
   if($action==='cliente'){if($d['estado']!=='BORRADOR')Http::fail('Solo puedes editar un borrador.',409);$d['cliente']=self::cliente($b)+array_intersect_key($d['cliente'],['contact_id'=>1]);}
   elseif($action==='editar'){if($d['estado']==='FIRMADO')return $this->editarPosfirma($id,$d,$b);if($d['estado']!=='BORRADOR')$d['contractVersion']++;
    if(self::streamingNet($d))$d['streamingnet']=self::datosStreamingNet(array_replace($d['streamingnet'],$b));
@@ -61,12 +68,22 @@ final class Contracts {
   elseif($action==='delete'){if($d['estado']!=='BORRADOR')Http::fail('Solo puedes eliminar borradores.',409);$this->r->delete('contract',$id);return ['ok'=>true];}
   elseif(in_array($action,['enviar','enlace'],true)){
    if(!in_array($d['estado'],['BORRADOR','ENVIADO']))Http::fail('Estado incompatible para generar enlace.',409);
+   $tenant=(int)$this->auth->tenant;$flujo=new FlujoFirma($this->db,$this->auth);
+   $automatico=$flujo->activo($tenant);
+   if($action==='enviar'&&$automatico&&$d['estado']==='ENVIADO')Http::fail('Ya se preparó un enlace. Abre el documento para consultar el envío o generar otro enlace.',409);
+   unset($d['ultimoFlujoFirma']);
+   if($automatico)$d['ultimoFlujoFirma']=['estado'=>'incierto','motivo'=>'La solicitud todavía no tiene confirmación.'];
    // 2.36.0 · Al enviar se fijan quién lo envía (va en «POR ASOCIM C.A») y la fecha del cierre (Maracay, hora de Caracas).
    if($d['estado']==='BORRADOR'||!isset($d['envio']))$d['envio']=['staff'=>(string)($this->auth->user['name']??''),'fecha'=>(new \DateTimeImmutable('now',new \DateTimeZone('America/Caracas')))->format('Y-m-d')];
    // Las versiones ya enviadas conservan el contenido y la huella de su PDF original.
    if(self::asocim($d)&&$d['estado']==='BORRADOR')$d['observacionesEnPdf']=true;
-   $d['estado']='ENVIADO';$this->revoke($id);$token=bin2hex(random_bytes(32));$expires=gmdate('Y-m-d H:i:s',time()+7*86400);
-   $this->db->run('INSERT INTO agora_signatures(token_hash,tenant_id,contract_uid,contract_version,document_hash,expires_at) VALUES(?,?,?,?,?,?)',[hash('sha256',$token),$this->auth->tenant,$id,$d['contractVersion'],self::huella($d),$expires]);$this->r->save('contract',$id,$d,$d['cliente']['nombre'].' '.$d['cliente']['correo'],$d['estado']);
+   $d['estado']='ENVIADO';$token=bin2hex(random_bytes(32));$hash=hash('sha256',$token);$expires=gmdate('Y-m-d H:i:s',time()+7*86400);
+   $this->db->transaction(function()use($id,$row,$tenant,$d,$hash,$expires){
+    $this->revoke($id);
+    $this->db->run('INSERT INTO agora_signatures(token_hash,tenant_id,contract_uid,contract_version,document_hash,expires_at) VALUES(?,?,?,?,?,?)',
+     [$hash,$tenant,$id,$d['contractVersion'],self::huella($d),$expires]);
+    $this->r->save('contract',$id,$d,$d['cliente']['nombre'].' '.$d['cliente']['correo'],$d['estado'],'',null,(int)$row['version']);
+   });
    // 2.20.0 · El enlace se envía por correo al cliente, desde la propia subcuenta (respaldo: Correo de Ágora). Si no sale, queda para compartirlo a mano.
    $enlace=$this->auth->config['app_url'].'/firmar.html#'.$token;
    $empresa=(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[$this->auth->tenant])['name']??'Tu asesor');$cli=$d['cliente'];$vence=date('d/m/Y',strtotime($expires.' UTC'));$ob=self::esContrato($d)?'contrato':'convenio'; // 2.38.0 · IESO es «contrato»
@@ -74,9 +91,18 @@ final class Contracts {
     "Tu $ob con $empresa para firmar","Tu $ob está listo",'Hola '.trim(explode(' ',(string)$cli['nombre'])[0]).". $empresa te envió el $ob para que lo revises y lo firmes en línea, desde el teléfono o la computadora.",
     ["Revisar y firmar el $ob",$enlace],"El enlace es personal y vence el $vence. Si no esperabas este correo, ignóralo.","Hola. $empresa te envió el $ob para revisarlo y firmarlo: $enlace (vence el $vence).");
    $d['ultimoEnvio']=['fecha'=>gmdate('c'),'correo'=>$cli['correo'],'enviado'=>$envio['enviado'],'via'=>$envio['via']??null,'motivo'=>$envio['motivo']??null];
-   $this->r->save('contract',$id,$d,$d['cliente']['nombre'].' '.$d['cliente']['correo'],$d['estado']);
+   $resultado=$automatico?$flujo->solicitar($tenant,$d,$enlace,$expires,$hash,$ob):null;
+   $this->db->transaction(function()use($id,$d,$resultado){
+    $actual=$this->r->payload($this->r->get('contract',$id,true));
+    if($actual['estado']!=='ENVIADO'||$actual['contractVersion']!==$d['contractVersion'])return;
+    unset($actual['version']);
+    $actual['ultimoEnvio']=$d['ultimoEnvio'];
+    if($resultado)$actual['ultimoFlujoFirma']=$resultado;
+    $this->r->save('contract',$id,$actual,$actual['cliente']['nombre'].' '.$actual['cliente']['correo'],$actual['estado']);
+   });
+   if($resultado)$this->auth->audit('convenio.flujo_firma','contrato',$id,['estado'=>$resultado['estado']]);
    $this->auth->audit($envio['enviado']?'convenio.correo':'convenio.correo_fallido','contrato',$id,['via'=>$envio['via']??null]);
-   return ['enlace'=>$enlace,'vence'=>$expires,'delivery'=>$envio['enviado']?'correo':'manual','correo'=>$cli['correo'],'via'=>$envio['via']??null,
+   return ['enlace'=>$enlace,'vence'=>$expires,'flujoFirma'=>$resultado,'delivery'=>$envio['enviado']?'correo':'manual','correo'=>$cli['correo'],'via'=>$envio['via']??null,
     'message'=>$envio['enviado']?'Se envió el enlace a '.$cli['correo'].'.':'No se pudo enviar el correo: '.($envio['motivo']??'').' Comparte el enlace por otra vía.'];
   }else Http::fail('Acción desconocida.',404);
   $this->r->save('contract',$id,$d,$d['cliente']['nombre'].' '.$d['cliente']['correo'],$d['estado']);return ['ok'=>true,'version'=>$d['contractVersion']];

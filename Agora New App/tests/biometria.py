@@ -96,7 +96,7 @@ try:
             tt=pg.inner_text('.tour-card h3');vistos.append(tt)
             if tt in ('Acceso biométrico','Tu cuenta'):break
             pg.click('.tour-sig');pg.wait_for_timeout(1000)
-        # 2.46.57 · en el teléfono el tutorial termina en «Tú» (el acceso biométrico vive en Tú → Opciones; lo ofrece la ventana al entrar)
+        # 2.46.59 · en el teléfono el tutorial termina en «Tú» (el acceso biométrico vive en Tú → Opciones; lo ofrece la ventana al entrar)
         ok(vistos and vistos[-1]=='Tu cuenta' and pg.locator('.tour-card').count()==1 and 'Opciones' in pg.inner_text('.tour-card') and 'acceso biométrico' in pg.inner_text('.tour-card'),f'teléfono: el tutorial termina señalando «Tú», donde están el acceso biométrico y los avisos ({vistos[-3:]})')
         pg.keyboard.press('Escape');pg.wait_for_timeout(400)
         pg.screenshot(path=SHOT+'/bio-tutorial.png')

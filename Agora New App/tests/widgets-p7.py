@@ -16,7 +16,7 @@ def limpieza():
     sql("delete from agora_widget_plantillas where nombre like 'Prueba %'")
 limpieza()
 limpiar();adm=C('admin.asocim@agora.test');ws=adm.ws
-# 2.46.57 · el aviso de «Avance» necesita una meta en noviembre (la base de pruebas no la trae): meta alta → avance «Bajo»; se restaura al salir
+# 2.46.59 · el aviso de «Avance» necesita una meta en noviembre (la base de pruebas no la trae): meta alta → avance «Bajo»; se restaura al salir
 import atexit as _ax
 _ax.register(limpieza)  # también si una comprobación falla a mitad (las fórmulas de la plantilla quedaban y confundían a widgets-ui)
 _st,_g=adm.call('workspace/board-month?period=2026-11');_antes=(_g or {}).get('settings') or {}

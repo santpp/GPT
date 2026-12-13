@@ -47,7 +47,7 @@ with sync_playwright() as p:
         pg.goto(B+'/agencia/control');pg.wait_for_selector('#agency-correo:not([hidden])',timeout=15000)
         ok('Correo de Ágora' in pg.inner_text('#agency-correo'),'el dueño ve «Correo de Ágora» en la agencia')
         pg.click('[data-correo-editar]');pg.wait_for_selector('.modal select[name=conn]')
-        pg.select_option('.modal select[name=conn]',pg.eval_on_selector(".modal select[name=conn]","s=>[...s.options].find(o=>o.textContent.startsWith('ASOCIM')).value"));pg.click('.modal [type=submit]');pg.wait_for_timeout(2500)  # 2.46.57 · la subcuenta conectada, no un número fijo;pg.wait_for_timeout(2500)
+        pg.select_option('.modal select[name=conn]',pg.eval_on_selector(".modal select[name=conn]","s=>[...s.options].find(o=>o.textContent.startsWith('ASOCIM')).value"));pg.click('.modal [type=submit]');pg.wait_for_timeout(2500)  # 2.46.59 · la subcuenta conectada, no un número fijo;pg.wait_for_timeout(2500)
         ok('Sale por' in pg.inner_text('#agency-correo') and 'ASOCIM' in pg.inner_text('#agency-correo'),'elige la subcuenta que envía y queda a la vista')
         pg.click('[data-correo-probar]');pg.wait_for_timeout(2500)
         ok('Prueba enviada' in pg.inner_text('body'),'«Probar envío» confirma la prueba')

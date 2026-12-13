@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
-"""Agora New App 2.46.57 · Arreglos que salieron al poner en verde la regresión después de la refactorización:
+"""Agora New App 2.46.59 · Arreglos que salieron al poner en verde la regresión después de la refactorización:
 1. Con un navegador automatizado no se abren solas las ventanas de avisos, acceso biométrico ni instalar (como el tutorial).
 2. Las cifras del Inicio y el Dashboard piden el Dashboard con los mismos datos: una sola consulta a la cuenta.
 3. «Editar Dashboard» va siempre dentro de los botones del módulo, después de «Descargar» (antes dependía de cuál llegaba primero).
@@ -9,7 +9,7 @@
 6. /contactos/<id> en una pestaña nueva abre la ficha (antes la primera pantalla, que se descarta, se llevaba la ficha).
 7. «Entraron hoy» ya no suma los contactos creados desde Ágora en días anteriores (salían los de ayer).
 8. Al guardar costos o metas de un mes, las fórmulas y widgets de ese mes los ven al momento (antes, hasta 10 min después).
-Requiere la API local en :8090 y la cuenta simulada. Uso: python3 tests/fixes-24657.py"""
+Requiere la API local en :8090 y la cuenta simulada. Uso: python3 tests/fixes-24659.py"""
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
 from playwright.sync_api import sync_playwright
@@ -18,7 +18,7 @@ def _sql(q):return subprocess.run(['mysql','--socket=/tmp/mdb/run/mysql.sock','a
 # 7 · «Entraron hoy» y los creados desde Ágora
 limpiar();adm=C('admin.asocim@agora.test');cid=adm.ws;guardado=_sql("select value from app_state where name='creados:1'")
 ayer=(_dt.datetime.utcnow()-_dt.timedelta(days=2)).strftime('%Y-%m-%dT%H:%M:%SZ');ahora=int(__import__('time').time())
-_sql("replace into app_state(name,value) values('creados:1','"+json.dumps([{'id':'zz-ayer-24657','name':'Creado Anteayer','email':None,'phone':None,'assignedTo':None,'dateAdded':ayer,'tags':[],'_t':ahora}])+"')")
+_sql("replace into app_state(name,value) values('creados:1','"+json.dumps([{'id':'zz-ayer-24659','name':'Creado Anteayer','email':None,'phone':None,'assignedTo':None,'dateAdded':ayer,'tags':[],'_t':ahora}])+"')")
 try:
     st,d=adm.call(f'workspace/contacts?connectionId={cid}&since=hoy&tz=UTC');hoy={x['name'] for x in d.get('items',[])}
     ok(st==200 and 'Creado Anteayer' not in hoy,f'«Entraron hoy» no suma un contacto creado desde Ágora hace dos días ({st})')
@@ -31,7 +31,7 @@ finally:
 limpiar();st,g=adm.call('workspace/board-month?period=2026-10');antes=(g or {}).get('settings') or {}
 try:
     adm.call('workspace/metricas?periodo=2026-10&ids=mes.costos_fijos')
-    adm.call('workspace/board-month?period=2026-10','POST',{**antes,'costItems':[{'concepto':'Prueba 24657','tipo':'fijo','monto':77},*(antes.get('costItems') or [])],'period':'2026-10'})
+    adm.call('workspace/board-month?period=2026-10','POST',{**antes,'costItems':[{'concepto':'Prueba 24659','tipo':'fijo','monto':77},*(antes.get('costItems') or [])],'period':'2026-10'})
     v=adm.call('workspace/metricas?periodo=2026-10&ids=mes.costos_fijos')[1]['valores']['mes.costos_fijos']['valor']
     ok(v is not None and v>=77,f'los costos fijos guardados se ven al momento en las métricas de ese mes ({v})')
 finally:

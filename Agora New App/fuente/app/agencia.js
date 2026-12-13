@@ -745,7 +745,7 @@ function arpEsqueleto(root) {
   });
   // Entrada escalonada de los bloques, igual que las tarjetas de la agencia.
   // Solo en la primera carga de la pantalla: las actualizaciones automáticas no vuelven a animar.
-  // 2.46.57 · El escalón sale del lugar del bloque en la pantalla, no de la tanda en que apareció (antes cambiaba según lo que tardara cada dato).
+  // 2.46.59 · El escalón sale del lugar del bloque en la pantalla, no de la tanda en que apareció (antes cambiaba según lo que tardara cada dato).
   const primera = performance.now() - ARP_T < 1800;
   const todos = [...root.querySelectorAll('.micro, .hero, .panel, .board-column, .integration-card, .live-inbox-layout > section, .records-layout > *')];
   todos.forEach((el, i) => {

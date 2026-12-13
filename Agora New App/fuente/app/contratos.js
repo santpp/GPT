@@ -164,10 +164,11 @@ async function contactoParaConvenio(c) {
     2.38.3 · Pregunta «¿Enviar el convenio/contrato?» y, si sí, el formulario va en una ventana que lo crea y lo envía de una vez. */
 function convenioDesdeVenta(b, venta) {
   if (!moduleAllowed('convenios') || !puedeMod('convenios', 'crear') || !can('editar') || !plContrato()) return;
-  const obj = esIeso() || esStreamingNet() ? 'contrato' : 'convenio', nombre = b?.cliente?.nombre || 'el cliente';
+  const datos = {...b, ...venta};
+  const obj = esIeso() || esStreamingNet() ? 'contrato' : 'convenio', nombre = datos.cliente?.nombre || 'el cliente';
   setTimeout(() => {
     const m = openModal(modalHead(`¿Enviar el ${obj}?`) + `<p style="margin:0">La venta quedó registrada. ¿Le enviamos ahora el ${obj} a <b>${esc(nombre)}</b> para que lo firme? Sus datos ya van puestos.</p><div class="form-ft"><button class="btn" type="button" data-close>Ahora no</button><button class="btn btn-cta" type="button" data-ok>Sí, ${can('enviar') ? 'enviarlo' : 'prepararlo'}</button></div>`);
-    m.querySelector('[data-ok]').onclick = () => ctVentaModal(b, venta);
+    m.querySelector('[data-ok]').onclick = () => ctVentaModal(datos, venta);
   }, 350);
 }
 window.agoraConvenioVenta = convenioDesdeVenta; // 2.38.3 · la usan las pruebas y cualquier pantalla que registre una venta
@@ -177,7 +178,7 @@ function ctCuerpo(f, c, venta, form) {
   const cliente = {...(c?.id ? {contact_id: String(c.id)} : {}), nombre: nombre.trim(), cedula: cedula.trim(), telefono: telefono.trim(), correo: correo.trim()};
   if (!cliente.nombre || !cliente.cedula) return {error: 'El nombre y la cédula son obligatorios.'};
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cliente.correo)) return {error: 'Escribe un correo válido: por ahí le llega el enlace para firmar.'};
-  const extra = {observaciones: (form.elements.observaciones?.value || f.observaciones || '').trim(), ...(venta ? {venta} : {})};
+  const extra = {observaciones: (form.elements.observaciones?.value ?? f.observaciones ?? '').trim(), ...(venta ? {venta} : {})};
   if (esStreamingNet()) return {body: {cliente, streamingnet: snLeer(form), ...extra}};
   if (esIeso()) { const r = iesoLeer(form); if (r.error) return r; return {body: {cliente, ieso: r.ieso, ...extra}}; }
   const cuota = montoTexto(f.cuota);
@@ -194,16 +195,23 @@ function ctVentaModal(b, venta) {
   const s = nuevoInicial(), f = s.f, c = b.cliente || {}, obj = esIeso() || esStreamingNet() ? 'contrato' : 'convenio', envia = can('enviar');
   const contacto = {id: b.contactoId || null, nombre: c.nombre || '', correo: c.correo || '', telefono: c.telefono || '', cedula: c.documento || ''};
   Object.assign(f, {nombre: contacto.nombre, cedula: contacto.cedula, correo: contacto.correo, telefono: contacto.telefono});
-  if (b.cobro === 'recurrente' && (!b.frecuencia || /mens/i.test(String(b.frecuencia)))) { f.cuota = String(b.monto ?? '').replace('.', ','); if (+b.cuotas >= 1 && +b.cuotas <= 20) f.meses = String(b.cuotas); }
+  const inicio = /^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(b.fechaInicio || '');
+  if (inicio) Object.assign(f, {inicio: inicio[0], anio: inicio[1], mes: String(Number(inicio[2]))});
+  const cuotaMensual = b.cobro === 'recurrente' && (!b.frecuencia || b.frecuencia === 'mensual')
+    && (!b.moneda || b.moneda === 'USD') ? String(b.monto ?? '').replace('.', ',') : '';
+  if (cuotaMensual && (!esIeso() || Number(b.cuotas) === 12)) f.cuota = cuotaMensual;
+  if (cuotaMensual) f.meses = Number(b.cuotas) >= 1 && Number(b.cuotas) <= 20 ? String(b.cuotas) : '';
+  if (plContrato() === 'asocim') f.observaciones = b.observacionesConvenio || '';
+  const aniosInicio = [...new Set([Number(f.anio), ...anios()])].sort((a, b) => a - b);
   const ventaId = String(venta?.id || venta?.uid || '') || null;
   const fld = (k, l, {type = 'text', hint = '', mode = '', ph = ''} = {}) => `<label class="fld">${l}<input name="${k}" type="${type}" value="${esc(f[k])}" ${mode ? `inputmode="${mode}"` : ''} placeholder="${esc(ph)}" autocomplete="off">${hint ? `<small class="hint">${hint}</small>` : ''}</label>`;
   const sel = (k, l, opts) => `<label class="fld">${l}<select name="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(f[k]) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   const viernes = () => `<fieldset class="nv-viernes" data-ctv-viernes ${f.cuotasPorMes === '4' ? '' : 'hidden'}><legend>Viernes del mes</legend><div class="nv-v">${[1, 2, 3, 4, 5].map(n => `<label><input type="checkbox" name="viernes" value="${n}" ${f.viernes.includes(n) ? 'checked' : ''}><span>${['1.º', '2.º', '3.º', '4.º', '5.º'][n - 1]} viernes</span></label>`).join('')}</div><small class="hint">Elige cuatro.</small></fieldset>`;
-  const plan = esStreamingNet() ? snCampos() : esIeso()
+  const plan = esStreamingNet() ? snCampos({direccion: c.direccion, mensualidad: cuotaMensual}) : esIeso()
     ? iesoCampos({plan: f.plan, af: [], cuota: f.cuota, afiliacion: f.afiliacion, inicio: f.inicio})
     : `<p class="h4" style="margin:6px 0 0">Plan de pago</p>
       <div class="grid g2">${fld('cuota', 'Cuota mensual ($)', {mode: 'decimal', ph: '150,00'})}${fld('meses', 'Meses', {type: 'number', mode: 'numeric', ph: '12', hint: 'De 1 a 20 meses.'})}</div>
-      <div class="grid g2">${sel('anio', 'Año de inicio', anios().map(y => [y, y]))}${sel('mes', 'Mes de inicio', MESES.map((m, i) => [i + 1, cap(m)]))}</div>
+      <div class="grid g2">${sel('anio', 'Año de inicio', aniosInicio.map(y => [y, y]))}${sel('mes', 'Mes de inicio', MESES.map((m, i) => [i + 1, cap(m)]))}</div>
       ${sel('cuotasPorMes', 'Cuotas por mes', [['1', '1 cuota (vence el 30)'], ['2', '2 cuotas (15 y 30)'], ['4', '4 cuotas (viernes)']])}${viernes()}
       <div class="grid g2">${fld('inscripcion', 'Valor de la inscripción ($)', {mode: 'decimal', ph: '0'})}${fld('descuento', 'Descuento 1.ª cuota (%)', {mode: 'decimal', ph: '0'})}</div>`;
   const m = openModal(modalHead(tituloContrato(plContrato()), envia ? `Revisa los datos: al terminar le llega al cliente por correo el enlace para firmar.` : 'Revisa los datos: queda como borrador para que alguien con permiso lo envíe.')
@@ -211,7 +219,7 @@ function ctVentaModal(b, venta) {
       <div class="grid g2">${fld('nombre', plContrato() === 'asocim' ? 'Nombre completo del estudiante o representante' : 'Nombre y apellido del titular')}${fld('cedula', esIeso() ? 'C.I.' : 'Cédula', {ph: 'V-12345678'})}</div>
       <div class="grid g2">${fld('correo', 'Correo', {type: 'email', hint: 'Por aquí le llega el enlace para firmar.'})}${fld('telefono', 'Teléfono', {type: 'tel', mode: 'tel', ph: '+58 414 0000000'})}</div>
       ${plan}
-      ${plContrato() === 'asocim' ? observacionesConvenio() : ''}
+      ${plContrato() === 'asocim' ? observacionesConvenio(f.observaciones) : ''}
       <p class="ct-total" data-ctv-total aria-live="polite"></p>
       <p class="fld-err" role="alert"></p>
       <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${envia ? `${icon('send')}Crear y enviar` : `Crear ${obj}`}</button></div>
@@ -244,8 +252,9 @@ function ctVentaModal(b, venta) {
     try {
       const x = await api(`contratos/${uid}/enviar`, {method: 'POST'}); loadContratos(true).catch(() => {});
       closeModal(true);
-      if (x.delivery === 'correo') toast(`${cap(obj)} enviado a ${x.correo}.`);
-      else enlaceModal(`${cap(obj)} listo, sin correo`, x.enlace, x.vence, x.message);
+      const aviso = avisoFlujoFirma(x.flujoFirma);
+      if (x.delivery === 'correo' && (!x.flujoFirma || x.flujoFirma.estado === 'aceptado')) toast(`${cap(obj)} enviado a ${x.correo}.${aviso ? ' ' + aviso : ''}`);
+      else enlaceModal(`${cap(obj)} listo`, x.enlace, x.vence, esc([x.message, aviso].filter(Boolean).join(' ')));
     } catch (x) { closeModal(true); toast(`El ${obj} quedó como borrador: ${x.message}`); go('/contratos/' + uid); }
   };
 }
@@ -484,6 +493,7 @@ V.detalle = {
     if (e === 'ENVIADO') {
       const ue = d.ultimoEnvio; // 2.20.0
       if (ue) enlace += `<p class="src">${ue.enviado ? `Enviado por correo a <b>${esc(ue.correo)}</b> el ${esc(new Date(ue.fecha).toLocaleString('es-VE', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}))}.` : `El último correo no salió: ${esc(ue.motivo || '')}`}</p>`;
+      if (d.ultimoFlujoFirma) enlace += `<p class="src">${esc(avisoFlujoFirma(d.ultimoFlujoFirma))}</p>`;
       enlace += d.enlace
         ? `<div class="secret link mt"><small>Enlace para el cliente. Puedes copiarlo cuando quieras mientras siga vigente.</small><code>${esc(d.enlace)}</code><div class="row"><button class="btn btn-sm btn-tint" type="button" data-copy="${esc(d.enlace)}">${icon('split')}Copiar enlace</button></div></div>`
         : `<p class="src">${d.enlace_guardable ? 'No hay un enlace guardado para mostrar. Genera uno nuevo para compartirlo por otra vía; el anterior dejará de servir.' : 'El servidor no puede guardar el enlace (no puede escribir en la carpeta storage/): se verá solo al generarlo.'}</p>`;
@@ -616,6 +626,11 @@ function corregirCliente(d) {
     catch (x) { busy(b, false); err.textContent = x.message; }
   };
 }
+function avisoFlujoFirma(flujo) {
+  if (!flujo) return '';
+  if (flujo.estado === 'aceptado') return 'La automatización recibió el enlace.';
+  return flujo.motivo ? `Automatización de firma. ${flujo.motivo}` : '';
+}
 function enlaceModal(titulo, enlace, vence, extra = '') {
   const s = openModal(modalHead(esc(titulo), extra) + `<div class="secret link"><small>Enlace para que el cliente firme${vence ? ` · vence el ${esc(fstamp(vence))}` : ''}.</small><code>${esc(enlace)}</code><div class="row"><button class="btn btn-sm btn-cta" type="button" data-copy="${esc(enlace)}">${icon('split')}Copiar enlace</button></div></div><div class="form-ft"><button class="btn" type="button" data-close>Listo</button></div>`);
   return s;
@@ -627,11 +642,11 @@ async function accion(act, d) {
   if (act === 'enviar') return confirmModal('Preparar enlace para el cliente', `Se congela la versión ${int(d.version)}, se genera el documento y <b>${esc(d.cliente.nombre)}</b> tiene este correo de contacto: <b>${esc(d.cliente.correo)}</b>. Revisa el cálculo y el convenio antes de enviar.`, 'Preparar convenio', async () => {
     const r = await api(`contratos/${uid}/enviar`, {method: 'POST'}); await refresh();
     // 2.20.0: el correo sale de verdad; si no se pudo, se dice por qué y queda el enlace para compartirlo.
-    setTimeout(() => enlaceModal(r.delivery === 'correo' ? 'Convenio enviado' : 'Convenio listo, sin correo', r.enlace, r.vence, r.delivery === 'correo' ? `Se envió a ${r.correo}${r.via === 'agora' ? ' (por el Correo de Ágora, porque esta subcuenta no está conectada)' : ''}. Si prefieres, compártelo también por WhatsApp.` : r.message), 200);
+    setTimeout(() => enlaceModal(r.delivery === 'correo' ? 'Convenio enviado' : 'Convenio listo, sin correo', r.enlace, r.vence, esc([r.message, avisoFlujoFirma(r.flujoFirma)].filter(Boolean).join(' '))), 200);
   });
-  if (act === 'enlace') return confirmModal('Enviar un enlace nuevo', 'Se envía por correo un enlace nuevo al cliente. El anterior dejará de servir.', 'Enviar enlace', async () => {
+  if (act === 'enlace') return confirmModal('Enviar un enlace nuevo', 'Se envía un enlace nuevo por correo y por la automatización si está configurada. El anterior dejará de servir.', 'Enviar enlace', async () => {
     const r = await api(`contratos/${uid}/enlace`, {method: 'POST'}); await refresh();
-    setTimeout(() => enlaceModal('Enlace nuevo', r.enlace, r.vence, r.message), 200);
+    setTimeout(() => enlaceModal('Enlace nuevo', r.enlace, r.vence, esc([r.message, avisoFlujoFirma(r.flujoFirma)].filter(Boolean).join(' '))), 200);
   });
   if (act === 'revocar') return confirmModal('Revocar enlace', 'El cliente no podrá firmar con el enlace actual. Para volver a enviarlo, edita el cálculo y crea una versión nueva.', 'Revocar enlace', async () => { await api(`contratos/${uid}/revocar`, {method: 'POST'}); await refresh(); toast('Enlace revocado.'); }, true);
   if (act === 'eliminar') return confirmModal('Eliminar borrador', 'Se borrará el borrador y su historial. No se puede deshacer.', 'Eliminar', async () => { await api(`contratos/${uid}`, {method: 'DELETE'}); delete DATA.detalle[uid]; DATA.contratos = null; toast('Borrador eliminado.'); go('/contratos'); }, true);

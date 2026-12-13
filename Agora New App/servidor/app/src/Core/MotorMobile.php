@@ -346,7 +346,7 @@ final class MotorMobile {
   }catch(\FlowProblem $e){if($e->retryAfter)header('Retry-After: '.$e->retryAfter);Http::fail($e->getMessage(),$e->httpStatus);}
   Http::fail('Acción desconocida.',400);
  }
- private static function conexion(DB $erp,array $config,int $tenant):array{
+ public static function conexion(DB $erp,array $config,int $tenant):array{
   self::instalar($erp,$config);self::arrancar($config);
   $c=\query('SELECT * FROM ghl_connections WHERE id=? AND tenant_id=?',[$tenant,self::AGENCIA])->fetch();
   if(!$c){self::sincronizar($erp,$config,$tenant);$c=\query('SELECT * FROM ghl_connections WHERE id=? AND tenant_id=?',[$tenant,self::AGENCIA])->fetch();}
@@ -419,13 +419,34 @@ final class MotorMobile {
    Http::fail('La cuenta no confirmó los cambios de la oportunidad. Revisa la oportunidad antes de volver a guardar.',424);
   return $op;
  }
+ /** Corrige el nombre con la misma escritura que usa Editar ficha y devuelve la identidad confirmada. */
+ public static function renombrarContactoVenta(DB $erp,array $config,int $tenant,array $ct,string $nombre):array{
+  require_once dirname(__DIR__,3).'/motor/src/ContactActions.php';
+  require_once dirname(__DIR__,3).'/motor/src/ContactProfile.php';
+  $id=(string)$ct['id'];$c=self::conexion($erp,$config,$tenant);$gateway=new \GhlGateway();
+  $r=(new \ContactActions($gateway))->contact($c,$id,['capabilities'=>['editContacts'=>true]],['fields'=>['name'=>$nombre],'requestId'=>bin2hex(random_bytes(16))]);
+  if(isset($r['confirmedName']))$ct=array_replace($ct,$r['confirmedName']);
+  else $ct=$gateway->execute($c,fn(\GhlClient $cl):array=>$cl->contact($id),false,true)['contact']??null;
+  if(!is_array($ct)||($ct['id']??null)!==$id||($ct['locationId']??null)!==$c['location_id']
+    ||\ContactProfile::nombre($ct)!==preg_replace('/\s+/u',' ',$nombre))throw new \RuntimeException('Nombre sin confirmar');
+  $perfil=(new \ContactProfile($gateway))->guardar($c,$id,$ct);
+  (new \Agora\Services\Espejo($erp,$tenant))->contacto($ct);
+  return ['id'=>$id,'name'=>$perfil['name'],'firstName'=>$perfil['firstName'],'lastName'=>$perfil['lastName']];
+ }
  /** Completa en la cuenta el correo o el teléfono del contacto si la cuenta no los tenía. No borra ni reemplaza nada. No interrumpe si falla. */
- public static function completarContacto(DB $erp,array $config,int $tenant,array $ct,array $cliente):?string{
+ public static function completarContacto(DB $erp,array $config,int $tenant,array &$ct,array $cliente):?string{
   $id=(string)($ct['id']??'');if($id==='')return null;$p=[];
   if(empty($ct['email'])&&($cliente['correo']??'')!=='')$p['email']=$cliente['correo'];
   if(empty($ct['phone'])&&($cliente['telefono']??'')!=='')$p['phone']=$cliente['telefono'];
   if(!$p)return null;
-  try{$c=self::conexion($erp,$config,$tenant);$r=(new \GhlGateway())->execute($c,fn(\GhlClient $cl):array=>$cl->updateContact($id,$p),false,true);if(is_array($r['contact']??null))(new \Agora\Services\Espejo($erp,$tenant))->contacto($r['contact']);}
+  try{
+   $c=self::conexion($erp,$config,$tenant);
+   $r=(new \GhlGateway())->execute($c,fn(\GhlClient $cl):array=>$cl->updateContact($id,$p),false,true);
+   if(($r['contact']['id']??null)===$id&&($r['contact']['locationId']??null)===$c['location_id']){
+    $ct=array_replace($ct,$r['contact']);
+    (new \Agora\Services\Espejo($erp,$tenant))->contacto($ct);
+   }
+  }
   catch(\Throwable){return 'Venta registrada. La cuenta no confirmó los datos adicionales del contacto. Revisa su ficha.';}
   return null;
  }

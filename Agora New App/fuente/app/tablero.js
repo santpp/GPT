@@ -647,7 +647,7 @@ const INI_TARJETAS = {
 const INI_DEFECTO = ['sinleer', 'espera', 'opp'];
 /* 2.11.6 · «Hoy» es el día de quien mira, igual que en Mobile: el tablero de la cuenta recibe la zona horaria del dispositivo.
    Sin ella, el servidor contaba «Leads de hoy» con el día en hora universal (de 8 de la noche a 8 de la noche en Venezuela). */
-/* 2.46.57 · Las cifras piden el Dashboard con los mismos datos que la pantalla del Dashboard (incluye «Leads entrantes sin asignar»,
+/* 2.46.59 · Las cifras piden el Dashboard con los mismos datos que la pantalla del Dashboard (incluye «Leads entrantes sin asignar»,
    2.46.34), así diagnostico.js comparte una sola consulta a la cuenta en vez de dos. */
 const dashPedido = (pre = 'workspace/dashboard?') => pre + dashZona('') + '&includeUnassigned=1';
 function dashZona(sep) {
@@ -797,7 +797,7 @@ function tgAplicar(main = document.querySelector('main#app')) {
     else t.style.setProperty('display', 'none', 'important');
   });
   if (!boton) {
-    /* 2.46.57 · Siempre dentro de .acts (la crea si falta, como «Descargar»): si no, el orden de los dos botones dependía de cuál llegaba primero. */
+    /* 2.46.59 · Siempre dentro de .acts (la crea si falta, como «Descargar»): si no, el orden de los dos botones dependía de cuál llegaba primero. */
     const h = main.querySelector('.mod-h');
     let lugar = h?.querySelector(':scope > .acts');
     if (h && !lugar) { lugar = document.createElement('div'); lugar.className = 'acts'; h.append(lugar); }

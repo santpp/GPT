@@ -18,7 +18,8 @@ final class Espejo {
  /** Un contacto tal como lo da la cuenta (ficha completa o fila de una lista). */
  public function contacto(array $c):void{
   $id=$c['id']??null;if(!is_string($id)||!preg_match(self::ID,$id))return;
-  $nombre=self::txt($c['contactName']??$c['name']??null,190)??trim((self::txt($c['firstName']??null,90)??'').' '.(self::txt($c['lastName']??null,90)??''));
+  $nombre=trim((self::txt($c['firstName']??null,90)??'').' '.(self::txt($c['lastName']??null,90)??''));
+  if($nombre==='')$nombre=self::txt($c['name']??$c['fullName']??$c['contactName']??null,190);
   $tags=is_array($c['tags']??null)?array_values(array_filter(array_map(fn($t)=>self::txt($t,100),$c['tags']))):null;
   $this->db->run('INSERT INTO agora_cuenta_contactos(tenant_id,ghl_id,nombre,correo,telefono,asignado_a,etiquetas,creado_en,datos,leido_en) VALUES(?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE nombre=VALUES(nombre),correo=VALUES(correo),telefono=VALUES(telefono),asignado_a=VALUES(asignado_a),etiquetas=VALUES(etiquetas),creado_en=VALUES(creado_en),datos=VALUES(datos),leido_en=VALUES(leido_en)',
    [$this->tenant,$id,$nombre?:'Contacto sin nombre',($e=self::txt($c['email']??null,190))?mb_strtolower($e):null,self::txt($c['phone']??null,60),self::txt($c['assignedTo']??null,80),$tags===null?null:DB::json($tags),self::fecha($c['dateAdded']??null),DB::json($c)]);

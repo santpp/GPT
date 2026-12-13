@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     uid = None
     try:
         page = context.new_page()
-        page.goto(BASE + '/contactos/k1')  # 2.46.57 · ficha directa: con muchos contactos de otras pruebas, k1 no sale en la primera página
+        page.goto(BASE + '/contactos/k1')  # 2.46.59 · ficha directa: con muchos contactos de otras pruebas, k1 no sale en la primera página
         
         h2 = page.locator('.record-header h2')
         expect(h2).to_be_visible()

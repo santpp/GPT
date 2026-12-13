@@ -1293,7 +1293,7 @@ async function avisosTelefono() {
   // 2.34.0 · y los avisos push (teléfono y escritorio). En el ordenador solo se pregunta por los avisos.
   // 2.44.0 · Si no se preguntó nada, la ventana para instalar (ordenador y teléfono); la franja de abajo queda de respaldo en el teléfono.
   try {
-    // 2.46.57 · Como el tutorial: con un navegador automatizado no se pregunta solo por la biometría ni los avisos (tapaba las pruebas)
+    // 2.46.59 · Como el tutorial: con un navegador automatizado no se pregunta solo por la biometría ni los avisos (tapaba las pruebas)
     // salvo agora.avisos.auto. Instalar sigue igual: tiene su propio interruptor (agora.instalar.auto, en instPuede).
     let auto = !navigator.webdriver; if (!auto) { try { auto = localStorage.getItem('agora.avisos.auto') === '1'; } catch { /* modo privado */ } }
     if (!matchMedia('(max-width: 760px)').matches) { if (!auto || !await pushAviso()) instVentana(); return; }
@@ -2659,7 +2659,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.57').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.59').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -3443,7 +3443,7 @@ const VG_PASOS = [['user', 'Cliente'], ['wallet', 'Producto y cobro'], ['edit', 
 async function vgAbrir(oportunidadId, {nueva = false, ventaId = null, desdeGanar = false} = {}) {
   if (!oportunidadId && !ventaId) return;
   const titulo = ventaId ? 'Editar venta' : 'Venta ganada';
-  const s = openModal(modalHead(titulo, ventaId ? 'Cambia lo que haga falta: la oportunidad, el contacto y los cobros se actualizan solos.' : 'Completa los datos una sola vez: se guardan en el contacto, la oportunidad, Ventas, Tareas y Cobros.') +
+  const s = openModal(modalHead(titulo, ventaId ? 'Revisa los datos de la venta y su plan de cobros.' : 'Completa los datos del cliente y del cobro para registrar la venta.') +
     `<div class="vg-cargando" aria-busy="true"><div class="vg-pasos">${VG_PASOS.map(() => '<span class="sk w60"></span>').join('')}</div><div class="bx-grid"><div class="bx"><span class="sk w40"></span><span class="sk w80"></span><span class="sk w60"></span></div><div class="bx"><span class="sk w40"></span><span class="sk w80"></span><span class="sk w60"></span></div></div></div>`, {wide: true, cls: 'modal vg-modal'});
   let guardada = false, ctx, campos;
   // Cerrar sin guardar (X, Esc o "Completar después"): la oportunidad queda "venta por completar".
@@ -3479,6 +3479,8 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
   const c = v?.cliente || {nombre: ct.name || [ct.firstName, ct.lastName].filter(Boolean).join(' ') || op.contactName || '', documento: ct.documento || '', correo: ct.email || '', telefono: ct.phone || '', direccion: [ct.address1, ct.city].filter(Boolean).join(', '), empresa: ct.companyName || ''};
   const valorOp = Number(op.monetaryValue) > 1 ? Number(op.monetaryValue) : 0;
   const ini = v ? {...v, fechaInicio: v.fechaInicio || v.fecha, frecuencia: v.frecuencia || 'mensual', cantidad: v.cantidad || 1} : {cobro: p0?.cobro || 'recurrente', monto: p0 && !(valorOp && !prodPorNombre) ? p0.precio : (valorOp || p0?.precio || ''), moneda: p0?.moneda || ESPACIO?.moneda || 'USD', frecuencia: p0?.frecuencia || perfil.frecuencia || 'mensual', cuotas: p0?.cobro === 'recurrente' ? p0?.duracion : 1, cantidad: 1, fechaInicio: vgHoy(), diaCobro: perfil.diaCobro || '', vendedorId: op.ownerId || ctx.yo, notas: '', fecha: vgHoy()};
+  const puedeRenombrar = !v && ctx.puedeRenombrarContacto === true;
+  const conObservacionesConvenio = plContrato() === 'asocim' && moduleAllowed('convenios') && puedeMod('convenios', 'crear');
   const cf = Object.fromEntries((Array.isArray(v?.customFields) ? v.customFields : []).map(x => [x.clave ?? x.id, x.valor ?? x.value]));   // 2.1.17: también acepta {id,value} de Migración
   const grupos = [...rubros.map(r => [r.nombre, productos.filter(p => p.rubroId === r.id)]), ['Sin rubro', productos.filter(p => !rubros.some(r => r.id === p.rubroId))]].filter(([, l]) => l.length);
   const opcionesProd = grupos.map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(p => `<option value="${esc(p.id)}" ${p.id === p0?.id ? 'selected' : ''}>${esc(p.nombre)}${p.codigo ? ' · ' + esc(p.codigo) : ''}</option>`).join('')}</optgroup>`).join('');
@@ -3493,14 +3495,15 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     <section class="vg-paso-c" data-paso="0">
       <div class="bx-grid">
         <fieldset class="bx"><legend>${icon('user')}Cliente</legend>
-          ${fld('nombre', 'Nombre y apellido', c.nombre, {req: true, ph: 'Como aparecerá en el contacto'})}
+          ${fld('nombre', 'Nombre y apellido', c.nombre, {req: true, ph: 'Nombre del cliente'})}
+          ${puedeRenombrar ? '<label class="fld"><span><input type="checkbox" name="actualizarNombreContacto" checked> Actualizar el nombre en la ficha del contacto</span><small class="vg-ayuda">Desmarca esta opción si los datos de la venta son de un titular o representante distinto.</small></label>' : ''}
           <div class="bx-row">${fld('documento', 'Cédula o RIF', c.documento, {ph: 'V-12345678', max: 40})}${fld('telefono', 'Teléfono', c.telefono, {ph: '+58 414 0000000', max: 40, modo: 'tel'})}</div>
           ${fld('correo', 'Correo', c.correo, {type: 'email', ph: 'nombre@correo.com', max: 254, modo: 'email'})}
         </fieldset>
         <fieldset class="bx"><legend>${icon('home')}Dirección y empresa</legend>
           ${fld('direccion', 'Dirección', c.direccion, {max: 254, ph: 'Calle, ciudad'})}
           ${fld('empresa', 'Empresa', c.empresa, {ph: 'Opcional'})}
-          <p class="bx-help">${ct.id ? `Se toman de la ficha de <b>${esc(ct.name || 'el contacto')}</b>. Lo que cambies aquí se guarda también en la ficha.` : 'Se guardan en la ficha del contacto.'}</p>
+          <p class="bx-help">${ct.id ? `Datos iniciales de la ficha de <b>${esc(ct.name || 'el contacto')}</b>.` : 'Se guardan en la ficha del contacto.'}</p>
         </fieldset>
       </div>
     </section>
@@ -3531,6 +3534,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
           <div class="bx-row"><label class="fld">Vendedor<select name="vendedorId" ${ctx.puedeCambiarVendedor ? '' : 'disabled'}>${sinVend ? `<option value="" selected>${esc(v.vendedor || 'Sin vendedor')} · como vino del Excel</option>` : ''}${vendedores.map(u => `<option value="${esc(u.id)}" ${String(u.id) === String(ini.vendedorId) ? 'selected' : ''}>${esc(u.name)}</option>`).join('') || '<option value="">Tú</option>'}</select>${ctx.puedeCambiarVendedor ? '' : '<small class="vg-ayuda">Es quien tiene la oportunidad.</small>'}</label>
             ${fld('fecha', 'Fecha de la venta', ini.fecha || vgHoy(), {type: 'date', max: 10, req: true})}</div>
           <label class="fld">Notas<textarea name="notas" rows="3" maxlength="2000" placeholder="Acuerdos, condiciones especiales, cómo pagará…">${esc(ini.notas || '')}</textarea></label>
+          ${conObservacionesConvenio ? `<label class="fld">Observación para el convenio<textarea name="observacionesConvenio" rows="3" maxlength="500" placeholder="Opcional. Aparece en el PDF del convenio.">${esc(ini.observacionesConvenio || '')}</textarea></label>` : ''}
         </fieldset>
         <fieldset class="bx"><legend>${icon('split')}Campos de la venta</legend>
           ${campos.length ? `<div class="vg-campos">${campos.map(x => vgCampoHtml(x, cf[x.clave])).join('')}</div>` : `<p class="bx-help">Esta subcuenta no tiene campos propios para ventas.${typeof esAdmin === 'function' && esAdmin() ? ' Puedes crearlos en Ajustes → Campos.' : ''}</p>`}
@@ -3594,6 +3598,11 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     const vend = vendedores.find(u => String(u.id) === val('vendedorId'))?.name || (sinVend ? v.vendedor || 'Sin vendedor' : 'Tú');
     const tareasN = 1 + Math.max(1, pl.filter(x => x.fecha <= new Date(Date.now() + 31 * 864e5).toISOString().slice(0, 10)).length);
     const cambios = [['nombre', 'name', 'nombre'], ['correo', 'email', 'correo'], ['telefono', 'phone', 'teléfono'], ['documento', 'documento', 'documento'], ['direccion', 'address1', 'dirección'], ['empresa', 'companyName', 'empresa']].filter(([k, ck]) => val(k) && val(k) !== String(ct[ck] || '')).map(x => x[2]);
+    const actualizaFicha = f.elements.actualizarNombreContacto?.checked;
+    const cambiosFicha = ctx.enCuenta ? [
+      ...(actualizaFicha && cambios.includes('nombre') ? ['nombre'] : []),
+      ...(actualizaFicha !== false && !ventaId ? [['correo', 'email'], ['teléfono', 'phone']].filter(([k, ck]) => cambios.includes(k) && !ct[ck]).map(([k]) => k) : []),
+    ] : cambios;
     const stock = p && c === 'venta' && p.stock != null ? `${p.stock} → ${Math.max(0, p.stock - (+val('cantidad') || 1) + (v && v.productoId === p.id && v.cobro === 'venta' ? Number(v.cantidad || 0) : 0))}` : '';
     const item = (ic, t, d) => `<li><span class="vg-r-ic" aria-hidden="true">${icon(ic)}</span><div><b>${t}</b><small>${d}</small></div></li>`;
     return `<div class="vg-resumen">
@@ -3601,7 +3610,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
       <div><p class="vg-r-l">Al ${ventaId ? 'guardar' : 'registrar'} se ${ventaId ? 'actualiza' : 'crea'}:</p><ul class="vg-r-lista">
         ${item('receipt', ventaId ? 'La venta' : 'Una venta en Ventas registradas', `${pl.length}${c === 'recurrente' && !q ? '+' : ''} ${pl.length === 1 ? 'cobro' : 'cobros'} · ${c === 'recurrente' && !q ? 'sin fecha de fin' : 'total ' + esc(vgMonto(pl.reduce((t, x) => t + x.monto, 0), mon))}`)}
         ${item('trend', 'La oportunidad', `Queda ganada con valor ${esc(vgMonto(m, mon))} y la marca "Venta registrada".`)}
-        ${item('user', 'El contacto', cambios.length ? `Se actualiza: ${esc(cambios.join(', '))}. Lleva la etiqueta "cliente".` : 'Lleva la etiqueta "cliente" y los campos de la venta.')}
+        ${(!ctx.enCuenta || cambiosFicha.length) ? item('user', 'Ficha del contacto', cambiosFicha.length ? `Se actualiza ${esc(cambiosFicha.join(', '))}.` : 'Lleva la etiqueta "cliente" y los campos de la venta.') : ''}
         ${ventaId ? '' : item('check', 'Tareas de seguimiento', `${tareasN}: dar la bienvenida y ${tareasN - 1 === 1 ? 'el primer cobro' : `los ${tareasN - 1} cobros del próximo mes`}, para ${esc(vend)}.`)}
         ${stock ? item('wallet', 'Existencia del producto', esc(stock)) : ''}
       </ul></div>
@@ -3655,15 +3664,23 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
       vendedorId: val('vendedorId') ? +val('vendedorId') || val('vendedorId') : null, ...(sinVend && !val('vendedorId') ? {vendedor: v.vendedor || ''} : {}), fecha: val('fecha'), notas: val('notas'),
       customFields: campos.map(x => { const el = f.elements.namedItem('cf__' + x.clave); return {clave: x.clave, nombre: x.nombre, valor: el ? (el.type === 'checkbox' ? (el.checked ? 'Sí' : 'No') : String(el.value).trim()) : ''}; }),
     };
+    if (puedeRenombrar) {
+      const actualizar = f.elements.actualizarNombreContacto.checked;
+      if (!actualizar || body.cliente.nombre !== String(ct.name || c.nombre || '').trim()) body.actualizarNombreContacto = actualizar;
+    }
+    if (conObservacionesConvenio) body.observacionesConvenio = val('observacionesConvenio');
     if (ventaId) { body.id = ventaId; body.version = v?.version; }
     const b = f.querySelector('[data-guardar]'); busy(b, true, ventaId ? 'Guardando…' : 'Registrando…');
     try {
       const r = await agoraApi('workspace/ventas', {method: ventaId ? 'PUT' : 'POST', body});
       alGuardar(); delete VG.borrador[op.id]; vgInvalidar();
       closeModal();
-      toast(r.aviso ? r.aviso /* 2.34.9 */ : ventaId ? 'Venta actualizada en todo el sistema.' : `Venta registrada: ${vgMonto(r.venta.monto, r.venta.moneda)}. Ya está en el contacto, Tareas y Ventas.`);
+      toast(r.aviso || (ventaId ? 'Venta actualizada.' : `Venta registrada: ${vgMonto(r.venta.monto, r.venta.moneda)}.${r.contactoActualizado ? ' Nombre actualizado en la ficha.' : ''}`));
       // Para los indicadores (KPI) y cualquier módulo que quiera refrescarse.
       window.dispatchEvent?.(new CustomEvent('agora:venta-ganada', {detail: r.venta}));
+      if (r.contactoActualizado) {
+        window.dispatchEvent(new CustomEvent('agora:venta-contacto-actualizado', {detail: {contact: r.contactoActualizado, connectionId: String(ESPACIO?.id || '')}}));
+      }
       if (!ventaId) convenioDesdeVenta(body, r.venta); // 2.36.0
       window.dispatchEvent?.(new Event('agora:opportunity-edited'));
       vgRefrescar();
@@ -4730,7 +4747,7 @@ function arpEsqueleto(root) {
   });
   // Entrada escalonada de los bloques, igual que las tarjetas de la agencia.
   // Solo en la primera carga de la pantalla: las actualizaciones automáticas no vuelven a animar.
-  // 2.46.57 · El escalón sale del lugar del bloque en la pantalla, no de la tanda en que apareció (antes cambiaba según lo que tardara cada dato).
+  // 2.46.59 · El escalón sale del lugar del bloque en la pantalla, no de la tanda en que apareció (antes cambiaba según lo que tardara cada dato).
   const primera = performance.now() - ARP_T < 1800;
   const todos = [...root.querySelectorAll('.micro, .hero, .panel, .board-column, .integration-card, .live-inbox-layout > section, .records-layout > *')];
   todos.forEach((el, i) => {
@@ -5540,10 +5557,11 @@ async function contactoParaConvenio(c) {
     2.38.3 · Pregunta «¿Enviar el convenio/contrato?» y, si sí, el formulario va en una ventana que lo crea y lo envía de una vez. */
 function convenioDesdeVenta(b, venta) {
   if (!moduleAllowed('convenios') || !puedeMod('convenios', 'crear') || !can('editar') || !plContrato()) return;
-  const obj = esIeso() || esStreamingNet() ? 'contrato' : 'convenio', nombre = b?.cliente?.nombre || 'el cliente';
+  const datos = {...b, ...venta};
+  const obj = esIeso() || esStreamingNet() ? 'contrato' : 'convenio', nombre = datos.cliente?.nombre || 'el cliente';
   setTimeout(() => {
     const m = openModal(modalHead(`¿Enviar el ${obj}?`) + `<p style="margin:0">La venta quedó registrada. ¿Le enviamos ahora el ${obj} a <b>${esc(nombre)}</b> para que lo firme? Sus datos ya van puestos.</p><div class="form-ft"><button class="btn" type="button" data-close>Ahora no</button><button class="btn btn-cta" type="button" data-ok>Sí, ${can('enviar') ? 'enviarlo' : 'prepararlo'}</button></div>`);
-    m.querySelector('[data-ok]').onclick = () => ctVentaModal(b, venta);
+    m.querySelector('[data-ok]').onclick = () => ctVentaModal(datos, venta);
   }, 350);
 }
 window.agoraConvenioVenta = convenioDesdeVenta; // 2.38.3 · la usan las pruebas y cualquier pantalla que registre una venta
@@ -5553,7 +5571,7 @@ function ctCuerpo(f, c, venta, form) {
   const cliente = {...(c?.id ? {contact_id: String(c.id)} : {}), nombre: nombre.trim(), cedula: cedula.trim(), telefono: telefono.trim(), correo: correo.trim()};
   if (!cliente.nombre || !cliente.cedula) return {error: 'El nombre y la cédula son obligatorios.'};
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cliente.correo)) return {error: 'Escribe un correo válido: por ahí le llega el enlace para firmar.'};
-  const extra = {observaciones: (form.elements.observaciones?.value || f.observaciones || '').trim(), ...(venta ? {venta} : {})};
+  const extra = {observaciones: (form.elements.observaciones?.value ?? f.observaciones ?? '').trim(), ...(venta ? {venta} : {})};
   if (esStreamingNet()) return {body: {cliente, streamingnet: snLeer(form), ...extra}};
   if (esIeso()) { const r = iesoLeer(form); if (r.error) return r; return {body: {cliente, ieso: r.ieso, ...extra}}; }
   const cuota = montoTexto(f.cuota);
@@ -5570,16 +5588,23 @@ function ctVentaModal(b, venta) {
   const s = nuevoInicial(), f = s.f, c = b.cliente || {}, obj = esIeso() || esStreamingNet() ? 'contrato' : 'convenio', envia = can('enviar');
   const contacto = {id: b.contactoId || null, nombre: c.nombre || '', correo: c.correo || '', telefono: c.telefono || '', cedula: c.documento || ''};
   Object.assign(f, {nombre: contacto.nombre, cedula: contacto.cedula, correo: contacto.correo, telefono: contacto.telefono});
-  if (b.cobro === 'recurrente' && (!b.frecuencia || /mens/i.test(String(b.frecuencia)))) { f.cuota = String(b.monto ?? '').replace('.', ','); if (+b.cuotas >= 1 && +b.cuotas <= 20) f.meses = String(b.cuotas); }
+  const inicio = /^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(b.fechaInicio || '');
+  if (inicio) Object.assign(f, {inicio: inicio[0], anio: inicio[1], mes: String(Number(inicio[2]))});
+  const cuotaMensual = b.cobro === 'recurrente' && (!b.frecuencia || b.frecuencia === 'mensual')
+    && (!b.moneda || b.moneda === 'USD') ? String(b.monto ?? '').replace('.', ',') : '';
+  if (cuotaMensual && (!esIeso() || Number(b.cuotas) === 12)) f.cuota = cuotaMensual;
+  if (cuotaMensual) f.meses = Number(b.cuotas) >= 1 && Number(b.cuotas) <= 20 ? String(b.cuotas) : '';
+  if (plContrato() === 'asocim') f.observaciones = b.observacionesConvenio || '';
+  const aniosInicio = [...new Set([Number(f.anio), ...anios()])].sort((a, b) => a - b);
   const ventaId = String(venta?.id || venta?.uid || '') || null;
   const fld = (k, l, {type = 'text', hint = '', mode = '', ph = ''} = {}) => `<label class="fld">${l}<input name="${k}" type="${type}" value="${esc(f[k])}" ${mode ? `inputmode="${mode}"` : ''} placeholder="${esc(ph)}" autocomplete="off">${hint ? `<small class="hint">${hint}</small>` : ''}</label>`;
   const sel = (k, l, opts) => `<label class="fld">${l}<select name="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(f[k]) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   const viernes = () => `<fieldset class="nv-viernes" data-ctv-viernes ${f.cuotasPorMes === '4' ? '' : 'hidden'}><legend>Viernes del mes</legend><div class="nv-v">${[1, 2, 3, 4, 5].map(n => `<label><input type="checkbox" name="viernes" value="${n}" ${f.viernes.includes(n) ? 'checked' : ''}><span>${['1.º', '2.º', '3.º', '4.º', '5.º'][n - 1]} viernes</span></label>`).join('')}</div><small class="hint">Elige cuatro.</small></fieldset>`;
-  const plan = esStreamingNet() ? snCampos() : esIeso()
+  const plan = esStreamingNet() ? snCampos({direccion: c.direccion, mensualidad: cuotaMensual}) : esIeso()
     ? iesoCampos({plan: f.plan, af: [], cuota: f.cuota, afiliacion: f.afiliacion, inicio: f.inicio})
     : `<p class="h4" style="margin:6px 0 0">Plan de pago</p>
       <div class="grid g2">${fld('cuota', 'Cuota mensual ($)', {mode: 'decimal', ph: '150,00'})}${fld('meses', 'Meses', {type: 'number', mode: 'numeric', ph: '12', hint: 'De 1 a 20 meses.'})}</div>
-      <div class="grid g2">${sel('anio', 'Año de inicio', anios().map(y => [y, y]))}${sel('mes', 'Mes de inicio', MESES.map((m, i) => [i + 1, cap(m)]))}</div>
+      <div class="grid g2">${sel('anio', 'Año de inicio', aniosInicio.map(y => [y, y]))}${sel('mes', 'Mes de inicio', MESES.map((m, i) => [i + 1, cap(m)]))}</div>
       ${sel('cuotasPorMes', 'Cuotas por mes', [['1', '1 cuota (vence el 30)'], ['2', '2 cuotas (15 y 30)'], ['4', '4 cuotas (viernes)']])}${viernes()}
       <div class="grid g2">${fld('inscripcion', 'Valor de la inscripción ($)', {mode: 'decimal', ph: '0'})}${fld('descuento', 'Descuento 1.ª cuota (%)', {mode: 'decimal', ph: '0'})}</div>`;
   const m = openModal(modalHead(tituloContrato(plContrato()), envia ? `Revisa los datos: al terminar le llega al cliente por correo el enlace para firmar.` : 'Revisa los datos: queda como borrador para que alguien con permiso lo envíe.')
@@ -5587,7 +5612,7 @@ function ctVentaModal(b, venta) {
       <div class="grid g2">${fld('nombre', plContrato() === 'asocim' ? 'Nombre completo del estudiante o representante' : 'Nombre y apellido del titular')}${fld('cedula', esIeso() ? 'C.I.' : 'Cédula', {ph: 'V-12345678'})}</div>
       <div class="grid g2">${fld('correo', 'Correo', {type: 'email', hint: 'Por aquí le llega el enlace para firmar.'})}${fld('telefono', 'Teléfono', {type: 'tel', mode: 'tel', ph: '+58 414 0000000'})}</div>
       ${plan}
-      ${plContrato() === 'asocim' ? observacionesConvenio() : ''}
+      ${plContrato() === 'asocim' ? observacionesConvenio(f.observaciones) : ''}
       <p class="ct-total" data-ctv-total aria-live="polite"></p>
       <p class="fld-err" role="alert"></p>
       <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${envia ? `${icon('send')}Crear y enviar` : `Crear ${obj}`}</button></div>
@@ -5620,8 +5645,9 @@ function ctVentaModal(b, venta) {
     try {
       const x = await api(`contratos/${uid}/enviar`, {method: 'POST'}); loadContratos(true).catch(() => {});
       closeModal(true);
-      if (x.delivery === 'correo') toast(`${cap(obj)} enviado a ${x.correo}.`);
-      else enlaceModal(`${cap(obj)} listo, sin correo`, x.enlace, x.vence, x.message);
+      const aviso = avisoFlujoFirma(x.flujoFirma);
+      if (x.delivery === 'correo' && (!x.flujoFirma || x.flujoFirma.estado === 'aceptado')) toast(`${cap(obj)} enviado a ${x.correo}.${aviso ? ' ' + aviso : ''}`);
+      else enlaceModal(`${cap(obj)} listo`, x.enlace, x.vence, esc([x.message, aviso].filter(Boolean).join(' ')));
     } catch (x) { closeModal(true); toast(`El ${obj} quedó como borrador: ${x.message}`); go('/contratos/' + uid); }
   };
 }
@@ -5860,6 +5886,7 @@ V.detalle = {
     if (e === 'ENVIADO') {
       const ue = d.ultimoEnvio; // 2.20.0
       if (ue) enlace += `<p class="src">${ue.enviado ? `Enviado por correo a <b>${esc(ue.correo)}</b> el ${esc(new Date(ue.fecha).toLocaleString('es-VE', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}))}.` : `El último correo no salió: ${esc(ue.motivo || '')}`}</p>`;
+      if (d.ultimoFlujoFirma) enlace += `<p class="src">${esc(avisoFlujoFirma(d.ultimoFlujoFirma))}</p>`;
       enlace += d.enlace
         ? `<div class="secret link mt"><small>Enlace para el cliente. Puedes copiarlo cuando quieras mientras siga vigente.</small><code>${esc(d.enlace)}</code><div class="row"><button class="btn btn-sm btn-tint" type="button" data-copy="${esc(d.enlace)}">${icon('split')}Copiar enlace</button></div></div>`
         : `<p class="src">${d.enlace_guardable ? 'No hay un enlace guardado para mostrar. Genera uno nuevo para compartirlo por otra vía; el anterior dejará de servir.' : 'El servidor no puede guardar el enlace (no puede escribir en la carpeta storage/): se verá solo al generarlo.'}</p>`;
@@ -5992,6 +6019,11 @@ function corregirCliente(d) {
     catch (x) { busy(b, false); err.textContent = x.message; }
   };
 }
+function avisoFlujoFirma(flujo) {
+  if (!flujo) return '';
+  if (flujo.estado === 'aceptado') return 'La automatización recibió el enlace.';
+  return flujo.motivo ? `Automatización de firma. ${flujo.motivo}` : '';
+}
 function enlaceModal(titulo, enlace, vence, extra = '') {
   const s = openModal(modalHead(esc(titulo), extra) + `<div class="secret link"><small>Enlace para que el cliente firme${vence ? ` · vence el ${esc(fstamp(vence))}` : ''}.</small><code>${esc(enlace)}</code><div class="row"><button class="btn btn-sm btn-cta" type="button" data-copy="${esc(enlace)}">${icon('split')}Copiar enlace</button></div></div><div class="form-ft"><button class="btn" type="button" data-close>Listo</button></div>`);
   return s;
@@ -6003,11 +6035,11 @@ async function accion(act, d) {
   if (act === 'enviar') return confirmModal('Preparar enlace para el cliente', `Se congela la versión ${int(d.version)}, se genera el documento y <b>${esc(d.cliente.nombre)}</b> tiene este correo de contacto: <b>${esc(d.cliente.correo)}</b>. Revisa el cálculo y el convenio antes de enviar.`, 'Preparar convenio', async () => {
     const r = await api(`contratos/${uid}/enviar`, {method: 'POST'}); await refresh();
     // 2.20.0: el correo sale de verdad; si no se pudo, se dice por qué y queda el enlace para compartirlo.
-    setTimeout(() => enlaceModal(r.delivery === 'correo' ? 'Convenio enviado' : 'Convenio listo, sin correo', r.enlace, r.vence, r.delivery === 'correo' ? `Se envió a ${r.correo}${r.via === 'agora' ? ' (por el Correo de Ágora, porque esta subcuenta no está conectada)' : ''}. Si prefieres, compártelo también por WhatsApp.` : r.message), 200);
+    setTimeout(() => enlaceModal(r.delivery === 'correo' ? 'Convenio enviado' : 'Convenio listo, sin correo', r.enlace, r.vence, esc([r.message, avisoFlujoFirma(r.flujoFirma)].filter(Boolean).join(' '))), 200);
   });
-  if (act === 'enlace') return confirmModal('Enviar un enlace nuevo', 'Se envía por correo un enlace nuevo al cliente. El anterior dejará de servir.', 'Enviar enlace', async () => {
+  if (act === 'enlace') return confirmModal('Enviar un enlace nuevo', 'Se envía un enlace nuevo por correo y por la automatización si está configurada. El anterior dejará de servir.', 'Enviar enlace', async () => {
     const r = await api(`contratos/${uid}/enlace`, {method: 'POST'}); await refresh();
-    setTimeout(() => enlaceModal('Enlace nuevo', r.enlace, r.vence, r.message), 200);
+    setTimeout(() => enlaceModal('Enlace nuevo', r.enlace, r.vence, esc([r.message, avisoFlujoFirma(r.flujoFirma)].filter(Boolean).join(' '))), 200);
   });
   if (act === 'revocar') return confirmModal('Revocar enlace', 'El cliente no podrá firmar con el enlace actual. Para volver a enviarlo, edita el cálculo y crea una versión nueva.', 'Revocar enlace', async () => { await api(`contratos/${uid}/revocar`, {method: 'POST'}); await refresh(); toast('Enlace revocado.'); }, true);
   if (act === 'eliminar') return confirmModal('Eliminar borrador', 'Se borrará el borrador y su historial. No se puede deshacer.', 'Eliminar', async () => { await api(`contratos/${uid}`, {method: 'DELETE'}); delete DATA.detalle[uid]; DATA.contratos = null; toast('Borrador eliminado.'); go('/contratos'); }, true);
@@ -8210,7 +8242,7 @@ const INI_TARJETAS = {
 const INI_DEFECTO = ['sinleer', 'espera', 'opp'];
 /* 2.11.6 · «Hoy» es el día de quien mira, igual que en Mobile: el tablero de la cuenta recibe la zona horaria del dispositivo.
    Sin ella, el servidor contaba «Leads de hoy» con el día en hora universal (de 8 de la noche a 8 de la noche en Venezuela). */
-/* 2.46.57 · Las cifras piden el Dashboard con los mismos datos que la pantalla del Dashboard (incluye «Leads entrantes sin asignar»,
+/* 2.46.59 · Las cifras piden el Dashboard con los mismos datos que la pantalla del Dashboard (incluye «Leads entrantes sin asignar»,
    2.46.34), así diagnostico.js comparte una sola consulta a la cuenta en vez de dos. */
 const dashPedido = (pre = 'workspace/dashboard?') => pre + dashZona('') + '&includeUnassigned=1';
 function dashZona(sep) {
@@ -8360,7 +8392,7 @@ function tgAplicar(main = document.querySelector('main#app')) {
     else t.style.setProperty('display', 'none', 'important');
   });
   if (!boton) {
-    /* 2.46.57 · Siempre dentro de .acts (la crea si falta, como «Descargar»): si no, el orden de los dos botones dependía de cuál llegaba primero. */
+    /* 2.46.59 · Siempre dentro de .acts (la crea si falta, como «Descargar»): si no, el orden de los dos botones dependía de cuál llegaba primero. */
     const h = main.querySelector('.mod-h');
     let lugar = h?.querySelector(':scope > .acts');
     if (h && !lugar) { lugar = document.createElement('div'); lugar.className = 'acts'; h.append(lugar); }
@@ -11742,7 +11774,8 @@ V.agencyAccount = {
             `<button type="button" class="btn btn-sm" data-acc-editar>${icon('edit')}Editar datos</button>`)}
           ${seccion('sidebar', 'Módulos', 'Qué módulos tiene esta subcuenta. Lo apagado aquí no lo ve nadie en ella, ni siquiera desde Personalizar.',
             agenciaModulosResumen(a),
-            `<button type="button" class="btn btn-sm" data-acc-modulos>${icon('edit')}Elegir módulos</button>`)}
+            `<div class="row"><button type="button" class="btn btn-sm" data-acc-modulos>${icon('edit')}Elegir módulos</button>
+              <button type="button" class="btn btn-sm" data-acc-flujo-firma>Automatización de firma</button></div>`)}
           ${seccion('team', 'Personas', 'Quién entra a esta subcuenta y con qué rol.',
             `<div class="acc-stats"><div><b>${NI.format(usuarios)}</b><small>${usuarios === 1 ? 'usuario' : 'usuarios'}</small></div><div><b>${NI.format(activos)}</b><small>con acceso</small></div><div><b>${NI.format(Math.max(0, usuarios - activos))}</b><small>sin acceso</small></div></div>`,
             `<button type="button" class="btn btn-sm" data-acc-personas>${icon('users')}Administrar usuarios</button>`)}
@@ -11768,6 +11801,7 @@ V.agencyAccount = {
     root.querySelector('[data-acc-tipo]')?.addEventListener('click', () => perfilEditar(a));
     root.querySelector('[data-acc-personas]')?.addEventListener('click', () => agenciaUsuarios(a.id, AGENCY_ACCOUNTS || []));
     root.querySelector('[data-acc-modulos]')?.addEventListener('click', () => agenciaModulosEditar(a));
+    root.querySelector('[data-acc-flujo-firma]')?.addEventListener('click', () => agenciaFlujoFirma(a));
     root.querySelector('[data-acc-estado]')?.addEventListener('click', () => agenciaCambiarEstado(a, agenciaEstado(a) === 'activa' ? 'inactiva' : 'activa'));
     root.querySelector('[data-acc-borrar]')?.addEventListener('click', () => agenciaBorrarSubcuenta(a));
     root.querySelectorAll('[data-log]').forEach(b => b.onclick = () => fichaForenseAuditoria(b.dataset.log));
@@ -11824,6 +11858,42 @@ function agenciaModulosEditar(a) {
       await Promise.all([cargarAgencia(), cargarActividadAgencia(), bootEspacio()]).catch(() => {});
       repaint(); toast('Módulos de la subcuenta guardados.');
     } catch (x) { busy(b, false); s.querySelector('.fld-err').textContent = x.message || 'No se pudo guardar.'; }
+  };
+}
+async function agenciaFlujoFirma(a) {
+  const ruta = 'agency/accounts/flujo-firma';
+  const m = openModal(modalHead('Automatización de firma', esc(a.nombre || a.name))
+    + '<p data-flujo-estado role="status">Cargando flujos de la subcuenta…</p>');
+  const estado = m.querySelector('[data-flujo-estado]');
+  let data;
+  try { data = await agoraApi(ruta + '?id=' + encodeURIComponent(a.id)); }
+  catch (e) { estado.textContent = e.message; return; }
+  estado.outerHTML = `<form class="form" data-flujo-firma>
+    <label class="fld">Flujo de firma<select name="flujo"><option value="">Desactivado</option>
+    ${data.flujos.map(f => `<option value="${esc(f.id)}" ${f.id === data.flujo ? 'selected' : ''}>${esc(f.nombre)}</option>`).join('')}</select></label>
+    ${data.flujo && !data.flujos.some(f => f.id === data.flujo) ? `<p class="bx-help">${esc(data.nombre)} ya no aparece entre los flujos publicados.</p>` : ''}
+    <label class="fld" data-flujo-url>Dirección del disparador entrante
+      <input name="disparador" type="password" maxlength="350" autocomplete="off" placeholder="Pega la dirección del flujo elegido">
+      <small class="hint">Usa el disparador del mismo flujo. Mapea «correo» para encontrar al contacto y «enlace» en el mensaje.</small>
+    </label>
+    <p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Guardar automatización</button></div>
+  </form>`;
+  const form = m.querySelector('form'), flujo = form.elements.flujo, disparador = form.elements.disparador;
+  const sync = () => {
+    form.querySelector('[data-flujo-url]').hidden = !flujo.value;
+    disparador.required = !!flujo.value && flujo.value !== data.flujo;
+    disparador.placeholder = flujo.value && flujo.value === data.flujo ? 'Dirección guardada. Pega otra para cambiarla.' : 'Pega la dirección del flujo elegido';
+  };
+  flujo.onchange = sync; sync();
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const b = form.querySelector('[type=submit]'), err = form.querySelector('.fld-err');
+    err.textContent = ''; busy(b, true, 'Guardando…');
+    try {
+      await agoraApi(ruta, {method: 'PUT', body: {id: a.id, flujo: flujo.value, disparador: disparador.value.trim()}});
+      closeModal(); toast(flujo.value ? 'Automatización de firma guardada.' : 'Automatización de firma desactivada.');
+    } catch (e) { busy(b, false); err.textContent = e.message; }
   };
 }
 function agenciaDetalleModal(a) {

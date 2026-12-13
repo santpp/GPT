@@ -49,12 +49,12 @@ with sync_playwright() as pw:
     ws = login(executive, 'ejecutivo1.asocim@agora.test')
     assert ws == login(admin, 'admin.asocim@agora.test')
     login(owner, 'duena@example.test', 'Clave-Local-2026!')
-    # 2.46.57 · se avisa una vez por conversación y queda anotado: se parte sin avisos de corridas o pruebas anteriores
+    # 2.46.59 · se avisa una vez por conversación y queda anotado: se parte sin avisos de corridas o pruebas anteriores
     import subprocess
     subprocess.run(['mysql', '--socket=/tmp/mdb/run/mysql.sock', 'agora_erp', '-e',
                     "delete from agora_external_chat_alerts; delete from agora_notifications where clave like 'atenea:fuera:%'"], check=True)
     assert not notices(admin)
-    executive.add_init_script("try{localStorage.setItem('agora.atenea.auto','1')}catch(e){}")  # 2.46.57 · con navegador automatizado el aviso solo se abre si se pide
+    executive.add_init_script("try{localStorage.setItem('agora.atenea.auto','1')}catch(e){}")  # 2.46.59 · con navegador automatizado el aviso solo se abre si se pide
     page = executive.new_page()
     page.goto(BASE + '/bandeja')
     page.locator('#ag-entrada').wait_for(state='hidden', timeout=25000)

@@ -6,7 +6,7 @@ cuenta lo rechazaba (400): no se guardaba nada. Ahora: si ya está ganada no se 
 venta se registra igual y avisa; y el mensaje de error dice el motivo que da la cuenta.
 Requiere la API local, la cuenta simulada reiniciada con esta versión y motor-puente.py antes. Deja la base como estaba.
 Uso: python3 tests/fixes-2349.py"""
-import os,json,subprocess,datetime,urllib.request
+import os,re,json,subprocess,datetime,urllib.request
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
 SOCK=['--socket=/tmp/mdb/run/mysql.sock'];COPIA='/tmp/fixes-2349.sql'
 FAKE='http://127.0.0.1:8099'
@@ -35,7 +35,7 @@ try:
     ok(cuenta(f'/opportunities/{libre}')['opportunity']['status']!='won','la oportunidad no quedó ganada a medias en la cuenta')
     cuenta('/__rechaza-monto?id=')
     src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','public_html','assets','agora-app.js'),encoding='utf-8').read()
-    ok('toast(r.aviso ? r.aviso' in src,'la pantalla muestra el aviso al registrar')
+    ok(re.search(r'toast\(r\.aviso\s*(\?|\|\|)',src) is not None,'la pantalla muestra el aviso al registrar')  # 2.46.59 · el colega pasó a `r.aviso ||` (2.46.57)
 finally:
     subprocess.run(['mysql',*SOCK,'agora_erp'],stdin=open(COPIA),check=True);os.remove(COPIA)
 print(n,'comprobaciones')

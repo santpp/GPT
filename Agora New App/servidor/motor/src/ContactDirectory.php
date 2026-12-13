@@ -36,12 +36,12 @@ final class ContactDirectory {
     }
 
     /** Suma arriba de la primera página los creados en las últimas 48 horas que la cuenta todavía no devuelve. */
-    /** Agora New App 2.46.57 · Inicio (UTC) de «Entraron hoy / 7 / 30 días» en la zona del dispositivo. */
+    /** Agora New App 2.46.59 · Inicio (UTC) de «Entraron hoy / 7 / 30 días» en la zona del dispositivo. */
     public static function inicioPeriodo(string $since,string $zone):DateTimeImmutable {
         return (new DateTimeImmutable('today',new DateTimeZone($zone)))->modify(['hoy'=>'+0 days','7d'=>'-6 days','30d'=>'-29 days'][$since]??'+0 days')->setTimezone(new DateTimeZone('UTC'));
     }
 
-    /** 2.46.57: con $desde (lista «Entraron…») solo suma los creados dentro del período; antes «hoy» mostraba también los de ayer. */
+    /** 2.46.59: con $desde (lista «Entraron…») solo suma los creados dentro del período; antes «hoy» mostraba también los de ayer. */
     public function conCreados(array $connection,array $r,array $membership,?string $search,?int $desde=null):array {
         if((int)($r['page']??1)!==1||!is_array($r['items']??null))return $r;
         $raw=query('SELECT value FROM app_state WHERE name=?',['creados:'.(int)$connection['id']])->fetchColumn();

@@ -1,5 +1,11 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.59 (13 dic 2026).** Regresión al día: las 123 pruebas del ERP pasan con la cuenta simulada limpia por prueba. Arreglos del producto: «Entraron hoy» filtra por el inicio del período también los contactos creados desde Ágora, guardar costos o meta borra la copia de widgets de ese mes, el tutorial del teléfono no cuenta los pasos del menú de la cuenta y `/contactos/<id>` abre la ficha en una pestaña nueva. Las importaciones de módulos (paso 2 de la refactorización) quedan descartadas por ahora.
+
+**2.46.58 (13 dic 2026).** La entrega de firma puede activar un flujo de la cuenta con el enlace de cada emisión. El disparador recibe los datos como parte de su ejecución. El envío por correo conserva su resultado independiente.
+
+**2.46.57 (13 dic 2026).** El cierre conserva los datos confirmados de la venta para preparar el convenio y corrige el nombre de la ficha a través de la cuenta cuando la persona lo elige y tiene permiso. El compositor del chat usa el mismo formulario al enviar por teclado o por botón.
+
 - **2.46.33 · Recordatorios.** La escritura valida la conversación en el motor y guarda la tarea en Ágora. La lectura del historial marca la tarea como hecha cuando aparece una respuesta posterior confirmada de una persona.
 
 - **2.46.32 · Contacto y grabación.** La ficha completa el nombre del hilo. MediaRecorder captura audio, Web Audio muestra su intensidad y un worker local codifica los formatos del navegador a Ogg/Opus mono antes de subir.

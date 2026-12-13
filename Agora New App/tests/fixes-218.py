@@ -10,7 +10,7 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py
 def sql(q):return subprocess.run(['mysql','--socket=/tmp/mdb/run/mysql.sock','agora_erp','-N','-e',q],capture_output=True,text=True).stdout.strip()
 limpiar();d=C('duena@example.test','Clave-Local-2026!')
 try:
-    # 2.46.57 · fixture actual: la 1 (ASOCIM) es la conectada; la 2 recibe una conexión que no responde (lugar inexistente en la cuenta simulada)
+    # 2.46.59 · fixture actual: la 1 (ASOCIM) es la conectada; la 2 recibe una conexión que no responde (lugar inexistente en la cuenta simulada)
     sql("delete from agora_ghl_connections where tenant_id=2");sql("insert into agora_ghl_connections (tenant_id,location_id,company_id,token_ciphertext,token_hint,status,location_name,checked_at,last_error,updated_at) select 2,'LOCnoexiste00000002',company_id,'roto',token_hint,'sin_probar','Sin respuesta',checked_at,null,updated_at from agora_ghl_connections where tenant_id=1")
     sql("update agora_ghl_connections set status='sin_probar' where tenant_id=1")
     st,c=d.call('agency/correo');nombres=[o['nombre'] for o in c.get('opciones',[])]

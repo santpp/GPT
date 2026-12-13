@@ -114,7 +114,7 @@
   // Si el navegador no tiene acceso biométrico, la opción no existe y el paso se salta solo.
   Object.values(PASOS).forEach(l => l.push(
     {sel: '#b-acct', t: 'Tu cuenta', x: 'Toca tu ícono de usuario para ver tus opciones: perfil, apariencia, ayuda, instalar Ágora, el acceso biométrico y los avisos.'},
-    // 2.46.57 · En el teléfono no hay #b-acct (2.46.47): el paso señala «Tú» en la barra de abajo (salvo que el tutorial ya lo haga). En el ordenador la barra está oculta y el paso se salta.
+    // 2.46.59 · En el teléfono no hay #b-acct (2.46.47): el paso señala «Tú» en la barra de abajo (salvo que el tutorial ya lo haga). En el ordenador la barra está oculta y el paso se salta.
     ...(l.some(p => String(p.sel || '').includes('data-nav-profile')) ? [] : [{sel: '#tabbar [data-nav-profile]', t: 'Tu cuenta', x: 'Toca «Tú» para ver tu perfil. En «Opciones» están la apariencia, el acceso biométrico y los avisos de este equipo.'}]),
     {abrir: '#b-acct', siHay: '#b-acct', sel: '.ap-fijar', t: 'Fijar menú lateral', x: 'Por defecto los módulos se abren tocando el nombre del módulo arriba. Si prefieres verlos siempre a la izquierda, enciende «Fijar menú lateral» aquí, en tu menú de usuario.'},
     {abrir: '#b-acct', siHay: '#b-acct', sel: '[data-biometria]', dep: true, t: 'Acceso biométrico', x: 'Actívalo aquí y entra a Ágora en este equipo con un toque, sin clave ni código. Tus datos biométricos nunca salen del equipo; puedes quitarlo cuando quieras.'},
@@ -149,7 +149,7 @@
     const hueco = raiz.querySelector('.tour-hueco'), card = raiz.querySelector('.tour-card');
     let i = 0, objetivo = null;
     // La lista se fija al empezar: los pasos que dependen de abrir algo (dep) se cuentan y, si al llegar no están, se saltan.
-    // 2.46.57 · siHay: el paso solo cuenta si ese control está a la vista al empezar (en el teléfono no hay #b-acct desde 2.46.47 y el tutorial
+    // 2.46.59 · siHay: el paso solo cuenta si ese control está a la vista al empezar (en el teléfono no hay #b-acct desde 2.46.47 y el tutorial
     // anunciaba 16 pasos y terminaba en el 13, sin «Terminar»).
     const ps = pasos.filter(p => (!p.siHay || [...document.querySelectorAll(p.siHay)].some(visible)) && (!p.sel || p.abrir || p.dep || buscar(p)));
     const colocar = () => {

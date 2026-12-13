@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     uid = None
     try:
         page = context.new_page()
-        page.goto(BASE + '/contactos/k1')  # 2.46.57 · ficha directa: con muchos contactos de otras pruebas, k1 no sale en la primera página
+        page.goto(BASE + '/contactos/k1')  # 2.46.59 · ficha directa: con muchos contactos de otras pruebas, k1 no sale en la primera página
         
         expect(page.locator('#contact-record').get_by_role('link', name='Llamar al contacto')).to_have_attribute('href', 'tel:+584140000001')
         page.locator('#record-edit').click()
@@ -91,7 +91,7 @@ with sync_playwright() as pw:
                             str(out / 'asocim-nombre-representante')], input=pdf, check=True)
 
         # El guardado queda confirmado incluso si ambas lecturas posteriores fallan.
-        page.goto(BASE + '/contactos/k1')  # 2.46.57 · ficha directa: con muchos contactos de otras pruebas, k1 no sale en la primera página
+        page.goto(BASE + '/contactos/k1')  # 2.46.59 · ficha directa: con muchos contactos de otras pruebas, k1 no sale en la primera página
         page.locator('#ag-entrada').wait_for(state='hidden')
         
         page.locator('#record-edit').click()
