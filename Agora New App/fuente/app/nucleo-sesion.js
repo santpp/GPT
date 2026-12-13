@@ -206,7 +206,7 @@ function instVentana() {
   document.getElementById('inst-bar')?.remove();
   const tel = matchMedia('(max-width: 760px)').matches;
   const m = openModal(modalHead('Instala Ágora', tel ? 'Queda en tu pantalla de inicio y se abre como una app, sin tienda.' : 'Queda en tu escritorio y en el menú de inicio, y se abre en su propia ventana.') + `<div class="form" data-pm-no>
-    <ul class="inst-ventajas"><li>Se abre con un toque, sin buscar la dirección.</li><li>A pantalla completa, sin la barra del navegador.</li><li>Los avisos llegan aunque la tengas cerrada${esIOS() ? ' (en iPhone, solo instalada)' : ''}.</li><li>Se actualiza sola.</li></ul>
+    <ul class="inst-ventajas"><li>A pantalla completa, sin la barra del navegador.</li><li>Los avisos llegan aunque la tengas cerrada${esIOS() ? ' (en iPhone, solo instalada)' : ''}.</li><li>Se actualiza sola.</li></ul>
     <div class="form-ft"><button type="button" class="btn" data-close>Ahora no</button><button type="button" class="btn btn-link" data-inst-nunca>No volver a preguntar</button><span class="grow"></span><button type="button" class="btn btn-cta" data-inst-si autofocus>${icon('download')}Instalar</button></div></div>`, {cls: 'modal bio-prompt inst-prompt'});
   m.querySelector('[data-inst-si]').onclick = () => { closeModal(); instalar(); };
   m.querySelector('[data-inst-nunca]').onclick = () => { try { localStorage.setItem('agora.instalar.no', '1'); } catch {} closeModal(); };
@@ -275,7 +275,7 @@ async function bioAviso() {
   try { sessionStorage.setItem('agora.bio.preguntado', '1'); } catch {}
   if (modal || !ME) return false;
   const m = openModal(modalHead('Activa el acceso biométrico', 'Entra a Ágora en este equipo con un toque, sin clave ni código.') + `<div class="form" data-pm-no>
-    <p class="dialog-copy">Tus datos biométricos nunca salen del equipo: Ágora solo guarda una llave que el equipo usa después de reconocerte. Puedes quitarlo cuando quieras desde el menú de tu cuenta.</p>
+    <p class="dialog-copy">Tus datos biométricos no salen del equipo. Se quita desde el menú de tu cuenta.</p>
     <p class="fld-err" role="alert"></p>
     <div class="form-ft"><button type="button" class="btn" data-close>Ahora no</button><span class="grow"></span><button type="button" class="btn btn-cta" data-bio-si autofocus>${icon('finger')}Activar</button></div></div>`, {cls: 'modal bio-prompt'});
   const err = m.querySelector('.fld-err');
@@ -364,7 +364,7 @@ async function pushAviso() {
   if (PUSH.permiso() === 'denied' || modal || document.getElementById('vc-bar')) return false;
   try { if (sessionStorage.getItem('agora.push.preguntado')) return false; sessionStorage.setItem('agora.push.preguntado', '1'); } catch { return false; }
   const m = openModal(modalHead('Activa los avisos', 'Entérate al momento de los mensajes y leads nuevos que te tocan, aunque Ágora esté cerrada.') + `<div class="form" data-pm-no>
-    <p class="dialog-copy">Llegan a este equipo como avisos del sistema. Solo los tuyos: lo que tienes asignado y lo que pasa en tu espacio. Puedes quitarlos cuando quieras desde el menú de tu cuenta.</p>
+    <p class="dialog-copy">Solo lo que tienes asignado. Se quitan desde el menú de tu cuenta.</p>
     <p class="fld-err" role="alert"></p>
     <div class="form-ft"><button type="button" class="btn" data-close>Ahora no</button><span class="grow"></span><button type="button" class="btn btn-cta" data-push-si autofocus>${icon('bell')}Activar</button></div></div>`, {cls: 'modal bio-prompt push-prompt'});
   const err = m.querySelector('.fld-err');

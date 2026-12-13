@@ -505,7 +505,7 @@ button.ag-resumen:focus-visible { outline: 3px solid var(--focus); outline-offse
 .lg-wrap.lg-v2 .lg-bubble {
   position: relative; left: auto; top: auto; z-index: 4; justify-self: start; align-self: end; margin-left: clamp(0px, 3%, 40px);
   max-width: min(440px, 88%); padding: clamp(11px, 1.7vh, 18px) clamp(15px, 1.6vw, 22px); border-radius: clamp(16px, 2.4vh, 22px);
-  background: var(--glass-strong); -webkit-backdrop-filter: var(--blur-pop); backdrop-filter: var(--blur-pop);
+  background: var(--glass-strong);
   border: 1px solid var(--glass-brd); box-shadow: var(--shadow-lift); color: var(--ink);
   font-size: clamp(13.5px, 1.75vh, 16.5px); line-height: 1.45; text-align: left; cursor: pointer;
   animation: lgPop .7s .25s var(--ease-spring) both; transition: transform var(--dur-2) var(--ease-out);
@@ -562,7 +562,7 @@ button.ag-resumen:focus-visible { outline: 3px solid var(--focus); outline-offse
 .lg-chips { position: relative; z-index: 3; flex: none; display: flex; flex-wrap: nowrap; justify-content: center; gap: clamp(8px, 1vw, 12px); }
 .lg-chip {
   display: inline-flex; align-items: center; gap: 8px; padding: clamp(6px, .9vh, 9px) 14px clamp(6px, .9vh, 9px) 9px; border-radius: 99px;
-  background: var(--glass-strong); -webkit-backdrop-filter: var(--blur-pop); backdrop-filter: var(--blur-pop); border: 1px solid var(--glass-brd); box-shadow: var(--shadow);
+  background: var(--glass-strong); border: 1px solid var(--glass-brd); box-shadow: var(--shadow);
   font: 650 clamp(12.5px, 1.6vh, 13.5px)/1 var(--font-text); color: var(--ink); white-space: nowrap;
   translate: calc(var(--px) * 14px) calc(var(--py) * 8px); transition: translate 300ms var(--ease-out);
   animation: lgPop .6s var(--ease-spring) calc(var(--d) + .4s) both, chipBob 5s ease-in-out calc(var(--d) + 1s) infinite;

@@ -1040,7 +1040,7 @@ V.agencyControl = {
     if (!esSuperAdmin()) return agencyRouteDenied();
     const accounts = AGENCY_ACCOUNTS;
     const herramienta = (ruta, ic, titulo, desc) => `<a class="ag-tool" href="${href(ruta)}"><span class="ag-tool-ic" aria-hidden="true">${icon(ic)}</span><span class="ag-tool-tx"><b>${titulo}</b><small>${desc}</small></span>${icon('chevR')}</a>`;
-    return launcherFrame('agencia', head('Agencia', AG_GOB_NOMBRE, 'Cómo va tu agencia de un vistazo: subcuentas, cobros, pendientes y seguridad.')
+    return launcherFrame('agencia', head('Agencia', AG_GOB_NOMBRE, 'Cómo va tu agencia: subcuentas, cobros, pendientes y seguridad.')
       + (accounts ? agenciaResumenHtml(accounts) : '<p class="agency-empty" role="status">Cargando el resumen…</p>')
       + launcherRecent(true)
       + `<div class="ag-control-row">${agenciaTareasHtml(accounts)}${agenciaSeguridadHtml()}</div>`
@@ -1077,7 +1077,7 @@ function agenciaIniciarTour(step = 1) {
       title: 'Cada empresa en su propio espacio',
       desc: 'Cada empresa tiene su espacio, su imagen y sus módulos. El servidor revisa en cada paso que solo entre quien tiene permiso.',
       bullets: [
-        'Búsqueda en tiempo real y filtros rápidos por estado (Activas, Inactivas, Pendientes).',
+        'Búsqueda y filtros por estado (Activas, Inactivas, Pendientes).',
         'Filtros avanzados por fechas, vencimiento de licencia, rubro y número de usuarios.',
         'Alta y edición con validación instantánea de campos y código corporativo (ej: NOV-OPS).'
       ],
@@ -1184,7 +1184,7 @@ function agenciaIniciarTour(step = 1) {
   s.querySelector('#tour-finish-btn')?.addEventListener('click', () => {
     store.set('admin_tour_seen', true);
     closeModal();
-    toast('¡Listo! Bienvenido a Ágora Digital.');
+    toast('Recorrido terminado.');
   });
 }
 function agenciaLogoHtml(a) {

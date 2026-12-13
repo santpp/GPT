@@ -7,7 +7,7 @@ config.php real, storage y cualquier archivo con aspecto de clave. El ZIP de dem
 (agora-cyberpanel-2.1.19-demo.zip)."""
 import hashlib,pathlib,re,sys,zipfile
 ROOT=pathlib.Path(__file__).resolve().parent.parent
-version=sys.argv[1] if len(sys.argv)>1 else '2.46.60'
+version=sys.argv[1] if len(sys.argv)>1 else '2.46.61'
 out=ROOT/f'agora-new-app-{version}.zip'
 # 2.46.56 · Refactorización, paso 1: la fuente del navegador vive en fuente/app/ y agora-app.js se arma con tools/unir-app.py.
 import subprocess

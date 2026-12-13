@@ -135,7 +135,7 @@ V.entrar = {
           <div class="lg-glow"></div>
           <svg class="lg-orbits" viewBox="0 0 600 600"><circle cx="300" cy="300" r="210"/><circle cx="300" cy="300" r="280"/><circle class="lg-orb-dot" cx="300" cy="20" r="7"/><circle class="lg-orb-dot is-gold" cx="300" cy="510" r="5"/></svg>
           <span class="lg-spark" style="--x:8%;--y:62%;--d:0s"></span><span class="lg-spark is-gold" style="--x:90%;--y:40%;--d:1.2s"></span><span class="lg-spark" style="--x:84%;--y:78%;--d:2.1s"></span><span class="lg-spark is-gold" style="--x:14%;--y:86%;--d:.6s"></span><span class="lg-spark" style="--x:94%;--y:14%;--d:1.7s"></span>
-          <div class="lg-bubble"><p class="lg-bubble-h">Atenea</p><p data-athena-msg><b>¡Hola! Soy Atenea.</b> Tus datos están protegidos en el servidor: clave cifrada, sesión segura y registro de auditoría.</p><small class="lg-bubble-tip">Tócame para otro consejo</small></div>
+          <div class="lg-bubble"><p class="lg-bubble-h">Atenea</p><p data-athena-msg><b>Soy Atenea.</b> Tus datos están protegidos en el servidor: clave cifrada, sesión segura y registro de auditoría.</p><small class="lg-bubble-tip">Tócame para otro consejo</small></div>
           <div class="lg-athena-wrap"><div class="lg-athena-fig"><img class="lg-athena" src="/assets/athena/athena-saludo.webp" alt="" width="1100" height="1160" decoding="async" onerror="this.closest('.lg-stage').classList.add('no-img')"><img class="lg-athena-arm" alt="" width="1100" height="1160" decoding="async"></div><span class="lg-floor"></span></div>
         </div>
       </div>
@@ -1271,7 +1271,7 @@ V.agencyTeam = {
         <div class="tw usr-tw"><table class="usr-t"><thead><tr><th>Persona</th><th>Rol</th><th>Dónde trabaja</th><th>Estado</th><th>Última sesión</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody data-usr-filas>${usrFilas()}</tbody></table></div>
         ${USR.parcial ? '<p class="bx-help">Se muestran los primeros 1.000. Usa la búsqueda para encontrar a alguien más.</p>' : ''}
       </section>` : loading();
-    return launcherFrame('agencia', head(AG_GOB_NOMBRE, 'Gestión de usuarios', 'Las personas de la agencia y de todas tus subcuentas, en un solo lugar.', acts) + cuerpo);
+    return launcherFrame('agencia', head(AG_GOB_NOMBRE, 'Gestión de usuarios', 'Las personas de la agencia y de todas tus subcuentas.', acts) + cuerpo);
   },
   mounted(root) {
     root.querySelector('[data-team-new]')?.addEventListener('click', () => agencyTeamForm());

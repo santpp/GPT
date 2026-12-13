@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.61 · Sin errores nuevos.** Limpieza de textos y estilos; se quitaron estilos que ninguna pantalla usaba (`agency-hero`, `lg-halo`).
+
 - **2.46.60 · Sin errores nuevos.** Reorganización interna del núcleo; el archivo que recibe el navegador es el mismo de 2.46.59.
 
 - **2.46.59 · Ficha que no abría desde un aviso.** `/contactos/<id>` en una pestaña nueva montaba la pantalla dos veces y la primera, descartada, se llevaba la ficha pendiente. **«Entraron hoy» con contactos de ayer:** los creados desde Ágora en las últimas 48 horas se sumaban sin mirar el período. **Widgets con costos viejos:** la copia de 10 minutos de las cifras de un mes pasado no se borraba al guardar costos o metas. **Tutorial en el teléfono:** contaba los pasos del menú de la cuenta, que no existe en el teléfono desde 2.46.47, y terminaba antes de lo anunciado, sin «Terminar». **Dashboard:** pedía dos veces sus cifras a la cuenta (las tarjetas sin «sin asignar»). **«Editar Dashboard»** cambiaba de lugar según qué dato llegaba primero.

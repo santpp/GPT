@@ -144,7 +144,7 @@ const GRUPOS = {
   administracion: {name: 'Administración', slug: 'administracion', icon: 'gear', c: 'var(--cat-admin)', desc: 'Auditoría, configuración, usuarios, ajustes y ayuda.'},
 };
 const MODS = {
-  centro: {g: 'general', fijo: true, view: 'centro', name: 'Inicio', icon: 'home', path: '/centro', c: 'var(--brand)', desc: 'Todos los módulos de tu subcuenta, en un solo lugar.', ok: () => !!ME || agoraReady()},
+  centro: {g: 'general', fijo: true, view: 'centro', name: 'Inicio', icon: 'home', path: '/centro', c: 'var(--brand)', desc: 'Todos los módulos de tu subcuenta.', ok: () => !!ME || agoraReady()},
   inicio: {g: 'ingresos', view: 'tc_resumen', name: 'Gestión Comercial', icon: 'trend', path: '/inicio', c: 'var(--brand)', periodo: true,
     desc: 'El reporte del mes: identidad, ventas y tendencia del año.', ok: () => tableroHay('resumen')},
   comercial: {g: 'ingresos', view: 'ag_dashboard', ag: 'dashboard', name: 'Dashboard', icon: 'pie', path: '/comercial', c: 'var(--mod-vino)',

@@ -213,4 +213,4 @@ antes de existir (el mismo problema que impidió las importaciones). Cortar sin 
   Entonces `unir-app.py` deja de hacer falta.
 - ~~**Partir el núcleo**~~: hecho en 2.46.60 (ocho tramos seguidos, ver arriba). Mover funciones de un tramo a otro o a los
   módulos queda para cuando haya importaciones.
-- **Limpieza UI** (lista en `FIXES-PENDIENTES.txt` § Limpieza UI): ya no espera al paso 2; puede empezar.
+- ~~**Limpieza UI**~~: hecha en 2.46.61 (lo que queda, con su motivo, en `FIXES-PENDIENTES.txt` § Limpieza UI).

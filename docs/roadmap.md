@@ -1,5 +1,7 @@
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.
 
+- **ERP 2.46.61 · Limpieza UI (13 dic).** Textos sin relleno, tarjetas del Inicio sin descripción repetida en el ordenador, avisos más cortos y fondos sólidos en barras y menús. Lo aprobado después del 2 dic se conserva.
+
 - **ERP 2.46.60 · Núcleo partido (13 dic).** Refactorización: el núcleo en ocho archivos por tema, sin cambios de comportamiento (el archivo unido es el mismo).
 
 - **ERP 2.46.59 · Regresión al día (13 dic).** Las 123 pruebas del ERP puestas al día con la pantalla actual (barra móvil, Atenea, fixture 1 = ASOCIM, período de noviembre, cuenta simulada limpia por prueba). Arreglos: ficha desde `/contactos/<id>`, «Entraron hoy», widgets con costos al momento, tutorial en el teléfono, una sola consulta del Dashboard, lugar de «Editar Dashboard», íconos del Inicio y entrada escalonada. Importaciones (paso 2): no hacen falta por ahora (ver la bitácora). Pendiente instalar en producción.

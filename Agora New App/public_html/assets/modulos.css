@@ -529,7 +529,7 @@ body.agora-focus #view.ag .messages { max-height: calc(100dvh - 300px); }
   padding: 26px 28px; border: 0; border-radius: var(--r-modal); background: var(--surface); color: var(--ink);
   font: 400 var(--text-body)/var(--leading-body) var(--font-text); box-shadow: var(--shadow-pop); overflow: auto;
 }
-#action-dialog::backdrop, .won-dialog::backdrop { background: rgba(0, 0, 0, .35); backdrop-filter: blur(3px); }
+#action-dialog::backdrop, .won-dialog::backdrop { background: rgba(0, 0, 0, .35); }
 #action-dialog h2, .won-dialog h2 { margin: 0 0 6px; font: 600 var(--text-modal)/1.25 var(--font-display); letter-spacing: -.015em; }
 #action-dialog .lede, .won-dialog .lede { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
 #action-dialog .t-label { color: var(--muted-2); font: 600 11.5px/1 var(--font-text); letter-spacing: .08em; text-transform: uppercase; }
@@ -614,7 +614,6 @@ body.in-maintenance { overflow: hidden; }
    queda opaca y se ve igual de bien.
    ===================================================================================== */
 .tb { background: var(--glass); border-bottom: 1px solid var(--hair); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .tb { background: var(--bg); } }
 :root[data-theme="dark"] .tb { background: color-mix(in srgb, #000 62%, transparent); }
 
 /* El logo del cliente, al lado del módulo. */

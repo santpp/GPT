@@ -326,7 +326,7 @@
   }
   function finish() {
     if (!dialog) return;
-    dialog.innerHTML = `<div class="won-sheet"><header class="won-head won-done"><h2>¡Listo!</h2><p>Todas tus ventas ganadas tienen su monto.</p></header></div>`;
+    dialog.innerHTML = `<div class="won-sheet"><header class="won-head won-done"><h2>Ventas completas</h2><p>Todas tus ventas ganadas tienen su monto.</p></header></div>`;
     setTimeout(() => {
       if (dialog?.open) dialog.close();
     }, 1400);
@@ -3576,7 +3576,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.60");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.61");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;

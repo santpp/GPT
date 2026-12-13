@@ -62,20 +62,22 @@ SIN PROBAR (no se puede desde el entorno de desarrollo)
 - Probar con la cuenta real: que el correo del enlace llegue desde la subcuenta de ASOCIM y que el PDF se vea en el teléfono del cliente (aquí solo con la cuenta simulada).
 - Los convenios hechos en contratos.agoradigital.app no están en Ágora. Si se quieren aquí, hace falta un importador desde su base (esquema en el motor inicial: contratos, versiones, firmas).
 
-== Limpieza UI (revisión de «AI slop» del 2 dic 2026; el usuario: «dejémoslo para post refactorización») ==
-Textos:
-1. Frases de relleno: «en un solo lugar» (4), «de un vistazo» (2), «Búsqueda en tiempo real». Quitarlas o decir el dato.
-2. Exclamaciones: «¡Hola! Soy Athena», «¡Listo! Bienvenido a Ágora Digital», «¡Listo!» de ventas ganadas. Confirmaciones cortas como el resto.
-3. Descripciones de módulo en el Inicio como listas «X, Y y Z» (25) que repiten las etiquetas de debajo. Quitar una de las dos.
-4. Ventanas de aviso (avisos, acceso biométrico) que explican lo mismo en la bajada y en el cuerpo. Una sola frase.
-Diseño:
-5. Tarjetas de módulo del Inicio: ícono grande en cuadro de color + franja de color + descripción + etiquetas + «N submódulos» + «Entrar». Dejar título y etiquetas como enlaces.
-6. Contadores grises del menú lateral (solo cuentan submódulos). Quitarlos.
-7. 21 degradados, 19 desenfoques (vidrio) y 223 sombras en los estilos. Quitar degradados y desenfoques; una o dos sombras.
-8. Color por categoría en los íconos: decisión del usuario (2.12.8); se mantiene salvo que diga otra cosa.
-Código:
-9. 122 comentarios con número de versión en agora-app.js (el historial está en git y NOVEDADES).
-10. 20 funciones con el mismo nombre definidas dos veces (when, money, pct…).
-11. 446 «!important» en cinco hojas de estilo que se pisan.
-12. 71 «catch» vacíos (44 en pantalla, 27 en el servidor): que anoten en la bitácora de errores.
-
+== Limpieza UI (revisión de «AI slop» del 2 dic 2026; hecha en 2.46.61 sin tocar lo aprobado después) ==
+Hecho en 2.46.61: frases de relleno y exclamaciones (1, 2); tarjetas del Inicio en el ordenador sin la frase del grupo ni
+«N submódulos» (3, 5; el teléfono ya las mostraba así); ventanas de avisos, acceso biométrico e instalar sin repetir lo de la
+bajada (4); el menú lateral ya no tenía contadores grises (6); sin vidrio ni desenfoque en barras y menús, y fuera los estilos
+con degradado que ninguna pantalla usaba (7).
+Queda, con su motivo:
+7b. Degradados que siguen: carga animada, vistas previas del tema, muestras de color, desvanecido del menú y la línea de las
+    cifras (funcionales); tarjetas móviles del Inicio (2.46.10), fondo del chat móvil y entrada con Atenea (diseños aprobados).
+    Las 223 sombras siguen: bajarlas a una o dos cambia el aspecto de todo el ERP; decidirlo con capturas.
+8. Color por categoría en los íconos: decisión del usuario (2.12.8).
+9. Comentarios con número de versión: se dejan; explican por qué está cada cosa y enlazan con NOVEDADES y decisiones.
+10. Funciones repetidas: no son código muerto. Las copias viven dentro del tablero comercial heredado (montarTablero) y dos se
+    comportan distinto (table, pager); quitar las iguales cambiaría qué variables ven. Se resuelve si ese tablero se reescribe.
+11. 446 «!important»: quitarlos cambia qué estilo gana en muchas pantallas; hace falta comparar capturas pantalla por pantalla.
+12. «catch» vacíos: la mayoría son intencionales (almacenamiento del navegador, limpieza de copias). Anotar en la bitácora solo
+    los que esconden un fallo real; revisar uno por uno.
+13. Textos repetidos en el teléfono (tests/redundancias.py, ya estaban en 2.46.60): el nombre del grupo sale dos veces en
+    /ajustes, /migracion, /personalizar («Administración») y /redes («Gestión y resultados»), y el título en /cobros y
+    /contratos. Seguramente la ubicación de arriba y la cabecera del módulo dicen lo mismo; decidir cuál se queda.

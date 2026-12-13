@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.61 (13 dic 2026).** Limpieza UI de la revisión del 2 dic: textos, tarjetas del Inicio en el ordenador, ventanas de aviso, sin vidrio (`--blur-*: none`, `--glass*` sólidos) y CSS sin uso. Lo que queda y su motivo, en `FIXES-PENDIENTES.txt` § Limpieza UI.
+
 **2.46.60 (13 dic 2026).** El núcleo (`nucleo.js`, 4.000 líneas) se parte en ocho tramos seguidos (`nucleo-base`, `-barra`, `-sesion`, `-resumen`, `-comercial`, `-puente`, `-venta-ganada`, `-tablas`). Al unirlos, `agora-app.js` sale igual línea a línea que en 2.46.59 (solo cambia el comentario que lista los archivos). Ningún archivo de `fuente/app/` pasa de 1.500 líneas.
 
 **2.46.59 (13 dic 2026).** Regresión al día: las 123 pruebas del ERP pasan con la cuenta simulada limpia por prueba. Arreglos del producto: «Entraron hoy» filtra por el inicio del período también los contactos creados desde Ágora, guardar costos o meta borra la copia de widgets de ese mes, el tutorial del teléfono no cuenta los pasos del menú de la cuenta y `/contactos/<id>` abre la ficha en una pestaña nueva. Las importaciones de módulos (paso 2 de la refactorización) quedan descartadas por ahora.

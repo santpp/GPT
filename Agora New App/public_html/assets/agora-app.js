@@ -144,7 +144,7 @@ const GRUPOS = {
   administracion: {name: 'Administración', slug: 'administracion', icon: 'gear', c: 'var(--cat-admin)', desc: 'Auditoría, configuración, usuarios, ajustes y ayuda.'},
 };
 const MODS = {
-  centro: {g: 'general', fijo: true, view: 'centro', name: 'Inicio', icon: 'home', path: '/centro', c: 'var(--brand)', desc: 'Todos los módulos de tu subcuenta, en un solo lugar.', ok: () => !!ME || agoraReady()},
+  centro: {g: 'general', fijo: true, view: 'centro', name: 'Inicio', icon: 'home', path: '/centro', c: 'var(--brand)', desc: 'Todos los módulos de tu subcuenta.', ok: () => !!ME || agoraReady()},
   inicio: {g: 'ingresos', view: 'tc_resumen', name: 'Gestión Comercial', icon: 'trend', path: '/inicio', c: 'var(--brand)', periodo: true,
     desc: 'El reporte del mes: identidad, ventas y tendencia del año.', ok: () => tableroHay('resumen')},
   comercial: {g: 'ingresos', view: 'ag_dashboard', ag: 'dashboard', name: 'Dashboard', icon: 'pie', path: '/comercial', c: 'var(--mod-vino)',
@@ -761,16 +761,16 @@ function moduloProximo(i) {
     <span class="mod-tile-tx"><h3>Comunicación interna</h3><p>Próximamente</p></span></div>`;
 }
 function moduloTile(g, ids, i) {
-  const G = GRUPOS[g], habil = ids.filter(moduleAllowed).length;
+  const G = GRUPOS[g];
   const badge = ids.reduce((t, id) => t + (moduleAllowed(id) ? Number(MODS[id].n?.() || 0) : 0), 0);
-  /* 2.9.4 · Toda la tarjeta lleva al módulo (enlace que la cubre) y cada etiqueta, directo a su herramienta. */
+  /* Toda la tarjeta lleva al módulo (enlace que la cubre) y cada etiqueta, directo a su herramienta. Sin la frase del grupo ni
+     «N submódulos»: las etiquetas ya dicen qué hay dentro (limpieza UI, 2.46.61). */
   return `<div class="mod-tile" style="--module-color:${G.c};--card-order:${i}">
     <a class="mod-tile-link" href="${href('/modulos/' + G.slug)}" aria-label="Entrar a ${esc(G.name)}"></a>
     <span class="mod-tile-ic">${icon(G.icon)}</span>${badge ? `<span class="operation-badge">${badge > 99 ? '99+' : int(badge)}</span>` : ''}
     <span class="mod-tile-end" aria-hidden="true">${icon('chevR')}</span>
-    <span class="mod-tile-tx"><h3>${esc(G.name)}</h3><p>${esc(G.desc)}</p></span>
+    <span class="mod-tile-tx"><h3>${esc(G.name)}</h3></span>
     <span class="mod-tile-subs">${ids.map(id => moduleAllowed(id) ? `<a href="${href(MODS[id].path)}">${esc(MODS[id].name)}</a>` : `<span title="Sin acceso">${esc(MODS[id].name)}</span>`).join('')}</span>
-    <span class="mod-tile-ft"><span>${ids.length} ${ids.length === 1 ? 'submódulo' : 'submódulos'}${habil < ids.length ? ` · ${habil} habilitados` : ''}</span></span>
   </div>`;
 }
 /* Marca del Inicio de subcuenta (2.1.10): logo de Ágora + logo de la empresa dueña de la subcuenta, lado a lado
@@ -1210,7 +1210,7 @@ function instVentana() {
   document.getElementById('inst-bar')?.remove();
   const tel = matchMedia('(max-width: 760px)').matches;
   const m = openModal(modalHead('Instala Ágora', tel ? 'Queda en tu pantalla de inicio y se abre como una app, sin tienda.' : 'Queda en tu escritorio y en el menú de inicio, y se abre en su propia ventana.') + `<div class="form" data-pm-no>
-    <ul class="inst-ventajas"><li>Se abre con un toque, sin buscar la dirección.</li><li>A pantalla completa, sin la barra del navegador.</li><li>Los avisos llegan aunque la tengas cerrada${esIOS() ? ' (en iPhone, solo instalada)' : ''}.</li><li>Se actualiza sola.</li></ul>
+    <ul class="inst-ventajas"><li>A pantalla completa, sin la barra del navegador.</li><li>Los avisos llegan aunque la tengas cerrada${esIOS() ? ' (en iPhone, solo instalada)' : ''}.</li><li>Se actualiza sola.</li></ul>
     <div class="form-ft"><button type="button" class="btn" data-close>Ahora no</button><button type="button" class="btn btn-link" data-inst-nunca>No volver a preguntar</button><span class="grow"></span><button type="button" class="btn btn-cta" data-inst-si autofocus>${icon('download')}Instalar</button></div></div>`, {cls: 'modal bio-prompt inst-prompt'});
   m.querySelector('[data-inst-si]').onclick = () => { closeModal(); instalar(); };
   m.querySelector('[data-inst-nunca]').onclick = () => { try { localStorage.setItem('agora.instalar.no', '1'); } catch {} closeModal(); };
@@ -1279,7 +1279,7 @@ async function bioAviso() {
   try { sessionStorage.setItem('agora.bio.preguntado', '1'); } catch {}
   if (modal || !ME) return false;
   const m = openModal(modalHead('Activa el acceso biométrico', 'Entra a Ágora en este equipo con un toque, sin clave ni código.') + `<div class="form" data-pm-no>
-    <p class="dialog-copy">Tus datos biométricos nunca salen del equipo: Ágora solo guarda una llave que el equipo usa después de reconocerte. Puedes quitarlo cuando quieras desde el menú de tu cuenta.</p>
+    <p class="dialog-copy">Tus datos biométricos no salen del equipo. Se quita desde el menú de tu cuenta.</p>
     <p class="fld-err" role="alert"></p>
     <div class="form-ft"><button type="button" class="btn" data-close>Ahora no</button><span class="grow"></span><button type="button" class="btn btn-cta" data-bio-si autofocus>${icon('finger')}Activar</button></div></div>`, {cls: 'modal bio-prompt'});
   const err = m.querySelector('.fld-err');
@@ -1368,7 +1368,7 @@ async function pushAviso() {
   if (PUSH.permiso() === 'denied' || modal || document.getElementById('vc-bar')) return false;
   try { if (sessionStorage.getItem('agora.push.preguntado')) return false; sessionStorage.setItem('agora.push.preguntado', '1'); } catch { return false; }
   const m = openModal(modalHead('Activa los avisos', 'Entérate al momento de los mensajes y leads nuevos que te tocan, aunque Ágora esté cerrada.') + `<div class="form" data-pm-no>
-    <p class="dialog-copy">Llegan a este equipo como avisos del sistema. Solo los tuyos: lo que tienes asignado y lo que pasa en tu espacio. Puedes quitarlos cuando quieras desde el menú de tu cuenta.</p>
+    <p class="dialog-copy">Solo lo que tienes asignado. Se quitan desde el menú de tu cuenta.</p>
     <p class="fld-err" role="alert"></p>
     <div class="form-ft"><button type="button" class="btn" data-close>Ahora no</button><span class="grow"></span><button type="button" class="btn btn-cta" data-push-si autofocus>${icon('bell')}Activar</button></div></div>`, {cls: 'modal bio-prompt push-prompt'});
   const err = m.querySelector('.fld-err');
@@ -2659,7 +2659,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.60').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.61').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -6400,7 +6400,7 @@ V.entrar = {
           <div class="lg-glow"></div>
           <svg class="lg-orbits" viewBox="0 0 600 600"><circle cx="300" cy="300" r="210"/><circle cx="300" cy="300" r="280"/><circle class="lg-orb-dot" cx="300" cy="20" r="7"/><circle class="lg-orb-dot is-gold" cx="300" cy="510" r="5"/></svg>
           <span class="lg-spark" style="--x:8%;--y:62%;--d:0s"></span><span class="lg-spark is-gold" style="--x:90%;--y:40%;--d:1.2s"></span><span class="lg-spark" style="--x:84%;--y:78%;--d:2.1s"></span><span class="lg-spark is-gold" style="--x:14%;--y:86%;--d:.6s"></span><span class="lg-spark" style="--x:94%;--y:14%;--d:1.7s"></span>
-          <div class="lg-bubble"><p class="lg-bubble-h">Atenea</p><p data-athena-msg><b>¡Hola! Soy Atenea.</b> Tus datos están protegidos en el servidor: clave cifrada, sesión segura y registro de auditoría.</p><small class="lg-bubble-tip">Tócame para otro consejo</small></div>
+          <div class="lg-bubble"><p class="lg-bubble-h">Atenea</p><p data-athena-msg><b>Soy Atenea.</b> Tus datos están protegidos en el servidor: clave cifrada, sesión segura y registro de auditoría.</p><small class="lg-bubble-tip">Tócame para otro consejo</small></div>
           <div class="lg-athena-wrap"><div class="lg-athena-fig"><img class="lg-athena" src="/assets/athena/athena-saludo.webp" alt="" width="1100" height="1160" decoding="async" onerror="this.closest('.lg-stage').classList.add('no-img')"><img class="lg-athena-arm" alt="" width="1100" height="1160" decoding="async"></div><span class="lg-floor"></span></div>
         </div>
       </div>
@@ -7536,7 +7536,7 @@ V.agencyTeam = {
         <div class="tw usr-tw"><table class="usr-t"><thead><tr><th>Persona</th><th>Rol</th><th>Dónde trabaja</th><th>Estado</th><th>Última sesión</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody data-usr-filas>${usrFilas()}</tbody></table></div>
         ${USR.parcial ? '<p class="bx-help">Se muestran los primeros 1.000. Usa la búsqueda para encontrar a alguien más.</p>' : ''}
       </section>` : loading();
-    return launcherFrame('agencia', head(AG_GOB_NOMBRE, 'Gestión de usuarios', 'Las personas de la agencia y de todas tus subcuentas, en un solo lugar.', acts) + cuerpo);
+    return launcherFrame('agencia', head(AG_GOB_NOMBRE, 'Gestión de usuarios', 'Las personas de la agencia y de todas tus subcuentas.', acts) + cuerpo);
   },
   mounted(root) {
     root.querySelector('[data-team-new]')?.addEventListener('click', () => agencyTeamForm());
@@ -11572,7 +11572,7 @@ V.agencyControl = {
     if (!esSuperAdmin()) return agencyRouteDenied();
     const accounts = AGENCY_ACCOUNTS;
     const herramienta = (ruta, ic, titulo, desc) => `<a class="ag-tool" href="${href(ruta)}"><span class="ag-tool-ic" aria-hidden="true">${icon(ic)}</span><span class="ag-tool-tx"><b>${titulo}</b><small>${desc}</small></span>${icon('chevR')}</a>`;
-    return launcherFrame('agencia', head('Agencia', AG_GOB_NOMBRE, 'Cómo va tu agencia de un vistazo: subcuentas, cobros, pendientes y seguridad.')
+    return launcherFrame('agencia', head('Agencia', AG_GOB_NOMBRE, 'Cómo va tu agencia: subcuentas, cobros, pendientes y seguridad.')
       + (accounts ? agenciaResumenHtml(accounts) : '<p class="agency-empty" role="status">Cargando el resumen…</p>')
       + launcherRecent(true)
       + `<div class="ag-control-row">${agenciaTareasHtml(accounts)}${agenciaSeguridadHtml()}</div>`
@@ -11609,7 +11609,7 @@ function agenciaIniciarTour(step = 1) {
       title: 'Cada empresa en su propio espacio',
       desc: 'Cada empresa tiene su espacio, su imagen y sus módulos. El servidor revisa en cada paso que solo entre quien tiene permiso.',
       bullets: [
-        'Búsqueda en tiempo real y filtros rápidos por estado (Activas, Inactivas, Pendientes).',
+        'Búsqueda y filtros por estado (Activas, Inactivas, Pendientes).',
         'Filtros avanzados por fechas, vencimiento de licencia, rubro y número de usuarios.',
         'Alta y edición con validación instantánea de campos y código corporativo (ej: NOV-OPS).'
       ],
@@ -11716,7 +11716,7 @@ function agenciaIniciarTour(step = 1) {
   s.querySelector('#tour-finish-btn')?.addEventListener('click', () => {
     store.set('admin_tour_seen', true);
     closeModal();
-    toast('¡Listo! Bienvenido a Ágora Digital.');
+    toast('Recorrido terminado.');
   });
 }
 function agenciaLogoHtml(a) {

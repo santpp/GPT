@@ -316,16 +316,16 @@ function moduloProximo(i) {
     <span class="mod-tile-tx"><h3>Comunicación interna</h3><p>Próximamente</p></span></div>`;
 }
 function moduloTile(g, ids, i) {
-  const G = GRUPOS[g], habil = ids.filter(moduleAllowed).length;
+  const G = GRUPOS[g];
   const badge = ids.reduce((t, id) => t + (moduleAllowed(id) ? Number(MODS[id].n?.() || 0) : 0), 0);
-  /* 2.9.4 · Toda la tarjeta lleva al módulo (enlace que la cubre) y cada etiqueta, directo a su herramienta. */
+  /* Toda la tarjeta lleva al módulo (enlace que la cubre) y cada etiqueta, directo a su herramienta. Sin la frase del grupo ni
+     «N submódulos»: las etiquetas ya dicen qué hay dentro (limpieza UI, 2.46.61). */
   return `<div class="mod-tile" style="--module-color:${G.c};--card-order:${i}">
     <a class="mod-tile-link" href="${href('/modulos/' + G.slug)}" aria-label="Entrar a ${esc(G.name)}"></a>
     <span class="mod-tile-ic">${icon(G.icon)}</span>${badge ? `<span class="operation-badge">${badge > 99 ? '99+' : int(badge)}</span>` : ''}
     <span class="mod-tile-end" aria-hidden="true">${icon('chevR')}</span>
-    <span class="mod-tile-tx"><h3>${esc(G.name)}</h3><p>${esc(G.desc)}</p></span>
+    <span class="mod-tile-tx"><h3>${esc(G.name)}</h3></span>
     <span class="mod-tile-subs">${ids.map(id => moduleAllowed(id) ? `<a href="${href(MODS[id].path)}">${esc(MODS[id].name)}</a>` : `<span title="Sin acceso">${esc(MODS[id].name)}</span>`).join('')}</span>
-    <span class="mod-tile-ft"><span>${ids.length} ${ids.length === 1 ? 'submódulo' : 'submódulos'}${habil < ids.length ? ` · ${habil} habilitados` : ''}</span></span>
   </div>`;
 }
 /* Marca del Inicio de subcuenta (2.1.10): logo de Ágora + logo de la empresa dueña de la subcuenta, lado a lado

@@ -1,3 +1,5 @@
+- **2.46.61 · Limpieza UI.** `moduloTile` (nucleo-barra) sin `<p>` de grupo ni `.mod-tile-ft`; `--blur-*` en `none` y `--glass*` sólidos en `sistema.css` (sin `backdrop-filter` en todo el CSS); textos de avisos, biometría e instalar más cortos. Lo pendiente de la lista, con su motivo, en `FIXES-PENDIENTES.txt` § Limpieza UI.
+
 - **2.46.60 · Núcleo partido.** `fuente/app/nucleo.js` pasa a ocho archivos seguidos (`orden.json`); `agora-app.js` unido es idéntico al de 2.46.59 salvo el comentario de la línea 3. Nada se movió de lugar: una función nueva del núcleo va en el tramo de su tema. `tests/fixes-24656.py` exige ≤ 1.500 líneas por archivo.
 
 # Contexto para Claude · Agora New App (ERP)
