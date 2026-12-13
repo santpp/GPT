@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.57 · Regresión al día y arreglos.** Abrir un aviso de contacto (`/contactos/<id>`) en una pestaña nueva abre la ficha. «Entraron hoy» ya no muestra contactos creados ayer. Al guardar costos o metas de un mes, las fórmulas y los widgets de ese mes se actualizan al momento. En el teléfono, los tutoriales cuentan bien sus pasos y terminan con «Terminar»; el paso «Tu cuenta» señala «Tú». El Dashboard hace una sola consulta a la cuenta para sus cifras. «Editar Dashboard» queda siempre después de «Descargar». Los íconos de las tarjetas de módulos del Inicio miden igual en el teléfono, también «Próximamente». La entrada escalonada de los bloques sigue el orden en pantalla. Las 123 pruebas automáticas quedan al día con la pantalla actual.
+
 - **2.46.56 · Refactorización, paso 1.** El código de las pantallas queda repartido en un archivo por módulo (`fuente/app/`) y se une en el mismo `agora-app.js` de siempre. En pantalla no cambia nada: 118 pantallas comparadas antes y después con tres roles en ordenador y teléfono. Detalle en `tools/refactor/REFACTORIZACION.md`.
 
 - **2.46.55 · Envíos y seguridad.** Enviar un mensaje ya no se detiene con «Envío pausado… Espera N» por pausas internas: solo espera si la cuenta lo pide. Las fotos de contacto guardadas en la cuenta ya no se cargan directo desde el navegador.

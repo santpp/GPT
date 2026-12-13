@@ -7,6 +7,7 @@
  - Instalar Ágora desde el navegador (sin tienda): metadatos, opción en el menú de la cuenta y aviso discreto una vez.
 Requiere la API local en :8090 y ASOCIM conectada. Uso: python3 tests/fixes-2320.py"""
 import os,time,re as _re,urllib.request
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from menu_cuenta import abrir_cuenta
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
 SHOT=os.environ.get('SHOT','/tmp')
 html=urllib.request.urlopen(B+'/').read().decode()
@@ -20,12 +21,12 @@ with sync_playwright() as pw:
         ok(time.time()-t0<8 and 'Acceso restringido' in pg.inner_text('main#app') and 'Tu rol' not in pg.inner_text('main#app'),'«Acceso restringido» se ve enseguida (la entrada ya no se queda 20 s)')
         listo(pg,'/bandeja');pg.wait_for_selector('[data-live-id]',timeout=20000);pg.wait_for_timeout(1500)
         tabs=pg.locator('#tabbar > *').all_inner_texts();tabs=[_re.sub(r'\d+','',x).strip() for x in tabs]
-        ok(tabs==['Inicio','Bandeja','Contactos','Oportunidades','Menú'],f'la barra de abajo es como la de Mobile, con «Menú» (2.45.0) ({tabs})')
+        ok(tabs==['Inicio','Conversaciones','Ventas','Tú','Más'],f'la barra de abajo de la subcuenta (2.46.49): Inicio, Conversaciones, Ventas, Tú y Más ({tabs})')
         ok(pg.locator('#tabbar .tab-n').count()==1,'la Bandeja muestra sus no leídas')
-        pg.locator('#tabbar a',has_text='Contactos').click();pg.wait_for_timeout(2500)
-        ok('/contactos' in pg.url and pg.locator('#tabbar a[aria-current="page"]',has_text='Contactos').count()==1,'Contactos se abre a un toque y queda marcado')
+        pg.locator('#tabbar a',has_text='Ventas').click();pg.wait_for_timeout(2500)
+        ok('/ventas' in pg.url and pg.locator('#tabbar a[aria-current="page"]',has_text='Ventas').count()==1,'Ventas se abre a un toque y queda marcado')
         pg.locator('#tabbar [data-open-modules]').click();pg.wait_for_timeout(800)
-        ok(pg.locator('.pop, #layer .modal, .mmenu, [role=dialog]').count()>0,'«Menú» abre todos los módulos')
+        ok(pg.locator('.pop, #layer .modal, .mmenu, [role=dialog]').count()>0,'«Más» abre todos los módulos')
         pg.keyboard.press('Escape');pg.close()
         pg=entrar(br,'admin.asocim@agora.test',390,844)
         for r in ('/comercial','/ventas','/cobros','/con-convenio','/datos-fiscales','/bandeja','/oportunidades'):
@@ -39,7 +40,7 @@ with sync_playwright() as pw:
         listo(pg,'/con-convenio');pg.screenshot(path=SHOT+'/movil-conconvenio.png')
         # instalar
         pg.evaluate("localStorage.removeItem('agora.instalar.no')")
-        listo(pg,'/centro');pg.locator('[data-nav-account]').first.click() if pg.locator('#tabbar [data-nav-account]').count() else pg.locator('#tb [data-acct], #tb .acct, #b-acct, #tb button[aria-label*=uenta]').first.click()
+        listo(pg,'/centro');abrir_cuenta(pg)  # 2.46.47 · en el teléfono, Tú → Opciones
         pg.wait_for_timeout(600)
         ok(pg.locator('[data-instalar]').count()==1,'el menú de la cuenta ofrece «Instalar Ágora en este equipo»')
         pg.click('[data-instalar]');pg.wait_for_selector('.inst-pasos',timeout=5000)

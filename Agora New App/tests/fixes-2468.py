@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from playwright.sync_api import expect, sync_playwright
 
-BASE = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8091')
+BASE = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8090')
 CAPTURAS = os.environ.get('SCREENSHOT_DIR')
 PADRE = 'Gabriel Núñez de Prueba'
 ANTERIOR = 'Marcos Ortega'
@@ -26,7 +26,7 @@ def api(ctx, path, body=None, method=None, workspace=None):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     context = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True,
                                   service_workers='block', device_scale_factor=2)
     login = api(context.request, 'login', {'correo': 'admin.asocim@agora.test', 'clave': 'Agora-Pruebas-2026!'}).json()
@@ -39,8 +39,8 @@ with sync_playwright() as pw:
     uid = None
     try:
         page = context.new_page()
-        page.goto(BASE + '/contactos')
-        page.locator('[data-contact="k1"]').click()
+        page.goto(BASE + '/contactos/k1')  # 2.46.57 · ficha directa: con muchos contactos de otras pruebas, k1 no sale en la primera página
+        
         expect(page.locator('#contact-record').get_by_role('link', name='Llamar al contacto')).to_have_attribute('href', 'tel:+584140000001')
         page.locator('#record-edit').click()
         form = page.locator('#live-contact-form')
@@ -91,9 +91,9 @@ with sync_playwright() as pw:
                             str(out / 'asocim-nombre-representante')], input=pdf, check=True)
 
         # El guardado queda confirmado incluso si ambas lecturas posteriores fallan.
-        page.goto(BASE + '/contactos')
+        page.goto(BASE + '/contactos/k1')  # 2.46.57 · ficha directa: con muchos contactos de otras pruebas, k1 no sale en la primera página
         page.locator('#ag-entrada').wait_for(state='hidden')
-        page.locator('[data-contact="k1"]').click()
+        
         page.locator('#record-edit').click()
         escrituras, lecturas = [], []
         rechazar = True

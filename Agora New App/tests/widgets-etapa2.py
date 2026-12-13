@@ -28,7 +28,7 @@ try:
     r=Q(adm,objeto='ventas');ok(r['valor']==len(items),f'«Contar ventas» del mes = las ventas del módulo ({r["valor"]} = {len(items)})')
     r=Q(adm,objeto='ventas',op='sumar',medida='monto');ok(abs(r['valor']-v['resumen']['vendido'].get('USD',0))<0.01 and r['moneda']=='USD',f'«Sumar monto» = «Vendido» del módulo ({r["valor"]} = {v["resumen"]["vendido"].get("USD")})')
     r=Q(adm,objeto='cobros',op='sumar',medida='monto',filtros=[{'campo':'estado','valores':['pagado']}]);ok(abs((r['valor'] or 0)-v['resumen']['cobrado'].get('USD',0))<0.01,f'«Cuotas pagadas» del mes = «Cobrado» del módulo ({r["valor"]})')
-    r=Q(adm,objeto='cobros',op='sumar',medida='monto',filtros=[{'campo':'estado','valores':['pagado'],'excluir':True}]);ok(abs((r['valor'] or 0)-v['resumen']['porCobrar'].get('USD',0))<0.01,f'«Cuotas sin pagar» del mes = «Por cobrar» del módulo ({r["valor"]})')
+    r=Q(adm,objeto='cobros',op='sumar',medida='monto',filtros=[{'campo':'estado','valores':['pagado'],'excluir':True}]);ok(abs((r['valor'] or 0)-(v['resumen']['porCobrar'] or {}).get('USD',0))<0.01,f'«Cuotas sin pagar» del mes = «Por cobrar» del módulo ({r["valor"]})')
     vend=next(x['vendedor'] for x in items if x.get('vendedor'))
     r=Q(adm,objeto='ventas',op='sumar',medida='monto',filtros=[{'campo':'vendedor','valores':[vend]}])
     ok(abs(r['valor']-sum(x['monto'] for x in items if x.get('vendedor')==vend))<0.01,f'fase 7: filtrar por vendedor da lo mismo que el módulo filtrado igual ({vend}: {r["valor"]})')
@@ -36,25 +36,25 @@ try:
     ok(abs(r['valor']+r2['valor']-v['resumen']['vendido']['USD'])<0.01,'«no es» deja fuera ese vendedor (las dos partes suman el total)')
     r=Q(adm,objeto='ventas',op='sumar',medida='monto',agrupar='vendedor');ok(abs(sum(g['valor'] for g in r['grupos'])-r['valor'])<0.01 and r['grupos'][0]['valor']>=r['grupos'][-1]['valor'],'agrupado por vendedor: las partes suman el total, de mayor a menor')
     ops=adm.call('workspace/consultas','POST',{'pedidos':[{'clave':'x','consulta':{'objeto':'oportunidades','op':'contar','rango':'todo','agrupar':'estado'},'periodo':MES}]})[1]['resultados']['x']
-    n_op=int(sql("select count(*) from agora_cuenta_oportunidades where tenant_id=2").strip())
+    n_op=int(sql("select count(*) from agora_cuenta_oportunidades where tenant_id=1").strip())
     ok(ops['valor']==n_op and {g['etiqueta'] for g in ops['grupos']}<={'Abierta','Ganada','Perdida','Abandonada','Sin dato'},f'oportunidades por estado, con nombres en español ({ops["valor"]})')
     st,t=adm.call('workspace/tareas');hechas=t['resumen']['hechas']
     r=adm.call('workspace/consultas','POST',{'pedidos':[{'clave':'x','consulta':{'objeto':'tareas','op':'contar','rango':'todo','filtros':[{'campo':'estado','valores':['hecha']}]},'periodo':MES}]})[1]['resultados']['x']
     ok(r['valor']==hechas,f'tareas hechas = las del módulo Tareas ({r["valor"]} / {hechas})')
     # ---------- campos personalizados (fase 9) ----------
-    sql("update agora_cuenta_contactos set datos=json_set(datos,'$.customFields',json_array(json_object('id','cf-carrera','value','Inglés'))) where tenant_id=2 and ghl_id in ('k0','k1')")
+    sql("update agora_cuenta_contactos set datos=json_set(datos,'$.customFields',json_array(json_object('id','cf-carrera','value','Inglés'))) where tenant_id=1 and ghl_id in ('k0','k1')")
     st,c=adm.call('workspace/consultas/catalogo');cc=[x for x in next(o for o in c['objetos'] if o['id']=='contactos')['campos'] if x.get('personalizado')]
     ok([x['id'] for x in cc]==['cf:cf-carrera'],'los campos personalizados de los contactos aparecen para agrupar y filtrar')
     r=adm.call('workspace/consultas','POST',{'pedidos':[{'clave':'x','consulta':{'objeto':'contactos','op':'contar','rango':'todo','filtros':[{'campo':'cf:cf-carrera','valores':['Inglés']}]},'periodo':MES}]})[1]['resultados']['x']
     ok(r['valor']==2,'y se filtra por su valor')
     # ---------- monedas ----------
-    uid=sql(f"select uid from agora_records where tenant_id=2 and kind='venta' and json_unquote(json_extract(data,'$.fecha')) like '{MES}%' limit 1").strip()
-    sql(f"insert into agora_records(tenant_id,kind,uid,owner_id,label,status,period,data) select tenant_id,kind,'prueba-ves',owner_id,label,status,period,json_set(data,'$.moneda','VES','$.monto',1000) from agora_records where tenant_id=2 and kind='venta' and uid='{uid}'")
+    uid=sql(f"select uid from agora_records where tenant_id=1 and kind='venta' and json_unquote(json_extract(data,'$.fecha')) like '{MES}%' limit 1").strip()
+    sql(f"insert into agora_records(tenant_id,kind,uid,owner_id,label,status,period,data) select tenant_id,kind,'prueba-ves',owner_id,label,status,period,json_set(data,'$.moneda','VES','$.monto',1000) from agora_records where tenant_id=1 and kind='venta' and uid='{uid}'")
     try:
         r=Q(adm,objeto='ventas',op='sumar',medida='monto');ok(r['valor'] is None and 'varias monedas' in r['motivo'],'nunca suma bolívares con dólares: pide filtrar o agrupar por moneda')
         r=Q(adm,objeto='ventas',op='sumar',medida='monto',agrupar='moneda');ok({g['clave'] for g in r['grupos']}=={'USD','VES'},'agrupado por moneda, cada una por separado')
         r=Q(adm,objeto='ventas',op='sumar',medida='monto',filtros=[{'campo':'moneda','valores':['VES']}]);ok(r['valor']==1000 and r['moneda']=='VES','filtrado por una moneda, suma en esa moneda')
-    finally:sql("delete from agora_records where tenant_id=2 and uid='prueba-ves'")
+    finally:sql("delete from agora_records where tenant_id=1 and uid='prueba-ves'")
     # ---------- cada rol ve solo lo suyo ----------
     limpiar();eje=C('ejecutivo1.asocim@agora.test');mias=eje.call(f'workspace/ventas?mes={MES}')[1]['items']
     r=Q(eje,objeto='ventas');ok(r['valor']==len(mias) and len(mias)<len(items),f'un ejecutivo solo cuenta sus ventas ({r["valor"]} de {len(items)})')
@@ -89,7 +89,7 @@ try:
             for w_,h_ in ((1280,900),(390,844)):
                 pg=entrar(br,'admin.asocim@agora.test',w_,h_);pg.goto(B+'/ventas');pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000)
                 pg.wait_for_selector('[data-wg-id="rank0001"] .wg-barrash.is-rank',timeout=40000);pg.wait_for_selector('[data-wg-id="list0001"] .wg-lista2',timeout=20000)
-                txt=pg.inner_text('[data-wg-id="rank0001"]');ok(vend.split()[0] in txt and pg.locator('[data-wg-id="rank0001"] .wg-pos').count()>=2,f'{w_}px: el ranking muestra a los vendedores con su puesto')
+                txt=pg.inner_text('[data-wg-id="rank0001"]');ok(vend.split()[0] in txt and pg.locator('[data-wg-id="rank0001"] .wg-pos').count()>=min(2,len({x['vendedor'] for x in items if x.get('vendedor')})),f'{w_}px: el ranking muestra a los vendedores con su puesto ({vend.split()[0]} · {txt[:120]!r})')
                 ok(pg.locator('[data-wg-id="embu0001"] .wg-embudo li').count()>=3 and 'de la etapa anterior' in pg.inner_text('[data-wg-id="embu0001"]'),f'{w_}px: el embudo muestra cada etapa y su paso a la siguiente')
                 ok('de US$ 10.000,00' in pg.inner_text('[data-wg-id="meta0001"]') and pg.locator('[data-wg-id="meta0001"] [role=progressbar]').count()==1,f'{w_}px: la meta muestra su barra de avance')
                 ok(pg.locator('[data-wg-id="calo0001"] table.wg-calor td').count()>=1,f'{w_}px: el mapa de calor se dibuja')
@@ -120,6 +120,6 @@ try:
                 pg.close()
         finally:br.close()
 finally:
-    sql("update agora_cuenta_contactos set datos=json_remove(datos,'$.customFields') where tenant_id=2 and ghl_id in ('k0','k1')")
+    sql("update agora_cuenta_contactos set datos=json_remove(datos,'$.customFields') where tenant_id=1 and ghl_id in ('k0','k1')")
     limpiar();adm.call('workspace/tableros?modulo=ventas','DELETE',{'modulo':'ventas'})
 print(n,'comprobaciones')

@@ -9,6 +9,7 @@ cambia por un momento app_url a http://localhost:8090 en la configuración local
  - En el ordenador no aparece el aviso. Nada de errores en pantalla.
 Requiere la API local en :8090. Uso: python3 tests/biometria.py"""
 import os,re,json,subprocess
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from menu_cuenta import abrir_cuenta
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
 B='http://localhost:8090';SHOT=os.environ.get('SHOT','/tmp')
 CFG=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','servidor','config','config.php')
@@ -42,7 +43,7 @@ try:
     ok(con_origen('https://nueva.agoradigital.app')==200 and con_origen('https://otro-sitio.example')==403,'una dirección extra configurada abre el mismo Ágora; otra cualquiera no')
     with sync_playwright() as pw:
         br=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
-        ctx=br.new_context(viewport={'width':390,'height':844},service_workers='block');pg=ctx.new_page()
+        ctx=br.new_context(viewport={'width':390,'height':844},service_workers='block');ctx.add_init_script("try{localStorage.setItem('agora.avisos.auto','1')}catch(e){}");pg=ctx.new_page()
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
         cdp,aid=lector(pg)
         pantalla(pg,U)
@@ -88,19 +89,21 @@ try:
         ok('/entrar' not in pg.url,'el siguiente intento con la huella correcta entra')
         # Tutorial: al final, el botón de usuario y el acceso biométrico
         pg.goto(B+'/contactos');pg.wait_for_timeout(4000)
-        pg.click('#b-acct');pg.wait_for_timeout(600);pg.click('[data-tutorial]');pg.wait_for_timeout(1200)
+        pg.click('#b-ath');pg.wait_for_timeout(600);pg.click('[data-ay="tutorial"]');pg.wait_for_timeout(1200)  # 2.46.47 · el tutorial se abre desde Atenea
         vistos=[]
         for _ in range(25):
             if pg.locator('.tour-card').count()==0:break
             tt=pg.inner_text('.tour-card h3');vistos.append(tt)
-            if tt=='Acceso biométrico':break
+            if tt in ('Acceso biométrico','Tu cuenta'):break
             pg.click('.tour-sig');pg.wait_for_timeout(1000)
-        ok(any('Tu cuenta' in v for v in vistos) and 'Acceso biométrico' in vistos[-1],'el tutorial termina señalando el botón de usuario y el acceso biométrico')
+        # 2.46.57 · en el teléfono el tutorial termina en «Tú» (el acceso biométrico vive en Tú → Opciones; lo ofrece la ventana al entrar)
+        ok(vistos and vistos[-1]=='Tu cuenta' and pg.locator('.tour-card').count()==1 and 'Opciones' in pg.inner_text('.tour-card') and 'acceso biométrico' in pg.inner_text('.tour-card'),f'teléfono: el tutorial termina señalando «Tú», donde están el acceso biométrico y los avisos ({vistos[-3:]})')
+        pg.keyboard.press('Escape');pg.wait_for_timeout(400)
         pg.screenshot(path=SHOT+'/bio-tutorial.png')
         pg.keyboard.press('Escape');pg.wait_for_timeout(500);pg.keyboard.press('Escape')
         # Menú de la cuenta: ver y quitar
         pg.goto(B+'/inicio');pg.wait_for_timeout(3000)
-        pg.click('#b-acct');pg.wait_for_timeout(600);pg.click('[data-biometria]');pg.wait_for_selector('.bio-lista',timeout=8000);pg.wait_for_timeout(900)
+        abrir_cuenta(pg);pg.wait_for_timeout(600);pg.click('[data-biometria]');pg.wait_for_selector('.bio-lista',timeout=8000);pg.wait_for_timeout(900)
         ok('Este equipo' in pg.inner_text('.bio-lista'),'la ventana muestra los equipos con huella y marca este')
         ok(pg.locator('[role=dialog] [data-bio-activar]').count()==0,'no ofrece activarla otra vez en el mismo equipo')
         pg.screenshot(path=SHOT+'/bio-ventana.png')
@@ -109,7 +112,7 @@ try:
         ctx.clear_cookies();limpiar();pantalla(pg)
         ok(pg.locator('.lg-bio').is_hidden(),'quitada en este equipo, la entrada ya no ofrece la huella')
         # Activarla otra vez y cambiar la clave: la llave de antes deja de servir
-        pantalla(pg,U);pg.goto(B+'/inicio');pg.wait_for_timeout(3000);pg.click('#b-acct');pg.wait_for_timeout(600);pg.click('[data-biometria]');pg.wait_for_selector('[data-bio-activar]',timeout=8000);pg.click('[data-bio-activar]');pg.wait_for_timeout(2500)
+        pantalla(pg,U);pg.goto(B+'/inicio');pg.wait_for_timeout(3000);abrir_cuenta(pg);pg.wait_for_timeout(600);pg.click('[data-biometria]');pg.wait_for_selector('[data-bio-activar]',timeout=8000);pg.click('[data-bio-activar]');pg.wait_for_timeout(2500)
         ok(sql(f"select count(*) from agora_passkeys where user_id={uid}")=='1','se puede volver a activar desde la sesión')
         sql(f"update agora_users set auth_version=auth_version+1 where id={uid}")
         ctx.clear_cookies();limpiar();pantalla(pg);pg.click('.lg-bio');pg.wait_for_timeout(3000)
@@ -118,7 +121,7 @@ try:
         pg.screenshot(path=SHOT+'/bio-rechazo.png')
         ok(not errs,f'sin errores en pantalla ({errs[:2]})')
         # En el ordenador no aparece el aviso
-        pc=br.new_context(viewport={'width':1280,'height':800},service_workers='block').new_page();lector(pc);pantalla(pc,'ejecutivo2.asocim@agora.test');pc.wait_for_timeout(5000)
+        pcx=br.new_context(viewport={'width':1280,'height':800},service_workers='block');pcx.add_init_script("try{localStorage.setItem('agora.avisos.auto','1')}catch(e){}");pc=pcx.new_page();lector(pc);pantalla(pc,'ejecutivo2.asocim@agora.test');pc.wait_for_timeout(5000)
         ok(pc.locator('.bio-prompt:not(.push-prompt)').count()==0,'en el ordenador no aparece la pregunta (sigue en el menú de la cuenta)')
         br.close()
 finally:

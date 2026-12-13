@@ -106,7 +106,7 @@ try:
             # ---------- pantalla de Usuarios y roles ----------
             for w,h in ((1280,800),(390,844)):
                 pg=entrar(br,'admin.asocim@agora.test',w,h);pg.goto(B+'/usuarios');pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000);pg.wait_for_selector('[data-usuario-nuevo]',timeout=15000)
-                ok('Invitación pendiente' in pg.inner_text('main#app'),f'{w}px: la lista marca «Invitación pendiente»')
+                ok('Invitación pendiente' in pg.text_content('main#app'),f'{w}px: la lista marca «Invitación pendiente»')  # en el teléfono la lista va por páginas: puede estar en la siguiente
                 pg.click('[data-usuario-nuevo]');pg.wait_for_selector('#layer form',timeout=8000)
                 ok(pg.locator('#layer input[name=clave]').count()==0 and pg.locator('#layer input[name=enCuenta]').is_checked(),f'{w}px: «Invitar persona» no pide clave y trae marcada «Crearla también en la cuenta»')
                 if w==1280:pg.locator('#layer .modal, #layer [role=dialog]').first.screenshot(path=SHOT+'/invitar.png')

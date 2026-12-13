@@ -47,7 +47,7 @@ ok('user-select:all' in h and '>541244</span>' in h,'el código va solo, en un b
 ok('<script' not in h.lower() and 'GoHighLevel' not in h and 'LeadConnector' not in h,'sin código ejecutable ni nombres del proveedor')
 limpiar();duena=C();duena.entrar('duena@example.test','Clave-Local-2026!')
 try:
-    st,d=duena.call('agency/correo','PUT',{'connectionId':2,'codigoAlEntrar':True});ok(st==200,'canal de correo encendido para la prueba')
+    st,d=duena.call('agency/correo','PUT',{'connectionId':next(o['id'] for o in duena.call('agency/correo')[1]['opciones']),'codigoAlEntrar':True});ok(st==200,'canal de correo encendido para la prueba')
     limpiar();e=C();st,d=e.entrar('ejecutivo1.asocim@agora.test',P)
     m=buzon()[-1];cod=re.search(r'(\d{6})',m.get('message','')).group(1)
     ok(m.get('subject','').startswith(cod+' es tu código de acceso a Ágora'),f'el asunto empieza con el código ({m.get("subject")})')

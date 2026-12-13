@@ -32,7 +32,7 @@ def captura(page, name):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     mobile = browser.new_context(viewport={'width': 390, 'height': 850}, is_mobile=True, has_touch=True, service_workers='block', reduced_motion='reduce')
     ws = entrar(mobile, 'admin.asocim@agora.test')
     endpoint = BASE + f'/api/workspace/inbox?connectionId={ws}'

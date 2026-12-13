@@ -40,7 +40,11 @@ try:
                 if pg.locator('#layer [data-close]').count():pg.locator('#layer [data-close]').first.click();pg.wait_for_timeout(300)
                 # 3. Aviso flotante (toast) de una acción que falla
                 pg.route('**/api/workspace/usuarios/invitacion',falla500)
-                pg.locator(f'[data-usuario="{pend}"]').first.click();pg.wait_for_selector('[data-u="invitar"]');pg.click('[data-u="invitar"]')
+                b=pg.locator(f'[data-usuario="{pend}"]').first
+                for _ in range(10):  # en el teléfono la tabla va por páginas: avanza hasta la persona pendiente
+                    if b.is_visible():break
+                    pg.locator('main#app button',has_text='Siguiente').first.click();pg.wait_for_timeout(300)
+                b.click();pg.wait_for_selector('[data-u="invitar"]');pg.click('[data-u="invitar"]')
                 pg.wait_for_selector('#toast [data-rp-auto]',timeout=8000)
                 ok('Falla de prueba del servidor' in pg.inner_text('#toast'),f'{w}px: el aviso flotante del error trae «Enviar reporte»')
                 if w==390:pg.screenshot(path=SHOT+'/rp-toast.png')

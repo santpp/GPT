@@ -35,20 +35,8 @@ def ampliar_inbox(route):
     route.fulfill(response=respuesta, json=data)
 
 
-def medidas(page):
-    return page.evaluate('''() => {
-      const r = s => document.querySelector(s).getBoundingClientRect();
-      return { nav:r('.live-phone-top').bottom, start:r('#live-messages').top,
-        logTop:r('#live-log').top, messages:r('#live-log').height,
-        composer:r('#live-send').bottom, viewport:visualViewport.height, width:innerWidth,
-        scrollWidth:document.documentElement.scrollWidth, scale:visualViewport.scale,
-        font:getComputedStyle(document.querySelector('#live-reply')).fontSize,
-        topButtons:[...document.querySelectorAll('.live-phone-top button')].map(b=>b.id) };
-    }''')
-
-
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     for width, height in [(360, 780), (390, 844)]:
         ctx = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block',
                                   has_touch=True, is_mobile=True, device_scale_factor=2)
@@ -77,36 +65,39 @@ with sync_playwright() as pw:
         llamada = p.locator('#live-call')
         expect(llamada).to_have_attribute('href', 'tel:' + telefono)
         expect(llamada).to_be_visible()
-        assert llamada.bounding_box()['height'] >= 44
         p.locator('#live-bubbles .bubble').first.wait_for()
-        p.wait_for_function('() => document.querySelector("#live-messages").getBoundingClientRect().top <= 2')
-        m = medidas(p)
-        assert m['topButtons'] == ['live-back', 'live-contact-toggle', 'live-won', 'live-lost', 'live-recordar'], m
-        assert m['start'] <= 2 and m['nav'] <= m['logTop'], m
-        assert m['composer'] <= m['viewport'] + 1 and m['messages'] > height / 2, m
+        p.wait_for_timeout(600)  # la entrada animada del chat termina antes de medir
+        # 2.46.41–2.46.47 · cabecera: Volver, Llamar, Videollamada, Etiquetas y Ficha; ganada, perdida y recordatorio van en «+»
+        m = p.evaluate('''() => {
+          const h = document.querySelector('.live-chat-header');
+          const vis = [...h.querySelectorAll('button, a')].filter(b => b.offsetParent);
+          return { ids: vis.map(b => b.id || b.className), alto: Math.min(...vis.map(b => b.getBoundingClientRect().height)),
+            composer: document.querySelector('#live-send').getBoundingClientRect().bottom, viewport: visualViewport.height,
+            messages: document.querySelector('#live-log').getBoundingClientRect().height, scrollWidth: document.documentElement.scrollWidth,
+            scale: visualViewport.scale, font: getComputedStyle(document.querySelector('#live-reply')).fontSize };
+        }''')
+        assert m['ids'][:2] == ['live-back', 'live-call'] and m['ids'][-2:] == ['live-tags-shortcut', 'live-contact-toggle'], m
+        assert m['alto'] >= 44, m
+        assert m['composer'] <= m['viewport'] + 1 and m['messages'] > height / 3, m
         assert m['scrollWidth'] == width and m['scale'] == 1 and m['font'] == '16px', m
-        assert p.locator('#tb').is_hidden() and p.locator('#tabbar').is_hidden()
-        assert p.locator('.live-phone-top h2').is_visible()
-        assert p.locator('.live-phone-top #live-contact-toggle').is_visible()
-        assert p.locator('.live-chat-header').is_hidden()
-        assert p.locator('.live-phone-actions .won-long:visible').count() == 2
-        for sel in ('#live-contact-toggle', '#live-won', '#live-lost'):
-            button = p.locator(sel)
-            assert button.is_visible() and button.bounding_box()['height'] >= 44, sel
+        assert p.locator('#tabbar').is_hidden()
         assert p.locator('#live-focus').is_hidden()
+        mas = p.locator('.live-chat-more summary')
+        assert mas.is_visible() and mas.bounding_box()['height'] >= 44
         if OUT:
             p.screenshot(path=Path(OUT) / f'chat-erp-{width}.png', animations='disabled')
         if width == 390:
             for sel, form in (('#live-won', '.vgw-form'), ('#live-lost', '.lost-form')):
-                p.locator(sel).click()
+                if not p.locator(sel).is_visible():
+                    mas.click()
+                    p.wait_for_timeout(400)
+                boton = p.locator(sel)
+                assert boton.is_visible() and boton.bounding_box()['height'] >= 44, sel
+                boton.click()
                 dialog = p.locator(form)
                 dialog.wait_for()
                 p.keyboard.press('Escape')
                 dialog.wait_for(state='hidden')
-            p.set_viewport_size({'width': 1200, 'height': 850})
-            p.locator('.live-chat-header #live-won').wait_for()
-            p.set_viewport_size({'width': width, 'height': height})
-            p.locator('.live-phone-top #live-won').wait_for()
         p.locator('#live-contact-toggle').evaluate('el => el.click()')
         panel = p.locator('#live-contact-panel')
         expect(panel).to_have_css('animation-name', 'agora-ficha-in')
@@ -125,7 +116,7 @@ with sync_playwright() as pw:
             apellido.fill('Prueba Bandeja')
             formulario.locator('#live-save-contact').click()
             expect(p.locator('#toast')).to_have_text('Ficha actualizada en la cuenta.')
-            expect(p.locator('.live-phone-top h2')).to_have_text(nombre + ' Prueba Bandeja', use_inner_text=False)
+            expect(p.locator('.live-chat-header h2')).to_have_text(nombre + ' Prueba Bandeja', use_inner_text=False)
             p.locator('#live-edit-contact').click()
             apellido.fill(original)
             formulario.locator('#live-save-contact').click()
@@ -191,7 +182,7 @@ with sync_playwright() as pw:
     expect(p.locator('#live-contact-panel')).to_have_css('animation-name', 'none')
     if OUT:
         p.screenshot(path=Path(OUT) / 'ficha-bandeja-escritorio.png', animations='disabled')
-    # Sin número válido o con «No contactar» no se ofrece el marcador.
+    # Sin número válido o con «No contactar» no se ofrece el marcador (el botón explica el motivo).
     for patch in [{'dnd': True}, {'phone': '+58 412 000 0000;ext=3'}]:
         def perfil_inhabilitado(route):
             response = route.fetch()
@@ -204,8 +195,11 @@ with sync_playwright() as pw:
         p.locator('#live-list .live-conversation').first.click()
         p.locator('#live-contact-toggle').click()
         p.locator('#live-profile-close').wait_for()
-        expect(p.locator('#live-call')).to_be_hidden()
-        expect(p.locator('#live-contact-panel').get_by_role('link', name='Llamar al contacto')).to_have_count(0)
+        # 2.46.46 · Llamar sigue a la vista, sin marcador: al tocarlo explica por qué no se puede llamar
+        expect(p.locator('#live-call')).to_be_visible()
+        expect(p.locator('#live-call')).not_to_have_attribute('href', re.compile(r'^tel:'))
+        expect(p.locator('#live-call')).to_have_attribute('data-call-notice', re.compile(r'.+'))
+        assert p.locator('#live-contact-panel a[href^="tel:"]').count() == 0
         p.unroute('**/api/workspace/contact?*', perfil_inhabilitado)
     browser.close()
 

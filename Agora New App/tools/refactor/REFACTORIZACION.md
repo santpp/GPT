@@ -108,6 +108,51 @@ Cómo repetirlo: `scratchpad/qa/regresion.sh <pruebas…>` (11 s y `delete from 
 `CHROMIUM_PATH=/opt/pw-browsers/chromium` para las que lo piden). Para comparar con el original, copiarlo encima de
 `public_html/assets/agora-app.js`, correr y después `python3 tools/unir-app.py` (el `--check` avisa si quedó el viejo).
 
+## Pruebas al día y arreglos (2.46.57, 13 dic 2026)
+
+Pedido del usuario: «Arregla tus pruebas. Arregla lo que no sirve (usa imports si ves necesario)». Se corrió cada prueba
+aislada y, por cada falla, se buscó si era del producto o de la prueba.
+
+**Fallas del producto que aparecieron (arregladas):**
+- `/contactos/<id>` en una pestaña nueva no abría la ficha: la pantalla se monta dos veces y la primera, descartada, se
+  llevaba la ficha pendiente (`agora-modulos.js`). Lo usan los avisos push de leads.
+- «Entraron hoy» sumaba los contactos creados desde Ágora en las últimas 48 horas aunque fueran de ayer (`ContactDirectory`).
+- Las fórmulas y widgets de un mes pasado mostraban los costos y la meta viejos hasta 10 minutos después de guardarlos
+  (`agora_widget_cache`).
+- Tutoriales en el teléfono: contaban los pasos del menú de la cuenta (no existe en el teléfono desde 2.46.47) y terminaban
+  antes de lo anunciado, sin «Terminar» (`tutorial.js`, `siHay`).
+- Carreras de la refactorización: el Dashboard pedía sus cifras dos veces, «Editar Dashboard» cambiaba de lugar y la entrada
+  escalonada dependía de qué dato llegaba primero (diferencias que mostraba `html-igual.py`).
+- Con un navegador automatizado se abrían solas las ventanas de biometría y avisos y tapaban las pruebas (como ya hacía el
+  tutorial, ahora necesitan `localStorage agora.avisos.auto = '1'`).
+
+**Fallas de las pruebas (puestas al día):**
+- Pantallas que cambiaron después de escribirlas: barra móvil sin `#b-acct` (2.46.47; ayuda `tests/menu_cuenta.py`),
+  «Venta ganada» en el menú «+» (2.46.41), cabecera `.live-chat-header`, tutorial desde Atenea, tablas por páginas en el
+  teléfono, secciones plegadas de Agencia (2.46.35), cifras de 28 px y 3 tarjetas por fila (2.45.0), búsqueda vacía
+  (2.46.21), monto rechazado por la cuenta (2.46.22), firma dibujada obligatoria (2.36.0).
+- Base local: la subcuenta 1 es ASOCIM y la 2 StreamingNet (las pruebas viejas suponían ASOCIM = 2 y «Prueba SA» = 1).
+  Widgets y reportes con datos de noviembre: las pruebas fijan `agora_periodo` y siembran costos o meta del mes y los
+  devuelven al salir.
+- Estado que se arrastraba entre pruebas: la cuenta simulada guarda todo en memoria y sus fechas salen del momento en que
+  arranca. `scratchpad/qa/regresion2.sh` la reinicia antes de cada prueba (`REINICIAR_FAKE=cada`), con las variables de
+  `tests/escenarios-fake.json` cuando la prueba necesita un escenario, y borra `app_state creados:*` (contactos «recién
+  creados» que la cuenta nueva ya no tiene: su ficha no abría y arrastraba a Contactos, tutoriales y Venta ganada).
+- Pruebas que no se podían repetir (nombres fijos, fórmulas que dejaba una corrida cortada) y valores por defecto de otro
+  entorno (puerto 8091, ruta de la base, Chromium).
+
+**Importaciones (paso 2): no se aplican por ahora.** El archivo unido funciona, `unir-app.py --check` y `package.py`
+garantizan que corresponde a la fuente, y ninguna de las fallas de arriba venía de que fuera un solo archivo. Los módulos ES
+exigen deshacer antes los círculos entre el núcleo y los módulos (ver «Lo que no funcionó», 1) y reordenar el arranque: mucho
+riesgo sin beneficio para el usuario. Se retoma si un módulo necesita cargarse aparte o el núcleo se parte.
+
+**Resultado final:** las 123 pruebas pasan. Corrida completa con `REINICIAR_FAKE=cada`: 115 en verde y 8 rojas, todas de
+la prueba (avisos de Atenea que quedaban en la base, tablas por páginas, un tablero de widgets que dejaba otra prueba, texto
+del tema, margen y neto sin los costos sembrados, botón de borrar equivocado). Repetidas tras arreglarlas, junto con las del
+chat (por el cambio del aviso de Atenea con un navegador automatizado), quedaron en verde; dos ajustes más en esa repetición:
+`fixes-2210` buscaba «Asignar» en toda la página y no solo en la cabecera, y `widgets-p7` no ponía meta al mes en curso (el
+Inicio siempre avisa del mes en curso).
+
 ## Lo que no funcionó (y por qué)
 
 1. **Módulos ES directos (`--modulos`).** Pasan la revisión estática (0 nombres sin definir), pero en el navegador la app no
@@ -136,7 +181,7 @@ Cómo repetirlo: `scratchpad/qa/regresion.sh <pruebas…>` (11 s y `delete from 
 
 ## Lo que falta
 
-- **Paso 2 · importaciones.** Deshacer los círculos (sacar del núcleo las tablas que nombran pantallas de los módulos, p. ej.
+- **Paso 2 · importaciones (en pausa desde 2.46.57, ver arriba).** Deshacer los círculos (sacar del núcleo las tablas que nombran pantallas de los módulos, p. ej.
   `MODS` y el router), pasar a `import`/`export` con los setters del estado compartido (34 variables) y cargar como módulo.
   Entonces `unir-app.py` deja de hacer falta.
 - **Partir el núcleo** (más de 4.000 líneas) en utilidades, sesión, menús y router.

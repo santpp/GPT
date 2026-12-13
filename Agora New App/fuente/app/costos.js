@@ -307,7 +307,7 @@ async function kpiValores(kpis, force) {
   const tr = p => p.then(v => v, () => null);
   KPI_VAL_P = (async () => {
     const [dash, mes, won, dia, ads, efic, tareas, contratos, emb, ventas] = await Promise.all([
-      pide.has('dash') ? tr(agoraApi('workspace/dashboard' + dashZona('?'))) : null,
+      pide.has('dash') ? tr(agoraApi(dashPedido())) : null,
       pide.has('mes') ? tr(agoraApi('workspace/board-month?period=' + mesActualYM())) : null,
       pide.has('won') ? tr(agoraApi('workspace/won')) : null,
       pide.has('dia') ? tr(agoraApi(`workspace/dia?period=${mesActualYM()}&date=${hoyYMD()}`)) : null, // 2.19.0: mismos datos que pide el Dashboard (se comparte la consulta)

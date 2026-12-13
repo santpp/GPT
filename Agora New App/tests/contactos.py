@@ -56,7 +56,8 @@ ok(c.call('workspace/contactos/nuevo','POST',{'nombre':'X','correo':f'y{int(time
 # 2.8.17 · filtro «Entraron» (fecha de alta en la cuenta)
 nombres=lambda d:{x['name'] for x in d.get('items',[])}
 st,d=a.call(f'workspace/contacts?connectionId={cid}&since=hoy&tz=UTC')
-ok(st==200 and nombres(d)=={'Lucía Fernández'} and d.get('since')=='hoy','«Entraron hoy» trae solo los contactos dados de alta hoy')
+hoy=time.strftime('%Y-%m-%d',time.gmtime())  # la cuenta simulada guarda también los creados por las pruebas de hoy
+ok(st==200 and 'Lucía Fernández' in nombres(d) and 'Marcos Ortega' not in nombres(d) and all((x.get('dateAdded') or '').startswith(hoy) for x in d.get('items',[])) and d.get('since')=='hoy','«Entraron hoy» trae solo los contactos dados de alta hoy')
 st,d=a.call(f'workspace/contacts?connectionId={cid}&since=30d&tz=UTC')
 ok(st==200 and nombres(d)>={'Lucía Fernández','Marcos Ortega','Camila Reyes'} and 'Pedro Navarro' not in nombres(d),'«30 días» deja fuera a los de hace más tiempo')
 st,d=e.call(f'workspace/contacts?connectionId={cid}&since=30d&tz=UTC')

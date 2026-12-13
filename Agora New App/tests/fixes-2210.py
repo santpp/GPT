@@ -23,9 +23,10 @@ with sync_playwright() as pw:
             # ---------- 1. Bandeja ----------
             pg=entrar(br,'admin.asocim@agora.test',w,h);pg.goto(B+'/bandeja');pg.wait_for_selector('[data-live-id="c3"]',timeout=20000)
             pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000)
-            pg.locator('[data-live-id="c3"]').first.click();pg.wait_for_selector('#live-lost',state='visible',timeout=15000)
-            ok(pg.locator('#live-assign').count()==0,f'{w}px: la cabecera de la conversación ya no tiene «Asignar»')
-            ok(pg.locator('#live-won').is_visible(),f'{w}px: «¿Venta ganada?» sigue en la cabecera')
+            pg.locator('[data-live-id="c3"]').first.click();pg.wait_for_selector('.live-chat-more summary',state='visible',timeout=15000)
+            mas=lambda:(pg.locator('.live-chat-more summary').first.click(),pg.wait_for_timeout(300)) if not pg.locator('#live-lost').is_visible() else None  # 2.46.41 · ganada y perdida en el menú «+»
+            ok(pg.locator('.live-chat-header #live-assign').count()==0,f'{w}px: la cabecera de la conversación ya no tiene «Asignar»')
+            mas();ok(pg.locator('#live-won').is_visible() and pg.locator('#live-lost').is_visible(),f'{w}px: «¿Venta ganada?» y «Lead perdido» están en el menú «+» (2.46.41)');pg.keyboard.press('Escape');pg.wait_for_timeout(300)
             # Asignar vive en la ficha
             if not pg.locator('.live-profile-controls').first.is_visible():pg.locator('#live-contact-toggle').click();pg.wait_for_timeout(600)
             asig=pg.locator('.live-profile-controls button',has_text='Asignar')
@@ -36,17 +37,17 @@ with sync_playwright() as pw:
             if pg.locator('#layer [data-close]').count():pg.locator('#layer [data-close]').first.click();pg.wait_for_timeout(300)
             if pg.locator('#live-profile-close').first.is_visible():pg.locator('#live-profile-close').first.click();pg.wait_for_timeout(500)
             if w==1280:pg.locator('.live-chat-header').screenshot(path=SHOT+'/cabecera.png')
-            nb=pg.evaluate("(()=>{const h=document.querySelector('.live-chat-header h2').getBoundingClientRect(),b=document.querySelector('#live-won').getBoundingClientRect();return h.right<=b.left+1})()")
+            nb=pg.evaluate("(()=>{const h=document.querySelector('.live-chat-header h2').getBoundingClientRect(),b=document.querySelector('#live-call').getBoundingClientRect();return h.right<=b.left+1})()")
             ok(nb,f'{w}px: el nombre no se monta sobre los botones')
             # Lead perdido: cancelar no cambia nada
-            pg.locator('#live-lost').click();pg.wait_for_selector('.lost-form',timeout=15000)
+            mas();pg.locator('#live-lost').click();pg.wait_for_selector('.lost-form',timeout=15000)
             ok('¿Dar el lead por perdido?' in pg.inner_text('#layer'),f'{w}px: «Lead perdido» pide confirmación')
             ok(pg.locator('.lost-form select[name=op] option[value="o3"]').count()==1,f'{w}px: la ventana ofrece la oportunidad abierta del contacto')
             if w==1280:pg.locator('#layer .modal, #layer [role=dialog]').first.screenshot(path=SHOT+'/perdido.png')
             pg.locator('.lost-form [data-close]').first.click();pg.wait_for_timeout(600)
             ok(estado('o3')=='open',f'{w}px: al cancelar la oportunidad sigue abierta')
             if w==1280:
-                pg.locator('#live-lost').click();pg.wait_for_selector('.lost-form',timeout=15000)
+                mas();pg.locator('#live-lost').click();pg.wait_for_selector('.lost-form',timeout=15000)
                 pg.select_option('.lost-form select[name=op]','o3');pg.fill('.lost-form textarea[name=motivo]','Eligió otra opción')
                 pg.locator('.lost-form [type=submit]').click();pg.wait_for_selector('.lost-form',state='detached',timeout=15000);pg.wait_for_timeout(800)
                 ok(estado('o3')=='lost','al confirmar, la oportunidad queda perdida en la cuenta')

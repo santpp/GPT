@@ -14,7 +14,7 @@ SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect widt
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     for width in (390, 1366):
         context = browser.new_context(viewport={'width': width, 'height': 850}, service_workers='block',
                                       is_mobile=width == 390, has_touch=width == 390, reduced_motion='reduce')

@@ -8,6 +8,9 @@
 Requiere la API local en :8090 y haber corrido tests/facturacion.py (deja a ASOCIM con datos fiscales y tasa del día). Uso: python3 tests/facturacion-ui.py"""
 import sys,subprocess
 from playwright.sync_api import sync_playwright
+import atexit as _ax
+from sin_reporte import sin_reporte as _sinrep
+_sr=_sinrep(2);_ax.register(lambda:_sr.__exit__(None,None,None));SR=_sr.__enter__()  # subcuenta sin reporte mensual mientras dura la prueba
 B='http://127.0.0.1:8090';n=0
 def ok(c,m):
     global n
@@ -21,14 +24,14 @@ def entrar(p,u,pw,vp,ws=None):
     pg.on('response',lambda r:errs.append(f'{r.status} {r.url}') if r.status>=400 and '/api/' in r.url and not any(x in r.url for x in ['/api/yo','/api/me','/api/ui/texts']) else None)
     pg.goto(B+'/entrar');pg.wait_for_timeout(1200)
     pg.locator('input').first.fill(u);pg.locator('input[type=password]').fill(pw);pg.keyboard.press('Enter');pg.wait_for_timeout(3000)
-    if ws:pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})})}",ws)
+    if ws:pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})});localStorage.setItem('agora-connection',String(id))}",ws)
     return pg,errs
 txt=lambda pg:pg.evaluate("document.querySelector('main').innerText")
 P='Agora-Pruebas-2026!'
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
     # ---- 1 y 2: dueña, subcuenta sin datos fiscales, teléfono
-    pg,errs=entrar(br,'duena@example.test','Clave-Local-2026!',{'width':390,'height':844},1)
+    pg,errs=entrar(br,'duena@example.test','Clave-Local-2026!',{'width':390,'height':844},SR)
     pg.goto(B+'/modulos/facturacion');pg.wait_for_timeout(3500);t=txt(pg)
     ok(all(x in t for x in ['Cobros','Facturas','Libro de ventas','Datos fiscales','Tasas del día']),'«Facturación» es una categoría con Cobros, Facturas, Libro de ventas, Datos fiscales y Tasas del día')
     pg.goto(B+'/modulos/ventas');pg.wait_for_timeout(3000);ok('Ventas y facturación' not in pg.evaluate('document.body.innerText'),'«Ventas y facturación» pasa a llamarse «Ventas»')

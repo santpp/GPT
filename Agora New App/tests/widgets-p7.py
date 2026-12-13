@@ -16,6 +16,18 @@ def limpieza():
     sql("delete from agora_widget_plantillas where nombre like 'Prueba %'")
 limpieza()
 limpiar();adm=C('admin.asocim@agora.test');ws=adm.ws
+# 2.46.57 · el aviso de «Avance» necesita una meta en noviembre (la base de pruebas no la trae): meta alta → avance «Bajo»; se restaura al salir
+import atexit as _ax
+_ax.register(limpieza)  # también si una comprobación falla a mitad (las fórmulas de la plantilla quedaban y confundían a widgets-ui)
+_st,_g=adm.call('workspace/board-month?period=2026-11');_antes=(_g or {}).get('settings') or {}
+adm.call('workspace/board-month?period=2026-11','POST',{**_antes,'teamGoal':100000,'costItems':[{'concepto':'Prueba fijos','tipo':'fijo','monto':40.5}],'period':'2026-11'})  # y costos fijos: «Margen del mes» de la plantilla los usa
+_ax.register(lambda:(limpiar(),adm.call('workspace/board-month?period=2026-11','POST',{**_antes,'teamGoal':_antes.get('teamGoal'),'costItems':_antes.get('costItems') or [],'period':'2026-11'})))
+_ax.register(lambda:[adm.call(f'workspace/tableros?modulo={m}','DELETE',{'modulo':m}) for m in ('comercial','costos')])  # los tableros de avisos no se quedan en la base (fixes-2126 cuenta las cifras de Costos)
+import time as _t;_mes=_t.strftime('%Y-%m')  # el aviso del Inicio mira el mes en curso: también lleva meta (se restaura al salir)
+if _mes!='2026-11':
+    _g2=(adm.call(f'workspace/board-month?period={_mes}')[1] or {}).get('settings') or {}
+    adm.call(f'workspace/board-month?period={_mes}','POST',{**_g2,'teamGoal':100000,'costItems':_g2.get('costItems') or [],'period':_mes})
+    _ax.register(lambda:adm.call(f'workspace/board-month?period={_mes}','POST',{**_g2,'teamGoal':_g2.get('teamGoal'),'costItems':_g2.get('costItems') or [],'period':_mes}))
 # ---------- Buscar objetivo
 adm.call('workspace/variables','PUT',{'nombre':'Prueba meta','valor':1000,'unidad':'dinero'})
 f1=adm.call('workspace/formulas','POST',{'nombre':'Prueba utilidad','expresion':'{Vendido del mes} - {Prueba meta}','formato':'dinero'})[1]['formula']
@@ -31,7 +43,7 @@ ok(sql("select valor from agora_widget_variables where tenant_id=%s and nombre='
 limpiar();eje=C('ejecutivo1.asocim@agora.test')
 ok(eje.call('workspace/formulas/objetivo','POST',{'id':f1['id'],'variable':'Prueba meta','meta':5})[0]==403,'un ejecutivo no usa buscar objetivo')
 # ---------- avisos
-W=lambda i,r,**k:{'id':i,'tipo':'cifra','fuente':'metrica','ref':r,'titulo':k.get('t',''),'nota':'','tamano':'chico','periodo':'actual','comparar':'','formato':'auto','decimales':2,'semaforo':k.get('s',{'activo':False}),'alerta':k.get('a',False)}
+W=lambda i,r,**k:{'id':i,'tipo':'cifra','fuente':'metrica','ref':r,'titulo':k.get('t',''),'nota':'','tamano':'chico','periodo':'modulo','comparar':'','formato':'auto','decimales':2,'semaforo':k.get('s',{'activo':False}),'alerta':k.get('a',False)}
 sem={'activo':True,'verde':100,'ambar':70,'mejor':'mas'}
 ok(adm.call('workspace/tableros','PUT',{'modulo':'comercial','version':0,'widgets':[W('aviso01','mes.avance',t='Avance',s=sem,a=True),W('aviso02','mes.vendido',s=sem,a=False),W('aviso03','mes.cierres',s={'activo':True,'verde':1,'ambar':0,'mejor':'mas'},a=True)]})[0]==200,'tablero con avisos')
 ok(adm.call('workspace/tableros','PUT',{'modulo':'costos','version':0,'visible':'administracion','widgets':[W('aviso04','mes.avance',t='Avance privado',s=sem,a=True)]})[0]==200,'y uno solo para la administración')
@@ -66,8 +78,8 @@ ok(st==200 and r['formulasCreadas']==0 and len(adm.call('workspace/tableros?modu
 d.ws=ws;st,r=d.call('workspace/plantillas','POST',{'nombre':'Prueba academia','rubro':'Educación','descripcion':'De prueba'})
 ok(st==200 and r['formulas']>=2,f'un dueño guarda los widgets de la subcuenta como plantilla {r}')
 pid=r['id']
-d.ws=1;st,r=d.call('workspace/plantillas/aplicar','POST',{'id':pid,'modo':'reemplazar'})
-ok(st==200 and set(r['modulos'])>={'comercial'} and len(d.call('workspace/tableros?modulo=comercial')[1]['widgets'])==5,'y se aplica en otra subcuenta (Prueba SA) con sus fórmulas')
+d.ws=2 if ws==1 else 1;st,r=d.call('workspace/plantillas/aplicar','POST',{'id':pid,'modo':'reemplazar'})
+ok(st==200 and set(r['modulos'])>={'comercial'} and len(d.call('workspace/tableros?modulo=comercial')[1]['widgets'])==5,'y se aplica en otra subcuenta con sus fórmulas')
 ok(d.call('workspace/plantillas','DELETE',{'id':'b:ventas'})[0]==403,'las incluidas en Ágora no se borran')
 # ---------- pantalla
 with sync_playwright() as pw:

@@ -38,7 +38,7 @@ def captura(page, nombre, ancho):
 
 
 with sync_playwright() as pw:
-    navegador = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    navegador = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     owner = pw.request.new_context()
     csrf, _ = entrar(owner, 'duena@example.test', 'Clave-Local-2026!')
     ctx = navegador.new_context(viewport={'width': 390, 'height': 850}, service_workers='block', has_touch=True, is_mobile=True)

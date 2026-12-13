@@ -9,6 +9,19 @@ def ok(c,m):
     global n
     if not c:print('FALLA:',m);sys.exit(1)
     n+=1
+# Ventas registradas muestra el mes en curso: la prueba deja una venta de hoy con vendedor para que el filtro tenga opciones.
+import json,time,datetime,urllib.request,http.cookiejar
+def sembrar():
+    cj=http.cookiejar.CookieJar();op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+    def call(path,body=None,ws=None):
+        h={'Content-Type':'application/json','X-CSRF-Token':next((c.value for c in cj if c.name=='agora_csrf'),'')}
+        if ws:h['X-Workspace-ID']=str(ws)
+        r=urllib.request.Request(B+'/api/'+path,data=json.dumps(body).encode() if body is not None else None,method='POST' if body is not None else 'GET',headers=h)
+        with op.open(r,timeout=60) as x:return json.loads(x.read() or b'{}')
+    call('session/csrf');ws=call('login',{'correo':'admin.asocim@agora.test','clave':'Agora-Pruebas-2026!'}).get('activeTenantId')
+    hoy=datetime.date.today().isoformat();tag=datetime.datetime.now().strftime('%H%M%S')
+    call('workspace/migracion/importar',{'modulo':'ventas','modo':'crear','filas':[{'id':f'qa-herr-{tag}','fecha':hoy,'cliente':'QA Herramientas','producto':'Inscripción QA','monto':'25','cobro':'unico','vendedor':'Lisbella Moreno'}]},ws)
+sembrar()
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
     pg=b.new_context(viewport={'width':1280,'height':900},service_workers='block',accept_downloads=True).new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))

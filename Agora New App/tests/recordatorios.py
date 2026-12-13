@@ -12,7 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 base = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8090')
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     context = browser.new_context(viewport={'width': 390, 'height': 850}, timezone_id='America/Panama', service_workers='block')
     csrf = context.request.get(base + '/api/session/csrf').json()['csrf']
     login = context.request.post(base + '/api/login', headers={'X-CSRF-Token': csrf},

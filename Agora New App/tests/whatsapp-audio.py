@@ -17,7 +17,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     signal = str(Path(tmp) / 'mic.wav')
     subprocess.run(['/usr/bin/ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=6',
                     '-af', 'volume=4', '-ar', '48000', '-c:a', 'pcm_s16le', signal], check=True)
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'),
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'),
                                  args=['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
                                        f'--use-file-for-fake-audio-capture={signal}'])
     context = browser.new_context(viewport={'width': 390, 'height': 850}, service_workers='block', permissions=['microphone'])

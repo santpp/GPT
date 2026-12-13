@@ -492,7 +492,7 @@ async function tbDatos() {
   const ids = tbConfig().tarjetas.filter(tbVisible);
   const quiere = (...k) => k.some(x => ids.includes(x));
   const [dash, won, mes, tareas, catalogo, contratos] = await Promise.all([
-    quiere('conversaciones', 'sinLeer', 'contactos', 'oportunidades') ? intento(agoraApi('workspace/dashboard' + dashZona('?'))) : null,
+    quiere('conversaciones', 'sinLeer', 'contactos', 'oportunidades') ? intento(agoraApi(dashPedido())) : null,
     quiere('ganadas') ? intento(agoraApi('workspace/won')) : null,
     quiere('ventasMes') ? intento(agoraApi('workspace/board-month?period=' + mesActualYM())) : null,
     quiere('tareas') ? intento(agoraApi('workspace/tareas')) : null,
@@ -647,6 +647,9 @@ const INI_TARJETAS = {
 const INI_DEFECTO = ['sinleer', 'espera', 'opp'];
 /* 2.11.6 · «Hoy» es el día de quien mira, igual que en Mobile: el tablero de la cuenta recibe la zona horaria del dispositivo.
    Sin ella, el servidor contaba «Leads de hoy» con el día en hora universal (de 8 de la noche a 8 de la noche en Venezuela). */
+/* 2.46.57 · Las cifras piden el Dashboard con los mismos datos que la pantalla del Dashboard (incluye «Leads entrantes sin asignar»,
+   2.46.34), así diagnostico.js comparte una sola consulta a la cuenta en vez de dos. */
+const dashPedido = (pre = 'workspace/dashboard?') => pre + dashZona('') + '&includeUnassigned=1';
 function dashZona(sep) {
   let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* sin zona: el servidor usa la universal */ }
   const d = new Date(), hoy = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -794,7 +797,11 @@ function tgAplicar(main = document.querySelector('main#app')) {
     else t.style.setProperty('display', 'none', 'important');
   });
   if (!boton) {
-    const lugar = main.querySelector('.mod-h .acts') || main.querySelector('.mod-h') || main.querySelector('#period-bar')?.parentElement;
+    /* 2.46.57 · Siempre dentro de .acts (la crea si falta, como «Descargar»): si no, el orden de los dos botones dependía de cuál llegaba primero. */
+    const h = main.querySelector('.mod-h');
+    let lugar = h?.querySelector(':scope > .acts');
+    if (h && !lugar) { lugar = document.createElement('div'); lugar.className = 'acts'; h.append(lugar); }
+    lugar ||= main.querySelector('#period-bar')?.parentElement;
     if (!lugar) return;
     lugar.insertAdjacentHTML('beforeend', `<button type="button" class="btn" data-tg-editar>${icon('edit')}Editar Dashboard</button>`);
     main.querySelector('[data-tg-editar]').onclick = () => tgEditar(main);
@@ -1028,7 +1035,7 @@ function opEmbudoInyectar(root) {
     p.outerHTML = panel('Oportunidades abiertas', 'Ordenadas por monto, de la etapa con más dinero a la que menos.', filas.length ? barras(filas) + (o.sampled ? '<p class="src">Se resumen las oportunidades abiertas más recientes.</p>' : '') : '<p class="empty"><b>Sin oportunidades abiertas</b>Todavía no hay oportunidades abiertas en esta cuenta.</p>');
   };
   if (OPE.d && Date.now() - OPE.t < 60000) { pintar(OPE.d); return; }
-  OPE.p ??= agoraApi('workspace/dashboard' + dashZona('?')).then(d => { OPE.d = d; OPE.t = Date.now(); return d; }).catch(() => null).finally(() => { OPE.p = null; });
+  OPE.p ??= agoraApi(dashPedido()).then(d => { OPE.d = d; OPE.t = Date.now(); return d; }).catch(() => null).finally(() => { OPE.p = null; });
   OPE.p.then(d => { if (sec.isConnected) pintar(d); });
 }
 
@@ -1093,7 +1100,7 @@ async function inicioResumenLlenar(box, epoch) {
   const ids = tarjElegidas('inicio', INI_TARJETAS, INI_DEFECTO); if (!ids.length) return;
   const cid = encodeURIComponent(ws.current()), fuentes = new Set(ids.map(id => INI_TARJETAS[id].fuente)), intento = p => p.then(v => v, () => null);
   const [dash, dia, tareas, won] = await Promise.all([
-    fuentes.has('dash') ? intento(agoraApi(`workspace/dashboard?connectionId=${cid}${dashZona('&')}`)) : null,
+    fuentes.has('dash') ? intento(agoraApi(dashPedido(`workspace/dashboard?connectionId=${cid}&`))) : null,
     fuentes.has('dia') ? intento(agoraApi(`workspace/dia?connectionId=${cid}`)) : null,
     fuentes.has('tareas') ? intento(agoraApi('workspace/tareas')) : null,
     fuentes.has('won') ? intento(agoraApi(`workspace/won?connectionId=${cid}`)) : null,

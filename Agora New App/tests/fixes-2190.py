@@ -88,6 +88,9 @@ c4,_=cabecera(adm,'workspace/dia?period=2026-11&date=2026-11-22');ok(c4!='1','cu
 limpiar();sup=C();sup.entrar('supervisor.asocim@agora.test',P)
 st,dd=sup.call('workspace/dia');ok(all('detalle' in x for x in dd['sinLeerPorAsesor']),'el Supervisor recibe el detalle de las ruedas')
 # ---- terminal
+# En local no hay cron: una pasada con la cuenta simulada (si no, «Última corrida» sale en rojo y no dice nada del producto)
+subprocess.run(['php',os.path.join(RAIZ,'servidor/bin/cron.php'),'--once'],capture_output=True,text=True,timeout=300,env={**os.environ,'APP_ENV':'development','AGORA_GHL_FAKE':'http://127.0.0.1:8099'})
+subprocess.run(['mysql','--socket=/tmp/mdb/run/mysql.sock','agora_erp','-e','update ghl_sync_state set request_not_before=0, failures=0'])  # la pasada deja la conexión en su pausa normal; el Dashboard se mide sin ella
 r=subprocess.run(['php',os.path.join(RAIZ,'servidor/bin/diagnostico.php')],capture_output=True,text=True)
 ok('Diagnóstico de Ágora Digital App' in r.stdout and 'Migraciones cambiadas' in r.stdout and r.returncode==0,'el diagnóstico por terminal corre y no encuentra nada en rojo')
 ok(not re.search(r'app_key|token_ciphertext|password',r.stdout,re.I),'el diagnóstico no muestra claves')
@@ -105,7 +108,9 @@ with sync_playwright() as pw:
             ok(c and max(c.values())==1,f'{w}px: el Dashboard pide cada cifra de la cuenta una sola vez {dict(c)}')
             pg.evaluate("fetch('/api/workspace/no-existe-tampoco')");pg.wait_for_timeout(800)
             ok(pg.locator('#ag-debug').count()==0,f'{w}px: un ejecutivo no ve el panel de depuración')
-            pg.locator('#b-acct').click();pg.wait_for_timeout(500)
+            if pg.locator('#b-acct').is_visible():pg.locator('#b-acct').click()
+            else:pg.locator('[data-nav-profile]').first.click();pg.wait_for_selector('[data-nav-account]');pg.locator('[data-nav-account]').click()  # 2.46.47 · en el teléfono, Tú → Opciones
+            pg.wait_for_timeout(500)
             pg.locator('[data-reportar]').click();pg.wait_for_selector('.modal .rp',timeout=5000)
             ok('AG-GES-404' in pg.inner_text('.modal'),f'{w}px: «Reportar un problema» muestra los errores que se adjuntan con su código')
             pg.fill('.modal [name=descripcion]','Prueba de reporte desde la pantalla');pg.click('[data-rp-ok]');pg.wait_for_timeout(1500)

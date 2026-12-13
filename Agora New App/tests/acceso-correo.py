@@ -43,9 +43,10 @@ try:
     limpiar();adm=C();adm.entrar('admin.asocim@agora.test',P)
     ok(adm.call('agency/correo')[0]==403,'solo el dueño ve y cambia el correo de Ágora')
     st,d=duena.call('agency/correo')
-    ok(st==200 and any(o['id']==2 for o in d.get('opciones',[])),f'el dueño ve las subcuentas conectadas para enviar correos {[o["nombre"] for o in d.get("opciones",[])]}')
-    st,d=duena.call('agency/correo','PUT',{'connectionId':2,'codigoAlEntrar':True})
-    ok(st==200 and d.get('connectionId')==2 and d.get('codigoAlEntrar') is True,'el dueño elige la subcuenta por la que salen los correos')
+    CANAL=next((o['id'] for o in d.get('opciones',[]) if o.get('nombre')=='ASOCIM'),None)  # la subcuenta conectada (su número depende de la base local)
+    ok(st==200 and CANAL is not None,f'el dueño ve las subcuentas conectadas para enviar correos {[o["nombre"] for o in d.get("opciones",[])]}')
+    st,d=duena.call('agency/correo','PUT',{'connectionId':CANAL,'codigoAlEntrar':True})
+    ok(st==200 and d.get('connectionId')==CANAL and d.get('codigoAlEntrar') is True,'el dueño elige la subcuenta por la que salen los correos')
     antes=len(buzon());st,d=duena.call('agency/correo/probar','POST',{})
     ok(st==200 and len(buzon())==antes+1 and buzon()[-1].get('type')=='Email' and 'Prueba' in buzon()[-1].get('subject',''),'«Probar envío» manda un correo por la cuenta elegida')
     # ---- código al entrar

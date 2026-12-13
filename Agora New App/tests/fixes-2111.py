@@ -9,6 +9,9 @@
 Requiere la API local en :8090 y haber corrido tests/facturacion.py. Uso: python3 tests/fixes-2111.py"""
 import sys,subprocess
 from playwright.sync_api import sync_playwright
+import atexit as _ax
+from sin_reporte import sin_reporte as _sinrep
+_sr=_sinrep(2);_ax.register(lambda:_sr.__exit__(None,None,None));SR=_sr.__enter__()  # subcuenta sin reporte mensual mientras dura la prueba
 B='http://127.0.0.1:8090';n=0
 def ok(c,m):
     global n
@@ -19,14 +22,14 @@ def entrar(br,u,pw,ws=None,vp={'width':1280,'height':900}):
     pg=br.new_context(viewport=vp,service_workers='block').new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(B+'/entrar');pg.wait_for_timeout(1200)
     pg.locator('input').first.fill(u);pg.locator('input[type=password]').fill(pw);pg.keyboard.press('Enter');pg.wait_for_timeout(3000)
-    if ws:pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})})}",ws)
+    if ws:pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})});localStorage.setItem('agora-connection',String(id))}",ws)
     return pg,errs
 BOTONES="""()=>[...document.querySelectorAll('main button, main a.btn')].map(b=>({t:b.innerText.trim(),edit:!!b.querySelector('svg')&&b.querySelector('svg').innerHTML.includes('M4 20h4L19 9l-4-4L4 16z')}))"""
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
     # ---- 3: todos los módulos, con y sin reporte
     for u,pw,ws,rutas in [('admin.asocim@agora.test','Agora-Pruebas-2026!',None,['/inicio','/ventas','/cobros','/productos','/tareas','/equipo','/costos','/tendencias','/calidad','/usuarios','/facturas']),
-                          ('duena@example.test','Clave-Local-2026!',1,['/inicio','/ventas','/cobros','/equipo','/costos','/tendencias','/calidad','/facturas'])]:
+                          ('duena@example.test','Clave-Local-2026!',SR,['/inicio','/ventas','/cobros','/equipo','/costos','/tendencias','/calidad','/facturas'])]:
         pg,errs=entrar(br,u,pw,ws)
         malos=[];dash=0;sinLapiz=[];conIcono=[]
         for r in rutas:

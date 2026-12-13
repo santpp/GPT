@@ -100,7 +100,7 @@ try:
             pg.context.close()
         br.close()
     # en pantalla nunca aparece el nombre del proveedor
-    src=open('public_html/assets/agora-modulos.js',encoding='utf-8').read()
+    src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','public_html/assets/agora-modulos.js'),encoding='utf-8').read()
     i=src.index('var HILO = ');trozo=src[i:src.index('function statusMarkup',i)]
     ok(not any(x in trozo for x in ('GoHighLevel','HighLevel','LeadConnector','GHL')),'los textos del recorrido no nombran al proveedor')
 finally:

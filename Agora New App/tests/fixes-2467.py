@@ -51,7 +51,7 @@ def abrir(page, ruta):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     owner = pw.request.new_context()
     api(owner, 'login', {'correo': 'duena@example.test', 'clave': 'Clave-Local-2026!'})
     phone = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, service_workers='block', device_scale_factor=2)

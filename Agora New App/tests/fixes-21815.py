@@ -43,7 +43,7 @@ db("delete from agora_access_log")
 limpiar();duena=C();duena.entrar('duena@example.test','Clave-Local-2026!')
 codigos=[]
 try:
-    ok(duena.call('agency/correo','PUT',{'connectionId':2,'codigoAlEntrar':True})[0]==200,'canal de correo encendido para la prueba')
+    ok(duena.call('agency/correo','PUT',{'connectionId':next(o['id'] for o in duena.call('agency/correo')[1]['opciones']),'codigoAlEntrar':True})[0]==200,'canal de correo encendido para la prueba')
     limpiar();e=C();st,d=e.entrar('ejecutivo1.asocim@agora.test',P);cod=ultimo_codigo();codigos.append(cod)
     malo='000000' if cod!='000000' else '111111'
     e.call('login/codigo','POST',{'desafio':d['desafio'],'codigo':malo})

@@ -36,7 +36,7 @@ if socio:
     st,d=duena.call('agency/usuarios/clave','POST',{'id':socio[0]['id'],'generar':True})
     ok(st==403 and 'terminal' in d.get('error',''),'el Master tampoco cambia la clave de otro dueño desde Usuarios')
 try:
-    limpiar();duena.call('agency/correo','PUT',{'connectionId':2})
+    limpiar();duena.call('agency/correo','PUT',{'connectionId':next(o['id'] for o in duena.call('agency/correo')[1]['opciones'])})
     antes=len(buzon())
     g=C();st,o1=g.call('clave/olvido','POST',{'correo':'duena@example.test'});st2,o2=g.call('clave/olvido','POST',{'correo':'nadie@agora.test'})
     ok(st==200 and o1==o2 and len(buzon())==antes,'«¿Olvidaste tu clave?» no manda código a un dueño (y responde igual que a cualquiera)')

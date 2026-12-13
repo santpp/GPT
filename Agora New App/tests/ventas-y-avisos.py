@@ -3,6 +3,7 @@
 """El alta manual usa Ventas. El globo mantiene el total y la llamada aparece con la ficha en carga."""
 from datetime import datetime, timezone
 import os
+import time
 from pathlib import Path
 import re
 
@@ -32,7 +33,7 @@ def capture(page, name):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     owner = browser.new_context()
     master = login(owner, 'duena@example.test', 'Clave-Local-2026!')
     phone = browser.new_context(viewport={'width': 390, 'height': 850}, is_mobile=True, has_touch=True, service_workers='block')
@@ -78,12 +79,13 @@ with sync_playwright() as pw:
         form = page.locator('.te-form')
         expect(form).to_be_visible(timeout=20000)
         form.locator('[name="fecha"]').fill(datetime.now(timezone.utc).date().isoformat())
-        form.locator('[name="cliente"]').fill('Prueba manual 24648')
+        NOMBRE = f'Prueba manual {int(time.time())}'  # único por corrida: la prueba se puede repetir
+        form.locator('[name="cliente"]').fill(NOMBRE)
         form.locator('[name="monto"]').fill('60')
         with page.expect_response(lambda r: '/api/workspace/migracion/importar' in r.url) as manual:
             form.get_by_role('button', name=re.compile('Guardar|Agregar')).click()
         assert manual.value.ok and manual.value.json()['creados'] == 1, manual.value.text()
-        expect(page.get_by_role('table').get_by_text('Prueba manual 24648', exact=True)).to_be_visible(timeout=20000)
+        expect(page.get_by_role('table').get_by_text(NOMBRE, exact=True)).to_be_visible(timeout=20000)
         expect(page.locator('#toast')).not_to_contain_text('Este módulo no está activo')
         expect(page.locator('#toast.on')).to_have_count(0)
         capture(page, 'ventas-activas.png')

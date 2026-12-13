@@ -26,11 +26,12 @@ class C:
         except urllib.error.HTTPError as e:
             try:return e.code,json.loads(e.read() or b'{}')
             except Exception:return e.code,{}
-def entrar(br,u,w=1280,h=800):
+def entrar(br,u,w=1280,h=800,periodo=None):
     limpiar();pg=br.new_context(viewport={'width':w,'height':h},service_workers='block').new_page()
     pg.errs=[];pg.on('pageerror',lambda e:pg.errs.append(str(e)))
     pg.goto(B+'/entrar');pg.wait_for_timeout(1200)
     pg.locator('input').first.fill(u);pg.locator('input[type=password]').fill(P);pg.keyboard.press('Enter');pg.wait_for_timeout(3000)
+    if periodo:pg.evaluate("p=>localStorage.setItem('agora_periodo',JSON.stringify(p))",periodo)  # 2.46.57 · mes fijo para pruebas que dependen del reporte de noviembre
     return pg
 def abrir_ed(pg):
     """2.18.0: los widgets se editan desde «Editar Dashboard» del módulo."""
@@ -40,15 +41,23 @@ def abrir_ed(pg):
 def limpiar_datos():
     limpiar();a=C('admin.asocim@agora.test')
     for m in ('ventas','comercial'):a.call(f'workspace/tableros?modulo={m}','DELETE',{'modulo':m})
-    for f in a.call('workspace/formulas')[1].get('formulas',[]):
-        if f['nombre'].startswith('Prueba UI'):a.call('workspace/formulas','DELETE',{'id':f['id']})
+    for _ in range(3):  # 2.46.57 · también las «Prueba …» que deja otra prueba cortada a mitad; varias pasadas por las que se usan entre sí
+        for f in a.call('workspace/formulas')[1].get('formulas',[]):
+            if f['nombre'].startswith('Prueba '):a.call('workspace/formulas','DELETE',{'id':f['id']})
     return a
 adm=limpiar_datos()
+# 2.46.57 · costos fijos de noviembre propios de la prueba (antes dependía de lo que dejaba otra); se restauran al terminar
+def _costos_nov(c):
+    import atexit
+    st,g=c.call('workspace/board-month?period=2026-11');antes=(g or {}).get('settings') or {}
+    c.call('workspace/board-month?period=2026-11','POST',{**antes,'costItems':[{'concepto':'Prueba fijos','tipo':'fijo','monto':40.5}],'period':'2026-11'})
+    atexit.register(lambda:c.call('workspace/board-month?period=2026-11','POST',{**antes,'costItems':antes.get('costItems'),'period':'2026-11'}))
+_costos_nov(adm)
 vendido=adm.call('workspace/metricas?periodo=2026-11&ids=mes.vendido')[1]['valores']['mes.vendido']['valor']
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
     try:
-        pg=entrar(br,'admin.asocim@agora.test')
+        pg=entrar(br,'admin.asocim@agora.test',periodo='2026-11')
         pg.goto(B+'/ventas');pg.wait_for_timeout(4500)
         pg.get_by_role('button',name='Editar Dashboard').first.click();pg.wait_for_selector('.wg-dash')
         ok('Agregar widgets' in pg.inner_text('.wg-dash') and pg.locator('section.wg [data-wg-abrir]').count()==0,'«Editar Dashboard» del módulo trae «Agregar widgets» (sin botón suelto)')
@@ -68,7 +77,8 @@ with sync_playwright() as p:
         ok(ta.input_value()=='{Vendido del mes} - {Costos fijos}','el autocompletar escribe el nombre completo entre llaves')
         ok(pg.locator('.wg-fx-ver .fx-ref').count()==2 and pg.locator('.wg-fx-ver .fx-op').count()>=1,'la fórmula se ve con colores (cifras y operaciones)')
         prev=pg.inner_text('.wg-prev')
-        ok('709,50' in prev,f'vista previa en vivo con el resultado ({prev})')
+        esp=f'{vendido-40.5:,.2f}'.replace(',','X').replace('.',',').replace('X','.')
+        ok(esp in prev,f'vista previa en vivo con el resultado ({esp} en «{prev}»)')
         ta.fill('{Vendido del mes} - (');pg.wait_for_timeout(1200)
         ok(pg.locator('.wg-prev.is-err').count()==1 and pg.locator('.wg-fx-ver .fx-err').count()==1,f'un error se explica y se marca dónde está ({pg.inner_text(".wg-prev")})')
         ta.fill('');pg.select_option('[data-fn]','REDONDEAR');pg.wait_for_timeout(200)
@@ -81,7 +91,7 @@ with sync_playwright() as p:
         ok(pg.evaluate("[...document.querySelectorAll('.wg-item b')].map(x=>x.textContent)")[0]=='Prueba UI margen','se puede reordenar')
         pg.click('[data-wg-guardar]');pg.wait_for_timeout(5000)
         cel=pg.evaluate("[...document.querySelectorAll('.wg-cel[data-wgc]')].map(c=>[c.querySelector('.ag-resumen-t, h3').textContent,c.querySelector('.ag-resumen-v, .t-metric').textContent,c.innerText])")
-        ok(len(cel)==2 and cel[0][0]=='Prueba UI margen' and '709,50' in cel[0][1],f'el tablero muestra la fórmula con su valor ({cel[:1]})')
+        ok(len(cel)==2 and cel[0][0]=='Prueba UI margen' and esp in cel[0][1],f'el tablero muestra la fórmula con su valor ({cel[:1]})')
         ok(re.sub(r'[^\d,]','',cel[1][1]).replace(',','.')==f'{vendido:.2f}','el widget de la cifra da lo mismo que el sistema')
         r=pg.evaluate("(()=>{const w=document.querySelector('.wg-cel[data-wgc]'),g=w.parentElement;return [g.querySelectorAll(':scope > .cel:not([data-wgc])').length, w.className.split(' ')[0], g.firstElementChild.className.split(' ')[0]]})()")
         ok(r[0]>=2 and r[1]==r[2],f'los widgets van dentro de la cuadrícula del tablero, con la misma forma que sus tarjetas {r}')
@@ -108,7 +118,7 @@ with sync_playwright() as p:
         ok('Prueba UI meta' in pg.inner_text('.wg-gestor'),'se crea una variable desde la pantalla')
         pg.click('[data-var-borrar^="Prueba UI meta"]');pg.wait_for_timeout(1500)
         ok('Prueba UI meta' not in pg.inner_text('.wg-gestor'),'y se quita')
-        pg.click('[data-fx]');pg.wait_for_selector('[data-borrar]');pg.click('[data-borrar]');pg.wait_for_selector('[data-ok]');pg.click('[data-ok]');pg.wait_for_timeout(1500)
+        pg.locator('li.wg-g-item',has_text='Prueba UI margen').locator('[data-fx]').first.click();pg.wait_for_selector('[data-borrar]');pg.click('[data-borrar]');pg.wait_for_selector('[data-ok]');pg.click('[data-ok]');pg.wait_for_timeout(1500)
         ok('tablero' in pg.inner_text('.modal .fld-err').lower(),f'una fórmula que usa un tablero no se borra y se explica ({pg.inner_text(".modal .fld-err")})')
         ok(not pg.errs,f'sin errores de la página {pg.errs[:2]}')
         pg.close()

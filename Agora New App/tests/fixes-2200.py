@@ -6,7 +6,7 @@
 - Campana: notificaciones por persona, nuevas y marcar leídas; reportes y accesos sospechosos avisan a los dueños.
 - Cron (bin/cron.php): worker + pasada de la Bandeja de Mobile + notificación de mensajes nuevos; diagnóstico dice cuándo corrió.
 Requiere la API local (signing_enabled en la configuración local), la cuenta simulada y ASOCIM conectada. Uso: python3 tests/fixes-2200.py"""
-import os,re,time,json,subprocess,urllib.request
+import os,re,time,json,subprocess,urllib.request,base64,struct,zlib,math
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
 RAIZ=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');SRV=os.path.join(RAIZ,'servidor')
 def buzon():
@@ -37,7 +37,7 @@ def pub_post(path,body):
         with anon.open(rq) as x:return x.status,json.loads(x.read())
     except urllib.error.HTTPError as e:return e.code,json.loads(e.read() or b'{}')
 # ---- factura por correo
-uid=db("select uid from agora_fiscal_documents where org_id=2 and status='EMITIDA' order by id limit 1")
+uid=db("select uid from agora_fiscal_documents where org_id=1 and status='EMITIDA' order by id limit 1")
 ok(uid!='','hay una factura emitida para probar')
 st,r=a.call('workspace/facturas/enviar','POST',{'uid':uid});ok(st==422,'sin correo del cliente pide escribirlo')
 st,r=a.call('workspace/facturas/enviar','POST',{'uid':uid,'correo':'cliente.factura@ejemplo.test'})
@@ -55,7 +55,11 @@ ok(a.call('notificaciones/leidas','POST',{'ids':ids[:1]})[0]==200 and a.call('no
 ok(a.call('notificaciones/leidas','POST',{})[0]==422,'marcar sin decir cuáles se rechaza')
 ok(a.call('notificaciones/leidas','POST',{'todas':True})[0]==200 and a.call('notificaciones')[1]['noLeidas']==0,'marcar todas como leídas')
 ok(not any(x['tipo']=='factura.vista' for x in s2.call('notificaciones')[1]['items']),'cada persona ve solo sus notificaciones')
-st,sg=pub_post('sign',{'token':tok,'accept':True,'name':'María Prueba Correo'})
+def png(w=320,h=100):  # firma dibujada (2.36.0 · el servidor exige trazo)
+    raw=b''.join(b'\x00'+b''.join((b'\x10\x15\x3f\xff' if abs(y-50-int(30*math.sin(x/20)))<3 else b'\x00\x00\x00\x00') for x in range(w)) for y in range(h))
+    ch=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+    return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0))+ch(b'IDAT',zlib.compress(raw))+ch(b'IEND',b'')
+st,sg=pub_post('sign',{'token':tok,'accept':True,'name':'María Prueba Correo','firma':'data:image/png;base64,'+base64.b64encode(png()).decode()})
 ok(st==200,f'el cliente firma el convenio ({st} {str(sg)[:80]})')
 ok(any('Convenio firmado' in x['titulo'] for x in a.call('notificaciones')[1]['items']),'la firma avisa a administración')
 s2.call('reportes','POST',{'descripcion':'Prueba de aviso de reporte'})

@@ -8,6 +8,7 @@ Pantalla (ordenador y teléfono): ventana «Activa los avisos», menú «Avisos 
 el trabajador de servicio muestra el aviso (o no, si Ágora está a la vista), /contactos/<id> abre la ficha y salir quita el equipo.
 Requiere la API local con AGORA_PUSH_FAKE y la cuenta simulada (con /__push). Uso: python3 tests/fixes-2340.py"""
 import os,re,time,json,base64,subprocess,urllib.request
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from menu_cuenta import abrir_cuenta
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives import serialization,hashes
@@ -106,7 +107,7 @@ with sync_playwright() as pw:
     try:
         for w,h in ((1280,800),(390,844)):
             eq=Equipo(f'https://push.ejemplo.test/send/ui-{w}')
-            limpiar();ctx=br.new_context(viewport={'width':w,'height':h});ctx.grant_permissions(['notifications'],origin=B);ctx.add_init_script(STUB.replace('%P',b64u(eq.pub)).replace('%A',b64u(eq.auth)).replace('%E',eq.ep))
+            limpiar();ctx=br.new_context(viewport={'width':w,'height':h});ctx.grant_permissions(['notifications'],origin=B);ctx.add_init_script("try{localStorage.setItem('agora.avisos.auto','1')}catch(e){}");ctx.add_init_script(STUB.replace('%P',b64u(eq.pub)).replace('%A',b64u(eq.auth)).replace('%E',eq.ep))
             pg=ctx.new_page();pg.errs=[];pg.on('pageerror',lambda e:pg.errs.append(str(e)))
             pg.goto(B+'/entrar');pg.wait_for_timeout(1200);pg.locator('input').first.fill('ejecutivo1.asocim@agora.test');pg.locator('input[type=password]').fill(P);pg.keyboard.press('Enter')
             pg.wait_for_selector('.push-prompt',timeout=25000);pg.wait_for_timeout(500)
@@ -114,7 +115,7 @@ with sync_playwright() as pw:
             if w==390:pg.screenshot(path=os.environ.get('SHOT','/tmp')+'/push-pregunta.png')
             pg.click('[data-push-si]');pg.wait_for_timeout(1500)
             eqs=e1.call('push')[1]['equipos'];ok(any(x['hash'] for x in eqs) and len(eqs)==1 and pg.locator('.push-prompt').count()==0,f'{w}px: «Activar» deja este equipo recibiendo avisos ({eqs[0]["equipo"] if eqs else "-"})')
-            pg.click('#b-acct');pg.wait_for_selector('[data-push]');pg.click('[data-push]');pg.wait_for_selector('[data-push-probar]',timeout=8000)
+            abrir_cuenta(pg);pg.wait_for_selector('[data-push]');pg.click('[data-push]');pg.wait_for_selector('[data-push-probar]',timeout=8000)
             ok('Este equipo' in pg.inner_text('[role=dialog]') and pg.locator('[data-push-activar]').count()==0,f'{w}px: «Avisos en este equipo» lo marca como «Este equipo»')
             fake('/__pushes');pg.click('[data-push-probar]');pg.wait_for_timeout(1500)
             ok(any(y['title']=='Ágora' for _,y in recibidos(eq)),f'{w}px: «Probar» manda el aviso a este equipo')
@@ -140,11 +141,11 @@ with sync_playwright() as pw:
             ok(pg.locator('[data-ntf-push]').count()==0,f'{w}px: con los avisos activos la campana no ofrece activarlos')
             pg.keyboard.press('Escape')
             ok(pg.evaluate('document.documentElement.scrollWidth')<=w and not pg.errs,f'{w}px: sin desborde ni errores {pg.errs[:2]}')
-            pg.click('#b-acct');pg.wait_for_selector('[data-logout]');pg.click('[data-logout]');pg.wait_for_timeout(2500)
+            abrir_cuenta(pg);pg.wait_for_selector('[data-logout]');pg.click('[data-logout]');pg.wait_for_timeout(2500)
             ok(e1.call('push')[1]['equipos']==[] ,f'{w}px: al cerrar sesión este equipo deja de recibir avisos')
             ctx.close()
         # campana sin permiso: ofrece activarlos
-        limpiar();ctx=br.new_context(viewport={'width':1280,'height':800});eq=Equipo('https://push.ejemplo.test/send/campana');ctx.add_init_script(STUB.replace('%P',b64u(eq.pub)).replace('%A',b64u(eq.auth)).replace('%E',eq.ep))
+        limpiar();ctx=br.new_context(viewport={'width':1280,'height':800});eq=Equipo('https://push.ejemplo.test/send/campana');ctx.add_init_script("try{localStorage.setItem('agora.avisos.auto','1')}catch(e){}");ctx.add_init_script(STUB.replace('%P',b64u(eq.pub)).replace('%A',b64u(eq.auth)).replace('%E',eq.ep))
         pg=ctx.new_page();pg.goto(B+'/entrar');pg.wait_for_timeout(1200);pg.evaluate("sessionStorage.setItem('agora.push.preguntado','1')")
         pg.locator('input').first.fill('ejecutivo1.asocim@agora.test');pg.locator('input[type=password]').fill(P);pg.keyboard.press('Enter');pg.wait_for_selector('#b-notif',timeout=20000);pg.wait_for_timeout(5500)
         ok(pg.locator('.push-prompt').count()==0,'«Ahora no» (o ya preguntado) no vuelve a preguntar en la misma sesión')

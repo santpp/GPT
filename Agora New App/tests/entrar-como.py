@@ -27,7 +27,7 @@ def api(ctx, path, headers, body=None, status=200):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'),
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'),
                                  args=['--no-sandbox'])
     owner = browser.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
     admin = pw.request.new_context()

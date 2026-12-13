@@ -38,7 +38,7 @@ limpiar();a=C('admin.asocim@agora.test','Agora-Pruebas-2026!')
 st,d=a.call('workspace/migracion/exportar?modulo=usuarios')
 roles={str(v) for f in d.get('filas',[]) for k,v in f.items() if 'rol' in k.lower()}
 ok(st==200 and roles and not roles&{'ADMIN','SUPERVISOR','EJECUTIVO','CONSULTA'},f'M5 · el Excel de Usuarios trae el nombre del rol {sorted(roles)[:4]}')
-st,todos=a.call('ghl/contactos/buscar','POST',{'consulta':''});st2,uno=a.call('ghl/contactos/buscar','POST',{'consulta':'Camila'})
+st,todos=a.call('ghl/contactos/buscar','POST',{'consulta':'ejemplo'});st2,uno=a.call('ghl/contactos/buscar','POST',{'consulta':'Camila'})  # 2.46.21 · sin texto ya no se busca
 ok(st2==200 and len(uno.get('contactos',[]))<len(todos.get('contactos',[])) and all('Camila' in (c.get('nombre') or '') for c in uno.get('contactos',[])),'M8 · «Buscar en la cartera» usa el texto buscado')
 # ---- pantalla
 with sync_playwright() as p:

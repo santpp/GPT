@@ -54,7 +54,11 @@ try:
                 if w==1280:pg.locator('#layer .modal, #layer [role=dialog]').first.screenshot(path=SHOT+'/ag-invitar.png')
                 pg.keyboard.press('Escape');pg.wait_for_timeout(300)
                 if pg.locator('#layer [data-close]').count():pg.locator('#layer [data-close]').first.click();pg.wait_for_timeout(300)
-                pg.locator(f'[data-usr-editar="{eje["id"]}"]').first.click();pg.wait_for_selector('#layer form',timeout=8000)
+                b=pg.locator(f'[data-usr-editar="{eje["id"]}"]').first
+                for _ in range(10):  # en el teléfono la tabla va por páginas: avanza hasta la persona
+                    if b.is_visible():break
+                    pg.locator('main#app button',has_text='Siguiente').first.click();pg.wait_for_timeout(300)
+                b.click();pg.wait_for_selector('#layer form',timeout=8000)
                 ok(pg.locator('#layer input[name=clave], [data-usr-generar]').count()==0 and pg.locator('[data-usr-enlace]').count()==1,f'{w}px: al editar, no hay campo de clave ni «generar»: solo «Enviar enlace para crear una clave nueva»')
                 ok(not _re.search(r'GoHighLevel|HighLevel|LeadConnector|GHL',pg.inner_text('body')) and not pg.errs,f'{w}px: sin nombres del proveedor ni errores {pg.errs[:2]}')
                 pg.close()

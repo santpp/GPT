@@ -23,10 +23,10 @@ def ganar(pg,tag):
     pg.wait_for_selector('.vgw-form',timeout=15000)
     ok('Valor' not in pg.locator('.modal').first.inner_text(),f'{tag}: el primer paso solo elige la oportunidad (sin pedir el valor aparte)')
     pg.select_option('.vgw-form select[name=op]','new');pg.click('.vgw-form [type=submit]')
-    try: pg.wait_for_selector('.modal:has-text("Producto y cobro")',timeout=12000)
+    try: pg.wait_for_selector('.modal:has-text("Paso 2 de 5")',timeout=20000)  # el paso 1 ya dice «Faltan 4: cliente, producto y cobro…» (has-text no distingue mayúsculas)
     except Exception: pass
     t=' '.join(m.inner_text() for m in pg.locator('.modal').all())
-    ok('Producto y cobro' in t and 'Resumen' in t,f'{tag}: al ganarla se abre el formulario de venta de Ventas, también con «+ Nueva venta»')
+    ok('Producto y cobro' in t and 'Resumen' in t,f'{tag}: al ganarla se abre el formulario de venta de Ventas, también con «+ Nueva venta» ({t[:900]!r})')
     pg.keyboard.press('Escape');pg.wait_for_timeout(800)
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
@@ -34,7 +34,10 @@ with sync_playwright() as p:
     pg.goto(B+'/bandeja');pg.wait_for_timeout(5000)
     ok(pg.locator('.modal:has-text("ganada sin monto"), dialog[open]:has-text("ganada sin monto")').count()==0 and not pg.locator('#won-banner:visible').count(),'sin la ventana suelta «venta ganada sin monto»')
     pg.locator('main :text-is("Camila Reyes"):visible').first.click();pg.wait_for_timeout(3000)
-    pg.get_by_role('button',name='¿Venta ganada?').first.click();ganar(pg,'conversación')
+    try:pg.wait_for_selector('#action-dialog[open]',timeout=8000);pg.click('[data-contact-notice-close]');pg.wait_for_timeout(400)  # 2.46.46 · aviso de Atenea al abrir un chat con envíos externos: llega con el historial y taparía el flujo
+    except Exception:pass
+    pg.locator('.live-chat-more summary').first.click();pg.wait_for_timeout(300)  # 2.46.41 · «Venta ganada» vive en el menú «+»
+    pg.locator('#live-won').click();ganar(pg,'conversación')
     pg.goto(B+'/contactos');pg.wait_for_timeout(4500)
     pg.locator('main .record-row').nth(2).click();pg.wait_for_timeout(3000)
     ok('¿Venta ganada?' in pg.evaluate("[...document.querySelectorAll('.record-actions button')].map(b=>b.textContent.trim())"),'la ficha del contacto tiene «¿Venta ganada?»')

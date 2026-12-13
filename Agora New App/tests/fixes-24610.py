@@ -19,7 +19,7 @@ def abrir(page, ruta):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     for ancho, alto, tema in [(390, 844, 'light'), (320, 700, 'dark')]:
         ctx = browser.new_context(viewport={'width': ancho, 'height': alto}, has_touch=True, is_mobile=True,
                                   color_scheme=tema, service_workers='block', device_scale_factor=2)
@@ -38,17 +38,12 @@ with sync_playwright() as pw:
         valores = cifras.locator('.inicio-resumen-v')
         expect(valores).to_have_count(3)
         expect(valores.first).to_have_text(re.compile(r'\d'))
-        central = cifras.locator('[data-erp-mobile-primary]')
-        expect(central).to_have_attribute('data-ir', 'espera')
+        # 2.46.27 · el Inicio reutiliza el panel web: sus cifras quedan fuera del tratamiento de tarjeta destacada
+        expect(cifras.locator('[data-erp-mobile-primary]')).to_have_count(0)
         caja = cifras.bounding_box()
-        hero = central.bounding_box()
-        assert abs(hero['width'] - caja['width']) <= 1, (hero, caja)
-        assert central.evaluate('el => getComputedStyle(el).display === "grid" && parseFloat(getComputedStyle(el).borderRadius) >= 14')
-        assert central.locator('.inicio-resumen-l').evaluate('el => getComputedStyle(el).color === "rgb(255, 255, 255)"')
-        assert central.locator('.inicio-resumen-v').evaluate('el => parseFloat(getComputedStyle(el).fontSize) >= 32')
-        for normal in cifras.locator('.inicio-resumen-c:not([data-erp-mobile-primary])').all():
-            otra = normal.bounding_box()
-            assert otra['y'] > hero['y'] + hero['height'] and otra['width'] < hero['width'], (hero, otra)
+        for celda in cifras.locator('.inicio-resumen-c').all():
+            c = celda.bounding_box()
+            assert c['x'] >= caja['x'] - 1 and c['x'] + c['width'] <= caja['x'] + caja['width'] + 1, (caja, c)
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth && visualViewport.scale === 1')
         modulos = p.locator('.mod-tile-link:visible').count()
         assert modulos > 0
@@ -68,4 +63,4 @@ with sync_playwright() as pw:
             p.wait_for_url('**/centro')
         ctx.close()
     browser.close()
-print('PASS Inicio móvil: cifras reales, tarjeta principal, navegación y edición a 390 px en claro y 320 px en oscuro.')
+print('PASS Inicio móvil: cifras reales en el panel web (sin tarjeta destacada desde 2.46.27), navegación y edición a 390 px en claro y 320 px en oscuro.')

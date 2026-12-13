@@ -339,7 +339,7 @@ if($path==='/api/workspace/contacts'&&$method==='GET'){
     $zone=is_string($_GET['tz']??null)&&in_array($_GET['tz'],DateTimeZone::listIdentifiers(),true)?$_GET['tz']:'UTC';
     try{$dir=new ContactDirectory();$r=$since?$dir->recientes($connection,$search,$membership,$since,$zone,$page):$dir->get($connection,$search,$membership,($_GET['refresh']??'')==='1',$page);
         // Agora New App 2.46.2: los recién creados aparecen aunque la búsqueda de la cuenta todavía no los traiga.
-        if(trim((string)$search)===''){try{$r=$dir->conCreados($connection,$r,$membership,null);}catch(Throwable $e){}}
+        if(trim((string)$search)===''){try{$r=$dir->conCreados($connection,$r,$membership,null,$since?ContactDirectory::inicioPeriodo($since,$zone)->getTimestamp():null);}catch(Throwable $e){}}
         $r['items']=ContactProfile::completarFotos((int)$id,$r['items'],'id');
         if(($_GET['seguimiento']??'')==='1'){
             $ids=array_column($r['items'],'id');

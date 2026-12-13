@@ -11,7 +11,7 @@ from uuid import uuid4
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8090')
-DB = shlex.split(os.environ['TEST_DB_CMD'])
+DB = shlex.split(os.environ.get('TEST_DB_CMD', 'mysql --socket=/tmp/mdb/run/mysql.sock agora_erp'))
 migration = Path(__file__).resolve().parents[1] / 'servidor/app/database/migrations/026_vendedores_importados.sql'
 prefix = f'Visibilidad {uuid4().hex}'
 

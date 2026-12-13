@@ -114,9 +114,11 @@
   // Si el navegador no tiene acceso biométrico, la opción no existe y el paso se salta solo.
   Object.values(PASOS).forEach(l => l.push(
     {sel: '#b-acct', t: 'Tu cuenta', x: 'Toca tu ícono de usuario para ver tus opciones: perfil, apariencia, ayuda, instalar Ágora, el acceso biométrico y los avisos.'},
-    {abrir: '#b-acct', sel: '.ap-fijar', t: 'Fijar menú lateral', x: 'Por defecto los módulos se abren tocando el nombre del módulo arriba. Si prefieres verlos siempre a la izquierda, enciende «Fijar menú lateral» aquí, en tu menú de usuario.'},
-    {abrir: '#b-acct', sel: '[data-biometria]', dep: true, t: 'Acceso biométrico', x: 'Actívalo aquí y entra a Ágora en este equipo con un toque, sin clave ni código. Tus datos biométricos nunca salen del equipo; puedes quitarlo cuando quieras.'},
-    {abrir: '#b-acct', sel: '[data-push]', t: 'Avisos en este equipo', x: 'Recibe en este teléfono o computadora los mensajes y leads nuevos que te tocan, aunque Ágora esté cerrada. Toca «Probar» para ver cómo llegan.'}));
+    // 2.46.57 · En el teléfono no hay #b-acct (2.46.47): el paso señala «Tú» en la barra de abajo (salvo que el tutorial ya lo haga). En el ordenador la barra está oculta y el paso se salta.
+    ...(l.some(p => String(p.sel || '').includes('data-nav-profile')) ? [] : [{sel: '#tabbar [data-nav-profile]', t: 'Tu cuenta', x: 'Toca «Tú» para ver tu perfil. En «Opciones» están la apariencia, el acceso biométrico y los avisos de este equipo.'}]),
+    {abrir: '#b-acct', siHay: '#b-acct', sel: '.ap-fijar', t: 'Fijar menú lateral', x: 'Por defecto los módulos se abren tocando el nombre del módulo arriba. Si prefieres verlos siempre a la izquierda, enciende «Fijar menú lateral» aquí, en tu menú de usuario.'},
+    {abrir: '#b-acct', siHay: '#b-acct', sel: '[data-biometria]', dep: true, t: 'Acceso biométrico', x: 'Actívalo aquí y entra a Ágora en este equipo con un toque, sin clave ni código. Tus datos biométricos nunca salen del equipo; puedes quitarlo cuando quieras.'},
+    {abrir: '#b-acct', siHay: '#b-acct', sel: '[data-push]', t: 'Avisos en este equipo', x: 'Recibe en este teléfono o computadora los mensajes y leads nuevos que te tocan, aunque Ágora esté cerrada. Toca «Probar» para ver cómo llegan.'}));
   const clave = (u, mod) => `agora.tutorial.${u || 'x'}.${mod}`;
   const visto = (u, mod) => { try { return localStorage.getItem(clave(u, mod)) === '1'; } catch { return true; } };
   const marcar = (u, mod) => { try { localStorage.setItem(clave(u, mod), '1'); } catch {} };
@@ -147,7 +149,9 @@
     const hueco = raiz.querySelector('.tour-hueco'), card = raiz.querySelector('.tour-card');
     let i = 0, objetivo = null;
     // La lista se fija al empezar: los pasos que dependen de abrir algo (dep) se cuentan y, si al llegar no están, se saltan.
-    const ps = pasos.filter(p => !p.sel || p.abrir || p.dep || buscar(p));
+    // 2.46.57 · siHay: el paso solo cuenta si ese control está a la vista al empezar (en el teléfono no hay #b-acct desde 2.46.47 y el tutorial
+    // anunciaba 16 pasos y terminaba en el 13, sin «Terminar»).
+    const ps = pasos.filter(p => (!p.siHay || [...document.querySelectorAll(p.siHay)].some(visible)) && (!p.sel || p.abrir || p.dep || buscar(p)));
     const colocar = () => {
       const tel = innerWidth < 640;
       card.classList.toggle('tour-arriba', !!(tel && objetivo && objetivo.getBoundingClientRect().top > innerHeight * .5)); // 2.32.0: en el teléfono la tarjeta no tapa lo que señala

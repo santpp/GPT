@@ -745,9 +745,12 @@ function arpEsqueleto(root) {
   });
   // Entrada escalonada de los bloques, igual que las tarjetas de la agencia.
   // Solo en la primera carga de la pantalla: las actualizaciones automáticas no vuelven a animar.
-  let i = 0; const primera = performance.now() - ARP_T < 1800;
-  root.querySelectorAll('.micro:not([data-arp-in]), .hero:not([data-arp-in]), .panel:not([data-arp-in]), .board-column:not([data-arp-in]), .integration-card:not([data-arp-in]), .live-inbox-layout > section:not([data-arp-in]), .records-layout > *:not([data-arp-in])').forEach(el => {
-    el.dataset.arpIn = primera ? '1' : '0'; if (primera) el.style.setProperty('--arp-i', String(Math.min(i++, 12)));
+  // 2.46.57 · El escalón sale del lugar del bloque en la pantalla, no de la tanda en que apareció (antes cambiaba según lo que tardara cada dato).
+  const primera = performance.now() - ARP_T < 1800;
+  const todos = [...root.querySelectorAll('.micro, .hero, .panel, .board-column, .integration-card, .live-inbox-layout > section, .records-layout > *')];
+  todos.forEach((el, i) => {
+    if (el.hasAttribute('data-arp-in')) return;
+    el.dataset.arpIn = primera ? '1' : '0'; if (primera) el.style.setProperty('--arp-i', String(Math.min(i, 12)));
   });
 }
 let ARP_OBS = null, ARP_RAF = 0, ARP_T = 0;

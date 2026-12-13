@@ -67,10 +67,11 @@ with sync_playwright() as pw:
         pg.goto(B+'/entrar');pg.wait_for_timeout(1200)
         pg.locator('input').first.fill('duena@example.test');pg.locator('input[type=password]').fill('Clave-Local-2026!');pg.keyboard.press('Enter');pg.wait_for_timeout(3500)
         pg.goto(B+'/agencia');pg.wait_for_timeout(3500)
-        d=pg.evaluate("""()=>({rail:!!document.querySelector('.launch-rail'),conn:!!document.querySelector('.agency-shell #agency-conn'),
-          guia:!!document.querySelector('#agency-start-tour'),informe:document.body.innerText.includes('Descargar informe'),
+        d=pg.evaluate("""()=>({rail:!!document.querySelector('.launch-rail'),conn:!!document.querySelector('.agency-shell #agency-conn')?.closest('.agency-mobile-tools')?.getClientRects().length,
+          guia:!!document.querySelector('#agency-start-tour'),informe:!!document.querySelector('#agency-export')?.getClientRects().length&&/Descargar informe/.test(document.querySelector('#agency-export').textContent),
           entrar:document.querySelectorAll('.mod-tile-go').length,ancho:document.documentElement.scrollWidth})""")
-        ok(not d['rail'] and not d['conn'] and not d['guia'],f'{w}: Inicio de agencia sin riel, sin conexiones ni Guía ({d})')
+        # 2.46.35 · en el teléfono, correo y token viven en «Funciones de Agencia», debajo de las tarjetas; en el ordenador, solo en Centro de mando
+        ok(not d['rail'] and d['conn']==(w<=600) and not d['guia'],f'{w}: Inicio de agencia sin riel ni Guía; conexiones solo en «Funciones de Agencia» del teléfono ({d})')
         ok(d['informe'] and d['entrar']==0,f'{w}: «Descargar informe» y tarjetas sin «Entrar»')
         ok(d['ancho']<=w,f'{w}: sin desborde ({d["ancho"]})')
         pg.goto(B+'/agencia/control');pg.wait_for_selector('#ag-conexiones',timeout=15000);pg.wait_for_timeout(1500)

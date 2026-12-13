@@ -4,11 +4,14 @@
 Sin reporte mensual: «Cargar costos» por concepto (fijo, variable, publicidad fuera de la cuenta), las tarjetas miden con eso
 (costo total, fijos, margen), Configuración mensual muestra los totales sin pisarlos y el servidor valida lo que llega.
 Además, criterio único: Calidad de datos también tiene «Editar tarjetas», y ningún módulo dice «Elegir cifras».
-Requiere la API local en :8090. Usa la subcuenta 1 (sin reporte) con la dueña y deja sus cifras del mes como estaban.
+Requiere la API local en :8090. Usa la subcuenta 2 sin su reporte (tests/sin_reporte.py) con la dueña y deja sus cifras del mes como estaban.
 Uso: python3 tests/costos-editar.py"""
 import json,sys,datetime,http.cookiejar,urllib.request
 from playwright.sync_api import sync_playwright
-B='http://127.0.0.1:8090';API=B+'/api/';n=0;WS=1
+import atexit
+from sin_reporte import sin_reporte
+_sr=sin_reporte(2);atexit.register(lambda:_sr.__exit__(None,None,None))
+B='http://127.0.0.1:8090';API=B+'/api/';n=0;WS=_sr.__enter__()
 def ok(c,m):
     global n
     if not c:print('FALLA:',m);sys.exit(1)
@@ -51,7 +54,7 @@ try:
             pg=br.new_context(viewport=vp,service_workers='block').new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
             pg.goto(B+'/entrar');pg.wait_for_timeout(1200)
             pg.locator('input').first.fill('duena@example.test');pg.locator('input[type=password]').fill('Clave-Local-2026!');pg.keyboard.press('Enter');pg.wait_for_timeout(3000)
-            pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})})}",WS)
+            pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})});localStorage.setItem('agora-connection',String(id))}",WS)
             pg.goto(B+'/costos');pg.wait_for_timeout(5000)
             if nombre=='telefono':
                 ok(pg.locator('[data-co-editar]').count()==1,'Costos ofrece «Cargar costos» aquí mismo')

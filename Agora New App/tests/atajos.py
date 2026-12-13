@@ -8,6 +8,9 @@
 Requiere la API local en :8090 y la subcuenta ASOCIM conectada (tests/motor-puente.py). Uso: python3 tests/atajos.py"""
 import sys,subprocess
 from playwright.sync_api import sync_playwright
+import atexit as _ax
+from sin_reporte import sin_reporte as _sinrep
+_sr=_sinrep(2);_ax.register(lambda:_sr.__exit__(None,None,None));SR=_sr.__enter__()  # subcuenta sin reporte mensual mientras dura la prueba
 B='http://127.0.0.1:8090';n=0;P='Agora-Pruebas-2026!'
 def ok(c,m):
     global n
@@ -43,7 +46,7 @@ with sync_playwright() as p:
     pg=br.new_context(viewport={'width':1280,'height':900},service_workers='block').new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(B+'/entrar');pg.wait_for_timeout(1200)
     pg.locator('input').first.fill('duena@example.test');pg.locator('input[type=password]').fill('Clave-Local-2026!');pg.keyboard.press('Enter');pg.wait_for_timeout(3000)
-    pg.evaluate("async()=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:1})})}")
+    pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})});localStorage.setItem('agora-connection',String(id))}",SR)
     K="""()=>[...document.querySelectorAll('main .ag-resumen')].filter(e=>e.offsetParent).map(e=>({t:e.querySelector('.ag-resumen-t').textContent.trim(),a:e.tagName==='A',h:e.getAttribute('href')||'',chev:!!e.querySelector('.ag-resumen-t svg')}))"""
     pg.goto(B+'/equipo');pg.wait_for_timeout(4000);eq=pg.evaluate(K)
     ok(all(x['chev'] for x in eq if x['a']) and any(x['a'] and x['h'].endswith('/ventas') for x in eq),f'Equipo: «Quien más vendió», «Ganadas en la cuenta» y «Sin leer ahora» llevan a su módulo con chevron {[x["t"] for x in eq if x["a"]]}')

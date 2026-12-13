@@ -13,7 +13,8 @@ from playwright.sync_api import sync_playwright
 exec(open(__file__.replace('fixes-2120.py','facturacion.py')).read().split("P='Agora-Pruebas-2026!'")[0])
 P='Agora-Pruebas-2026!'
 adm=C('admin.asocim@agora.test',P);T=adm.ws
-hoy=datetime.date.today().isoformat()
+from zoneinfo import ZoneInfo
+hoy=datetime.datetime.now(ZoneInfo('America/Caracas')).date().isoformat()  # la fecha fiscal es la de Venezuela, no la del equipo de pruebas
 sql(f"DELETE FROM agora_fiscal_tasas_ref WHERE org_id={T}")
 # ---- 1 tasas
 for f,v in [('BCV','245,5'),('BCV_EUR','270,25'),('USDT','300')]:
@@ -53,7 +54,7 @@ def entrar(br,u,pw,vp,ws=None):
     pg=br.new_context(viewport=vp,service_workers='block').new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(B+'/entrar');pg.wait_for_timeout(1200)
     pg.locator('input').first.fill(u);pg.locator('input[type=password]').fill(pw);pg.keyboard.press('Enter');pg.wait_for_timeout(3000)
-    if ws:pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})})}",ws)
+    if ws:pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})});localStorage.setItem('agora-connection',String(id))}",ws)
     return pg,errs
 with sync_playwright() as pw:
     br=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])

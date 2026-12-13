@@ -6,7 +6,8 @@
 - Permisos: solo administración (Administración, Supervisión, dueños) crea fórmulas y variables; el resto solo ve valores.
 - Fórmulas guardadas: usan métricas, otras fórmulas y variables por mes; «mes anterior»; vueltas, nombres repetidos y errores rechazados.
 Requiere la API local en :8090 y la cuenta simulada (ASOCIM conectada). Uso: python3 tests/widgets-api.py"""
-import sys,subprocess,json,urllib.request,http.cookiejar,urllib.parse,re,os,time
+import sys,subprocess,json,urllib.request,http.cookiejar,urllib.parse,re,os,time,atexit
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from sin_reporte import sin_reporte
 B='http://127.0.0.1:8090/api/';n=0;P='Agora-Pruebas-2026!'
 def ok(c,m):
     global n
@@ -61,48 +62,57 @@ def coincide(cl,quien,periodo='2026-11',moneda='USD'):
 limpiar();adm=C('admin.asocim@agora.test',P);coincide(adm,'administración (ASOCIM, con cuenta conectada)')
 limpiar();eje=C('ejecutivo1.asocim@agora.test',P);ve=coincide(eje,'ejecutivo (solo lo suyo)')
 limpiar();con=C('consulta.asocim@agora.test',P);coincide(con,'consulta')
-limpiar();duena=C('duena@example.test','Clave-Local-2026!',ws=1);vd=coincide(duena,'subcuenta sin reporte ni cuenta conectada')
+_sr=sin_reporte(2);atexit.register(lambda:_sr.__exit__(None,None,None));_sr.__enter__()
+limpiar();duena=C('duena@example.test','Clave-Local-2026!',ws=2);vd=coincide(duena,'subcuenta sin reporte ni cuenta conectada')
 ok(vd['dia.leads']['valor'] is None and vd['dia.leads']['motivo'],'sin cuenta conectada, las cifras de la cuenta del día dan «—» con la razón')
 # ---- permisos
 for cl,q in [(eje,'ejecutivo'),(con,'consulta')]:
     ok(cl.call('workspace/metricas/catalogo')[1].get('puedeEditar') is False,f'{q}: el catálogo dice que no puede editar')
-    ok(cl.call('workspace/formulas','POST',{'nombre':'X','expresion':'1+1'})[0]==403 and cl.call('workspace/formulas/probar','POST',{'expresion':'1'})[0]==403 and cl.call('workspace/variables','PUT',{'nombre':'X','valor':1})[0]==403,f'{q}: no crea fórmulas, no las prueba ni guarda variables')
+    ok(cl.call('workspace/formulas?periodo=2026-11','POST',{'nombre':'X','expresion':'1+1'})[0]==403 and cl.call('workspace/formulas/probar?periodo=2026-11','POST',{'expresion':'1'})[0]==403 and cl.call('workspace/variables','PUT',{'nombre':'X','valor':1})[0]==403,f'{q}: no crea fórmulas, no las prueba ni guarda variables')
 limpiar();sup=C('supervisor.asocim@agora.test',P)
 ok(sup.call('workspace/metricas/catalogo')[1].get('puedeEditar') is True,'supervisión sí puede crear (decisión: solo administración)')
 # ---- fórmulas y variables (administración)
 limpiar();adm=C('admin.asocim@agora.test',P)
-for f in adm.call('workspace/formulas')[1].get('formulas',[]):
-    if f['nombre'].startswith('Prueba '):adm.call('workspace/formulas','DELETE',{'id':f['id']})
+for _ in range(3):  # 2.46.57 · varias pasadas: las que dejó una corrida cortada se usan entre sí
+    for f in adm.call('workspace/formulas')[1].get('formulas',[]):
+        if f['nombre'].startswith('Prueba '):adm.call('workspace/formulas','DELETE',{'id':f['id']})
 ok(adm.call('workspace/variables','PUT',{'nombre':'Prueba sueldo','valor':500,'unidad':'dinero'})[0]==200,'variable con valor general')
 ok(adm.call('workspace/variables','PUT',{'nombre':'Prueba sueldo','valor':600,'unidad':'dinero','periodo':'2026-11'})[0]==200,'la misma variable con otro valor para noviembre')
 ok(adm.call('workspace/variables','PUT',{'nombre':'Prueba sueldo','valor':1,'unidad':'porcentaje','periodo':'2026-10'})[0]==409,'una variable no cambia de tipo entre meses')
-st,a=adm.call('workspace/formulas','POST',{'nombre':'Prueba margen','expresion':'{Vendido del mes} - {Costos fijos}','formato':'dinero'})
-ok(st==200 and a['prueba']['ok'] and abs(a['prueba']['valor']-(750-40.5))<1e-9,f'«Prueba margen» se guarda y su vista previa da {a.get("prueba",{}).get("valor")}')
-st,b=adm.call('workspace/formulas','POST',{'nombre':'Prueba margen %','expresion':'PORCENTAJE({Prueba margen}; {Vendido del mes})','formato':'porcentaje'})
+# 2.46.57 · costos fijos de noviembre propios de la prueba (antes dependía de lo que dejaba otra); se restauran al terminar
+def _costos_nov(c):
+    import atexit
+    st,g=c.call('workspace/board-month?period=2026-11');antes=(g or {}).get('settings') or {}
+    c.call('workspace/board-month?period=2026-11','POST',{**antes,'costItems':[{'concepto':'Prueba fijos','tipo':'fijo','monto':40.5}],'period':'2026-11'})
+    atexit.register(lambda:c.call('workspace/board-month?period=2026-11','POST',{**antes,'costItems':antes.get('costItems'),'period':'2026-11'}))
+_costos_nov(adm);_vend=adm.call('workspace/metricas?periodo=2026-11&ids=mes.vendido')[1]['valores']['mes.vendido']['valor']
+st,a=adm.call('workspace/formulas?periodo=2026-11','POST',{'nombre':'Prueba margen','expresion':'{Vendido del mes} - {Costos fijos}','formato':'dinero'})
+ok(st==200 and a['prueba']['ok'] and abs(a['prueba']['valor']-(_vend-40.5))<1e-9,f'«Prueba margen» se guarda y su vista previa da {a.get("prueba",{}).get("valor")}')
+st,b=adm.call('workspace/formulas?periodo=2026-11','POST',{'nombre':'Prueba margen %','expresion':'PORCENTAJE({Prueba margen}; {Vendido del mes})','formato':'porcentaje'})
 ok(st==200,'una fórmula puede usar otra')
-st,c=adm.call('workspace/formulas','POST',{'nombre':'Prueba neto','expresion':'{Prueba margen} - {Prueba sueldo}'})
+st,c=adm.call('workspace/formulas?periodo=2026-11','POST',{'nombre':'Prueba neto','expresion':'{Prueba margen} - {Prueba sueldo}'})
 st,v=adm.call(f'workspace/metricas?periodo=2026-11&ids=f:{a["formula"]["id"]},f:{b["formula"]["id"]},f:{c["formula"]["id"]}');x=v['valores']
-ok(abs(x[f'f:{a["formula"]["id"]}']['valor']-709.5)<1e-9 and x[f'f:{a["formula"]["id"]}']['unidad']=='dinero','el widget de la fórmula da el mismo valor que su vista previa')
-ok(abs(x[f'f:{b["formula"]["id"]}']['valor']-94.6)<1e-6 and x[f'f:{b["formula"]["id"]}']['unidad']=='porcentaje','Margen % = 94,6 % (con formato porcentaje)')
-ok(abs(x[f'f:{c["formula"]["id"]}']['valor']-109.5)<1e-9,'en noviembre usa el sueldo de noviembre (600)')
+ok(abs(x[f'f:{a["formula"]["id"]}']['valor']-(_vend-40.5))<1e-9 and x[f'f:{a["formula"]["id"]}']['unidad']=='dinero','el widget de la fórmula da el mismo valor que su vista previa')
+ok(abs(x[f'f:{b["formula"]["id"]}']['valor']-round((_vend-40.5)/_vend*100,1))<0.06 and x[f'f:{b["formula"]["id"]}']['unidad']=='porcentaje',f'Margen % = {(_vend-40.5)/_vend*100:.1f} % (con formato porcentaje)')
+ok(abs(x[f'f:{c["formula"]["id"]}']['valor']-(_vend-40.5-600))<1e-9,'en noviembre usa el sueldo de noviembre (600)')
 st,v=adm.call(f'workspace/metricas?periodo=2026-10&ids=f:{c["formula"]["id"]},mes.vendido,mes.costos_fijos');y=v['valores']
 esp=(y['mes.vendido']['valor'] or 0)-(y['mes.costos_fijos']['valor'] or 0)-500 if y['mes.vendido']['valor'] is not None and y['mes.costos_fijos']['valor'] is not None else None
 ok((esp is None and y[f'f:{c["formula"]["id"]}']['valor'] is None) or abs(y[f'f:{c["formula"]["id"]}']['valor']-esp)<1e-9,'en otro mes usa el valor general de la variable (500)')
-st,p=adm.call('workspace/formulas/probar','POST',{'expresion':'{Vendido del mes} - {Vendido del mes · mes anterior}','periodo':'2026-11'})
+st,p=adm.call('workspace/formulas/probar?periodo=2026-11','POST',{'expresion':'{Vendido del mes} - {Vendido del mes · mes anterior}','periodo':'2026-11'})
 ok(st==200 and p['ok'] and p['usa']==['Vendido del mes','Vendido del mes · mes anterior'],'«mes anterior» se entiende y lista lo que usa')
-st,p=adm.call('workspace/formulas/probar','POST',{'expresion':'{Contactos · mes anterior}'})
+st,p=adm.call('workspace/formulas/probar?periodo=2026-11','POST',{'expresion':'{Contactos · mes anterior}'})
 ok(not p['ok'] and 'es de hoy' in p['error'],'una cifra de hoy no tiene mes anterior: se explica')
-st,p=adm.call('workspace/formulas/probar','POST',{'expresion':'{Vendido del mes} + {Avance de la meta}'})
+st,p=adm.call('workspace/formulas/probar?periodo=2026-11','POST',{'expresion':'{Vendido del mes} + {Avance de la meta}'})
 ok(not p['ok'] and p['pos']==18 and 'porcentaje' in p['error'],'el error de unidades señala dónde está')
 st,_=adm.call('workspace/formulas','PUT',{'id':a['formula']['id'],'nombre':'Prueba margen','expresion':'{Prueba margen %} * 2'})
 ok(st==422,'una fórmula no puede dar vueltas (A usa B y B usa A)')
 ok(adm.call('workspace/formulas','DELETE',{'id':a['formula']['id']})[0]==409,'no se borra una fórmula que usa otra')
-ok(adm.call('workspace/formulas','POST',{'nombre':'Vendido del mes','expresion':'1'})[0]==409,'una fórmula no puede llamarse como una cifra del sistema')
-ok(adm.call('workspace/formulas','POST',{'nombre':'Prueba sueldo','expresion':'1'})[0]==409,'una fórmula no puede llamarse como una variable')
+ok(adm.call('workspace/formulas?periodo=2026-11','POST',{'nombre':'Vendido del mes','expresion':'1'})[0]==409,'una fórmula no puede llamarse como una cifra del sistema')
+ok(adm.call('workspace/formulas?periodo=2026-11','POST',{'nombre':'Prueba sueldo','expresion':'1'})[0]==409,'una fórmula no puede llamarse como una variable')
 ok(adm.call('workspace/variables','PUT',{'nombre':'Prueba margen','valor':1})[0]==409,'una variable no puede llamarse como una fórmula')
-st,e=adm.call('workspace/formulas','POST',{'nombre':'Prueba mala','expresion':'SI(1;'})
+st,e=adm.call('workspace/formulas?periodo=2026-11','POST',{'nombre':'Prueba mala','expresion':'SI(1;'})
 ok(st==422 and 'error' in e.get('error',''),'una fórmula con error no se guarda y dice por qué')
-ok(adm.call('workspace/formulas','POST',{'nombre':'<b>x</b>','expresion':'1'})[0]==422,'el nombre no acepta HTML')
+ok(adm.call('workspace/formulas?periodo=2026-11','POST',{'nombre':'<b>x</b>','expresion':'1'})[0]==422,'el nombre no acepta HTML')
 ok(adm.call('workspace/metricas?ids='+','.join(['mes.vendido']*1+[f'x{i}' for i in range(45)]))[0]==422,'tope de 40 cifras por pedido')
 ok(eje.call(f'workspace/metricas?periodo=2026-11&ids=f:{a["formula"]["id"]}')[1]['valores'][f'f:{a["formula"]["id"]}']['valor'] is not None,'quien no edita igual ve los valores de las fórmulas del equipo')
 # ---- tableros por módulo (2.15.0)
@@ -149,7 +159,7 @@ ok(x['valor'] is None and 'hoy' in x['motivo'],'una cifra de hoy no tiene histor
 # ---- 2.16.0 · fase 5: detalle
 st,dt=adm.call(f'workspace/metricas/detalle?id=f:{c["formula"]["id"]}&periodo=2026-11')
 partes={p_['nombre']:p_['valor'] for p_ in dt.get('partes',[])}
-ok(st==200 and dt['tipo']=='formula' and partes.get('Prueba margen')==709.5 and partes.get('Prueba sueldo')==600 and dt['valor']['valor']==109.5,f'el detalle de una fórmula muestra cada parte y su total ({partes})')
+ok(st==200 and dt['tipo']=='formula' and abs(partes.get('Prueba margen',0)-(_vend-40.5))<1e-9 and partes.get('Prueba sueldo')==600 and abs(dt['valor']['valor']-(_vend-40.5-600))<1e-9,f'el detalle de una fórmula muestra cada parte y su total ({partes})')
 st,dt=adm.call('workspace/metricas/detalle?id=rep.vendido&periodo=2026-11')
 ok(st==200 and dt['tipo']=='metrica' and dt['grupo']=='Reporte mensual' and dt['descripcion'],'el detalle de una cifra dice qué mide y de dónde sale')
 ok(adm.call('workspace/metricas/detalle?id=f:99999999')[0]==404,'el detalle de algo que no existe da 404')

@@ -36,7 +36,7 @@ with sync_playwright() as p:
         ok(f'{w} px · la barra no se desborda',pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
         if w in (1280,390):
             pg.locator('#b-ath').click();pg.wait_for_timeout(900)
-            ok(f'{w} px · tocar a Atenea la abre',pg.evaluate("!!document.querySelector('#layer .scrim, .ath[role=dialog]')"))
+            ok(f'{w} px · tocar a Atenea la abre (2.46.47: su menú con el agente, los tutoriales y el manual)',pg.evaluate("!!document.querySelector('#layer .scrim, .ath[role=dialog]') || (!!document.querySelector('#athena-options')?.getClientRects().length && document.querySelector('#b-ath').getAttribute('aria-expanded')==='true')"))
             ir(pg,'/')
             t=pg.locator('.mod-tile-prox')
             ok(f'{w} px · Inicio: una tarjeta «Comunicación interna»',t.count()==1,t.count())
@@ -47,7 +47,7 @@ with sync_playwright() as p:
                 ok(f'{w} px · no es un enlace',t.first.evaluate("e=>e.tagName!=='A'&&!e.closest('a')&&!e.querySelector('a,button')"))
                 ok(f'{w} px · está junto a las demás tarjetas de módulos',t.first.evaluate("e=>e.parentElement.classList.contains('mod-tiles')&&e.parentElement.querySelectorAll('.mod-tile').length>1"))
                 ic=pg.evaluate("[...document.querySelectorAll('.mod-tiles .mod-tile-ic')].map(e=>{const s=getComputedStyle(e),g=e.querySelector('svg,.ic').getBoundingClientRect();return [Math.round(e.getBoundingClientRect().width),s.boxShadow,Math.round(g.width)]})")
-                ok(f'{w} px · íconos de las tarjetas como los del colega (32 px, sin sombra, ícono de 16)',ic and all(a==32 and b=='none' and c==16 for a,b,c in ic),ic[:2])
+                ok(f'{w} px · íconos de las tarjetas como los del colega (32 px, 30 en el teléfono desde 2.46.10; sin sombra, ícono de 16)',ic and all(a==(32 if w>600 else 30) and b=="none" and c==16 for a,b,c in ic),ic[:3])
                 ok(f'{w} px · Inicio sin desborde',pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
         ok(f'{w} px · sin errores de la pantalla',not pg.errs,pg.errs[:2])
         pg.context.close()

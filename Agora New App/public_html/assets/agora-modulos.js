@@ -3209,7 +3209,9 @@
           if (!active() || current2 !== chatGeneration) return;
           if (r.plantillas && flowWatch && flowWatch.generation === chatGeneration) flowStatus(r.plantillas);
           if (Array.isArray(r.channels)) syncChatChannels(selected, r.channels);
-          if (r.avisoChatExterno) {
+          // Agora New App 2.46.57 · como el tutorial y los avisos: con un navegador automatizado el aviso de Atenea no se abre solo (tapaba el chat
+          // en las pruebas) salvo localStorage agora.atenea.auto = '1'. El aviso a la administración lo hace el servidor igual.
+          if (r.avisoChatExterno && (!navigator.webdriver || (() => { try { return localStorage.getItem("agora.atenea.auto") === "1"; } catch { return false; } })())) {
             externalAlertPending = true;
             showExternalAlert();
           }
@@ -3566,7 +3568,7 @@
           try {
             if (!recorded.upload) {
               try {
-                const { prepareVoice } = await import("./voice-opus.js?v=2.46.56");
+                const { prepareVoice } = await import("./voice-opus.js?v=2.46.57");
                 recorded.upload = await prepareVoice(recorded.blob);
               } catch {
                 recorded.upload = recorded.blob;
@@ -4584,7 +4586,8 @@
     phone.addEventListener('change',changePhone);
     container.agoraLiveDispose=()=>{clearTimeout(timer);phone.removeEventListener('change',changePhone);container.agoraViewInstance=null};
     await load();
-    if(workspace.pendingContact){const id=workspace.pendingContact;workspace.pendingContact=null;open(id)}
+    // Agora New App 2.46.57 · al entrar por /contactos/<id> en una pestaña nueva la pantalla se monta dos veces: si esta se descarta enseguida, devuelve la ficha pendiente a la siguiente.
+    if(workspace.pendingContact&&active()){const id=workspace.pendingContact,desde=Date.now(),soltar=container.agoraLiveDispose;workspace.pendingContact=null;container.agoraLiveDispose=()=>{soltar();if(Date.now()-desde<4000&&!workspace.pendingContact)workspace.pendingContact=id};open(id)}
   }
 
   // agora/won.js

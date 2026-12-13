@@ -1,0 +1,9 @@
+{
+  "_": "Escenario de la cuenta simulada (tests/fake-ghl.py) que necesita cada prueba. La corrida la arranca con estas variables antes de la prueba y la vuelve a dejar normal después.",
+  "atenea-chat-externo.py": {"AGORA_TEST_EXTERNAL_CHAT": "1"},
+  "conversaciones-acciones.py": {"AGORA_TEST_CHAT_ACTIONS": "1"},
+  "fixes-24620.py": {"AGORA_TEST_CONTRACT_SEARCH": "1"},
+  "leads-sin-asignar.py": {"AGORA_TEST_UNASSIGNED_LEADS": "1"},
+  "recordatorios.py": {"AGORA_TEST_REMINDERS": "1"},
+  "whatsapp-audio.py": {"AGORA_TEST_WHATSAPP_AUDIO": "1"}
+}

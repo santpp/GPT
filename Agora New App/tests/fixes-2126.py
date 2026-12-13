@@ -7,6 +7,9 @@
 3 Ordenador y teléfono. Requiere la API local en :8090. Uso: python3 tests/fixes-2126.py"""
 import sys,subprocess
 from playwright.sync_api import sync_playwright
+import atexit as _ax
+from sin_reporte import sin_reporte as _sinrep
+_sr=_sinrep(2);_ax.register(lambda:_sr.__exit__(None,None,None));SR=_sr.__enter__()  # subcuenta sin reporte mensual mientras dura la prueba
 B='http://127.0.0.1:8090';n=0
 def ok(c,m):
     global n
@@ -19,11 +22,11 @@ def entrar(br,u,pw,vp,ws=None):
     pg=br.new_context(viewport=vp,service_workers='block').new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(B+'/entrar');pg.wait_for_timeout(1200)
     pg.locator('input').first.fill(u);pg.locator('input[type=password]').fill(pw);pg.keyboard.press('Enter');pg.wait_for_timeout(3000)
-    if ws:pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})})}",ws)
+    if ws:pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})});localStorage.setItem('agora-connection',String(id))}",ws)
     return pg,errs
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
-    for u,pw,ws,quien in [('admin.asocim@agora.test','Agora-Pruebas-2026!',None,'con reporte'),('duena@example.test','Clave-Local-2026!',1,'sin reporte')]:
+    for u,pw,ws,quien in [('admin.asocim@agora.test','Agora-Pruebas-2026!',None,'con reporte'),('duena@example.test','Clave-Local-2026!',SR,'sin reporte')]:
         pg,errs=entrar(br,u,pw,{'width':1280,'height':900},ws)
         faltan=[];total=0
         for r in ['/comercial','/ventas','/costos','/centro','/publicidad','/cobros']:
@@ -63,12 +66,13 @@ with sync_playwright() as p:
             ok(not frases,f'2.12.12 · sin frases obvias bajo el título de los módulos {frases}')
             pg.goto(B+'/centro');pg.wait_for_timeout(3500)
             ok(pg.evaluate("!!document.querySelector('main .operations-lede')?.offsetParent"),'2.12.12 · el Inicio conserva su descripción')
-            ic=pg.evaluate("(()=>{const f=t=>[...document.querySelectorAll('.side .acc-b, .acc-b')].find(b=>b.textContent.includes(t))?.querySelector('.mdm-ic svg')?.innerHTML||'';return [f('Gestión y resultados'),f('Administración')]})()")
-            ok('rect' in ic[0] and 'M3 3v18h18' in ic[0] and 'M12.22 2' in ic[1],'2.12.12 · Gestión y resultados con ícono de bolsa (velas) y Administración con engranaje')
+            # 2.45.0: el menú Inicio no lleva íconos; las categorías los muestran en sus tarjetas del Inicio
+            ic=pg.evaluate("(()=>{const f=t=>[...document.querySelectorAll('.mod-tile')].find(b=>b.querySelector('h3')?.textContent.includes(t))?.querySelector('svg')?.innerHTML||'';return [f('Gestión y resultados'),f('Administración')]})()")
+            ok('M3 3v18h18' in ic[0] and 'M8 8.5v9' in ic[0] and 'M12.22 2' in ic[1],'2.12.12 · Gestión y resultados con ícono de bolsa (velas) y Administración con engranaje')
         ok(not dentro,f'{quien}: 2.12.11 · «Editar Dashboard» y «Dashboard» van fuera de las tarjetas en todos los módulos {dentro}')
         pg.goto(B+'/centro');pg.wait_for_timeout(4000);pg.click('#b-start');pg.wait_for_timeout(1000)  # 2.45.0: menú Inicio, sin la tecla M
-        col=pg.evaluate("[...new Set([...document.querySelectorAll('#mi-panel .mi-cat:not(.mi-prox)')].filter(e=>e.offsetParent).map(e=>getComputedStyle(e).borderTopColor))]")
-        ok(len(col)>=6,f'{quien}: 2.12.10 · el menú de módulos usa un color por categoría (también el dueño con subcuenta abierta) {col}')
+        col,ncat=pg.evaluate("(()=>{const cs=[...document.querySelectorAll('#mi-panel .mi-cat:not(.mi-prox)')].filter(e=>e.offsetParent&&e.querySelector('.mi-cat-t b')?.textContent.trim()!=='General');return [[...new Set(cs.map(e=>getComputedStyle(e).borderTopColor))],cs.length]})()")
+        ok(ncat>=5 and len(col)==ncat,f'{quien}: 2.12.10 · el menú de módulos usa un color por categoría (también el dueño con subcuenta abierta) {col}')
         pg.keyboard.press('Escape')
         ok(not errs,f'{quien}: sin errores {errs}');pg.context.close()
     pg,errs=entrar(br,'admin.asocim@agora.test','Agora-Pruebas-2026!',{'width':390,'height':844})

@@ -36,7 +36,13 @@ final class ContactDirectory {
     }
 
     /** Suma arriba de la primera página los creados en las últimas 48 horas que la cuenta todavía no devuelve. */
-    public function conCreados(array $connection,array $r,array $membership,?string $search):array {
+    /** Agora New App 2.46.57 · Inicio (UTC) de «Entraron hoy / 7 / 30 días» en la zona del dispositivo. */
+    public static function inicioPeriodo(string $since,string $zone):DateTimeImmutable {
+        return (new DateTimeImmutable('today',new DateTimeZone($zone)))->modify(['hoy'=>'+0 days','7d'=>'-6 days','30d'=>'-29 days'][$since]??'+0 days')->setTimezone(new DateTimeZone('UTC'));
+    }
+
+    /** 2.46.57: con $desde (lista «Entraron…») solo suma los creados dentro del período; antes «hoy» mostraba también los de ayer. */
+    public function conCreados(array $connection,array $r,array $membership,?string $search,?int $desde=null):array {
         if((int)($r['page']??1)!==1||!is_array($r['items']??null))return $r;
         $raw=query('SELECT value FROM app_state WHERE name=?',['creados:'.(int)$connection['id']])->fetchColumn();
         $lista=is_string($raw)?(json_decode($raw,true)?:[]):[];if($lista===[])return $r;
@@ -46,6 +52,7 @@ final class ContactDirectory {
             if(!is_array($c)||!is_string($c['id']??null)||isset($hay[$c['id']])||($c['_t']??0)<time()-172800)continue;
             if($restringido&&($c['assignedTo']??null)!==$yo)continue;
             if($q!==''&&!self::coincide($c,$q))continue;
+            if($desde!==null&&(($t=strtotime((string)($c['dateAdded']??'')))===false||$t<$desde))continue;
             unset($c['_t']);$suma[]=$c+['companyName'=>null,'assignedName'=>$this->member($connection,$c['assignedTo']??null)];
         }
         if($suma===[])return $r;
@@ -148,8 +155,7 @@ final class ContactDirectory {
         $restricted=($membership['capabilities']['assignedDataOnly']??false)===true;
         $assignee=$restricted&&is_string($membership['external_user_id']??null)?$membership['external_user_id']:null;
         $tz=new DateTimeZone($zone);
-        $first=(new DateTimeImmutable('today',$tz))->modify(['hoy'=>'+0 days','7d'=>'-6 days','30d'=>'-29 days'][$since]??'+0 days');
-        $start=$first->setTimezone(new DateTimeZone('UTC'));$end=(new DateTimeImmutable('tomorrow',$tz))->setTimezone(new DateTimeZone('UTC'));
+        $start=self::inicioPeriodo($since,$zone);$end=(new DateTimeImmutable('tomorrow',$tz))->setTimezone(new DateTimeZone('UTC'));
         $filters=[['field'=>'dateAdded','operator'=>'range','value'=>['gt'=>$start->format('Y-m-d\TH:i:s\Z'),'lt'=>$end->format('Y-m-d\TH:i:s\Z')]]];
         if($restricted){if($assignee===null)return ['items'=>[],'total'=>0,'query'=>$query,'restricted'=>true,'partial'=>false,'page'=>$page,'hasMore'=>false,'exact'=>true,'since'=>$since];$filters[]=['field'=>'assignedTo','operator'=>'eq','value'=>$assignee];}
         $sort=[['field'=>'dateAdded','direction'=>'desc']];

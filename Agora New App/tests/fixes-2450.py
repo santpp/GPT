@@ -10,6 +10,7 @@
   - Comunicación interna como pestaña con «Próximamente», sin nada más.
 Requiere la API local en :8090. Uso: python3 tests/fixes-2450.py"""
 import os,re
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from menu_cuenta import abrir_cuenta
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('def abrir_ed')[0])
 A='admin.asocim@agora.test'
 EMOJI=re.compile('[\U0001F300-\U0001FAFF☀-➿]')
@@ -67,7 +68,7 @@ with sync_playwright() as p:
     ok('Ctrl K' not in k and '⌘K' not in k and 'menú de módulos' not in k and 'Atenea' in k,'la ayuda de atajos ya no nombra Ctrl K ni M')
     pg.keyboard.press('Escape');pg.wait_for_timeout(300)
     # Menú de Usuario: tema y sin «Buscar o ir a…»
-    pg.click('#b-acct');pg.wait_for_selector('.pop .ap-themes');c=pg.locator('.pop').first.inner_text()
+    abrir_cuenta(pg);pg.wait_for_selector('.pop .ap-themes');c=pg.locator('.pop:has(.ap-themes)').first.text_content()  # la ventana que tiene el tema (puede haber otra .pop cerrándose)
     ok('Oscuro' in c and 'Claro' in c,'el tema claro u oscuro está en el menú de Usuario')
     ok('Buscar o ir a' not in c and 'Ctrl K' not in c and '⌘K' not in c,'el menú de Usuario ya no ofrece Ctrl K')
     pg.click('.pop [data-tema="dark"]');pg.wait_for_timeout(300)
@@ -88,22 +89,23 @@ with sync_playwright() as p:
     g=pg.evaluate("(()=>{const c=document.querySelector('main .ag-resumen-grid, main .inicio-resumen-g');return c?getComputedStyle(c).gridTemplateColumns.split(' ').length:0})()")
     ok(g in (2,3),f'Resumen del día en el Inicio: filas de hasta 3 ({g})')
     # Menú lateral fijado: también lleva Comunicación interna con «Próximamente»
-    pg.click('#b-acct');pg.wait_for_selector('.ap-fijar');ok('botón Inicio' in pg.locator('.ap-fijar').inner_text(),'«Fijar menú lateral» explica que sin fijar se usa el botón Inicio')
+    abrir_cuenta(pg);pg.wait_for_selector('.ap-fijar');ok('botón Inicio' in pg.locator('.ap-fijar').inner_text(),'«Fijar menú lateral» explica que sin fijar se usa el botón Inicio')
     pg.click('.ap-fijar .pz-sw');pg.wait_for_timeout(600);pg.keyboard.press('Escape');ir(pg,'/ventas')
     s=pg.locator('#side .acc-prox')
     ok(s.count()==1 and 'Comunicación interna' in s.inner_text() and 'Próximamente' in s.inner_text() and s.locator('a, button').count()==0,'en el menú lateral: Comunicación interna · Próximamente')
-    pg.click('#b-acct');pg.wait_for_selector('.ap-fijar');pg.click('.ap-fijar .pz-sw');pg.wait_for_timeout(600);pg.keyboard.press('Escape')
+    abrir_cuenta(pg);pg.wait_for_selector('.ap-fijar');pg.click('.ap-fijar .pz-sw');pg.wait_for_timeout(600);pg.keyboard.press('Escape')
     ok(not pg.errs,f'escritorio sin errores {pg.errs[:2]}')
     pg.context.close()
     # ================= Teléfono
     pg=entrar2(br,A,P,390,844);listo(pg);ir(pg,'/comercial',4000)
     tabs=pg.evaluate("[...document.querySelectorAll('#tabbar > a, #tabbar > button')].map(e=>e.innerText.trim())")
-    ok(tabs and tabs[-1]=='Menú' and 'M4 7h16' in pg.locator('#tabbar [data-open-modules]').inner_html(),f'teléfono: «Menú» con el ícono del colega ({tabs})')
+    # 2.46.49 · barra móvil de subcuenta: Inicio, Conversaciones, Ventas, Tú y «Más» (el menú de módulos, con el ícono del colega)
+    ok(tabs and tabs[-1]=='Más' and tabs[-2]=='Tú' and 'M4 7h16' in pg.locator('#tabbar [data-open-modules]').inner_html(),f'teléfono: «Más» con el ícono del colega ({tabs})')
     ok('M3 10h18' in pg.locator('#tabbar > a').first.inner_html(),'teléfono: «Inicio» con el ícono del colega')
     cols=pg.evaluate("[...document.querySelectorAll('main .ag-resumen-grid, main .g-hero, main .grid:has(> .micro)')].filter(c=>c.offsetParent).map(c=>getComputedStyle(c).gridTemplateColumns.split(' ').length)")
-    ok(cols and all(c==1 for c in cols),f'teléfono: tarjetas en una columna {cols}')
+    ok(cols and all(c in (1,2) for c in cols),f'teléfono (rediseño 2.46.7): tarjetas en dos columnas, o una si es sola {cols}')
     cif=pg.evaluate("[...document.querySelectorAll('main .cel :is(.ag-resumen-v,.t-metric)')].filter(e=>e.offsetParent).map(e=>parseFloat(getComputedStyle(e).fontSize))")
-    ok(cif and max(cif)<=24.5,f'teléfono: cifras de hasta 24 px {cif[:4]}')
+    ok(cif and max(cif)<=33.5,f'teléfono (rediseño 2.46.7): cifras de hasta 33 px {cif[:4]}')
     pg.click('#tabbar [data-open-modules]');pg.wait_for_selector('#mi-panel',timeout=5000);pg.wait_for_timeout(300)
     b=pg.locator('#mi-panel').bounding_box();ok(b['x']>=0 and b['x']+b['width']<=390,f'teléfono: el menú Inicio cabe ({b})')
     ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),'teléfono: sin desborde')

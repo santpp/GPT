@@ -3,7 +3,8 @@
 """Agora New App 2.11.5 · Una sola fuente y una sola escala en todos los módulos.
 Fuente: Author en todo el texto (solo los códigos usan letra de ancho fijo). Escala (escritorio):
 título del módulo 28 px · títulos de sección 20 px · títulos de panel 16,5 px · tarjetas: rótulo 13 px y cifra de 20 a 28 px (2.45.0, del colega)
-(como «Resumen de hoy») · botones de cabecera 13,5 px. En el teléfono: título 24 px y cifra de 18 a 24 px.
+(como «Resumen de hoy») · botones de cabecera 13,5 px. En el teléfono (rediseño móvil 2.46.7): título 24 px, rótulo 13,5 px,
+cifra de 20 a 29 px según el ancho (la principal hasta 33 px) y botones del resumen del Inicio de 14 px.
 Requiere la API local en :8090. Uso: python3 tests/tipografia.py"""
 import sys,subprocess
 from playwright.sync_api import sync_playwright
@@ -28,11 +29,11 @@ def recorrer(pg,ancho):
         d=pg.evaluate(JS)
         otras=[f for f in d['fam'] if f not in ('Author','ui-monospace')]
         if otras:malos.append(f'{r}: fuente {otras}')
-        esp={'h1':28 if ancho>600 else 24,'sec':20 if ancho>600 else 18,'pan':16.5,'t':13,'b':13.5}
+        esp={'h1':[28] if ancho>600 else [24],'sec':[20] if ancho>600 else [18],'pan':[16.5],'t':[13] if ancho>600 else [13.5],'b':[13.5] if ancho>600 else [13.5,14]}
         for k,v in esp.items():
-            if any(abs(x-v)>.3 for x in d[k]):malos.append(f'{r}: {k} {sorted(set(d[k]))} (esperado {v})')
-        # 2.45.0 · escala del colega: la cifra va de 20 a 28 px (de 18 a 24 en el teléfono) según su largo
-        lo,hi=(20,28) if ancho>600 else (18,24)
+            if any(all(abs(x-e)>.3 for e in v) for x in d[k]):malos.append(f'{r}: {k} {sorted(set(d[k]))} (esperado {v})')
+        # 2.45.0 · escala del colega: la cifra va de 20 a 28 px según su largo; 2.46.7 · en el teléfono de 20 a 33 px
+        lo,hi=(20,28) if ancho>600 else (20,33)
         if any(x<lo-.3 or x>hi+.3 for x in d['v']):malos.append(f'{r}: cifra {sorted(set(d["v"]))}')
     return malos
 with sync_playwright() as p:

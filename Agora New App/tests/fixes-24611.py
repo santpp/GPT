@@ -12,7 +12,7 @@ FAKE = os.environ.get('TEST_GHL_URL', 'http://127.0.0.1:8099')
 OUT = os.environ.get('SCREENSHOT_DIR')
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True,
                               service_workers='block', device_scale_factor=2)
     token = ctx.request.get(BASE + '/api/session/csrf').json()['csrf']

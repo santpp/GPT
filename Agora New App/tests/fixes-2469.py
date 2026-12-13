@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-BASE = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8091')
+BASE = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8090')
 CAPTURAS = os.environ.get('SCREENSHOT_DIR')
 REPRESENTANTE = 'Gabriel Núñez de Prueba'
 
@@ -27,7 +27,7 @@ def indice_atrasado(route):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     context = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True,
                                   service_workers='block', device_scale_factor=2)
     sesion = api(context.request, 'login', {'correo': 'admin.asocim@agora.test', 'clave': 'Agora-Pruebas-2026!'})
@@ -40,8 +40,8 @@ with sync_playwright() as pw:
     uid = None
     try:
         page = context.new_page()
-        page.goto(BASE + '/contactos')
-        page.locator('[data-contact="k1"]').click()
+        page.goto(BASE + '/contactos/k1')  # 2.46.57 · ficha directa: con muchos contactos de otras pruebas, k1 no sale en la primera página
+        
         h2 = page.locator('.record-header h2')
         expect(h2).to_be_visible()
         nombre_ficha = h2.inner_text()

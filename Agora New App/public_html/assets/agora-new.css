@@ -2026,7 +2026,7 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   main#app .mod-tiles .mod-tile-prox{grid-column:1/-1}
   main#app .mod-tiles .mod-tile-prox .mod-tile-tx p{font-size:12px;margin:2px 0 0}
   main#app :is(.mod-tiles .mod-tile,.grupo-v .operation-card) .operation-badge{top:3px;right:4px;font-size:10px;min-width:15px;height:15px;padding-inline:3px}
-  main#app :is(.mod-tiles .mod-tile-ic,.grupo-v .operation-icon){width:29px;height:29px;border-radius:8px;flex:none;margin:0}
+  main#app :is(.mod-tiles .mod-tile-ic,.grupo-v .operation-icon){width:30px;height:30px;border-radius:8px;flex:none;margin:0}
   main#app .grupo-v .operation-icon svg{width:17px;height:17px}
   main#app .grupo-v .operation-open{margin-left:auto;font-size:0;gap:0}
   main#app .grupo-v .operation-open .ic{width:14px;height:14px}

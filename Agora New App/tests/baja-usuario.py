@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     assert any(e['accion'] == 'usuario.borrado' and e['objeto'] == str(saliente) and '5' in e['detalle']
                for e in auditoria)
 
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     ctx = browser.new_context(storage_state=admin.storage_state(), viewport={'width': 390, 'height': 844},
                               service_workers='block')
     page = ctx.new_page()

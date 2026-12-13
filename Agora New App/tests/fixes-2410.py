@@ -9,6 +9,7 @@
   - Sin morado y sin desborde a 390 px.
 Deja la personalización como estaba. Requiere la API local en :8090 y la cuenta simulada. Uso: python3 tests/fixes-2410.py"""
 import os,json,copy
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from menu_cuenta import abrir_cuenta
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('def abrir_ed')[0])
 A='admin.asocim@agora.test';E='ejecutivo1.asocim@agora.test'
 MORADO="""(sel)=>{const out=[];for(const el of document.querySelectorAll(sel)){const s=getComputedStyle(el);if(s.display==='none'||s.visibility==='hidden')continue;for(const p of ['color','backgroundColor','borderTopColor','outlineColor']){const m=s[p].match(/\\d+(\\.\\d+)?/g);if(!m)continue;const [r,g,b,a]=m.map(Number);if(a===0)continue;if(b>=100&&r>=100&&r>g+40&&b>g+40)out.push((el.className||el.tagName)+' '+p+' '+s[p])}}return out}"""
@@ -58,10 +59,10 @@ try:
         ok(pg.evaluate("document.activeElement?.classList.contains('mi-it')"),'flecha abajo: pasa a los módulos')
         pg.keyboard.press('Escape');pg.wait_for_timeout(400);ok(pg.locator('#mi-panel').count()==0,'Esc cierra')
         # 2.41.1: «Fijar menú lateral» vive en el menú de Usuario (interruptor), ya no al pie del menú de módulos
-        pg.click('#b-acct');pg.wait_for_selector('.ap-fijar');pg.click('.ap-fijar .pz-sw');pg.wait_for_timeout(600);pg.keyboard.press('Escape')
+        abrir_cuenta(pg);pg.wait_for_selector('.ap-fijar');pg.click('.ap-fijar .pz-sw');pg.wait_for_timeout(600);pg.keyboard.press('Escape')
         ok(pg.evaluate("document.documentElement.classList.contains('nav-side') && localStorage.getItem('agora_menuModo')?.includes('side')"),'«Fijar menú lateral» lo deja a escoger')
         pg.reload();pg.wait_for_timeout(3000);ok(pg.evaluate("document.documentElement.classList.contains('nav-side')"),'la elección se recuerda')
-        pg.click('#b-acct');pg.wait_for_selector('.ap-fijar');pg.click('.ap-fijar .pz-sw');pg.wait_for_timeout(600);pg.keyboard.press('Escape')
+        abrir_cuenta(pg);pg.wait_for_selector('.ap-fijar');pg.click('.ap-fijar .pz-sw');pg.wait_for_timeout(600);pg.keyboard.press('Escape')
         ok(not pg.evaluate("document.documentElement.classList.contains('nav-side')"),'apagar «Fijar menú lateral» vuelve al menú Inicio')
         # ---- Redundancias quitadas
         pg.goto(B+'/inicio');pg.wait_for_timeout(3500)

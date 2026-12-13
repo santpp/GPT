@@ -14,31 +14,6 @@ se arregló en la 2.9.6. Lo de abajo sigue abierto.
 PRIORIDAD MEDIA
 ---------------
 
-P-24656 · Pruebas que ya fallaban en 2.46.55 (vistas en la regresión de la refactorización, 2.46.56; no son de ella)
-  Fallan igual con el agora-app.js original y con el unido, en la misma comprobación:
-  - contactos.py («Entraron hoy» trae solo los de hoy), graficos-gestion.py (tendencia del año por defecto),
-    costos-editar.py («Cargar costos» en Costos), facturacion-ui.py (aviso de factura simple), fixes-2111.py (cifras de
-    Gestión Comercial en dos columnas en el teléfono), fixes-2121.py (Tablero una sola caja), fixes-2190.py (diagnóstico
-    en rojo; probar antes el cron a mano con la cuenta simulada).
-  - Por la barra móvil nueva (2.46.47–2.46.49) y Atenea: menu-principal.py (franja «Hola» a 390), fixes-2450.py («Menú»
-    ya no está en la barra: Inicio · Conversaciones · Ventas · Tú · Más), fixes-2451.py (tocar Atenea), fixes-2411.py,
-    agencia-movil.py, fixes-24610.py y fixes-2466.py (no encuentran el elemento que buscaban).
-  - fixes-2460.py: Inicio de agencia muestra conexiones a 1280.
-  Por qué importa: igual que P-2410, una prueba roja esconde una falla nueva. Idea: ponerlas al día con la pantalla
-  actual en la limpieza UI. Cómo verlo: scratchpad/qa/regresion.sh con la API local.
-
-P-2410 · Tres pruebas viejas fallan también en 2.40.1 (vistas en la regresión de 2.41.0; no son de esta versión)
-  - tests/tipografia.py: espera cifras de 26 px en las tarjetas, pero desde 2.18.4 la cifra llena la tarjeta (hasta 84 px).
-    Idea: que la prueba acepte el tamaño según el espacio (clamp 30-84 px) en `.micro .t-metric`.
-  - tests/atajos.py: «Equipo: Quien más vendió, Ganadas en la cuenta y Sin leer ahora llevan a su módulo con chevron» no
-    encuentra esas tarjetas con los datos locales actuales. Idea: revisar si cambiaron de nombre o si faltan datos de prueba.
-  - tests/herramientas.py: «Ventas registradas: filtro por vendedor» no encuentra opciones en `[data-vg-vend]`.
-    Idea: ver si el filtro pasó al filtro general por ejecutivo (2.37.x) y actualizar la prueba, o sembrar ventas con vendedor.
-  - tests/fixes-2240.py (vista en 2.42.0): la invitación desde Agencia no sale porque en la base local el «Correo de Ágora»
-    está apagado (`correo.canal` sin subcuenta; las pruebas de acceso lo dejan así). Idea: que la prueba lo encienda con la
-    cuenta simulada al empezar y lo apague al final. (2.42.0 ya arregló que tenía ASOCIM fija en el número 2.)
-  Por qué importa: una prueba que falla siempre esconde una falla nueva. Cómo verlo: correr cada una con la API local.
-
 (Ninguno: [9], [10], [11] y [13] se resolvieron en 2.12.15.)
 
 

@@ -90,6 +90,9 @@ with sync_playwright() as pw:
         ok(pg.evaluate("document.documentElement.scrollWidth")<=390,'teléfono 390 sin desborde')
         bt=pg.locator('main#app [data-usuario]').last
         if bt.count():
+            for _ in range(10):  # en el teléfono la tabla va por páginas: avanza hasta la última fila
+                if bt.is_visible():break
+                pg.locator('main#app button',has_text='Siguiente').first.click();pg.wait_for_timeout(300)
             bt.click();pg.wait_for_timeout(400);m=pg.evaluate("[...document.querySelectorAll('[data-u]')].map(b=>b.textContent.trim())")
             ok('Suspender' in m and 'Eliminar' in m,f'el menú de cada persona tiene «Suspender» y «Eliminar» {m}')
         else: print('AVISO: no encontré el botón del menú de la persona')

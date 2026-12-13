@@ -3,6 +3,7 @@
 """Agora New App 2.34.3 · El menú de la cuenta ya no muestra «Sesión unificada» ni el indicador verde «Activa» (pedido del usuario).
 Empieza en Apariencia. La Bandeja va sin «Editar Dashboard» ni cabecera: las conversaciones primero, como en Mobile. Ordenador y teléfono. Requiere la API local. Uso: python3 tests/fixes-2343.py"""
 import os,sys
+import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from menu_cuenta import abrir_cuenta
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
 from playwright.sync_api import sync_playwright
 shot=sys.argv[1] if len(sys.argv)>1 else None
@@ -11,7 +12,7 @@ with sync_playwright() as p:
     for w,h,nom in((1280,800,'ordenador'),(390,844,'teléfono')):
         pg=entrar(br,'admin.asocim@agora.test',w,h);pg.wait_for_timeout(1500)
         pg.evaluate("document.getElementById('layer')&&(document.getElementById('layer').innerHTML='')")
-        pg.click('#b-acct');pg.wait_for_timeout(600)
+        abrir_cuenta(pg);pg.wait_for_timeout(600)
         t=pg.locator('.pop').last.inner_text()
         ok('Sesión unificada' not in t and not t.split('Apariencia')[0].strip(),f'{nom}: el menú de la cuenta no dice «Sesión unificada» ni lleva el punto verde «Activa»')
         ok(t.strip().startswith('Apariencia') and 'Perfil de cuenta' in t,f'{nom}: empieza en Apariencia y sigue con sus opciones')

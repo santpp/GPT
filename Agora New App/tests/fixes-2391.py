@@ -38,7 +38,10 @@ try:
         ok('Morgado Ramírez' in an and 'Director de Finanzas' in an,f'{meses} meses: el cronograma lleva el nombre del Director de Finanzas')
         _,im=pdf_txt(pdf)
         ok(im.count('\n')-2>=6,f'{meses} meses: el PDF trae las imágenes de los sellos y firmas ({im.count(chr(10))-2})')
-        if meses==10:ok('fecha efectiva del pago.' in pp[0],'la página 1 termina el párrafo de la mora («fecha efectiva del pago.»)')
+        if meses==10:  # 2.46.19 · la firma de la página 1 reserva su alto: el párrafo de la mora puede pasar entero a la 2, pero nunca partido
+            pag=next((p for p in pp if 'fecha efectiva del pago.' in p),'');lin=[l.strip() for l in pag.splitlines() if l.strip() and not l.strip().startswith(('ACUERDO','EDUCATIVOS','ASOCIM'))]
+            k=next((i for i,l in enumerate(lin) if 'fecha efectiva del pago.' in l),0)
+            ok(k>0,f'el párrafo de la mora termina en la misma página donde sigue el texto anterior (no queda «fecha efectiva del pago.» suelta) ({lin[max(0,k-1)][:60] if lin else ""})')
     # Vista previa en la app
     st,d=convenio(a,10);U=d['uid'];errs=[];reqs=[]
     with sync_playwright() as p:

@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import expect, sync_playwright
 
-BASE = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8091')
+BASE = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8090')
 OUT = os.environ.get('SCREENSHOT_DIR')
 
 
@@ -26,7 +26,7 @@ def sale(i, value=25):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     for width, user in [(320, 'ejecutivo1'), (390, 'ejecutivo1'), (1280, 'admin')]:
         mobile = width < 600
         context = browser.new_context(viewport={'width': width, 'height': 850}, service_workers='block',

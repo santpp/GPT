@@ -31,7 +31,7 @@ def captura(page, nombre):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     mobile = browser.new_context(viewport={'width': 390, 'height': 850}, has_touch=True, is_mobile=True,
                                  reduced_motion='reduce', service_workers='block')
     entrar(mobile)

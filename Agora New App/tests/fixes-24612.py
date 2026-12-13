@@ -18,7 +18,7 @@ def api(ctx, path, body=None, method=None):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     ctx = browser.new_context(viewport={'width': 1280, 'height': 800}, service_workers='block')
     login = api(ctx.request, 'login', {'correo': 'admin.asocim@agora.test', 'clave': 'Agora-Pruebas-2026!'})
     workspace = login['activeTenantId']

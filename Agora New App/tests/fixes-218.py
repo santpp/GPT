@@ -10,16 +10,18 @@ exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py
 def sql(q):return subprocess.run(['mysql','--socket=/tmp/mdb/run/mysql.sock','agora_erp','-N','-e',q],capture_output=True,text=True).stdout.strip()
 limpiar();d=C('duena@example.test','Clave-Local-2026!')
 try:
-    sql("update agora_ghl_connections set status='sin_probar' where tenant_id=2")
+    # 2.46.57 · fixture actual: la 1 (ASOCIM) es la conectada; la 2 recibe una conexión que no responde (lugar inexistente en la cuenta simulada)
+    sql("delete from agora_ghl_connections where tenant_id=2");sql("insert into agora_ghl_connections (tenant_id,location_id,company_id,token_ciphertext,token_hint,status,location_name,checked_at,last_error,updated_at) select 2,'LOCnoexiste00000002',company_id,'roto',token_hint,'sin_probar','Sin respuesta',checked_at,null,updated_at from agora_ghl_connections where tenant_id=1")
+    sql("update agora_ghl_connections set status='sin_probar' where tenant_id=1")
     st,c=d.call('agency/correo');nombres=[o['nombre'] for o in c.get('opciones',[])]
     ok(st==200 and any(n.startswith('ASOCIM') and 'se prueba al guardar' in n for n in nombres),f'[1] una subcuenta con conexión guardada sin probar aparece en el selector {nombres}')
-    st,r=d.call('agency/correo','PUT',{'connectionId':2,'codigoAlEntrar':False})
-    ok(st==200 and sql('select status from agora_ghl_connections where tenant_id=2')=='conectada','[1] al guardarla se prueba la conexión y queda conectada')
-    st,r=d.call('agency/correo','PUT',{'connectionId':4})
+    st,r=d.call('agency/correo','PUT',{'connectionId':next(o['id'] for o in d.call('agency/correo')[1]['opciones'] if o['nombre'].startswith('ASOCIM')),'codigoAlEntrar':False})
+    ok(st==200 and sql('select status from agora_ghl_connections where tenant_id=1')=='conectada','[1] al guardarla se prueba la conexión y queda conectada')
+    st,r=d.call('agency/correo','PUT',{'connectionId':2})
     ok(st==422 and 'no responde' in r.get('error',''),f'[1] una conexión que no responde no se elige y se explica ({r.get("error","")[:60]})')
     ok(d.call('agency/correo','PUT',{'connectionId':999})[0]==422,'[1] una subcuenta sin conexión no se elige')
 finally:
-    sql("update agora_ghl_connections set status='conectada' where tenant_id=2");d.call('agency/correo','PUT',{'connectionId':None})
+    sql("update agora_ghl_connections set status='conectada' where tenant_id=1");sql("delete from agora_ghl_connections where tenant_id=2");d.call('agency/correo','PUT',{'connectionId':None})
 with sync_playwright() as pw:
     br=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
     try:

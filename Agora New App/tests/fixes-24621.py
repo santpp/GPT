@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import expect, sync_playwright
 
 BASE = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8090')
-LOG = Path(os.environ.get('TEST_GHL_LOG', '/tmp/fake-ghl.log'))
+LOG = Path(os.environ.get('TEST_GHL_LOG', Path(__file__).resolve().parent.parent / 'fake-ghl.log'))
 OUT = os.environ.get('SCREENSHOT_DIR')
 
 
@@ -19,7 +19,7 @@ def entrar(ctx, user, clave='Agora-Pruebas-2026!'):
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
     ctx = browser.new_context(viewport={'width': 390, 'height': 850}, is_mobile=True, has_touch=True, service_workers='block')
     headers = entrar(ctx.request, 'ejecutivo1.asocim@agora.test')
     owner = pw.request.new_context()

@@ -76,7 +76,11 @@ if PRUEBA_CONTRATOS:
 
 def casos_contratos(termino,items):
     if not PRUEBA_CONTRATOS:
-        return items
+        # 2.46.57 · como la cuenta real: con texto, solo los contactos que lo contienen (nombre, correo o teléfono)
+        palabras=termino.casefold().split()
+        if not palabras:
+            return items
+        return [c for c in items if all(p in ' '.join(str(c.get(k) or '') for k in ('contactName','firstName','lastName','email','phone')).casefold() for p in palabras)]
     termino=' '.join(termino.casefold().split())
     ids={
         'eduard alberto':['contrato-titular','contrato-ajeno'],

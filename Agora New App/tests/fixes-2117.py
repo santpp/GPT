@@ -34,7 +34,7 @@ with sync_playwright() as p:
         ok(not d['codigos'],f'{quien}: Seguridad de la agencia sin códigos internos {d["codigos"]}')
         ok(not pg.evaluate('document.documentElement.scrollWidth>innerWidth+2'),f'{quien}: sin desborde')
         if vp['width']>600:
-            pg.evaluate("async()=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:2})})}")
+            pg.evaluate("async()=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:2})});localStorage.setItem('agora-connection',String(2))}")
             pg.goto(B+'/centro');pg.wait_for_timeout(5000)
             ok(pedidos and all('tz=America%2FCaracas' in u and 'from=' in u for u in pedidos),f'el tablero de la cuenta se pide con la zona y el día de quien mira {pedidos[-1:] }')
         ok(not errs,f'{quien}: sin errores {errs}');ctx.close()
