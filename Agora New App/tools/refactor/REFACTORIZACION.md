@@ -157,6 +157,29 @@ Al unir la rama con las 2.46.57 y 2.46.58 del colega (piloto de chat y venta gan
 sesión pasó a 2.46.59 y se repitió la corrida completa: 125 pruebas (las 123 y sus dos nuevas) en verde; solo `fixes-2349`
 buscaba el texto exacto de una línea que el colega reescribió.
 
+## Núcleo partido (2.46.60, 13 dic 2026)
+
+Pedido del usuario: «El núcleo es grande…». `nucleo.js` (4.006 líneas) pasa a ocho archivos, cortados por sus propias
+secciones y **en el mismo orden**: nada cambia de lugar.
+
+| Archivo | Líneas | Qué tiene |
+|---|---|---|
+| `nucleo-base.js` | 449 | utilidades, formatos, datos en memoria, rutas, lista de módulos, componentes comunes y capas |
+| `nucleo-barra.js` | 563 | vistas, barra de arriba, cuenta y tema, menú de módulos, historial y campana |
+| `nucleo-sesion.js` | 477 | Atenea, puentes de eventos con los módulos, arranque de la sesión y del espacio |
+| `nucleo-resumen.js` | 286 | Resumen, Tareas y Auditoría |
+| `nucleo-comercial.js` | 687 | tablero comercial heredado y Configuración mensual |
+| `nucleo-puente.js` | 772 | puente con la agencia: textos, consumos, accesos, errores y reportes, Estudio, estado y borrado de subcuentas |
+| `nucleo-venta-ganada.js` | 599 | detección del cierre, formulario de venta, vista de documentos |
+| `nucleo-tablas.js` | 201 | menú de columna, «Agregar manual», arranque de sesiones y `AgoraHost` |
+
+**Cómo se comprobó:** al unir, `agora-app.js` es idéntico al de 2.46.59 salvo la línea 3 (el comentario que lista los
+archivos), así que el navegador ejecuta exactamente el mismo código. `node --check`, `unir-app.py --check` y
+`tests/fixes-24656.py` (orden de carga y tope de 1.500 líneas por archivo) en verde.
+
+**Por qué no se movieron funciones a los módulos:** fuera de su orden, una variable `const`/`let` del núcleo podría usarse
+antes de existir (el mismo problema que impidió las importaciones). Cortar sin reordenar no tiene ese riesgo.
+
 ## Lo que no funcionó (y por qué)
 
 1. **Módulos ES directos (`--modulos`).** Pasan la revisión estática (0 nombres sin definir), pero en el navegador la app no
@@ -188,5 +211,6 @@ buscaba el texto exacto de una línea que el colega reescribió.
 - **Paso 2 · importaciones (en pausa desde 2.46.59, ver arriba).** Deshacer los círculos (sacar del núcleo las tablas que nombran pantallas de los módulos, p. ej.
   `MODS` y el router), pasar a `import`/`export` con los setters del estado compartido (34 variables) y cargar como módulo.
   Entonces `unir-app.py` deja de hacer falta.
-- **Partir el núcleo** (más de 4.000 líneas) en utilidades, sesión, menús y router.
-- **Limpieza UI** (lista en `FIXES-PENDIENTES.txt` § Limpieza UI), después del paso 2.
+- ~~**Partir el núcleo**~~: hecho en 2.46.60 (ocho tramos seguidos, ver arriba). Mover funciones de un tramo a otro o a los
+  módulos queda para cuando haya importaciones.
+- **Limpieza UI** (lista en `FIXES-PENDIENTES.txt` § Limpieza UI): ya no espera al paso 2; puede empezar.

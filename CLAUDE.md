@@ -28,7 +28,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 ## Git y entregas
 
 - Rama de trabajo `ccr-78b82221-4a0crl`. Sube los cambios probados con `git push -u origin ccr-78b82221-4a0crl`. Espera la autorización explícita del usuario antes de actualizar `main`.
-- **Versiones al 13 dic 2026.** ERP 2.46.59 (regresión al día: las 125 pruebas en verde) sobre 2.46.58 (automatización de firma) y 2.46.57 (piloto de chat y venta ganada). `main` está en 2.46.55. La instalación y la verificación de esta entrega en producción están pendientes.
+- **Versiones al 13 dic 2026.** ERP 2.46.60 (núcleo partido en ocho archivos, sin cambios en pantalla) sobre 2.46.59 (regresión al día: las 125 pruebas en verde), 2.46.58 (automatización de firma) y 2.46.57 (piloto de chat y venta ganada). `main` está en 2.46.55. La instalación y la verificación de esta entrega en producción están pendientes.
 - Los commits terminan con las líneas de atribución que indique el sistema. No pongas el nombre del modelo en código ni documentos.
 - Cada versión se entrega como **ZIP + `.sha256`**, se borra del repo el ZIP anterior (`git rm`) y se envía con SendUserFile. El manual PDF va aparte.
 
@@ -38,8 +38,8 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 |---|---|---|
 | Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android. **Soporte terminado el 2 dic 2026** | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia). **El producto activo** |
 | Dónde | Ya no sirve: nueva.agoradigital.app abre el ERP (`nueva.sh`; Mobile guardado en `public_html-mobile`) | Producción: mi.agoradigital.app y nueva.agoradigital.app (copia automática). Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
-| Versión | **1.10.39** | **2.46.59** |
-| Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `fuente/app/*.js` (un archivo por módulo desde 2.46.56) unidos en `public_html/assets/agora-app.js` con `tools/unir-app.py`, `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
+| Versión | **1.10.39** | **2.46.60** |
+| Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `fuente/app/*.js` (un archivo por módulo desde 2.46.56; núcleo en ocho desde 2.46.60) unidos en `public_html/assets/agora-app.js` con `tools/unir-app.py`, `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |
 
@@ -91,7 +91,7 @@ Cuando el usuario pide «prueba todo / no arregles nada»:
 
 ## Estado y decisiones vigentes (detalle en `docs/decisiones.md`)
 
-- **Refactorización de `agora-app.js` (ERP): en curso desde el 12 dic 2026.** Paso 1 (fuente por módulo + `unir-app.py`) en 2.46.56; pruebas al día en 2.46.59; paso 2 (importaciones) descartado por ahora: el archivo unido basta y los módulos se importan en círculo (ver la bitácora). Bitácora: `Agora New App/tools/refactor/REFACTORIZACION.md`. Después de ella, la **limpieza UI** (lista en `Agora New App/FIXES-PENDIENTES.txt` § Limpieza UI). Plan (Etapa 1): una herramienta lee el archivo y escribe los archivos; primero en orden sin importaciones, luego importaciones y router generados; se verifica con nombres sin definir, HTML idéntico antes y después y todas las pruebas. Mobile no entra.
+- **Refactorización de `agora-app.js` (ERP): en curso desde el 12 dic 2026.** Paso 1 (fuente por módulo + `unir-app.py`) en 2.46.56; pruebas al día en 2.46.59; núcleo partido en 2.46.60; paso 2 (importaciones) descartado por ahora: el archivo unido basta y los módulos se importan en círculo (ver la bitácora). Bitácora: `Agora New App/tools/refactor/REFACTORIZACION.md`. Después de ella, la **limpieza UI** (lista en `Agora New App/FIXES-PENDIENTES.txt` § Limpieza UI). Plan (Etapa 1): una herramienta lee el archivo y escribe los archivos; primero en orden sin importaciones, luego importaciones y router generados; se verifica con nombres sin definir, HTML idéntico antes y después y todas las pruebas. Mobile no entra.
 - **ERP en espera:** módulo de agenda de citas (pedido del cliente).
 - **ERP futuro lejano:** inventario (antes de Mobile; pasó al ERP el 2 dic 2026).
 - **Por confirmar con la cuenta real:** escrituras (enviar, asignar, editar contacto, mover/crear oportunidad, marcar ganada, tareas, nuevo contacto), cifras de redes y Campañas de Meta.

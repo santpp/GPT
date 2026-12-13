@@ -1,6 +1,6 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
 "use strict";
-/* GENERADO por tools/unir-app.py desde fuente/app/ (nucleo.js, agencia.js, contratos.js, personas.js, tablero.js, ventas.js, estudio.js, descargas.js, gestion.js, costos.js, arranque.js). No se edita aquí: se edita la fuente y se vuelve a unir. */
+/* GENERADO por tools/unir-app.py desde fuente/app/ (nucleo-base.js, nucleo-barra.js, nucleo-sesion.js, nucleo-resumen.js, nucleo-comercial.js, nucleo-puente.js, nucleo-venta-ganada.js, nucleo-tablas.js, agencia.js, contratos.js, personas.js, tablero.js, ventas.js, estudio.js, descargas.js, gestion.js, costos.js, arranque.js). No se edita aquí: se edita la fuente y se vuelve a unir. */
 (() => {
 /* =====================================================================================
    Agora Digital App
@@ -2659,7 +2659,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.59').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.60').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

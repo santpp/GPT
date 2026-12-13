@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.60 · Núcleo partido.** Sin cambios en pantalla: el código del núcleo del ERP queda en ocho archivos por tema, más fáciles de mantener.
+
 - **2.46.59 · Regresión al día y arreglos.** Abrir un aviso de contacto (`/contactos/<id>`) en una pestaña nueva abre la ficha. «Entraron hoy» ya no muestra contactos creados ayer. Al guardar costos o metas de un mes, las fórmulas y los widgets de ese mes se actualizan al momento. En el teléfono, los tutoriales cuentan bien sus pasos y terminan con «Terminar»; el paso «Tu cuenta» señala «Tú». El Dashboard hace una sola consulta a la cuenta para sus cifras. «Editar Dashboard» queda siempre después de «Descargar». Los íconos de las tarjetas de módulos del Inicio miden igual en el teléfono, también «Próximamente». La entrada escalonada de los bloques sigue el orden en pantalla. Las 123 pruebas automáticas quedan al día con la pantalla actual.
 
 - **2.46.58 · Automatización de firma.** Configura el flujo por subcuenta para que su mensaje incluya el enlace del convenio o contrato al enviarlo.

@@ -16,7 +16,11 @@ def ok(c,m):
 r=subprocess.run([sys.executable,os.path.join(RAIZ,'tools','unir-app.py'),'--check'],capture_output=True,text=True)
 ok(r.returncode==0,'agora-app.js corresponde a fuente/app (unir-app.py --check)')
 orden=json.load(open(os.path.join(RAIZ,'fuente','app','orden.json'),encoding='utf-8'))
-ok(orden[0]=='nucleo.js' and orden[-1]=='arranque.js' and len(orden)==len(set(orden))==11,f'orden de carga: núcleo primero, arranque al final ({len(orden)} archivos)')
+# 2.46.60 · el núcleo va partido en tramos seguidos (nucleo-*.js), siempre antes que los módulos
+nuc=[n for n in orden if n.startswith('nucleo-')]
+ok(orden[:len(nuc)]==nuc and len(nuc)>=8 and orden[-1]=='arranque.js' and len(orden)==len(set(orden))==len(nuc)+10,f'orden de carga: núcleo primero, arranque al final ({len(orden)} archivos)')
+largos=[(n,open(os.path.join(RAIZ,'fuente','app',n),encoding='utf-8').read().count(chr(10))) for n in orden]
+ok(all(c<=1500 for _,c in largos),'ningún archivo de fuente/app pasa de 1.500 líneas '+str(max(largos,key=lambda x:x[1])))
 ok(set(orden)=={f for f in os.listdir(os.path.join(RAIZ,'fuente','app')) if f.endswith('.js')},'cada archivo de fuente/app está en orden.json')
 for n in orden:
     t=open(os.path.join(RAIZ,'fuente','app',n),encoding='utf-8').read().split('\n')
