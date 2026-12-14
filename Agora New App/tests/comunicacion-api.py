@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
 """2.46.63 · Comunicación interna (servidor): encendido por subcuenta, canales, directos privados, permisos por rol,
-edición y borrado de lo propio, avisos de la campana y «Entrar como» sin escritura."""
+edición y borrado de lo propio, avisos de la campana, «Entrar como» sin escritura y revisión de dueños con bitácora."""
 import json, os, subprocess, sys
 from playwright.sync_api import sync_playwright
 
@@ -114,6 +114,17 @@ try:
         cambios = {x['id']: x for x in j.get('cambios', [])}
         ok(m1 in cambios and cambios[m1]['editado'] and m2 in cambios and cambios[m2]['borrado'] and cambios[m2]['texto'] == '',
            'quien ya tenía los mensajes recibe la edición y el borrado', j)
+        ok(sql(f"select texto from agora_chat_mensajes where id={m2}") == 'Segundo aviso', 'el texto eliminado se conserva para la bitácora de los dueños')
+        ok(sql(f"select group_concat(concat(accion,':',texto) order by id separator '|') from agora_chat_historial where mensaje_id in ({m1},{m2})") == 'editar:Hola equipo <b>hoy</b>\nsegunda línea|eliminar:Segundo aviso',
+           'el historial guarda la versión anterior de lo editado y de lo eliminado')
+        st, j = llamar(duena, f'workspace/chat/mensajes?canal={G}')
+        md = {x['id']: x for x in j.get('mensajes', [])}
+        ok(md[m2]['borrado'] and md[m2]['texto'] == '' and md[m2].get('original') == 'Segundo aviso', 'la dueña ve el original de lo eliminado', md.get(m2))
+        ok([v['accion'] for v in md[m1].get('versiones', [])] == ['editar'], 'y las versiones de lo editado', md.get(m1))
+        st, j = llamar(admin, f'workspace/chat/mensajes?canal={G}')
+        ok(all('original' not in x and 'versiones' not in x for x in j['mensajes']), 'administración no ve originales ni versiones', j['mensajes'])
+        st, j = llamar(e1, 'workspace/chat/mensajes', 'PUT', {'id': m1, 'texto': 'Hola equipo, corregido'})
+        ok(sql(f"select count(*) from agora_chat_historial where mensaje_id={m1}") == '1', 'guardar el mismo texto no suma versiones')
         sql(f"update agora_chat_mensajes set created_at=UTC_TIMESTAMP()-INTERVAL 20 MINUTE where id={m1}")
         st, j = llamar(e1, 'workspace/chat/mensajes', 'PUT', {'id': m1, 'texto': 'tarde'})
         ok(st == 409, 'pasados 15 minutos ya no se edita', st)
@@ -136,13 +147,54 @@ try:
         st, j = llamar(e2, 'workspace/chat/canales')
         d = next((c for c in j['canales'] if c['id'] == D), None)
         ok(d and d['tipo'] == 'directo' and d['sinLeer'] == 2 and 'Ejecutivo' in d['nombre'] or (d and d['sinLeer'] == 2), 'el directo aparece con el nombre de la otra persona', d)
-        for quien, nombre in ((admin, 'administración'), (duena, 'la dueña'), (sup, 'supervisión')):
+        for quien, nombre in ((admin, 'administración'), (sup, 'supervisión')):
             st, j = llamar(quien, f'workspace/chat/mensajes?canal={D}')
             ok(st == 404, f'{nombre} no lee un directo ajeno', st)
             st, j = llamar(quien, 'workspace/chat/canales')
             ok(all(c['id'] != D for c in j['canales']), f'{nombre} no lo ve en su lista', j['canales'])
         st, j = llamar(admin, 'workspace/chat/mensajes', 'POST', {'canal': D, 'texto': 'intruso'})
         ok(st == 404, 'ni escribe en él', st)
+
+        # 6b. Revisión de dueños: solo lectura, con motivo y bitácora
+        sql("delete from agora_chat_revisiones where tenant_id=1")
+        st, j = llamar(duena, 'workspace/chat/canales')
+        ok(all(c['id'] != D for c in j['canales']) and any(r['id'] == D and 'Paola' in r['nombre'] and 'Óscar' in r['nombre'] for r in j.get('revision') or []),
+           'la dueña ve el directo en «Revisión de dueños» con los nombres, no en su lista', j.get('revision'))
+        st, j = llamar(admin, 'workspace/chat/canales')
+        ok(j.get('revision') is None, 'administración no tiene la lista de revisión', j.get('revision'))
+        st, j = llamar(duena, f'workspace/chat/mensajes?canal={D}')
+        ok(st == 403 and 'motivo' in j.get('error', ''), 'sin motivo la dueña no lo lee (403)', (st, j))
+        st, j = llamar(duena, 'workspace/chat/revision', 'POST', {'canal': D, 'motivo': 'corto'})
+        ok(st == 422, 'motivo de menos de 10 caracteres: 422', st)
+        st, j = llamar(admin, 'workspace/chat/revision', 'POST', {'canal': D, 'motivo': 'Quiero leerlo por curiosidad'})
+        ok(st == 403, 'administración no puede pedir una revisión', st)
+        st, j = llamar(duena, 'workspace/chat/revision', 'POST', {'canal': G, 'motivo': 'Revisión del canal general'})
+        ok(st == 404, 'la revisión es solo para directos', st)
+        st, j = llamar(duena, 'workspace/chat/revision', 'POST', {'canal': D, 'motivo': 'Queja de un cliente por trato indebido'})
+        ok(st == 200, 'con motivo se abre la revisión', (st, j))
+        st, j = llamar(duena, f'workspace/chat/mensajes?canal={D}')
+        ok(st == 200 and j.get('revision') is True and [x['texto'] for x in j['mensajes']] == ['Privado', 'Privado 2'], 'la dueña lee el directo en modo revisión', (st, j))
+        mD = (j.get('mensajes') or [{'id': 1}])[0]['id']
+        st, j = llamar(duena, 'workspace/chat/mensajes', 'POST', {'canal': D, 'texto': 'hola'})
+        ok(st == 403, 'en revisión no escribe', st)
+        st, j = llamar(duena, 'workspace/chat/mensajes', 'PUT', {'id': mD, 'texto': 'x'})
+        ok(st in (403, 404), 'ni edita', st)
+        st, j = llamar(duena, 'workspace/chat/leido', 'POST', {'canal': D, 'id': 10**9})
+        st, j = llamar(e2, 'workspace/chat/canales')
+        ok(next(c for c in j['canales'] if c['id'] == D)['sinLeer'] == 2, 'ni marca leído por nadie', j)
+        n = sql(f"select count(*) from agora_notifications where tipo='chat' and clave like 'chat:{D}:%' and user_id not in (5)")
+        ok(n == '0', 'nadie del equipo recibe aviso de la revisión', n)
+        a = sql("select count(*) from agora_audit where action='chat.revision' and details like '%trato indebido%'")
+        ok(a != '0', 'la revisión queda en Auditoría', a)
+        st, j = llamar(duena, 'workspace/chat/revisiones')
+        it = (j.get('items') or [{}])[0]
+        ok(st == 200 and it.get('motivo') == 'Queja de un cliente por trato indebido' and it.get('canal') == D and it.get('dueno') and it.get('como') is None,
+           'la bitácora dice quién, cuándo, qué conversación y por qué', j)
+        st, j = llamar(admin, 'workspace/chat/revisiones')
+        ok(st == 403, 'administración no ve la bitácora', st)
+        sql(f"update agora_chat_revisiones set created_at=UTC_TIMESTAMP()-INTERVAL 3 HOUR where canal_id={D}")
+        st, j = llamar(duena, f'workspace/chat/mensajes?canal={D}')
+        ok(st == 403, 'pasadas 2 horas pide el motivo de nuevo', st)
 
         # 7. Canales: crear y archivar según el rol
         st, j = llamar(e1, 'workspace/chat/canales', 'POST', {'tipo': 'canal', 'nombre': 'Ventas'})
@@ -182,6 +234,9 @@ try:
         ex = {'X-Agora-Actuacion': ctxto}
         st, j = llamar(duena, f'workspace/chat/mensajes?canal={D}', extra=ex)
         ok(st == 200 and len(j['mensajes']) == 2, 'entrando como, ve lo de esa persona', (st, j))
+        llamar(duena, f'workspace/chat/mensajes?canal={D}', extra=ex)
+        n = sql(f"select concat(count(*),'|',max(motivo)) from agora_chat_revisiones where canal_id={D} and como_id=5")
+        ok(n.startswith('1|Entrando como '), 'leer un directo «entrando como» queda en la bitácora, una vez', n)
         st, j = llamar(duena, 'workspace/chat/mensajes', 'POST', {'canal': G, 'texto': 'como otra'}, extra=ex)
         ok(st == 403 and 'no escribir' in j.get('error', ''), 'pero no escribe en su nombre', (st, j))
         st, j = llamar(duena, 'workspace/chat/leido', 'POST', {'canal': D, 'id': 10**9}, extra=ex)
@@ -198,6 +253,8 @@ finally:
     else: sql("delete from agora_settings where tenant_id=1 and setting_key='agencia.modulos'")
     sql("delete m from agora_chat_mensajes m join agora_chat_canales c on c.id=m.canal_id where c.tenant_id=1")
     sql("delete mi from agora_chat_miembros mi join agora_chat_canales c on c.id=mi.canal_id where c.tenant_id=1")
+    sql("delete h from agora_chat_historial h left join agora_chat_mensajes m on m.id=h.mensaje_id where m.id is null")
+    sql("delete from agora_chat_revisiones where tenant_id=1")
     sql("delete from agora_chat_canales where tenant_id=1")
     sql("delete from agora_notifications where tipo='chat'")
     sql("delete from agora_rate_limits")

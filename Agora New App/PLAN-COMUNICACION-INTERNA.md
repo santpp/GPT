@@ -1,6 +1,6 @@
 # Plan · Comunicación interna (mensajería del equipo)
 
-Estado: **fase 1 hecha en ERP 2.46.63** (14 dic 2026). Se enciende por subcuenta en Agencia → Módulos; apagado sigue el «Próximamente» de 2.45.0–2.45.1. Decisiones aplicadas: directos privados (ni administración ni dueños), nombre «Comunicación interna», retención 12 meses. Siguen las fases 2 a 4.
+Estado: **fase 1 hecha en ERP 2.46.63** (14 dic 2026). Se enciende por subcuenta en Agencia → Módulos; apagado sigue el «Próximamente» de 2.45.0–2.45.1. Decisiones aplicadas: directos privados para la administración; los dueños los leen en solo lectura con motivo y bitácora (pedido del usuario, 14 dic), nombre «Comunicación interna», retención 12 meses. Siguen las fases 2 a 4.
 
 ## Qué es
 

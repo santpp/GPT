@@ -18,17 +18,19 @@ def sql(q): return subprocess.run(DB + ['-e', q], capture_output=True, text=True
 def limpiar():
     sql("delete m from agora_chat_mensajes m join agora_chat_canales c on c.id=m.canal_id where c.tenant_id=1")
     sql("delete mi from agora_chat_miembros mi join agora_chat_canales c on c.id=mi.canal_id where c.tenant_id=1")
+    sql("delete h from agora_chat_historial h left join agora_chat_mensajes m on m.id=h.mensaje_id where m.id is null")
+    sql("delete from agora_chat_revisiones where tenant_id=1")
     sql("delete from agora_chat_canales where tenant_id=1"); sql("delete from agora_notifications where tipo='chat'"); sql("delete from agora_rate_limits")
 def modulo(on):
     s = sql("select data from agora_settings where tenant_id=1 and setting_key='agencia.modulos'")
     d = json.loads(s) if s else {'apagados': []}
     ap = [x for x in d.get('apagados', []) if x != 'comunicacion'] + ([] if on else ['comunicacion'])
     sql("insert into agora_settings(tenant_id,setting_key,data) values(1,'agencia.modulos','" + json.dumps({'apagados': ap, 'conoce': ['comunicacion']}) + "') on duplicate key update data=values(data)")
-def entrar(pg, correo):
+def entrar(pg, correo, clave=None):
     sql("delete from agora_rate_limits")
     pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     pg.goto(B + '/entrar'); pg.wait_for_timeout(1200)
-    pg.locator('input').first.fill(correo); pg.locator('input[type=password]').fill(CLAVE); pg.keyboard.press('Enter'); pg.wait_for_timeout(3000)
+    pg.locator('input').first.fill(correo); pg.locator('input[type=password]').fill(clave or CLAVE); pg.keyboard.press('Enter'); pg.wait_for_timeout(3000)
     pg.evaluate("()=>{try{sessionStorage.setItem('agora.push.preguntado','1');sessionStorage.setItem('agora.bio.preguntado','1');localStorage.setItem('agora.instalar.no','1')}catch{}}")
 def sin_desborde(pg): return pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
 
@@ -105,6 +107,33 @@ try:
         ok('Solo para ti' not in ad.inner_text('main') and ad.locator('[data-chi-canal]').count() == 1, 'administración no ve directos ajenos y sí puede crear canales')
         ok(a.locator('[data-chi-canal]').count() == 0, 'el ejecutivo no ve «Canal»')
         c3.close()
+
+        # 3b. Dueña: revisión de un directo en solo lectura, con motivo y bitácora
+        c4 = ctx(1280, 800); du = c4.new_page(); entrar(du, 'duena@example.test', 'Clave-Local-2026!')
+        du.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})});localStorage.setItem('agora-connection',String(id))}", 1)
+        du.goto(B + '/comunicacion'); du.wait_for_selector('[data-chi]', timeout=15000); du.wait_for_timeout(800)
+        rev = du.locator('.chi-sec-rev + .chi-nota + .chi-ul .chi-it')
+        ok(rev.count() == 1 and 'Paola' in rev.first.inner_text() and 'Solo para ti' not in du.inner_text('main'), 'la dueña ve el directo en «Revisión de dueños», sin su texto', rev.count())
+        rev.first.click(); du.wait_for_selector('[data-chi-rev]', timeout=5000)
+        du.fill('[data-chi-rev] textarea', 'corto'); du.click('[data-chi-rev] [type=submit]'); du.wait_for_timeout(300)
+        ok(du.locator('[data-chi-rev] [data-err]').is_visible(), 'pide un motivo de al menos 10 caracteres')
+        if SHOTS: du.screenshot(path=f'{SHOTS}/comunicacion-dueno-motivo.png')
+        du.fill('[data-chi-rev] textarea', 'Queja de un cliente sobre el trato recibido'); du.click('[data-chi-rev] [type=submit]')
+        du.wait_for_selector('.chi-m .chi-tx:has-text("Solo para ti")', timeout=10000)
+        ok(du.locator('.chi-solo-rev').count() == 1 and du.locator('[data-chi-txt]').count() == 0, 'abre en solo lectura: sin cuadro para escribir')
+        ok(du.locator('[data-chi-editar], [data-chi-borrar]').count() == 0, 'sin Editar ni Eliminar')
+        if SHOTS: du.screenshot(path=f'{SHOTS}/comunicacion-dueno-lectura.png')
+        du.locator('.chi-it', has_text='General').click(); du.wait_for_timeout(1200)
+        ok(du.locator('.chi-b.is-borrado').count() == 1 and du.locator('.chi-b.is-borrado .chi-tx').inner_text().count('Eliminado por su autor') == 1,
+           'en el canal, la dueña ve el texto original de lo eliminado')
+        ok(du.locator('[data-chi-versiones]').count() >= 1, 'y «Ver versiones» en lo editado')
+        du.locator('[data-chi-versiones]').first.click(); du.wait_for_selector('.chi-vers', timeout=5000)
+        ok('Antes de' in du.inner_text('.chi-vers'), 'las versiones muestran el texto anterior'); du.keyboard.press('Escape'); du.wait_for_timeout(400)
+        du.click('[data-chi-bitacora]'); du.wait_for_selector('[data-chi-bit] .chi-ver', timeout=8000)
+        ok('Queja de un cliente sobre el trato recibido' in du.inner_text('[data-chi-bit]'), 'la bitácora muestra quién, cuándo y el motivo')
+        if SHOTS: du.screenshot(path=f'{SHOTS}/comunicacion-dueno-bitacora.png')
+        ok(not du.errs, 'dueña: sin errores de la pantalla', du.errs)
+        c4.close()
 
         # 4. Teléfono
         cm = ctx(390, 844, True); m = cm.new_page(); entrar(m, 'ejecutivo2.asocim@agora.test')

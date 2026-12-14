@@ -9,7 +9,7 @@
    Pide lo nuevo cada 4 s mientras la pantalla está a la vista. Enter envía; Mayús + Enter, línea nueva.
    Servidor: Controllers/Comunicacion.php (rutas workspace/chat/*).
    ===================================================================================== */
-const CHAT = {datos: null, activo: 0, msgs: {}, version: {}, hayMas: {}, timer: 0, ocupado: false, leido: {}};
+const CHAT = {datos: null, activo: 0, msgs: {}, version: {}, hayMas: {}, timer: 0, ocupado: false, leido: {}, rev: {}};
 const CHAT_PAUSA = 4000;
 const chatIni = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || '?';
 const chatHora = iso => { try { return new Date(iso).toLocaleTimeString('es-VE', {hour: 'numeric', minute: '2-digit'}); } catch { return ''; } };
@@ -21,15 +21,22 @@ const chatDia = iso => {
 /* El texto se escapa y solo después se vuelven enlaces las direcciones https. */
 const chatTexto = t => esc(t).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)'"]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
 const chatCanal = id => (CHAT.datos?.canales || []).find(c => c.id === id) || null;
+/* Dueños: los directos del equipo se pueden leer en una emergencia (solo lectura, con motivo y bitácora). */
+function chatUnir(d) {
+  const mios = new Set(d.canales.map(c => c.id));
+  for (const r of d.revision || []) if (!mios.has(r.id)) d.canales.push({id: r.id, tipo: 'directo', nombre: r.nombre, revision: true, fecha: r.fecha, sinLeer: 0, leido: 0, ultimo: null});
+  CHAT.datos = d; CHAT_SIN_LEER = d.sinLeer || 0;
+}
 const chatAncho = () => matchMedia('(min-width: 761px)').matches;
 
 async function chatCargar() {
   const d = await agoraApi('workspace/chat/canales');
-  CHAT.datos = d; CHAT_SIN_LEER = d.sinLeer || 0;
+  chatUnir(d);
   const pedido = R.canal && chatCanal(R.canal) ? R.canal : 0;
   if (R.canal && !pedido) toast('Esa conversación ya no está disponible.');
   if (pedido) CHAT.activo = pedido;
   else if (!chatCanal(CHAT.activo)) CHAT.activo = chatAncho() ? (d.canales.find(c => c.general)?.id || 0) : 0;
+  if (chatCanal(CHAT.activo)?.revision && !CHAT.rev[CHAT.activo]) CHAT.activo = 0;
   if (CHAT.activo && !CHAT.msgs[CHAT.activo]) await chatMensajes(CHAT.activo);
 }
 async function chatMensajes(id, {antes} = {}) {
@@ -50,6 +57,9 @@ async function chatMensajes(id, {antes} = {}) {
 }
 function chatItem(c) {
   const on = c.id === CHAT.activo, av = c.tipo === 'canal' ? '#' : esc(chatIni(c.nombre));
+  if (c.revision) return `<li><button class="chi-it ${on ? 'is-on' : ''}" type="button" data-chi-abrir="${c.id}" ${on ? 'aria-current="true"' : ''}>
+    <span class="chi-av chi-av-rev" aria-hidden="true">${icon('lock')}</span>
+    <span class="chi-it-tx"><b>${esc(c.nombre)}</b><small>${c.fecha ? 'Último mensaje: ' + esc(chatDia(c.fecha)) + ' · ' + esc(chatHora(c.fecha)) : 'Privado'}</small></span></button></li>`;
   const ult = c.ultimo ? `${esc(c.ultimo.autor)}: ${esc(c.ultimo.texto)}` : (c.tipo === 'canal' ? 'Sin mensajes todavía' : 'Escribe el primer mensaje');
   return `<li><button class="chi-it ${on ? 'is-on' : ''} ${c.sinLeer ? 'is-new' : ''}" type="button" data-chi-abrir="${c.id}" ${on ? 'aria-current="true"' : ''}>
     <span class="chi-av ${c.tipo === 'canal' ? 'is-canal' : ''}" aria-hidden="true">${av}</span>
@@ -57,11 +67,14 @@ function chatItem(c) {
     ${c.sinLeer ? `<b class="chi-n" aria-label="${int(c.sinLeer)} sin leer">${int(c.sinLeer)}</b>` : ''}</button></li>`;
 }
 function chatLista() {
-  const d = CHAT.datos, canales = d.canales.filter(c => c.tipo === 'canal'), directos = d.canales.filter(c => c.tipo === 'directo');
+  const d = CHAT.datos, canales = d.canales.filter(c => c.tipo === 'canal'), directos = d.canales.filter(c => c.tipo === 'directo' && !c.revision), rev = d.canales.filter(c => c.revision);
+  const dueno = Array.isArray(d.revision) ? `<div class="chi-sec chi-sec-rev"><h2 class="chi-sec-h">Revisión de dueños</h2><button class="btn btn-sm" type="button" data-chi-bitacora>${icon('history')}Bitácora</button></div>
+    <p class="chi-nota">Solo lectura. Cada apertura pide el motivo y queda en la bitácora.</p>
+    <ul class="chi-ul">${rev.length ? rev.map(chatItem).join('') : '<li class="chi-vacio">Sin mensajes directos en esta subcuenta.</li>'}</ul>` : '';
   return `<div class="chi-sec"><h2 class="chi-sec-h">Canales</h2>${d.puede.canal ? `<button class="btn btn-sm" type="button" data-chi-canal>${icon('plus')}Canal</button>` : ''}</div>
     <ul class="chi-ul">${canales.map(chatItem).join('')}</ul>
     <div class="chi-sec"><h2 class="chi-sec-h">Mensajes directos</h2>${d.puede.enviar && d.personas.length ? `<button class="btn btn-sm" type="button" data-chi-directo>${icon('plus')}Directo</button>` : ''}</div>
-    <ul class="chi-ul">${directos.length ? directos.map(chatItem).join('') : '<li class="chi-vacio">Sin mensajes directos.</li>'}</ul>`;
+    <ul class="chi-ul">${directos.length ? directos.map(chatItem).join('') : '<li class="chi-vacio">Sin mensajes directos.</li>'}</ul>${dueno}`;
 }
 function chatBurbujas(id) {
   const lista = CHAT.msgs[id] || [];
@@ -75,15 +88,17 @@ function chatBurbujas(id) {
     return `${sep}<div class="chi-m ${m.propio ? 'is-mio' : ''} ${seguido ? 'is-seguido' : ''}" data-chi-m="${m.id}">
       ${m.propio || seguido ? '' : `<span class="chi-av chi-av-sm" aria-hidden="true">${esc(chatIni(m.nombre))}</span>`}
       <div class="chi-b ${m.borrado ? 'is-borrado' : ''}">${seguido ? '' : `<p class="chi-quien"><b>${m.propio ? 'Tú' : esc(m.nombre)}</b><time datetime="${esc(m.fecha)}">${esc(chatHora(m.fecha))}</time></p>`}
-        <p class="chi-tx">${m.borrado ? 'Mensaje eliminado' : chatTexto(m.texto)}</p>${m.editado && !m.borrado ? '<small class="chi-ed">editado</small>' : ''}${acc}</div></div>`;
+        <p class="chi-tx">${m.borrado ? (m.original != null ? `<small class="chi-ed">Eliminado por su autor · solo lo ven los dueños</small>${chatTexto(m.original)}` : 'Mensaje eliminado') : chatTexto(m.texto)}</p>${m.editado && !m.borrado ? '<small class="chi-ed">editado</small>' : ''}${m.versiones?.length ? `<button class="chi-lnk" type="button" data-chi-versiones="${m.id}">Ver versiones</button>` : ''}${acc}</div></div>`;
   }).join('');
 }
 function chatPanel() {
   const c = chatCanal(CHAT.activo), d = CHAT.datos;
   if (!c) return `<p class="chi-vacio chi-vacio-chat"><b>Elige una conversación</b>Un canal para todo el equipo o un mensaje directo.</p>`;
-  const sub = c.tipo === 'canal' ? 'Todo el equipo de la subcuenta' : (c.miembros?.length > 1 ? `Mensaje directo · ${c.miembros.length + 1} personas` : 'Mensaje directo');
+  const sub = c.revision ? 'Revisión de dueños · solo lectura' : c.tipo === 'canal' ? 'Todo el equipo de la subcuenta' : (c.miembros?.length > 1 ? `Mensaje directo · ${c.miembros.length + 1} personas` : 'Mensaje directo');
   const archivar = c.tipo === 'canal' && !c.general && d.puede.archivar ? `<button class="btn btn-sm" type="button" data-chi-archivar>Archivar</button>` : '';
-  const form = d.puede.enviar
+  const form = c.revision
+    ? `<p class="chi-solo chi-solo-rev">${icon('lock')}Solo lectura · esta revisión queda en la bitácora. Nadie del equipo recibe aviso.</p>`
+    : d.puede.enviar
     ? `<form class="chi-form" data-chi-form><label class="sr-only" for="chi-txt">Mensaje</label><textarea id="chi-txt" rows="1" maxlength="${d.maxTexto || 4000}" placeholder="Escribe a ${esc(c.tipo === 'canal' ? '#' + c.nombre : c.nombre)}" data-chi-txt></textarea>
       <button class="btn btn-cta chi-enviar" type="submit" aria-label="Enviar">${icon('send')}<span>Enviar</span></button></form>`
     : `<p class="chi-solo">${AGORA_ME?.viendoComo ? 'Entrando como otra persona puedes leer, pero no escribir en su nombre.' : 'Tu acceso a este módulo es solo de lectura.'}</p>`;
@@ -107,7 +122,7 @@ function chatPintar({lista = true, panel = true, abajo = false} = {}) {
 }
 function chatLeer() {
   const c = chatCanal(CHAT.activo), lista = CHAT.msgs[CHAT.activo] || [];
-  if (!c || !lista.length || document.hidden) return;
+  if (!c || c.revision || !lista.length || document.hidden) return;
   const ult = lista[lista.length - 1].id;
   if (ult <= Math.max(c.leido || 0, CHAT.leido[c.id] || 0)) return;
   CHAT.leido[c.id] = ult; CHAT_SIN_LEER = Math.max(0, CHAT_SIN_LEER - (c.sinLeer || 0)); c.sinLeer = 0; c.leido = ult;
@@ -120,7 +135,7 @@ async function chatTick() {
   try {
     const d = await agoraApi('workspace/chat/canales');
     const antes = JSON.stringify(CHAT.datos?.canales || []);
-    CHAT.datos = d; CHAT_SIN_LEER = d.sinLeer || 0;
+    chatUnir(d);
     if (CHAT.activo && !chatCanal(CHAT.activo)) { CHAT.activo = 0; chatPintar(); return; }
     const cambio = CHAT.activo ? await chatMensajes(CHAT.activo) : false;
     if (JSON.stringify(d.canales) !== antes || cambio) chatPintar({panel: cambio});
@@ -129,12 +144,16 @@ async function chatTick() {
   finally { CHAT.ocupado = false; }
 }
 async function chatAbrir(id) {
+  if (chatCanal(id)?.revision && !CHAT.rev[id]) return chatRevision(id);
   CHAT.activo = id;
   history.replaceState(null, '', HASH ? location.pathname + '#/comunicacion/' + id : '/comunicacion/' + id);
   R.canal = id;
   chatPintar({lista: true, panel: true});
   if (!CHAT.msgs[id]) {
-    try { await chatMensajes(id); } catch (e) { toast(e.message || 'No se pudo abrir la conversación.'); return; }
+    try { await chatMensajes(id); } catch (e) {
+      if (e.status === 403 && chatCanal(id)?.revision) { delete CHAT.rev[id]; CHAT.activo = 0; chatPintar(); return chatRevision(id); }
+      toast(e.message || 'No se pudo abrir la conversación.'); return;
+    }
     if (CHAT.activo === id) chatPintar({lista: false, abajo: true});
   }
   chatLeer();
@@ -229,7 +248,45 @@ function chatArchivar() {
     catch (x) { busy(b, false); s.querySelector('.fld-err').textContent = x.message; }
   };
 }
-async function chatCargarLista() { const d = await agoraApi('workspace/chat/canales'); CHAT.datos = d; CHAT_SIN_LEER = d.sinLeer || 0; }
+async function chatCargarLista() { chatUnir(await agoraApi('workspace/chat/canales')); }
+function chatRevision(id) {
+  const c = chatCanal(id); if (!c) return;
+  const s = openModal(modalHead("Leer una conversación privada", esc(c.nombre)) + `<form class="form" data-chi-rev>
+    <p>Vas a leer esta conversación en modo de solo lectura. No podrás escribir ni cambiar nada, y nadie del equipo recibe aviso.</p>
+    <p>Tu nombre, la hora y el motivo quedan en la bitácora y en Auditoría.</p>
+    <label class="fld">Motivo<textarea name="motivo" rows="3" maxlength="300" required minlength="10" placeholder="Por ejemplo: queja de un cliente sobre un trato indebido"></textarea></label>
+    <p class="fld-err" data-err hidden></p>
+    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Leer la conversación</button></div></form>`);
+  s.setAttribute('data-pm-no', '');
+  const f = s.querySelector('[data-chi-rev]'), err = f.querySelector('[data-err]');
+  f.motivo.focus();
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); const motivo = f.motivo.value.trim(), btn = f.querySelector('[type=submit]');
+    if (motivo.length < 10) { err.hidden = false; err.textContent = 'Escribe el motivo (al menos 10 caracteres).'; return; }
+    busy(btn, true);
+    try { await agoraApi('workspace/chat/revision', {method: 'POST', body: {canal: id, motivo}}); CHAT.rev[id] = 1; delete CHAT.msgs[id]; closeModal(); chatAbrir(id); }
+    catch (x) { err.hidden = false; err.textContent = x.message || 'No se pudo abrir.'; busy(btn, false); }
+  });
+}
+function chatVersiones(mid) {
+  const m = (CHAT.msgs[CHAT.activo] || []).find(x => x.id === mid); if (!m) return;
+  const filas = m.versiones.map(v => `<li class="chi-ver"><p class="chi-quien"><b>${v.accion === 'eliminar' ? 'Antes de eliminarlo' : 'Antes de editarlo'}</b><time>${esc(chatDia(v.fecha))} · ${esc(chatHora(v.fecha))}</time></p><p class="chi-tx">${chatTexto(v.texto)}</p></li>`).join('');
+  const s = openModal(modalHead("Versiones del mensaje", esc(m.nombre)) + `<div class="form"><p>Solo los dueños ven esta información.</p><ul class="chi-vers">${filas}
+    ${m.borrado ? '' : `<li class="chi-ver"><p class="chi-quien"><b>Versión actual</b></p><p class="chi-tx">${chatTexto(m.texto)}</p></li>`}</ul>
+    <div class="form-ft"><button class="btn" type="button" data-close>Cerrar</button></div></div>`);
+  s.setAttribute('data-pm-no', '');
+}
+async function chatBitacora() {
+  const s = openModal(modalHead('Bitácora de revisiones', 'Quién leyó conversaciones privadas, cuándo y por qué') + `<div class="form" data-chi-bit>${loading()}</div>`);
+  s.setAttribute('data-pm-no', '');
+  const caja = s.querySelector('[data-chi-bit]');
+  try {
+    const r = await agoraApi('workspace/chat/revisiones');
+    caja.innerHTML = (r.items.length ? `<ul class="chi-vers">${r.items.map(i => `<li class="chi-ver"><p class="chi-quien"><b>${esc(i.dueno)}${i.como ? ' · entrando como ' + esc(i.como) : ''}</b><time>${esc(chatDia(i.fecha))} · ${esc(chatHora(i.fecha))}</time></p>
+      <p class="chi-tx">Conversación de ${esc(i.conversacion)}</p><small class="chi-ed">Motivo: ${esc(i.motivo)}</small></li>`).join('')}</ul>` : '<p class="chi-vacio">Todavía no hay revisiones en esta subcuenta.</p>')
+      + '<div class="form-ft"><button class="btn" type="button" data-close>Cerrar</button></div>';
+  } catch (e) { caja.innerHTML = `<p class="fld-err">${esc(e.message || 'No se pudo cargar la bitácora.')}</p>`; }
+}
 
 V.comunicacion = {
   need: () => chatCargar(),
@@ -252,6 +309,8 @@ V.comunicacion = {
       else if ('chiArchivar' in t.dataset) chatArchivar();
       else if (t.dataset.chiEditar) chatEditar(Number(t.dataset.chiEditar));
       else if (t.dataset.chiBorrar) chatBorrar(Number(t.dataset.chiBorrar));
+      else if (t.dataset.chiVersiones) chatVersiones(Number(t.dataset.chiVersiones));
+      else if ('chiBitacora' in t.dataset) chatBitacora();
       else if ('chiAntes' in t.dataset) {
         const id = CHAT.activo, lista = CHAT.msgs[id] || [], b = chi.querySelector('[data-chi-msgs]'), alto = b.scrollHeight; busy(t, true);
         chatMensajes(id, {antes: lista[0]?.id}).then(() => { chatPintar({lista: false}); const n = chi.querySelector('[data-chi-msgs]'); n.scrollTop = n.scrollHeight - alto; }).catch(x => { busy(t, false); toast(x.message); });

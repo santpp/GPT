@@ -14,8 +14,12 @@ use Agora\Core\{DB,Http};use Agora\Security\{Auth,Modulos};use Agora\Services\No
  *  PUT    workspace/chat/mensajes {id, texto}     Edita un mensaje propio de hace menos de 15 minutos.
  *  DELETE workspace/chat/mensajes {id}            Borra un mensaje propio: queda «Mensaje eliminado».
  *  POST   workspace/chat/leido    {canal, id}     Marca leído hasta ese mensaje (y apaga sus avisos de la campana).
- * Los canales son de todo el equipo de la subcuenta. Los directos solo los leen sus miembros: ni la administración ni los dueños.
- * Con «Entrar como» se lee, pero no se escribe en nombre de otra persona.
+ *  POST   workspace/chat/revision {canal, motivo} Solo dueños: abre un directo en lectura por 2 horas. Queda en la bitácora.
+ *  GET    workspace/chat/revisiones               Solo dueños: la bitácora de revisiones de la subcuenta.
+ * Los canales son de todo el equipo de la subcuenta. Los directos solo los leen sus miembros; la administración no.
+ * Los dueños (Master y Superadmin) pueden leerlos en una emergencia, sin cambiar nada: cada apertura pide el motivo y queda
+ * registrada (pedido del usuario, 14 dic). Ellos también ven el texto original de lo eliminado y las versiones de lo editado.
+ * Con «Entrar como» se lee, pero no se escribe en nombre de otra persona; leer un directo así también queda en la bitácora.
  */
 final class Comunicacion {
  public const MAX_TEXTO=4000,EDITAR_MIN=15,MAX_DIRECTO=8,RETENCION_MESES=12;
@@ -37,9 +41,14 @@ final class Comunicacion {
    if($m==='DELETE')return $this->borrar($b);
   }
   if($p==='workspace/chat/leido'&&$m==='POST')return $this->leido($b);
+  if($p==='workspace/chat/revision'&&$m==='POST')return $this->revisar($b);
+  if($p==='workspace/chat/revisiones'&&$m==='GET')return $this->revisiones();
   Http::fail('Método no permitido.',405);
  }
  private function escribe():void{if($this->auth->viewer)Http::fail('Mientras entras como otra persona puedes leer sus canales, pero no escribir en su nombre.',403);}
+ public const REVISION_HORAS=2;
+ /** Dueño de Ágora con su propia identidad (no entrando como otra persona). */
+ private function dueno():bool{return !$this->auth->viewer&&in_array($this->u['role']??'',['MASTER','SUPERADMIN'],true);}
  private function puede(string $accion):bool{return (Modulos::de($this->db,$this->u,$this->t)['comunicacion'][$accion]??false)===true;}
  private function uid():int{return (int)$this->u['id'];}
  /** El equipo de la subcuenta: personas activas de ella (los dueños no cuentan como equipo). */
@@ -50,12 +59,43 @@ final class Comunicacion {
   $this->db->run("INSERT IGNORE INTO agora_chat_canales(tenant_id,tipo,nombre,clave) VALUES(?,'canal','General','general')",[$this->t]);
  }
  /** El canal, si la persona puede verlo. Un directo solo para sus miembros. */
- private function canal(mixed $id):array{
+ private function canal(mixed $id,bool $revision=false):array{
   $id=Http::integer($id,1,PHP_INT_MAX);
   $c=$this->db->one('SELECT * FROM agora_chat_canales WHERE id=? AND tenant_id=?',[$id,$this->t]);
   if(!$c)Http::fail('Esa conversación no existe en esta subcuenta.',404);
-  if($c['tipo']==='directo'&&!$this->db->one('SELECT 1 FROM agora_chat_miembros WHERE canal_id=? AND user_id=? AND miembro=1',[$id,$this->uid()]))Http::fail('Esa conversación no existe en esta subcuenta.',404);
+  $c['revision']=false;
+  if($c['tipo']==='directo'&&!$this->db->one('SELECT 1 FROM agora_chat_miembros WHERE canal_id=? AND user_id=? AND miembro=1',[$id,$this->uid()])){
+   if(!$revision||!$this->dueno())Http::fail('Esa conversación no existe en esta subcuenta.',404);
+   if(!$this->db->one('SELECT 1 FROM agora_chat_revisiones WHERE canal_id=? AND dueno_id=? AND como_id IS NULL AND created_at>UTC_TIMESTAMP()-INTERVAL '.self::REVISION_HORAS.' HOUR',[$id,$this->uid()]))
+    Http::fail('Para leer una conversación privada escribe el motivo. Queda en la bitácora.',403);
+   $c['revision']=true;
+  }
   return $c;
+ }
+ /** Solo dueños: abre un directo en lectura. El motivo, la hora y la persona quedan en la bitácora y en la auditoría. */
+ public function revisar(array $b):array{
+  if(!$this->dueno())Http::fail('Solo los dueños de Ágora pueden revisar conversaciones privadas.',403);
+  $id=Http::integer($b['canal']??null,1,PHP_INT_MAX);
+  $c=$this->db->one("SELECT * FROM agora_chat_canales WHERE id=? AND tenant_id=? AND tipo='directo'",[$id,$this->t]);
+  if(!$c)Http::fail('Esa conversación no existe en esta subcuenta.',404);
+  $motivo=preg_replace('/\s+/u',' ',Http::text($b,'motivo',300,false));
+  if(mb_strlen($motivo)<10)Http::fail('Escribe el motivo de la revisión (al menos 10 caracteres). Queda en la bitácora.',422);
+  $this->auth->rate('chat-revision:'.$this->uid(),30,3600);
+  $this->db->run('INSERT INTO agora_chat_revisiones(tenant_id,canal_id,dueno_id,motivo,ip) VALUES(?,?,?,?,?)',[$this->t,$id,$this->uid(),$motivo,Auth::ipCliente()]);
+  $this->auth->audit('chat.revision','comunicacion',(string)$id,['motivo'=>$motivo,'miembros'=>$this->miembrosNombres($id)]);
+  return ['ok'=>true,'horas'=>self::REVISION_HORAS];
+ }
+ private function miembrosNombres(int $canal):string{
+  $ids=array_map(fn($r)=>(int)$r['user_id'],$this->db->all('SELECT user_id FROM agora_chat_miembros WHERE canal_id=? AND miembro=1',[$canal]));
+  return implode(', ',array_values($this->nombres($ids)));
+ }
+ public function revisiones():array{
+  if(!$this->dueno())Http::fail('Solo los dueños de Ágora ven esta bitácora.',403);
+  $rows=$this->db->all('SELECT r.id,r.canal_id,r.dueno_id,r.como_id,r.motivo,r.created_at FROM agora_chat_revisiones r WHERE r.tenant_id=? ORDER BY r.id DESC LIMIT 200',[$this->t]);
+  $quien=$this->nombres(array_merge(array_column($rows,'dueno_id'),array_filter(array_column($rows,'como_id'))));$nom=[];
+  return ['items'=>array_map(function($r)use($quien,&$nom){$c=(int)$r['canal_id'];$nom[$c]??=$this->miembrosNombres($c);
+   return ['id'=>(int)$r['id'],'canal'=>$c,'conversacion'=>$nom[$c],'dueno'=>$quien[(int)$r['dueno_id']]??'Dueño','como'=>$r['como_id']?($quien[(int)$r['como_id']]??'Persona'):null,
+    'motivo'=>(string)$r['motivo'],'fecha'=>gmdate('Y-m-d\TH:i:s\Z',strtotime((string)$r['created_at'].' UTC'))];},$rows)];
  }
  private function nombres(array $ids):array{
   $ids=array_values(array_unique(array_map('intval',$ids)));if(!$ids)return [];
@@ -85,7 +125,12 @@ final class Comunicacion {
    $out[]=['id'=>$id,'tipo'=>$r['tipo'],'nombre'=>$nombre,'general'=>$r['clave']==='general','miembros'=>$r['tipo']==='directo'?$otros:null,'sinLeer'=>$n,'leido'=>(int)$r['leido'],
     'ultimo'=>$u?['id'=>(int)$u['id'],'autor'=>(int)$u['user_id']===$uid?'Tú':($quien[(int)$u['user_id']]??'Persona'),'texto'=>(int)$u['borrado']?'Mensaje eliminado':mb_substr((string)$u['texto'],0,90),'fecha'=>self::iso((string)$u['created_at'])]:null];}
   $personas=array_values(array_map(fn($r)=>['id'=>(int)$r['id'],'nombre'=>(string)$r['name'],'rol'=>(string)$r['role']],array_filter($this->equipo(),fn($r)=>(int)$r['id']!==$uid)));
-  return ['canales'=>$out,'sinLeer'=>$total,'personas'=>$personas,'yo'=>$uid,'puede'=>['enviar'=>$this->puede('crear')&&!$this->auth->viewer,'canal'=>$this->puede('editar')&&!$this->auth->viewer,'archivar'=>$this->puede('eliminar')&&!$this->auth->viewer],
+  $revision=null;
+  if($this->dueno()){$revision=[];
+   $dms=$this->db->all("SELECT c.id,c.ultimo_id,(SELECT created_at FROM agora_chat_mensajes WHERE id=c.ultimo_id) ultimo FROM agora_chat_canales c WHERE c.tenant_id=? AND c.tipo='directo' AND c.ultimo_id>0 ORDER BY c.ultimo_id DESC LIMIT 200",[$this->t]);
+   $mi=[];if($dms)foreach($this->db->all('SELECT m.canal_id,u.name FROM agora_chat_miembros m JOIN agora_users u ON u.id=m.user_id WHERE m.miembro=1 AND m.canal_id IN ('.implode(',',array_map(fn($d)=>(int)$d['id'],$dms)).') ORDER BY u.name') as $r)$mi[(int)$r['canal_id']][]=(string)$r['name'];
+   foreach($dms as $d)$revision[]=['id'=>(int)$d['id'],'nombre'=>implode(', ',$mi[(int)$d['id']]??[]),'fecha'=>$d['ultimo']?self::iso((string)$d['ultimo']):null];}
+  return ['canales'=>$out,'revision'=>$revision,'sinLeer'=>$total,'personas'=>$personas,'yo'=>$uid,'puede'=>['enviar'=>$this->puede('crear')&&!$this->auth->viewer,'canal'=>$this->puede('editar')&&!$this->auth->viewer,'archivar'=>$this->puede('eliminar')&&!$this->auth->viewer],
    'editarMin'=>self::EDITAR_MIN,'maxTexto'=>self::MAX_TEXTO];
  }
  private function nuevoCanal(array $b):array{
@@ -127,12 +172,19 @@ final class Comunicacion {
  private static function iso(string $d):string{return gmdate('Y-m-d\TH:i:s',strtotime($d.' UTC')).'Z';}
  private function fila(array $r,array $quien):array{
   $propio=(int)$r['user_id']===$this->uid();$borrado=(int)$r['borrado']===1;
-  return ['id'=>(int)$r['id'],'autor'=>(int)$r['user_id'],'nombre'=>$quien[(int)$r['user_id']]??'Persona','propio'=>$propio,'texto'=>$borrado?'':(string)$r['texto'],
+  $f=['id'=>(int)$r['id'],'autor'=>(int)$r['user_id'],'nombre'=>$quien[(int)$r['user_id']]??'Persona','propio'=>$propio,'texto'=>$borrado?'':(string)$r['texto'],
    'borrado'=>$borrado,'editado'=>(int)$r['editado']===1,'fecha'=>self::iso((string)$r['created_at']),
-   'editable'=>$propio&&!$borrado&&strtotime((string)$r['created_at'].' UTC')>time()-self::EDITAR_MIN*60];
+   'editable'=>$propio&&!$borrado&&!$this->auth->viewer&&strtotime((string)$r['created_at'].' UTC')>time()-self::EDITAR_MIN*60];
+  if($this->dueno()&&($borrado||$f['editado'])){ // bitácora: solo los dueños ven lo que se cambió o se eliminó
+   if($borrado)$f['original']=(string)$r['texto'];
+   $f['versiones']=array_map(fn($h)=>['accion'=>$h['accion'],'texto'=>(string)$h['texto'],'fecha'=>self::iso((string)$h['created_at'])],
+    $this->db->all('SELECT accion,texto,created_at FROM agora_chat_historial WHERE mensaje_id=? ORDER BY id LIMIT 20',[(int)$r['id']]));
+  }
+  return $f;
  }
  public function mensajes():array{
-  $c=$this->canal($_GET['canal']??null);$id=(int)$c['id'];
+  $c=$this->canal($_GET['canal']??null,true);$id=(int)$c['id'];
+  if($this->auth->viewer&&$c['tipo']==='directo')$this->anotarComo($id);
   $desde=isset($_GET['desde'])?Http::integer($_GET['desde'],0,PHP_INT_MAX):0;$antes=isset($_GET['antes'])?Http::integer($_GET['antes'],1,PHP_INT_MAX):0;
   $ver=(string)($_GET['version']??'');if($ver!==''&&!preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,3})?$/D',$ver))$ver='';
   $ahora=(string)$this->db->one('SELECT UTC_TIMESTAMP(3) t')['t'];
@@ -142,7 +194,14 @@ final class Comunicacion {
   $cambios=($ver!==''&&$desde>0)?$this->db->all('SELECT * FROM agora_chat_mensajes WHERE canal_id=? AND id<=? AND updated_at>=? AND (editado=1 OR borrado=1) LIMIT 200',[$id,$desde,$ver]):[];
   $quien=$this->nombres(array_merge(array_column($rows,'user_id'),array_column($cambios,'user_id')));
   $mas=$antes>0||$desde===0?count($rows)===50:null;
-  return ['canal'=>$id,'mensajes'=>array_map(fn($r)=>$this->fila($r,$quien),$rows),'cambios'=>array_map(fn($r)=>$this->fila($r,$quien),$cambios),'hayMas'=>$mas,'version'=>$ahora];
+  return ['canal'=>$id,'revision'=>$c['revision'],'mensajes'=>array_map(fn($r)=>$this->fila($r,$quien),$rows),'cambios'=>array_map(fn($r)=>$this->fila($r,$quien),$cambios),'hayMas'=>$mas,'version'=>$ahora];
+ }
+ /** Un dueño que lee un directo «entrando como» otra persona también queda en la bitácora (una vez cada 2 horas por conversación). */
+ private function anotarComo(int $canal):void{
+  $d=(int)$this->auth->viewer['id'];
+  if($this->db->one('SELECT 1 FROM agora_chat_revisiones WHERE canal_id=? AND dueno_id=? AND como_id=? AND created_at>UTC_TIMESTAMP()-INTERVAL '.self::REVISION_HORAS.' HOUR',[$canal,$d,$this->uid()]))return;
+  $this->db->run('INSERT INTO agora_chat_revisiones(tenant_id,canal_id,dueno_id,como_id,motivo,ip) VALUES(?,?,?,?,?,?)',[$this->t,$canal,$d,$this->uid(),'Entrando como '.$this->u['name'],Auth::ipCliente()]);
+  $this->auth->audit('chat.revision','comunicacion',(string)$canal,['motivo'=>'Entrando como '.$this->u['name']]);
  }
  private function texto(array $b):string{
   $v=$b['texto']??'';if(!is_string($v))Http::fail('Escribe el mensaje.',422);
@@ -155,6 +214,7 @@ final class Comunicacion {
   if(!$this->puede('crear'))Http::fail('Tu acceso a Comunicación interna es solo de lectura.',403);
   $c=$this->canal($b['canal']??null);$texto=$this->texto($b);$this->auth->rate('chat:'.$this->uid(),30,60);
   if((int)$c['archivado']===1)Http::fail('Este canal está archivado.',422);
+  if($c['revision'])Http::fail('En una revisión solo se lee.',403);
   $this->db->run('INSERT INTO agora_chat_mensajes(canal_id,user_id,texto) VALUES(?,?,?)',[(int)$c['id'],$this->uid(),$texto]);
   $mid=(int)$this->db->pdo->lastInsertId();
   $this->db->run('UPDATE agora_chat_canales SET ultimo_id=GREATEST(ultimo_id,?) WHERE id=?',[$mid,(int)$c['id']]);
@@ -189,18 +249,22 @@ final class Comunicacion {
  public function editar(array $b):array{
   $r=$this->propio($b);$texto=$this->texto($b);
   if(strtotime((string)$r['created_at'].' UTC')<=time()-self::EDITAR_MIN*60)Http::fail('Un mensaje solo se puede editar durante '.self::EDITAR_MIN.' minutos.',409);
+  if($texto===(string)$r['texto'])return ['ok'=>true,'mensaje'=>$this->fila($r,[$this->uid()=>(string)$this->u['name']])];
+  $this->db->run("INSERT INTO agora_chat_historial(mensaje_id,accion,texto) VALUES(?,'editar',?)",[(int)$r['id'],(string)$r['texto']]);
   $this->db->run('UPDATE agora_chat_mensajes SET texto=?,editado=1 WHERE id=?',[$texto,(int)$r['id']]);
   return ['ok'=>true,'mensaje'=>$this->fila($this->db->one('SELECT * FROM agora_chat_mensajes WHERE id=?',[(int)$r['id']]),[$this->uid()=>(string)$this->u['name']])];
  }
  public function borrar(array $b):array{
   $r=$this->propio($b);
-  $this->db->run("UPDATE agora_chat_mensajes SET texto='',borrado=1 WHERE id=?",[(int)$r['id']]);
-  $this->db->run("UPDATE agora_notifications SET leida_at=UTC_TIMESTAMP() WHERE clave=? AND leida_at IS NULL",['chat:'.$r['canal_id'].':'.$r['id']]);
+  // 2.46.63 · El texto se conserva para la bitácora de los dueños; el equipo ve «Mensaje eliminado».
+  $this->db->run("INSERT INTO agora_chat_historial(mensaje_id,accion,texto) VALUES(?,'eliminar',?)",[(int)$r['id'],(string)$r['texto']]);
+  $this->db->run('UPDATE agora_chat_mensajes SET borrado=1 WHERE id=?',[(int)$r['id']]);
+  $this->db->run("UPDATE agora_notifications SET leida_at=COALESCE(leida_at,UTC_TIMESTAMP()),texto='Mensaje eliminado' WHERE tipo='chat' AND clave=?",['chat:'.$r['canal_id'].':'.$r['id']]);
   return ['ok'=>true];
  }
  public function leido(array $b):array{
-  $c=$this->canal($b['canal']??null);$hasta=Http::integer($b['id']??0,0,PHP_INT_MAX);
-  if($this->auth->viewer)return ['ok'=>true,'sinCambios'=>true]; // «Entrar como» no marca leído por la otra persona
+  $c=$this->canal($b['canal']??null,true);$hasta=Http::integer($b['id']??0,0,PHP_INT_MAX);
+  if($this->auth->viewer||$c['revision'])return ['ok'=>true,'sinCambios'=>true]; // «Entrar como» no marca leído por la otra persona
   $hasta=min($hasta,(int)$c['ultimo_id']);
   $this->db->run('INSERT INTO agora_chat_miembros(canal_id,user_id,miembro,ultimo_leido) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE ultimo_leido=GREATEST(ultimo_leido,VALUES(ultimo_leido))',[(int)$c['id'],$this->uid(),$c['tipo']==='directo'?1:0,$hasta]);
   if($hasta>=(int)$c['ultimo_id'])$this->db->run("UPDATE agora_notifications SET leida_at=UTC_TIMESTAMP() WHERE user_id=? AND tipo='chat' AND leida_at IS NULL AND clave LIKE ?",[$this->uid(),'chat:'.(int)$c['id'].':%']);
@@ -208,6 +272,10 @@ final class Comunicacion {
  }
  /** Retención: los mensajes de más de 12 meses se borran (decisión del plan). */
  private function limpiar():void{
-  try{$this->db->run('DELETE FROM agora_chat_mensajes WHERE created_at<UTC_TIMESTAMP()-INTERVAL '.self::RETENCION_MESES.' MONTH LIMIT 5000');}catch(\Throwable){}
+  try{
+   $this->db->run('DELETE FROM agora_chat_mensajes WHERE created_at<UTC_TIMESTAMP()-INTERVAL '.self::RETENCION_MESES.' MONTH LIMIT 5000');
+   $this->db->run('DELETE FROM agora_chat_historial WHERE created_at<UTC_TIMESTAMP()-INTERVAL '.self::RETENCION_MESES.' MONTH LIMIT 5000');
+   $this->db->run('DELETE FROM agora_chat_revisiones WHERE created_at<UTC_TIMESTAMP()-INTERVAL 36 MONTH LIMIT 5000'); // la bitácora dura 3 años
+  }catch(\Throwable){}
  }
 }

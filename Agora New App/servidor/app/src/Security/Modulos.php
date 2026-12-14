@@ -29,7 +29,7 @@ final class Modulos {
   * Una lectura que usan varios módulos solo se niega si la persona no ve NINGUNO de ellos; una escritura la decide el primero (su dueño). Una ruta que termina en «/» vale para lo que cuelga de ella.
   */
  private const RUTAS=[
-  'workspace/chat/'=>[['comunicacion'],null],'workspace/chat/mensajes'=>[['comunicacion'],'crear'],'workspace/chat/leido'=>[['comunicacion'],'ver'], // 2.46.63
+  'workspace/chat/'=>[['comunicacion'],null],'workspace/chat/mensajes'=>[['comunicacion'],'crear'],'workspace/chat/leido'=>[['comunicacion'],'ver'],'workspace/chat/revision'=>[['comunicacion'],'ver'],'workspace/chat/revisiones'=>[['comunicacion'],'ver'], // 2.46.63
   'workspace/inbox'=>[['bandeja'],'ver'],'workspace/messages'=>[['bandeja'],'ver'],'workspace/automatizaciones'=>[['bandeja'],'ver'],'workspace/conversation'=>[['bandeja'],'ver'],'workspace/read'=>[['bandeja'],'ver'],
   'workspace/pulse'=>[['bandeja'],'ver'],'workspace/templates'=>[['bandeja'],'ver'],'workspace/send'=>[['bandeja'],'crear'],'workspace/assign'=>[['bandeja'],'editar'],
   'workspace/contact'=>[['bandeja','contactos'],null],'workspace/contacts'=>[['contactos'],null],'workspace/contactos/nuevo'=>[['contactos'],'crear'],
