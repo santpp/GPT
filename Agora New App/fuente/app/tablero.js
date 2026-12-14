@@ -33,10 +33,7 @@ function ponerPeriodo(ym) {
    Montaje de un módulo de Ágora dentro del lienzo
    ===================================================================================== */
 var agHost = null;
-let agencyToolsObserver = null;
 function disposeAgora() {
-  agencyToolsObserver?.disconnect();
-  agencyToolsObserver = null;
   if (!agHost) return;
   try { agHost.agoraLiveDispose?.(); } catch { /* soltar nunca debe trabar la vista */ }
   agHost = null;

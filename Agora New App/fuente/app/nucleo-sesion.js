@@ -148,8 +148,6 @@ document.addEventListener('change', e => { if (['profile-sub-account', 'nav-sub-
 document.addEventListener('click', e => {
   const menu = e.target.closest('[data-open-modules], [data-nav-search]');
   if (menu) { moduleMenu(menu); return; }
-  const account = e.target.closest('[data-nav-account]');
-  if (account) openAccount(account);
 });
 document.addEventListener('click', e => {
   const t = e.target;

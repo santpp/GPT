@@ -70,7 +70,7 @@ try:
         pg.evaluate("()=>{try{sessionStorage.setItem('agora.push.preguntado','1');localStorage.setItem('agora.instalar.no','1')}catch{}}")
         pg.goto(B+'/centro');pg.wait_for_timeout(2500)
         if pg.locator('#layer .scrim').count():pg.keyboard.press('Escape');pg.wait_for_timeout(300)
-        pg.locator('[data-nav-profile]').first.click();pg.wait_for_selector('[data-nav-account]');pg.locator('[data-nav-account]').click()  # 2.46.47 · en el teléfono, Tú → Opciones
+        pg.locator('[data-nav-profile]').first.click();pg.wait_for_selector('.pf-you .cu')
         pg.wait_for_selector('.ap-fijar');b=pg.locator('.ap-fijar').bounding_box()
         ok(b['x']>=0 and b['x']+b['width']<=390 and pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),f'teléfono: el interruptor cabe ({b})')
         pg.context.close();br.close()

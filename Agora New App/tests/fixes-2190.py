@@ -109,7 +109,7 @@ with sync_playwright() as pw:
             pg.evaluate("fetch('/api/workspace/no-existe-tampoco')");pg.wait_for_timeout(800)
             ok(pg.locator('#ag-debug').count()==0,f'{w}px: un ejecutivo no ve el panel de depuración')
             if pg.locator('#b-acct').is_visible():pg.locator('#b-acct').click()
-            else:pg.locator('[data-nav-profile]').first.click();pg.wait_for_selector('[data-nav-account]');pg.locator('[data-nav-account]').click()  # 2.46.47 · en el teléfono, Tú → Opciones
+            else:pg.locator('[data-nav-profile]').first.click();pg.wait_for_selector('.pf-you .cu')
             pg.wait_for_timeout(500)
             pg.locator('[data-reportar]').click();pg.wait_for_selector('.modal .rp',timeout=5000)
             ok('AG-GES-404' in pg.inner_text('.modal'),f'{w}px: «Reportar un problema» muestra los errores que se adjuntan con su código')

@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.48.2 · Menú de cuenta.** Se elimina el panel lateral duplicado de Opciones. El perfil reúne sus acciones en una sola página.
+
 - **2.48.1 · Menú móvil.** Al abrir Más o Menú se enfoca el panel. El teclado aparece cuando la persona toca Buscar. El borde inferior del panel queda encima de la barra flotante.
 
 - **2.48.0 · Entrada con Google sin configurar.** Respondía con un error del servidor (501) en vez de un aviso normal; ahora es 409 con el mismo texto. La prueba de cobertura de errores lo detectó.

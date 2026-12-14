@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.48.1 (14 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.48.2 (14 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -149,6 +149,8 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **Quién envió (Bandeja, 2.19.1):** en cada burbuja saliente, abajo a la izquierda, un círculo de 22 px: iniciales en blanco sobre azul profundo (`--ag-2`) para una persona; ícono de automatización (dos nodos unidos y un rayo) en vino sobre vino suave para flujos, campañas, envíos masivos e integraciones; ícono de persona en gris si no se sabe quién. El nombre o el tipo va en el `title`.
 
 ### Navegación y perfil
+
+- **Tú y Agencia (2.48.2).** Tú presenta Cuenta, Preferencias, Accesos, Soporte y Estado del espacio en la misma página. Los datos personales se despliegan dentro de Cuenta. En Agencia, una fila cerrada por defecto agrupa las funciones de administración y carga correo y conexión al abrirse.
 
 - **Cabecera y menú móvil (2.48.1).** La campana existente va al primer puesto y el encabezado prescinde de la marca en móvil. Hasta cuatro títulos pendientes se muestran en un carrusel manual. Más y Menú abren el panel sobre la barra flotante, con desplazamiento interno y búsqueda bajo demanda. Inicio usa la casa existente.
 

@@ -954,6 +954,10 @@ function agenciaConexionesMounted(root) {
   agenciaConexionPintar(root.querySelector('#agency-conn'));
   agenciaCorreoPintar(root.querySelector('#agency-correo'));
 }
+function agenciaFuncionesPedidas() {
+  const query = HASH ? location.hash.split('?')[1] : location.search;
+  return new URLSearchParams(query || '').get('funciones') === '1';
+}
 V.agencia = {
   need: () => Promise.all([cargarAgencia(), cargarActividadAgencia()]),
   render() {
@@ -1001,11 +1005,13 @@ V.agencia = {
         <div class="agency-carousel-pager" data-agency-pager><button class="btn" type="button" data-agency-prev aria-label="Subcuenta anterior" aria-controls="agency-cards-grid">${icon('chevL')}</button><span data-agency-position role="status"></span><button class="btn" type="button" data-agency-next aria-label="Subcuenta siguiente" aria-controls="agency-cards-grid">${icon('chevR')}</button></div>
         <button class="btn" type="button" data-agency-mode aria-controls="agency-cards-grid">Ver lista</button>
       </div>` : ''}</section>
-      <section class="agency-mobile-tools" aria-labelledby="agency-mobile-tools-title">
-        <h2 id="agency-mobile-tools-title">Funciones de Agencia</h2>
-        ${agenciaConexionesHtml()}
-        <nav class="agency-mobile-links" aria-label="Herramientas de Agencia">${agencyMobileLinksHtml()}</nav>
-      </section>${accounts?.length ? agenciaPanelFiltrosHtml(accounts) : ''}</div>`);
+      <details class="agency-mobile-tools"${agenciaFuncionesPedidas() ? ' open' : ''}>
+        <summary><span class="mdm-ic" style="--c:var(--mod-vino)">${icon('briefcase')}</span><span>Funciones de Agencia</span>${icon('chevR')}</summary>
+        <div class="agency-mobile-toolset">
+          ${agenciaConexionesHtml()}
+          <nav class="agency-mobile-links" aria-label="Herramientas de Agencia">${agencyMobileLinksHtml()}</nav>
+        </div>
+      </details>${accounts?.length ? agenciaPanelFiltrosHtml(accounts) : ''}</div>`);
   },
   mounted(root) {
     root.querySelector('#agency-start-tour')?.addEventListener('click', () => agenciaIniciarTour(1));
@@ -1019,12 +1025,20 @@ V.agencia = {
     const tools = root.querySelector('.agency-mobile-tools');
     if (!tools) return;
     if (AGENCY_ACCOUNTS?.length) agenciaFiltrosMounted(root, AGENCY_ACCOUNTS, agenciaCarruselMounted(root));
-    agencyToolsObserver = new IntersectionObserver((entries, observer) => {
-      if (!tools.isConnected || !entries.some(entry => entry.isIntersecting)) return;
-      observer.disconnect();
+    const montarHerramientas = () => {
+      if (!tools.open) return;
+      tools.removeEventListener('toggle', montarHerramientas);
       agenciaConexionesMounted(tools);
-    }, {rootMargin: '160px'});
-    agencyToolsObserver.observe(tools);
+    };
+    if (AGENCY_ACCOUNTS) {
+      tools.addEventListener('toggle', montarHerramientas);
+      montarHerramientas();
+    }
+    if (tools.open && AGENCY_ACCOUNTS) requestAnimationFrame(() => {
+      if (!tools.isConnected) return;
+      tools.querySelector('summary')?.focus({preventScroll: true});
+      tools.scrollIntoView({block: 'start'});
+    });
     if (!store.get('admin_tour_seen') && (esMaster() || esSuperAdmin() || esAdmin())) {
       setTimeout(() => {
         if (R.view === 'agencia' && root.isConnected && !store.get('admin_tour_seen') && !modal) agenciaIniciarTour(1);

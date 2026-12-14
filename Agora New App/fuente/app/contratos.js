@@ -745,7 +745,6 @@ document.addEventListener('click', e => {
   }
   if (c('#b-search')) { openCmd(); return; }
   if (c('#b-theme')) { toggleTheme(); return; }
-  if (c('#b-acct')) { openAccount(); return; }
   if (c('[data-logout]')) { salir(); return; }
   if (c('[data-clave]')) { closePop(); claveModal(); return; }
   if (c('[data-keys]')) { closePop(); keysModal(); return; }

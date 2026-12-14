@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.48.2 · Tú y funciones de Agencia (usuario).** Unificar el menú de la derecha en Tú, por secciones. Poner las funciones de Agencia en un submenú compacto y conservar los permisos de sus herramientas.
+
 - **2.48.1 · Cabecera móvil y menú (usuario).** Quitar la marca de la cabecera móvil y colocar la campana a la izquierda. Los títulos sin leer se deslizan junto a ella. Más deja visible la barra, conserva el menú y espera a que se toque Buscar para mostrar el teclado. Inicio usa el SVG de casa.
 
 - **2.48.0 · Buzón de comunicados y Agenda del equipo (usuario, punto 7 de la versión del colega; sin Aprobaciones).** Grupo «Comunicación interna». Nacen apagados (`Modulos::OPCIONALES`). Buzón: publican Admin y Supervisor (todo el equipo o roles); retira el autor o Admin; los dueños no reciben. Agenda: crean todos menos Consulta y Visor; cambia o cancela quien organiza, Admin y Supervisor cambian y Admin cancela; Admin y dueños ven toda la agenda; recordatorio 15 min antes (cron). «Entrar como»: se ve, no se actúa.

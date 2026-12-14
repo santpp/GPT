@@ -31,7 +31,7 @@
     ],
     perfil: [
       {sel: '.pf-you .pf-avatar', t: 'Tu foto y tu nombre', x: 'Cambia la foto desde el círculo. Tus datos de acceso se editan en Datos personales.'},
-      {sel: '.pf-you-links', t: 'Tu cuenta y tus accesos', x: 'Consulta tus contactos, tus ajustes o la ayuda desde los accesos que tienes habilitados. «Opciones» abre la apariencia y la configuración de este equipo.'},
+      {sel: '.pf-you .cu-s', t: 'Tu cuenta y tus accesos', x: 'En Cuenta están tus datos, seguridad y avisos. En Preferencias eliges el tema. Accesos y Soporte reúnen los módulos y la ayuda disponibles para tu rol.'},
       {sel: '#b-ath', fuera: true, t: 'Atenea y ayuda', x: 'Toca Atenea en la cabecera para conversar con ella, abrir el manual o repetir un tutorial.'},
     ],
     bandeja: [
@@ -115,10 +115,10 @@
   Object.values(PASOS).forEach(l => l.push(
     {sel: '#b-acct', t: 'Tu cuenta', x: 'Toca tu ícono de usuario para ver tus opciones: perfil, apariencia, ayuda, instalar Ágora, el acceso biométrico y los avisos.'},
     // 2.46.59 · En el teléfono no hay #b-acct (2.46.47): el paso señala «Tú» en la barra de abajo (salvo que el tutorial ya lo haga). En el ordenador la barra está oculta y el paso se salta.
-    ...(l.some(p => String(p.sel || '').includes('data-nav-profile')) ? [] : [{sel: '#tabbar [data-nav-profile]', t: 'Tu cuenta', x: 'Toca «Tú» para ver tu perfil. En «Opciones» están la apariencia, el acceso biométrico y los avisos de este equipo.'}]),
-    {abrir: '#b-acct', siHay: '#b-acct', sel: '.ap-fijar', t: 'Fijar menú lateral', x: 'Por defecto los módulos se abren tocando el nombre del módulo arriba. Si prefieres verlos siempre a la izquierda, enciende «Fijar menú lateral» aquí, en tu menú de usuario.'},
-    {abrir: '#b-acct', siHay: '#b-acct', sel: '[data-biometria]', dep: true, t: 'Acceso biométrico', x: 'Actívalo aquí y entra a Ágora en este equipo con un toque, sin clave ni código. Tus datos biométricos nunca salen del equipo; puedes quitarlo cuando quieras.'},
-    {abrir: '#b-acct', siHay: '#b-acct', sel: '[data-push]', t: 'Avisos en este equipo', x: 'Recibe en este teléfono o computadora los mensajes y leads nuevos que te tocan, aunque Ágora esté cerrada. Toca «Probar» para ver cómo llegan.'}));
+    ...(l.some(p => String(p.sel || '').includes('data-nav-profile')) ? [] : [{sel: '#tabbar [data-nav-profile]', t: 'Tu cuenta', x: 'Toca «Tú» para ver tu perfil. En Preferencias está la apariencia. En Cuenta están el acceso biométrico y los avisos de este equipo.'}]),
+    {sel: '.pf-you .ap-fijar', t: 'Fijar menú lateral', x: 'En el ordenador, los módulos se abren desde Inicio. Enciende «Fijar menú lateral» aquí para verlos siempre a la izquierda.'},
+    {sel: '.pf-you [data-biometria]', t: 'Acceso biométrico', x: 'Actívalo aquí y entra a Ágora en este equipo con un toque, sin clave ni código. Tus datos biométricos nunca salen del equipo; puedes quitarlo cuando quieras.'},
+    {sel: '.pf-you [data-push]', t: 'Avisos en este equipo', x: 'Recibe en este teléfono o computadora los mensajes y leads nuevos que te tocan, aunque Ágora esté cerrada. Toca «Probar» para ver cómo llegan.'}));
   const clave = (u, mod) => `agora.tutorial.${u || 'x'}.${mod}`;
   const visto = (u, mod) => { try { return localStorage.getItem(clave(u, mod)) === '1'; } catch { return true; } };
   const marcar = (u, mod) => { try { localStorage.setItem(clave(u, mod), '1'); } catch {} };

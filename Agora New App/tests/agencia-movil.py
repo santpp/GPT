@@ -140,36 +140,44 @@ with sync_playwright() as pw:
     expect(search).to_be_hidden()
     expect(counter).to_have_text(f'1 de {total}')
 
-    tools = page.get_by_role('heading', name='Funciones de Agencia')
+    submenu = page.locator('.agency-mobile-tools')
+    tools = submenu.locator('summary')
     tools.scroll_into_view_if_needed()
     token = page.locator('[data-agency-conn]')
     correo = page.locator('[data-correo-editar]')
+    links = page.locator('.agency-mobile-links > a')
+    expect(links.first).to_be_hidden()
+    expect(token).to_have_count(0)
+    assert tools.bounding_box()['y'] >= grid.bounding_box()['y'] + grid.bounding_box()['height']
+    captura(page, 'funciones-cerradas.png')
+    tools.click()
     expect(token).to_be_visible(timeout=10000)
     expect(correo).to_be_visible(timeout=10000)
-    assert tools.bounding_box()['y'] >= grid.bounding_box()['y'] + grid.bounding_box()['height']
-    links = page.locator('.agency-mobile-links > a')
     for link in links.all():
-        assert link.bounding_box()['height'] >= 64
-        expect(link).to_have_css('font-size', '16px')
-        expect(link.locator('.mdm-ic')).to_have_css('width', '36px')
+        assert link.bounding_box()['height'] >= 48
+        expect(link).to_have_css('font-size', '14px')
     for button in (token, correo):
-        assert button.bounding_box()['height'] >= 52
+        assert button.bounding_box()['height'] >= 44
     page.set_viewport_size({'width': 320, 'height': 820})
     sin_desborde(page)
     page.set_viewport_size({'width': 390, 'height': 850})
-    first, second = (links.nth(i).bounding_box() for i in range(2))
-    assert round(second['y'] - first['y'] - first['height']) == 12
     sin_desborde(page)
     tools.evaluate('(e) => e.scrollIntoView({block:"start"})')
     captura(page, 'funciones.png')
-    links.first.evaluate('(e) => e.scrollIntoView({block:"start"})')
-    captura(page, 'accesos.png')
     token.click()
     expect(page.get_by_label('Token de agencia')).to_be_visible()
     page.get_by_role('button', name='Cancelar', exact=True).click()
     correo.click()
     expect(page.get_by_label('Subcuenta que envía')).to_be_visible()
     page.get_by_role('button', name='Cancelar', exact=True).click()
+
+    tools.click()
+    expect(links.first).to_be_hidden()
+    page.locator('#tabbar [data-nav-profile]').click()
+    page.get_by_role('link', name='Funciones de Agencia').click()
+    expect(page).to_have_url(re.compile(r'/agencia\?funciones=1$'))
+    expect(page.locator('.agency-mobile-links > a').first).to_be_visible()
+    expect(page.locator('[data-agency-conn]')).to_be_visible()
 
     cards.first.get_by_role('button', name='Administrar').click()
     expect(page).to_have_url(re.compile(r'/agencia/subcuenta/\d+$'))
@@ -197,7 +205,8 @@ with sync_playwright() as pw:
     expect(wide.locator('#agency-cards-grid .agency-card').first).to_be_visible(timeout=20000)
     expect(wide.locator('.agency-card .agency-tipo').first).to_be_visible()
     expect(wide.locator('.agency-card .agency-mobile-facts').first).to_be_hidden()
-    expect(wide.locator('.agency-mobile-tools')).to_be_hidden()
+    expect(wide.locator('.agency-mobile-tools summary')).to_be_visible()
+    expect(wide.locator('.agency-mobile-links > a').first).to_be_hidden()
     expect(wide.locator('#agency-search-input')).to_be_visible()
     expect(wide.locator('[data-agency-search]')).to_be_hidden()
     wide.goto(BASE + '/agencia/control')
