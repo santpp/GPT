@@ -4,7 +4,7 @@ Esta carpeta sirve para probar la versión refactorizada del ERP en un sitio pro
 
 ## Qué se prueba
 
-El paquete **`agora-new-app-2.46.61.zip`**, que está en la carpeta de arriba (`Agora New App/`) con su `.sha256`. Reúne cinco versiones que `main` (2.46.55) todavía no tiene:
+El paquete **`agora-new-app-2.46.62.zip`**, que está en la carpeta de arriba (`Agora New App/`) con su `.sha256`. Reúne seis versiones que `main` (2.46.55) todavía no tiene:
 
 | Versión | Qué trae |
 |---|---|
@@ -13,6 +13,7 @@ El paquete **`agora-new-app-2.46.61.zip`**, que está en la carpeta de arriba (`
 | 2.46.59 | Regresión al día: las 125 pruebas en verde |
 | 2.46.60 | El código de las pantallas, partido en archivos por módulo. En pantalla no cambia nada |
 | 2.46.61 | Limpieza UI: tarjetas del Inicio sin texto de relleno, avisos más cortos, barras sin transparencias |
+| 2.46.62 | Avisos que no se pierden: mensajes con respuesta automática o reasignados, leads tardíos, push con reintentos |
 
 ## Antes de empezar
 
@@ -59,6 +60,7 @@ El sitio de prueba usa las **mismas conexiones** que producción. Por eso:
 - [ ] Facturación, Costos, Usuarios y roles, Personalizar: abren y guardan (todo queda en la base de prueba).
 - [ ] Agencia: Subcuentas (carrusel y lista), Errores y reportes.
 - [ ] Ventanas de instalar, acceso biométrico y avisos: textos cortos.
+- [ ] Avisos (solo si el sitio de prueba tiene cron): escribir desde un contacto de prueba y ver que llega el aviso al responsable, también con respuesta automática.
 
 Si algo falla, usa «Enviar reporte» en el mensaje de error o anota la pantalla y la hora: queda en **Agencia → Errores y reportes** del sitio de prueba.
 
