@@ -16,5 +16,6 @@
  "descargas.js",
  "gestion.js",
  "costos.js",
+ "comunicacion.js",
  "arranque.js"
 ]

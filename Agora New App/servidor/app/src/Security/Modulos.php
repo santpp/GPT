@@ -22,12 +22,14 @@ final class Modulos {
   'facturas'=>['crear','editar','eliminar','descargar'],'libroVentas'=>['descargar'],'datosFiscales'=>['editar','eliminar'],'tasasBcv'=>['editar'],
   'convenios'=>['crear','editar','eliminar','descargar'],'conConvenio'=>['descargar'],'registro'=>['descargar'],'auditoria'=>['descargar'],
   'configuracion'=>['editar'],'usuarios'=>['crear','editar','eliminar'],'conexiones'=>['editar'],'personalizar'=>['editar'],'migracion'=>['crear','descargar'],
+  'comunicacion'=>['crear','editar','eliminar'],
  ];
  /**
   * Ruta => [módulos, acción]. Acción null = según el método (GET ver, POST crear, PUT/PATCH editar, DELETE eliminar).
   * Una lectura que usan varios módulos solo se niega si la persona no ve NINGUNO de ellos; una escritura la decide el primero (su dueño). Una ruta que termina en «/» vale para lo que cuelga de ella.
   */
  private const RUTAS=[
+  'workspace/chat/'=>[['comunicacion'],null],'workspace/chat/mensajes'=>[['comunicacion'],'crear'],'workspace/chat/leido'=>[['comunicacion'],'ver'], // 2.46.63
   'workspace/inbox'=>[['bandeja'],'ver'],'workspace/messages'=>[['bandeja'],'ver'],'workspace/automatizaciones'=>[['bandeja'],'ver'],'workspace/conversation'=>[['bandeja'],'ver'],'workspace/read'=>[['bandeja'],'ver'],
   'workspace/pulse'=>[['bandeja'],'ver'],'workspace/templates'=>[['bandeja'],'ver'],'workspace/send'=>[['bandeja'],'crear'],'workspace/assign'=>[['bandeja'],'editar'],
   'workspace/contact'=>[['bandeja','contactos'],null],'workspace/contacts'=>[['contactos'],null],'workspace/contactos/nuevo'=>[['contactos'],'crear'],
@@ -87,6 +89,8 @@ final class Modulos {
   'registro'=>['ver'=>self::AS,'descargar'=>self::AS],'auditoria'=>['ver'=>self::AS,'descargar'=>self::AS],'configuracion'=>['ver'=>self::A,'editar'=>self::A],
   'usuarios'=>['ver'=>self::A,'crear'=>self::A,'editar'=>self::A,'eliminar'=>self::A],'conexiones'=>['ver'=>self::A,'editar'=>self::A],
   'personalizar'=>['ver'=>self::A,'editar'=>self::A],'migracion'=>['ver'=>self::A,'crear'=>self::A,'descargar'=>self::A],
+  // 2.46.63 · Comunicación interna: todos leen y escriben; crear canales Admin y Supervisor; archivarlos Admin.
+  'comunicacion'=>['ver'=>self::TODOS,'crear'=>self::TODOS,'editar'=>self::AS,'eliminar'=>self::A],
  ];
  /** Permisos de función de antes (Auth::POLICY) → de qué módulo y acción salen ahora. */
  public const CLAVES=[
@@ -111,17 +115,20 @@ final class Modulos {
  public const FIJOS=['centro','personalizar','usuarios','conexiones','ayuda'];
  /** 2.35.0 · Contratos, por ahora, solo para ASOCIM (decisión del usuario): una subcuenta sin elección tiene Contratos apagado. */
  public const APAGADOS_POR_DEFECTO=['convenios','conConvenio','registro'];
+ /** 2.46.63 · Módulos nuevos que nacen apagados en TODAS las subcuentas, también en las que ya guardaron su lista: se encienden en Agencia → Módulos. */
+ public const OPCIONALES=['comunicacion'];
  private static array $agencia=[];
  /** 2.35.0 · Módulos que los dueños apagaron para la subcuenta (interruptor de Agencia). Aplican a todos, dueños incluidos. */
  public static function deAgencia(DB $db,int $t):array{
   if($t<=0)return [];if(isset(self::$agencia[$t]))return self::$agencia[$t];
   $s=$db->setting($t,'agencia.modulos',null);$l=is_array($s)&&is_array($s['apagados']??null)?$s['apagados']:self::APAGADOS_POR_DEFECTO;
+  $conoce=is_array($s)&&is_array($s['conoce']??null)?$s['conoce']:[];foreach(self::OPCIONALES as $o)if(!in_array($o,$conoce,true)&&!in_array($o,$l,true))$l[]=$o;
   return self::$agencia[$t]=array_values(array_filter($l,fn($x)=>is_string($x)&&!in_array($x,self::FIJOS,true)));
  }
  public static function guardarAgencia(DB $db,int $t,mixed $l):array{
   if(!is_array($l)||!array_is_list($l)||count($l)>80)Http::fail('Lista de módulos inválida.');
   $out=[];foreach($l as $x){if(!is_string($x)||!preg_match('/^[a-zA-Z]{2,24}$/D',$x))Http::fail('Módulo inválido.');if(!in_array($x,self::FIJOS,true))$out[$x]=true;}
-  $out=array_keys($out);$db->saveSetting($t,'agencia.modulos',['apagados'=>$out]);unset(self::$agencia[$t]);return $out;
+  $out=array_keys($out);$db->saveSetting($t,'agencia.modulos',['apagados'=>$out,'conoce'=>self::OPCIONALES]);unset(self::$agencia[$t]);return $out;
  }
  private static function guardado(DB $db,int $t,int $uid):array{$k=$t.':'.$uid;return self::$cache[$k]??=(array)$db->setting($t,'permissions.user.'.$uid,[]);}
  public static function olvidar():void{self::$cache=[];self::$agencia=[];}

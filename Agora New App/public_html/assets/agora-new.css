@@ -2723,3 +2723,83 @@ main#app :is(.operations-home .mod-tile, .grupo-v .operation-card) .operation-ba
 @media (max-width: 350px) {
   .per:has(.per-year) .per-b { padding-inline: 9px; }
 }
+
+/* =====================================================================================
+   2.46.63 · Comunicación interna (comunicacion.js): lista a la izquierda y conversación a la derecha;
+   en el teléfono, una cosa a la vez. Colores del ERP: lo propio en azul profundo, lo del equipo en gris.
+   ===================================================================================== */
+.chi { display: grid; grid-template-columns: minmax(240px, 300px) 1fr; height: calc(100dvh - 230px); min-height: 440px; margin-top: 20px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow: hidden; }
+.chi-lista { border-right: 1px solid var(--line); overflow-y: auto; padding: 12px 10px; }
+.chi-sec { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px 6px; }
+.chi-sec-h { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0; }
+.chi-ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 2px; }
+.chi-it { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px; border: 0; border-radius: 12px;
+  background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.chi-it:hover { background: var(--surface-2); }
+.chi-it.is-on { background: color-mix(in srgb, var(--ag-2) 10%, transparent); }
+.chi-it:focus-visible { outline: 2px solid var(--ag-2); outline-offset: 1px; }
+.chi-it-tx { flex: 1; min-width: 0; display: grid; }
+.chi-it-tx b { font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chi-it-tx small { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chi-it.is-new .chi-it-tx small { color: var(--ink); }
+.chi-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--ag-1); color: #fff; font-size: 12.5px; display: grid; place-items: center; }
+.chi-av { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--ink);
+  font-size: 13px; font-weight: 700; }
+.chi-av.is-canal { border-radius: 10px; background: color-mix(in srgb, var(--ag-2) 14%, transparent); color: var(--ag-2); font-size: 16.5px; }
+.chi-av-sm { width: 30px; height: 30px; font-size: 12.5px; }
+.chi-vacio { color: var(--muted); font-size: 13px; padding: 6px 8px; }
+.chi-vacio-chat { margin: auto; text-align: center; display: grid; gap: 4px; padding: 24px; }
+.chi-vacio-chat b { color: var(--ink); font-size: 16.5px; }
+.chi-chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.chi-chat-h { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.chi-chat-t { flex: 1; min-width: 0; }
+.chi-chat-t h2 { margin: 0; font-size: 16.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chi-chat-t small { color: var(--muted); font-size: 13px; }
+.chi-volver { display: none; width: 44px; height: 44px; margin-left: -8px; border: 0; border-radius: 12px; background: none; color: var(--ink); cursor: pointer; }
+.chi-volver svg { width: 22px; height: 22px; }
+.chi-msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 6px; overscroll-behavior: contain; }
+.chi-antes { align-self: center; margin-bottom: 8px; }
+.chi-dia { text-align: center; margin: 10px 0 4px; }
+.chi-dia span { font-size: 12.5px; color: var(--muted); background: var(--surface-2); padding: 3px 10px; border-radius: 999px; }
+.chi-m { display: flex; align-items: flex-end; gap: 8px; max-width: min(78%, 640px); }
+.chi-m.is-seguido { padding-left: 38px; margin-top: -3px; }
+.chi-m.is-mio { align-self: flex-end; flex-direction: row-reverse; }
+.chi-m.is-mio.is-seguido { padding-left: 0; }
+.chi-b { padding: 8px 12px; border-radius: 16px 16px 16px 6px; background: var(--surface-2); color: var(--ink); min-width: 0; }
+.chi-m.is-mio .chi-b { border-radius: 16px 16px 6px 16px; background: var(--ag-2); color: #fff; }
+.chi-b.is-borrado .chi-tx { font-style: italic; color: var(--muted); }
+.chi-m.is-mio .chi-b.is-borrado { background: var(--surface-2); }
+.chi-quien { margin: 0 0 2px; font-size: 12.5px; display: flex; gap: 8px; align-items: baseline; }
+.chi-quien b { font-weight: 600; }
+.chi-quien time { opacity: .7; }
+.chi-tx { margin: 0; font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chi-tx a { color: inherit; text-decoration: underline; }
+.chi-ed { font-size: 12.5px; opacity: .7; }
+.chi-acc { display: flex; gap: 12px; margin-top: 4px; }
+.chi-acc .chi-lnk { font-size: 12.5px; color: inherit; opacity: .85; background: none; border: 0; padding: 2px 0; min-height: 0; height: auto; box-shadow: none; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.chi-acc .chi-lnk:hover, .chi-acc .chi-lnk:focus-visible { opacity: 1; background: none; color: inherit; }
+.chi-form { display: flex; align-items: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.chi-form textarea { flex: 1; resize: none; min-height: 44px; max-height: 160px; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 22px;
+  font: inherit; font-size: 14.5px; background: var(--surface); color: var(--ink); }
+.chi-form textarea:focus { outline: 2px solid var(--ag-2); outline-offset: 0; }
+.chi-enviar { min-height: 44px; }
+.chi-solo { margin: 0; padding: 14px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.chi-personas { list-style: none; margin: 8px 0; padding: 0; max-height: 50vh; overflow-y: auto; display: grid; gap: 2px; }
+.chi-persona { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; cursor: pointer; min-height: 48px; }
+.chi-persona:hover { background: var(--surface-2); }
+.chi-persona span:last-child { display: grid; }
+.chi-persona small { color: var(--muted); font-size: 13px; }
+@media (max-width: 760px) {
+  .chi { grid-template-columns: 1fr; height: calc(100dvh - 210px); min-height: 380px; margin-top: 12px; }
+  .chi .chi-chat { display: none; }
+  .chi.is-chat .chi-lista { display: none; }
+  .chi.is-chat .chi-chat { display: flex; }
+  .chi-lista { border-right: 0; }
+  .chi-volver { display: grid; place-items: center; }
+  .chi-chat-h { padding: 8px 12px; }
+  .chi-msgs { padding: 12px; }
+  .chi-m { max-width: 88%; }
+  .chi-form { padding: 10px 12px; }
+  .chi-enviar span { display: none; }
+}

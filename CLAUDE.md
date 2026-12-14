@@ -28,7 +28,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 ## Git y entregas
 
 - Rama de trabajo `ccr-78b82221-4a0crl`. Sube los cambios probados con `git push -u origin ccr-78b82221-4a0crl`. Espera la autorización explícita del usuario antes de actualizar `main`.
-- **Versiones al 14 dic 2026.** ERP 2.46.62 (avisos que no se pierden) sobre 2.46.61 (limpieza UI), 2.46.60 (núcleo partido en ocho archivos, sin cambios en pantalla), 2.46.59 (regresión al día: las 125 pruebas en verde), 2.46.58 (automatización de firma) y 2.46.57 (piloto de chat y venta ganada). `main` está en 2.46.55. La instalación y la verificación de esta entrega en producción están pendientes.
+- **Versiones al 14 dic 2026.** ERP 2.46.63 (Comunicación interna v1) sobre 2.46.62 (avisos que no se pierden), 2.46.61 (limpieza UI), 2.46.60 (núcleo partido en ocho archivos, sin cambios en pantalla), 2.46.59 (regresión al día: las 125 pruebas en verde), 2.46.58 (automatización de firma) y 2.46.57 (piloto de chat y venta ganada). `main` está en 2.46.55. La instalación y la verificación de esta entrega en producción están pendientes.
 - Los commits terminan con las líneas de atribución que indique el sistema. No pongas el nombre del modelo en código ni documentos.
 - Cada versión se entrega como **ZIP + `.sha256`**, se borra del repo el ZIP anterior (`git rm`) y se envía con SendUserFile. El manual PDF va aparte.
 
@@ -38,7 +38,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 |---|---|---|
 | Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android. **Soporte terminado el 2 dic 2026** | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia). **El producto activo** |
 | Dónde | Ya no sirve: nueva.agoradigital.app abre el ERP (`nueva.sh`; Mobile guardado en `public_html-mobile`) | Producción: mi.agoradigital.app y nueva.agoradigital.app (copia automática). Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
-| Versión | **1.10.39** | **2.46.62** |
+| Versión | **1.10.39** | **2.46.63** |
 | Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `fuente/app/*.js` (un archivo por módulo desde 2.46.56; núcleo en ocho desde 2.46.60) unidos en `public_html/assets/agora-app.js` con `tools/unir-app.py`, `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |
@@ -104,7 +104,7 @@ Cuando el usuario pide «prueba todo / no arregles nada»:
   - Estudiantes solo en subcuentas de educación.
   - No se fusionan ni esconden módulos.
   - **Personalizar (2.41.1):** solo los dueños encienden o apagan módulos; Administración cambia los nombres de módulos y grupos. «Fijar menú lateral» va en el menú de Usuario.
-  - **Lo adoptado del colega (2.45.0):** menú Inicio (botón «Inicio» arriba, «Menú» en el teléfono; deroga el menú de módulos 2.41); sin Ctrl K ni tecla M; el tema claro/oscuro solo en el menú de Usuario; la agente se llama **Atenea**; íconos Inicio y Menú del colega; cifras de 28 px (24 en teléfono) peso 700 y tarjetas de máximo 3 por fila (4 = 2 + 2). Atención al cliente queda como la nuestra. **Comunicación interna** solo como «Próximamente» (menú Inicio, lateral y, desde 2.45.1, tarjeta en el Inicio); Atenea siempre en la barra de arriba (2.45.1) (Mensajes, Aprobaciones y Agenda del colega no entran hasta que el usuario lo decida).
+  - **Lo adoptado del colega (2.45.0):** menú Inicio (botón «Inicio» arriba, «Menú» en el teléfono; deroga el menú de módulos 2.41); sin Ctrl K ni tecla M; el tema claro/oscuro solo en el menú de Usuario; la agente se llama **Atenea**; íconos Inicio y Menú del colega; cifras de 28 px (24 en teléfono) peso 700 y tarjetas de máximo 3 por fila (4 = 2 + 2). Atención al cliente queda como la nuestra. **Comunicación interna** como «Próximamente» mientras la subcuenta no la tenga encendida (desde 2.46.63 es un módulo real que la agencia enciende por subcuenta) (menú Inicio, lateral y, desde 2.45.1, tarjeta en el Inicio); Atenea siempre en la barra de arriba (2.45.1) (Mensajes, Aprobaciones y Agenda del colega no entran hasta que el usuario lo decida).
   - **Bandeja (2.46.0):** para quien ve solo lo suyo manda el responsable del contacto (reasignaciones con historial aparecen al nuevo y salen del anterior). Las conexiones de la agencia (API y correo) están en Centro de mando; Inicio de agencia como el del colega.
   - **Nadie elimina contactos, solo los dueños** (MASTER/SUPERADMIN).  (2.34.8)
   - **Los gráficos van al final del módulo.**

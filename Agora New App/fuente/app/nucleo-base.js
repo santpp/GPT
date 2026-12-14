@@ -141,8 +141,12 @@ const GRUPOS = {
   clientes: {name: 'Clientes y atención', slug: 'clientes', icon: 'chat', c: 'var(--cat-clientes)', desc: 'Conversaciones, contactos, oportunidades y tareas del equipo.'},
   gestion: {name: 'Gestión y resultados', slug: 'gestion', icon: 'stocks', c: 'var(--cat-gestion)', desc: 'Equipo, publicidad, costos, tendencias y calidad de los datos.'},
   contratos: {name: 'Contratos', slug: 'contratos', icon: 'invoice', c: 'var(--cat-contratos)', desc: 'Convenios, alumnos con convenio y su registro.'},
+  // 2.46.63 · Comunicación interna: el chat del equipo. Nace apagada; la agencia la enciende por subcuenta.
+  interno: {name: 'Comunicación interna', slug: 'comunicacion', icon: 'msj', c: 'var(--mod-azul)', desc: 'Canales y mensajes directos del equipo de la subcuenta.'},
   administracion: {name: 'Administración', slug: 'administracion', icon: 'gear', c: 'var(--cat-admin)', desc: 'Auditoría, configuración, usuarios, ajustes y ayuda.'},
 };
+/* 2.46.63 · Mensajes del equipo sin leer (lo actualiza comunicacion.js); el menú lo muestra como contador. */
+let CHAT_SIN_LEER = 0;
 const MODS = {
   centro: {g: 'general', fijo: true, view: 'centro', name: 'Inicio', icon: 'home', path: '/centro', c: 'var(--brand)', desc: 'Todos los módulos de tu subcuenta.', ok: () => !!ME || agoraReady()},
   inicio: {g: 'ingresos', view: 'tc_resumen', name: 'Gestión Comercial', icon: 'trend', path: '/inicio', c: 'var(--brand)', periodo: true,
@@ -189,6 +193,8 @@ const MODS = {
     desc: 'Cuentas conectadas, equipo importado y avisos.', ok: () => puede('ajustes.editar')},
   ayuda: {g: 'administracion', view: 'ag_help', ag: 'help', name: 'Ayuda', icon: 'info', path: '/ayuda', c: 'var(--mod-azul)',
     desc: 'El manual de uso del sistema.', ok: () => agoraReady() || !!ME},
+  comunicacion: {g: 'interno', view: 'comunicacion', name: 'Mensajes del equipo', icon: 'msj', path: '/comunicacion', c: 'var(--mod-azul)',
+    desc: 'Canales y mensajes directos entre las personas de la subcuenta.', ok: () => !!ME || agoraReady(), n: () => CHAT_SIN_LEER || null},
 };
 /** Los módulos a los que llega quien entró, en el orden de los grupos. */
 const ALL = () => Object.keys(GRUPOS).flatMap(g => Object.keys(MODS).filter(k => MODS[k].g === g && !MODS[k].dentro && (esSuperAdmin() || !moduloOculto(k)) && moduleAllowed(k)));
@@ -241,6 +247,8 @@ function route() {
   let m = p.match(/^\/contratos\/([a-f0-9]{24})$/); if (m) return {view: 'detalle', mod: 'convenios', uid: m[1]};
   m = p.match(/^\/contactos\/([A-Za-z0-9_-]{1,80})$/); // 2.34.0 · el aviso de un lead abre su ficha
   if (m) return {view: MODS.contactos.view, mod: 'contactos', contact: m[1]};
+  m = p.match(/^\/comunicacion\/(\d{1,15})$/); // 2.46.63 · el aviso de un mensaje del equipo abre su canal
+  if (m) return {view: 'comunicacion', mod: 'comunicacion', canal: Number(m[1])};
   m = p.match(/^\/conversations\/([A-Za-z0-9_-]{1,80})$/);
   if (m) return {view: 'ag_inbox', mod: 'bandeja', conversation: m[1]};
   m = p.match(/^\/modulos\/([a-z-]{2,30})$/);

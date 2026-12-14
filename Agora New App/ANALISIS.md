@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.63 (14 dic 2026).** Comunicación interna v1: migración 029 (`agora_chat_canales`, `agora_chat_miembros`, `agora_chat_mensajes`), `Controllers/Comunicacion.php` (rutas `workspace/chat/*`), módulo `comunicacion` en `Modulos` (opcional: `OPCIONALES` lo apaga en toda subcuenta hasta que la agencia lo enciende; `conoce` en `agencia.modulos`), pantalla `fuente/app/comunicacion.js`. Pruebas: `comunicacion-api.py` (55) y `comunicacion-ui.py` (34).
+
 **2.46.62 (14 dic 2026).** Avisos: estado por conversación (migración 028), responsable del contacto (`MotorMobile::responsableContacto`), leads con margen de 10 min, push por equipo con reintentos y diagnóstico. Prueba `tests/fixes-24662.py`.
 
 **2.46.61 (13 dic 2026).** Limpieza UI de la revisión del 2 dic: textos, tarjetas del Inicio en el ordenador, ventanas de aviso, sin vidrio (`--blur-*: none`, `--glass*` sólidos) y CSS sin uso. Lo que queda y su motivo, en `FIXES-PENDIENTES.txt` § Limpieza UI.

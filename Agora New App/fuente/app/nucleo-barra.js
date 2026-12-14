@@ -243,7 +243,7 @@ function sideNav() {
         <span class="mdm-ic" style="--c:${GRUPOS[g].c}">${icon(GRUPOS[g].icon)}</span><span class="acc-t">${esc(GRUPOS[g].name)}</span>${badge ? `<b class="nav-b" aria-label="${int(badge)} pendientes">${int(badge)}</b>` : ''}</a><button type="button" class="acc-tg" id="acc-b-${g}" aria-expanded="${open}" aria-controls="acc-p-${g}" data-acc="${g}" aria-label="${open ? 'Plegar' : 'Desplegar'} ${esc(GRUPOS[g].name)} (${ids.length} submódulos)"><span class="acc-n" aria-hidden="true">${ids.length}</span><span class="acc-chev" aria-hidden="true">${icon('chev')}</span></button></h2>
       <div class="acc-p" id="acc-p-${g}" role="region" aria-labelledby="acc-b-${g}" ${open ? '' : 'inert'}><div class="acc-in">${ids.map(item).join('')}</div></div>
     </section>`;
-  }).join('')}<section class="acc-g acc-prox"><h2 class="acc-h"><span class="acc-b"><span class="mdm-ic" style="--c:var(--mod-azul)">${icon('msj')}</span><span class="acc-t">Comunicación interna<small>Próximamente</small></span></span></h2></section></nav>`;
+  }).join('')}${moduleAllowed('comunicacion') ? '' : `<section class="acc-g acc-prox"><h2 class="acc-h"><span class="acc-b"><span class="mdm-ic" style="--c:var(--mod-azul)">${icon('msj')}</span><span class="acc-t">Comunicación interna<small>Próximamente</small></span></span></h2></section>`}</nav>`;
   side.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
     const g = b.dataset.acc, abrir = SIDE_ABIERTO !== g;
     SIDE_ABIERTO = abrir ? g : '';
@@ -347,7 +347,7 @@ V.centro = {
     try { localStorage.removeItem('agora_ultima_cuenta'); } catch { /* modo privado */ }
     /* 2.9.4 · Encabezado en una franja: «Ágora Digital App / Hola, nombre», con el logo de la empresa a la derecha si lo tiene. */
     const content = `<div class="operations-home home-v2"><header class="operations-heading home-franja">${marcaInicio(account, `<span class="home-franja-sep" aria-hidden="true">/</span><h1>Hola, <em>${esc(name)}</em></h1>`)}<p class="operations-lede home-franja-lede">Elige un módulo para ver sus herramientas · <strong>${grupos.length} módulos</strong> · ${ids.length} herramientas a tu alcance.</p></header>${tableroInicioHtml()}${launcherRecent()}
-      <section class="operations-group" aria-labelledby="group-modulos"><h2 id="group-modulos">Módulos<span>${grupos.length}</span></h2><div class="mod-tiles">${grupos.map(([g, x], i) => moduloTile(g, x, i)).join('')}${moduloProximo(grupos.length)}</div></section></div>`;
+      <section class="operations-group" aria-labelledby="group-modulos"><h2 id="group-modulos">Módulos<span>${grupos.length}</span></h2><div class="mod-tiles">${grupos.map(([g, x], i) => moduloTile(g, x, i)).join('')}${moduleAllowed('comunicacion') ? '' : moduloProximo(grupos.length)}</div></section></div>`;
     return launcherFrame('centro', content);
   }
 };

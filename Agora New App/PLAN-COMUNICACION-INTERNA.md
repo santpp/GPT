@@ -1,6 +1,6 @@
 # Plan · Comunicación interna (mensajería del equipo)
 
-Estado: **plan, sin código** (14 dic 2026). Hoy el módulo aparece como «Próximamente» en el menú Inicio, el lateral y la tarjeta del Inicio (2.45.0–2.45.1).
+Estado: **fase 1 hecha en ERP 2.46.63** (14 dic 2026). Se enciende por subcuenta en Agencia → Módulos; apagado sigue el «Próximamente» de 2.45.0–2.45.1. Decisiones aplicadas: directos privados (ni administración ni dueños), nombre «Comunicación interna», retención 12 meses. Siguen las fases 2 a 4.
 
 ## Qué es
 
@@ -64,7 +64,7 @@ Un chat **del equipo**, dentro del ERP, para que la gente de una subcuenta y de 
 
 ## Fases
 
-1. **Mensajes (lo básico):** canales, directos, no leídos, campana y push, editar y borrar lo propio, móvil y escritorio. Encendido solo en una subcuenta piloto.
+1. **Mensajes (lo básico) · hecho en 2.46.63:** canales, directos, no leídos, campana y push, editar y borrar lo propio, móvil y escritorio. Encendido solo en una subcuenta piloto.
 2. **Adjuntos y menciones:** imágenes y PDF (10 MB, tipos permitidos), `@Nombre` con aviso aunque el canal esté silenciado, responder a un mensaje.
 3. **Canal con la agencia:** «Agencia» en cada subcuenta y la vista de dueños.
 4. **Buscar y fijar:** búsqueda por texto en lo que la persona puede leer, mensajes fijados por canal, conservar o borrar mensajes viejos según la decisión 3.

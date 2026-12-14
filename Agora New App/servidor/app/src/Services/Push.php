@@ -131,7 +131,7 @@ final class Push {
    if($toma<1)continue;
    $uid=(int)$r['user_id'];
    $sinLeer[$uid]??=(int)($db->one('SELECT COUNT(*) c FROM agora_notifications WHERE user_id=? AND leida_at IS NULL',[$uid])['c']??0);
-   $tag=preg_match('~^msg:([A-Za-z0-9_-]{1,80}):~',(string)$r['clave'],$m)?'c'.substr(hash('sha256',$m[1]),0,20):'n'.substr(hash('sha256',(string)$r['clave']),0,20);
+   $tag=preg_match('~^msg:([A-Za-z0-9_-]{1,80}):~',(string)$r['clave'],$m)?'c'.substr(hash('sha256',$m[1]),0,20):(preg_match('~^chat:(\d+):~',(string)$r['clave'],$m)?'k'.substr(hash('sha256','chat:'.$m[1]),0,20):'n'.substr(hash('sha256',(string)$r['clave']),0,20)); // 2.46.63: un aviso por conversación del equipo
    $aviso=['title'=>$r['titulo'],'body'=>$r['texto'],'path'=>self::ruta((string)$r['enlace']),'tag'=>$tag,'unread'=>$sinLeer[$uid]];
    $res=self::enviar($db,$config,['id'=>$r['sub_id'],'endpoint'=>$r['endpoint'],'p256dh'=>$r['p256dh'],'auth'=>$r['auth']],$aviso);
    if($res===true){$db->run('UPDATE agora_push_entregas SET ok=1,motivo=\'\' WHERE notification_id=? AND sub_id=?',[(int)$r['id'],(int)$r['sub_id']]);$n++;}
