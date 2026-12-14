@@ -1,3 +1,5 @@
+- **ERP 2.47.2 · Automatización de firma.** El detalle del convenio explica por qué se omitió el disparo cuando el correo o la ficha requieren revisión.
+
 - **ERP 2.47.1 · Migración y automatización (14 dic).** Corrige la instalación de la bitácora y añade un envío de muestra para mapear el disparador de firma.
 
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.

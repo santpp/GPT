@@ -123,6 +123,20 @@ with sync_playwright() as pw:
         before = len(deliveries())
         mismatch = send(create('representante@ejemplo.test'))
         assert mismatch['delivery'] == 'correo' and mismatch['flujoFirma']['estado'] == 'omitido', mismatch
+        assert 'distinto' in mismatch['flujoFirma']['motivo'], mismatch
+        missing = send(create('representante@ejemplo.test', contact='contacto-inexistente'))
+        assert 'ya no está disponible' in missing['flujoFirma']['motivo'], missing
+        other = fake.get('/contacts/k1').json()['contact']
+        try:
+            assert fake.put('/contacts/k1', data={'email': 'camila@ejemplo.test'}).ok
+            repeated = send(create())
+            assert 'varias fichas' in repeated['flujoFirma']['motivo'], repeated
+            assert fake.put('/contacts/k2', data={'email': ''}).ok
+            blank = send(create())
+            assert 'no tiene un correo principal' in blank['flujoFirma']['motivo'], blank
+        finally:
+            fake.put('/contacts/k1', data={'email': other['email']})
+            fake.put('/contacts/k2', data={'email': 'camila@ejemplo.test'})
         assert send(create(linked=False))['flujoFirma']['estado'] == 'omitido'
         outside = send(create('marcos@ejemplo.test', contact='k1'))
         assert outside['flujoFirma']['estado'] == 'omitido' and 'alcance' in outside['flujoFirma']['motivo']

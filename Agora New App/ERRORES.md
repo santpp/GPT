@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.47.2 · Automatización de firma.** Se reemplaza el aviso genérico de correo por el motivo de la omisión. El correo del convenio conserva su estado por separado.
+
 - **2.47.1 · Migración 030 y firma.** El separador SQL ya no interpreta el punto y coma de un comentario como fin de sentencia. La comprobación de salud informa de fallos de migración. El disparador de firma recibe una muestra ficticia desde el formulario de Agencia.
 
 - **2.47.0 · Sin errores nuevos.** Detalles vistos al probar: el inicio con Google no validaba la firma en las pruebas locales porque el cliente HTTP del ERP solo acepta https (en desarrollo se lee la lista de llaves con `file_get_contents`); en el menú «Tú», «Fijar menú lateral» heredaba un centrado de su estilo anterior.

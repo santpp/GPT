@@ -100,23 +100,43 @@ final class FlujoFirma {
    $url=(new TokenVault($this->auth->config))->open($cfg['cifrado'],$tenant,'firma:'.$location);
    $ruta=self::ruta($url,$location);
    if($ruta===null)return ['estado'=>'omitido','motivo'=>'Revisa el disparador del flujo de firma.'];
-   // El flujo busca por correo. Verifica una coincidencia inequívoca con el contacto del documento.
+   // El flujo busca por correo. Solo puede recibir el enlace si la cuenta devuelve una coincidencia inequívoca.
+   $gateway=new \GhlGateway();
    $filtros=[['field'=>'email','operator'=>'eq','value'=>$cliente['correo']]];
-   $r=(new \GhlGateway())->execute($connection,fn(\GhlClient $client)=>$client->searchContacts($location,$filtros,1,2),false,true);
-   $items=$r['contacts']??[];
+   $r=$gateway->execute($connection,fn(\GhlClient $client)=>$client->searchContacts($location,$filtros,1,2),false,true);
+   $items=$r['contacts']??null;
+   if(!is_array($items)||!array_is_list($items))return ['estado'=>'omitido','motivo'=>'La cuenta no devolvió resultados de contacto que se pudieran verificar.'];
    $ct=$items[0]??[];
-   if(count($items)!==1||(int)($r['total']??$r['meta']['total']??1)>1
-    ||($ct['id']??null)!==$id||($ct['locationId']??$location)!==$location
-    ||strcasecmp(trim((string)($ct['email']??'')),$cliente['correo'])!==0)
-    return ['estado'=>'omitido','motivo'=>'El correo del firmante debe corresponder a una sola ficha y coincidir con el contacto vinculado.'];
-   if($this->auth->assignedOnly()){
-    $yo=(new UserLinks($this->db))->forUser($tenant,$this->auth->user)['id']??null;
-    if(!$yo||($ct['assignedTo']??null)!==$yo)
-     return ['estado'=>'omitido','motivo'=>'La ficha vinculada está fuera de tu alcance para el envío automático.'];
+   $varias=count($items)>1||(int)($r['total']??$r['meta']['total']??0)>1;
+   if($varias||($ct['id']??null)!==$id||($ct['locationId']??$location)!==$location
+    ||strcasecmp(trim((string)($ct['email']??'')),$cliente['correo'])!==0){
+    // Cuando no hay una coincidencia clara, la ficha por ID permite distinguir un correo cambiado de una búsqueda incompleta.
+    try{$ct=$gateway->execute($connection,fn(\GhlClient $client)=>$client->contact($id),false,true)['contact']??[];}
+    catch(\GhlApiException $e){if($e->status!==404)throw $e;$ct=[];}
+    if(($ct['id']??null)!==$id||($ct['locationId']??null)!==$location)
+     return ['estado'=>'omitido','motivo'=>'La ficha vinculada ya no está disponible en esta subcuenta.'];
+    $motivo=$this->verificarFicha($tenant,$ct,$cliente['correo']);
+    if($motivo)return ['estado'=>'omitido','motivo'=>$motivo];
+    return ['estado'=>'omitido','motivo'=>$varias
+     ?'Hay varias fichas con el correo del firmante. Revisa los duplicados en Contactos.'
+     :'El correo coincide con la ficha, pero la búsqueda de la cuenta no confirmó que sea la única coincidencia.'];
    }
+   $motivo=$this->verificarFicha($tenant,$ct,$cliente['correo']);
+   if($motivo)return ['estado'=>'omitido','motivo'=>$motivo];
   }catch(\Throwable){return ['estado'=>'omitido','motivo'=>'No se pudo confirmar la conexión o la ficha para el flujo de firma.'];}
 
   return $this->enviar($ruta,self::evento($evento,$contrato['uid'],$contrato['contractVersion'],$tipo,$id,$cliente['correo'],$enlace,$vence));
+ }
+
+ private function verificarFicha(int $tenant,array $contacto,string $correo):?string{
+  if($this->auth->assignedOnly()){
+   $yo=(new UserLinks($this->db))->forUser($tenant,$this->auth->user)['id']??null;
+   if(!$yo||($contacto['assignedTo']??null)!==$yo)return 'La ficha vinculada está fuera de tu alcance para el envío automático.';
+  }
+  $guardado=trim((string)($contacto['email']??''));
+  if($guardado==='')return 'La ficha vinculada no tiene un correo principal. Agrégalo en Contactos para usar el envío automático.';
+  if(strcasecmp($guardado,$correo)!==0)return 'El correo principal de la ficha vinculada es distinto del correo del firmante. Revisa los datos en Contactos.';
+  return null;
  }
 
  private function enviar(string $ruta,array $evento):array{

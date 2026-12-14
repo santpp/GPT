@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.47.2.** La validación del destinatario de la automatización distingue las causas de omisión mediante una lectura de la ficha vinculada.
+
 **2.47.1 (14 dic 2026).** Se aplica la migración de bitácora sin modificar su checksum y se puede preparar el mapeo del flujo de firma con una muestra desde Agencia.
 
 **2.47.0 (14 dic 2026).** Lo del colega, parte 1: entrada nueva con «Continuar con Google» (`Security/Acceso.php`, JWT RS256 contra las llaves de Google, solo usuarios existentes), páginas legales «En construcción», barra con «Buscar · Ctrl F» y Mensajes con contador, Centro de mando (`portadaInicio`, reloj, insignia «Nuevo»), Inicio de agencia y menú «Tú» (`.cu-*`). Comunicación interna a pantalla completa en el teléfono (`chatAjustar`), menú «⋯» por mensaje. Sin migraciones nuevas.
