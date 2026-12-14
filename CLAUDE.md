@@ -28,7 +28,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 ## Git y entregas
 
 - Rama de trabajo `ccr-78b82221-4a0crl`. Sube los cambios probados con `git push -u origin ccr-78b82221-4a0crl`. Espera la autorización explícita del usuario antes de actualizar `main`.
-- **Versiones al 14 dic 2026.** ERP 2.46.63 (Comunicación interna v1) sobre 2.46.62 (avisos que no se pierden), 2.46.61 (limpieza UI), 2.46.60 (núcleo partido en ocho archivos, sin cambios en pantalla), 2.46.59 (regresión al día: las 125 pruebas en verde), 2.46.58 (automatización de firma) y 2.46.57 (piloto de chat y venta ganada). `main` está en 2.46.55. La instalación y la verificación de esta entrega en producción están pendientes.
+- **Versiones al 14 dic 2026.** ERP 2.46.63 (Comunicación interna v1) sobre 2.46.62 (avisos que no se pierden), 2.46.61 (limpieza UI), 2.46.60 (núcleo partido en ocho archivos, sin cambios en pantalla), 2.46.59 (regresión al día: las 125 pruebas en verde), 2.46.58 (automatización de firma) y 2.46.57 (piloto de chat y venta ganada). `main` está en 2.46.63 (autorizado por el usuario el 14 dic 2026). La instalación y la verificación de esta entrega en producción están pendientes.
 - Los commits terminan con las líneas de atribución que indique el sistema. No pongas el nombre del modelo en código ni documentos.
 - Cada versión se entrega como **ZIP + `.sha256`**, se borra del repo el ZIP anterior (`git rm`) y se envía con SendUserFile. El manual PDF va aparte.
 
