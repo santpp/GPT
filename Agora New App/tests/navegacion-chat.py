@@ -54,7 +54,8 @@ with sync_playwright() as pw:
     expect(tabbar.get_by_role('link')).to_have_count(4)
     for index, name in enumerate(['Conversaciones', 'Ventas', 'Inicio', 'Tú']):  # 2.48.0 · Inicio en el centro
         expect(tabbar.get_by_role('link').nth(index)).to_have_accessible_name(re.compile('^' + name))
-    expect(page.locator('#tb .brand small')).to_be_visible()
+    expect(page.locator('#tb .brand')).to_be_hidden()
+    expect(page.locator('#tb-notif-left #b-notif')).to_be_visible()
     expect(page.locator('#b-ayuda')).to_have_count(0)
     expect(page.locator('#b-acct')).to_be_hidden()
     advisor = page.get_by_role('combobox', name='Filtrar por asesor')

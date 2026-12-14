@@ -156,6 +156,8 @@ document.addEventListener('click', e => {
   if (t?.closest?.('[data-agora-login]')) { closeAll(); toast('Usa el acceso unificado de Ágora.'); return; }
   if (t?.closest?.('#b-hist')) { historialPop(); return; }
   if (t?.closest?.('#b-notif')) { notifPop(); return; } // 2.20.0
+  const vistaNotif = t?.closest?.('[data-notif-vista]');
+  if (vistaNotif) { notifAbrir(vistaNotif.dataset.notifVista); return; }
   if (t?.closest?.('#b-ath')) { ayudaPop(); return; }
   if (t?.closest?.('[data-ath-go]')) { cerrarAthena(); return; }
   const mes = t?.closest?.('[data-mes]');

@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.48.1 · Menú móvil.** Al abrir Más o Menú se enfoca el panel. El teclado aparece cuando la persona toca Buscar. El borde inferior del panel queda encima de la barra flotante.
+
 - **2.48.0 · Entrada con Google sin configurar.** Respondía con un error del servidor (501) en vez de un aviso normal; ahora es 409 con el mismo texto. La prueba de cobertura de errores lo detectó.
 
 - **2.48.0 · Pruebas al día.** `navegacion-chat.py` abría el tema del menú «Tú» como antes de 2.47.0; ahora lo despliega desde su fila.

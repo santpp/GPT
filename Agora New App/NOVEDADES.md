@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.48.1 · Navegación móvil.** La campana va a la izquierda y muestra títulos de avisos pendientes que se pueden deslizar. Más abre el menú por encima de la barra, con el buscador listo para tocar. Inicio usa una casa.
+
 - **2.48.0 · Buzón de comunicados, Agenda del equipo y barra del teléfono.** **Buzón:** la administración y la supervisión publican avisos para todo el equipo o para algunos roles (con «Importante» si hace falta); cada persona los recibe en su buzón y en la campana, y quien publica ve cuántos lo leyeron. Botón propio en la barra de arriba con el número de comunicados sin leer. **Agenda del equipo:** semana y próximas reuniones; se crea una reunión con día, horas, lugar o enlace e invitados, cada invitado responde «Asistiré» o «No asistiré», y llega un aviso 15 minutos antes. Si se cambia la hora, todos vuelven a confirmar. Los dos módulos nacen apagados: la agencia los enciende por subcuenta. **Barra del teléfono:** Conversaciones y Ventas a la izquierda, Inicio en el centro, Tú y Más a la derecha; vidrio más fino (más desenfoque, brillo en el borde y lente con degradado), sin vidrio si el teléfono pide menos transparencia.
 
 - **2.47.4 · Barra móvil flotante.** El menú inferior usa vidrio translúcido e indicador deslizante en claro y oscuro, en subcuentas y Agencia.

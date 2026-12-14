@@ -25,6 +25,7 @@
   const guardarAncla = (d, ids) => st().set(claveAncla(d), ids);
 
   let panel = null, trigger = null, datos = null, editando = false, verTodosRec = false, filtro = '';
+  let vigilarPantalla = null;
 
   const todosItems = d => {
     const vistos = new Set(), out = [];
@@ -108,15 +109,16 @@
 
   function abrir(button = $('#b-start')) {
     if (!H()?.menuDatos) return;
-    if (panel) { cerrar(); return; }
+    if (panel) { cerrarConFoco(); return; }
     try { datos = H().menuDatos(); } catch (e) { console.warn('Menú Inicio:', e); return; }
     editando = false; verTodosRec = false; filtro = ''; abiertas.clear();
     trigger = button;
+    const desdeBarra = Boolean(button?.closest('#tabbar'));
     const d = datos, p = d.persona || {};
-    const scrim = document.createElement('div'); scrim.className = 'mi-scrim'; scrim.dataset.miCerrar = '';
+    const scrim = document.createElement('div'); scrim.className = desdeBarra ? 'mi-scrim mi-desde-barra' : 'mi-scrim'; scrim.dataset.miCerrar = '';
     panel = document.createElement('div');
-    panel.id = 'mi-panel'; panel.className = 'mi-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Menú Inicio');
-    panel.innerHTML = `<div class="mi-top"><label class="mi-search">${ic('search')}<input type="search" id="mi-q" placeholder="${d.contexto === 'agencia' ? 'Buscar subcuentas y herramientas de la agencia' : 'Buscar módulos y herramientas'}" autocomplete="off" aria-label="Buscar en el menú"></label></div>
+    panel.id = 'mi-panel'; panel.className = desdeBarra ? 'mi-panel mi-desde-barra' : 'mi-panel'; panel.tabIndex = -1; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Menú Inicio');
+    panel.innerHTML = `<div class="mi-top"><label class="mi-search">${ic('search')}<input type="search" id="mi-q" placeholder="${d.contexto === 'agencia' ? 'Buscar subcuentas y herramientas de la agencia' : 'Buscar módulos y herramientas'}" autocomplete="off" aria-label="Buscar en el menú"></label>${desdeBarra ? `<button type="button" class="mi-cerrar" data-mi-cerrar aria-label="Cerrar menú">${ic('plus')}</button>` : ''}</div>
       <div class="mi-body"></div>
       <footer class="mi-ft">
         <a class="mi-me" href="${(location.protocol === 'file:' || location.hash.startsWith('#/') ? '#' : '') + esc(p.perfil || '/perfil')}" data-mi-ir="${esc(p.perfil || '/perfil')}"><span class="mi-av">${p.avatar || ''}</span><span class="mi-tx"><b>${esc(p.nombre)}</b><small>${esc(p.rol || '')}${d.espacio ? ' · ' + esc(d.espacio) : ''}</small></span></a>
@@ -126,7 +128,7 @@
         </span>
       </footer>`;
     document.body.append(scrim, panel);
-    const anchor = button?.closest('#tabbar') ? $('#tb') : button;
+    const anchor = desdeBarra ? $('#tb') : button;
     const r = anchor?.getBoundingClientRect();
     const top = Math.round((r ? r.bottom : 56) + 6);
     panel.style.setProperty('--mi-top', top + 'px');
@@ -145,7 +147,27 @@
     panel.addEventListener('click', clic);
     scrim.addEventListener('click', cerrarConFoco);
     arrastre(panel);
-    setTimeout(() => q.focus({preventScroll: true}), 30);
+    if (desdeBarra) {
+      // Un foco sin campo de texto mantiene cerrado el teclado hasta que se toca Buscar.
+      panel.focus({preventScroll: true});
+      const viewport = window.visualViewport;
+      if (viewport) {
+        const ajustar = () => {
+          const y = Math.max(top, viewport.offsetTop + 6);
+          panel.style.setProperty('--mi-visible-top', y + 'px');
+          panel.style.setProperty('--mi-visible-height', Math.max(0, viewport.height + viewport.offsetTop - y - 8) + 'px');
+        };
+        viewport.addEventListener('resize', ajustar);
+        viewport.addEventListener('scroll', ajustar);
+        vigilarPantalla = () => {
+          viewport.removeEventListener('resize', ajustar);
+          viewport.removeEventListener('scroll', ajustar);
+        };
+        ajustar();
+      }
+    } else {
+      requestAnimationFrame(() => { if (q.isConnected) q.focus({preventScroll: true}); });
+    }
   }
 
   function disparadorVisible() {
@@ -155,6 +177,7 @@
 
   function cerrar() {
     if (!panel) return;
+    vigilarPantalla?.(); vigilarPantalla = null;
     panel.remove(); document.querySelector('.mi-scrim')?.remove(); panel = null;
     document.documentElement.classList.remove('mi-abierto');
     disparadorVisible()?.setAttribute('aria-expanded', 'false');
@@ -181,6 +204,7 @@
   function clic(e) {
     const t = e.target.closest('button, a'); if (!t || !panel.contains(t)) return;
     const d = datos;
+    if (t.matches('[data-mi-cerrar]')) { cerrarConFoco(); return; }
     if (t.matches('[data-mi-cat]')) { const id = t.dataset.miCat; if (abiertas.has(id)) abiertas.delete(id); else abiertas.add(id); guardarAbiertas(); pintar(`[data-mi-cat="${CSS.escape(id)}"]`); panel.querySelector(`[data-mi-cat="${CSS.escape(id)}"]`)?.closest('.mi-cat')?.scrollIntoView({block: 'nearest', behavior: reducido() ? 'auto' : 'smooth'}); return; }
     if (t.matches('[data-mi-editar]')) { editando = !editando; pintar('[data-mi-editar]'); return; }
     if (t.matches('[data-mi-rec]')) { verTodosRec = !verTodosRec; pintar('[data-mi-rec]'); return; }

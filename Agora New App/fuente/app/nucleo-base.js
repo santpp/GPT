@@ -117,6 +117,7 @@ const path = () => (HASH ? location.hash.slice(1).split('?')[0] : location.pathn
 const href = p => (HASH ? '#' : '') + p;
 function go(p, {replace} = {}) {
   if (SWITCHING) return;
+  window.AgoraMenuInicio?.cerrar();
   if (HASH && path() === p) { render(true); return; }
   if (HASH) { if (replace) history.replaceState(null, '', location.pathname + location.search + '#' + p); else location.hash = p; if (replace) render(true); return; }
   if (replace) history.replaceState(null, '', p); else history.pushState(null, '', p);

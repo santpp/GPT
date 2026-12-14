@@ -1,3 +1,5 @@
+- **ERP 2.48.1 · Cabecera móvil y Más.** Campana a la izquierda con carrusel manual, menú completo por encima de la barra e icono de casa para Inicio.
+
 - **ERP 2.48.0 · Buzón, Agenda y barra móvil.** Comunicados de la administración con lectura, reuniones internas con invitados y aviso 15 min antes (módulos opcionales por subcuenta), barra del teléfono con Inicio al centro y vidrio más fino.
 - **ERP 2.47.4 · Navegación móvil.** Barra flotante de vidrio en claro y oscuro, con indicador animado y verificación en anchos de 320 y 390 px.
 

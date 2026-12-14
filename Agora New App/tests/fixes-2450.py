@@ -33,7 +33,7 @@ with sync_playwright() as p:
     # ================= Escritorio
     pg=entrar2(br,A,P);listo(pg);ir(pg,'/ventas')
     ok(pg.locator('#b-start').count()==1 and pg.locator('#b-crumb').count()==0,'arriba está el botón «Inicio» y ya no el nombre que abría el menú anterior')
-    ok('M3 10h18' in pg.locator('#b-start').inner_html(),'el botón Inicio usa el ícono del colega')
+    ok('M3 11l9-7 9 7' in pg.locator('#b-start').inner_html(),'el botón Inicio usa el ícono de casa')
     ok(pg.locator('#tb .crumb-here').count()==1 and pg.locator('#tb .crumb-here').evaluate('e=>e.tagName')=='SPAN','la ubicación es texto plano')
     ok(pg.locator('#tb #b-theme').count()==0,'el botón de tema claro u oscuro salió de la barra de arriba')
     ok(pg.locator('#b-ath').inner_text().strip()=='Atenea' and 'Atenea' in (pg.locator('#b-ath').get_attribute('title') or ''),'la agente se llama Atenea')

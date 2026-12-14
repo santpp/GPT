@@ -52,6 +52,38 @@ def comprobar_barra(page, accesos, actual):
     }""")
 
 
+def comprobar_menu(page, consulta="Ventas"):
+    menu = page.locator('#tabbar [data-open-modules]')
+    panel = page.locator('#mi-panel')
+    campo = panel.locator('#mi-q')
+    menu.tap()
+    expect(panel).to_be_focused()
+    expect(campo).not_to_be_focused()
+    expect(menu).to_have_attribute('aria-expanded', 'true')
+    assert panel.evaluate("""e => {
+      const r = e.getBoundingClientRect(), footer = e.querySelector('.mi-ft').getBoundingClientRect();
+      const dock = document.querySelector('#tabbar').getBoundingClientRect();
+      return r.bottom <= dock.top - 6 && footer.bottom <= r.bottom &&
+        e.querySelector('.mi-body').scrollHeight > 0;
+    }""")
+    expect(panel.locator('.mi-pins')).to_be_visible()
+    expect(panel.locator('.mi-ft')).to_be_visible()
+    panel.locator('.mi-body').evaluate('e => e.scrollTop = e.scrollHeight')
+    expect(panel.locator('.mi-cats')).to_be_in_viewport()
+    panel.locator('.mi-body').evaluate('e => e.scrollTop = 0')
+    campo.tap()
+    expect(campo).to_be_focused()
+    campo.fill(consulta)
+    expect(panel.locator('.mi-it').first).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(panel).to_be_hidden()
+    expect(menu).to_be_focused()
+    menu.tap()
+    expect(panel).to_be_visible()
+    menu.tap()
+    expect(panel).to_be_hidden()
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
     ctx = browser.new_context()
@@ -69,7 +101,21 @@ with sync_playwright() as pw:
                                 "sessionStorage.setItem('agora.bio.preguntado','1');"
                                 "localStorage.setItem('agora.instalar.no','1');")
         page = context.new_page()
+        pendientes = [
+            {'id':66,'titulo':'Comunicado del equipo','texto':'Detalle interno del comunicado',
+             'enlace':'/centro','fecha':'2026-12-14T20:00:00Z','leida':False},
+            {'id':65,'titulo':'Hay una reunión próxima','texto':'Detalle de la reunión',
+             'enlace':'/ventas','fecha':'2026-12-14T19:00:00Z','leida':False},
+        ]
+        page.route('**/api/notificaciones*', lambda r: r.fulfill(json={'items': pendientes, 'noLeidas': 2}))
         abrir(page, route)
+        expect(page.locator('#tb .brand')).to_be_hidden()
+        expect(page.locator('#tb-notif-left #b-notif')).to_be_visible()
+        expect(page.locator('#tb .tb-notif-vistas button')).to_have_count(2)
+        expect(page.locator('#tb .tb-notif-vistas')).to_be_visible()
+        medidas = page.locator('#tb .tb-notif-vistas').evaluate('e => [e.scrollWidth, e.clientWidth]')
+        assert medidas[0] > medidas[1], medidas
+        assert page.locator('#tabbar .tab-inicio svg path').first.get_attribute('d') == 'M3 11l9-7 9 7'
         if route == '/bandeja':
             expect(page.locator('[data-live-id]').first).to_be_visible(timeout=15000)
             expect(page.locator('#tabbar .tab-n').first).to_be_visible()
@@ -81,19 +127,29 @@ with sync_playwright() as pw:
             captura(page, f'barra-liquida-{theme}.png')
 
         if width == 390 and theme == 'dark':
+            page.locator('#tabbar [data-open-modules]').tap()
+            captura(page, 'menu-mas-movil.png')
+            page.locator('#mi-panel [data-mi-cerrar]').tap()
+            page.locator('#b-notif').tap()
+            expect(page.locator('.pop.ntf')).to_be_visible()
+            expect(page.locator('.pop.ntf')).to_contain_text('Detalle interno del comunicado')
+            page.locator('#b-notif').tap()
+            ticker = page.locator('.tb-notif-vistas')
+            expect(ticker).not_to_contain_text('Detalle interno')
+            ticker.locator('button').nth(1).tap()
+            expect(page).to_have_url(BASE + '/ventas')
+            expect(ticker.locator('button')).to_have_count(1)
+            page.locator('#tabbar [href="/bandeja"]').tap()
             page.locator('[data-live-id]').first.click()
             expect(page.locator('#live-bubbles .bubble').first).to_be_visible()
             expect(page.locator('#tabbar')).to_be_hidden()
             page.locator('#live-back').click()
             expect(page.locator('#tabbar')).to_be_visible()
 
+        if theme == 'light':
+            comprobar_menu(page)
+
         if width == 390 and theme == 'light':
-            menu = page.locator('#tabbar [data-open-modules]')
-            menu.click()
-            expect(page.locator('#mi-panel')).to_be_visible()
-            expect(menu).to_have_attribute('aria-expanded', 'true')
-            page.keyboard.press('Escape')
-            expect(page.locator('#mi-panel')).to_be_hidden()
             page.locator('#tabbar [data-nav-profile]').click()
             expect(page.locator('#tabbar [data-nav-profile]')).to_have_attribute('aria-current', 'page')
             assert page.locator('#tabbar').evaluate("e => parseFloat(getComputedStyle(e,'::before').transitionDuration) <= 0.001")
@@ -132,6 +188,7 @@ with sync_playwright() as pw:
     page = agency.new_page()
     abrir(page, '/agencia')
     comprobar_barra(page, ['Subcuentas', 'Actividad', 'Menú', 'Tú'], 'Subcuentas')
+    comprobar_menu(page, 'Subcuentas')
     captura(page, 'barra-liquida-agencia.png')
     agency.close()
     print('PASS Agencia móvil')
@@ -139,7 +196,10 @@ with sync_playwright() as pw:
     desktop = browser.new_context(storage_state=session, viewport={'width': 1366, 'height': 850}, service_workers='block')
     page = desktop.new_page()
     abrir(page, '/centro')
-    expect(page.locator('#tb')).to_be_visible()
+    expect(page.locator('#tb .brand')).to_be_visible()
+    expect(page.locator('#tb-notif-right #b-notif')).to_be_visible()
+    page.locator('#b-start').click()
+    expect(page.locator('#mi-q')).to_be_focused()
     expect(page.locator('#tabbar')).to_be_hidden()
     desktop.close()
     browser.close()
