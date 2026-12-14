@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.47.0 (14 dic 2026).** Lo del colega, parte 1: entrada nueva con «Continuar con Google» (`Security/Acceso.php`, JWT RS256 contra las llaves de Google, solo usuarios existentes), páginas legales «En construcción», barra con «Buscar · Ctrl F» y Mensajes con contador, Centro de mando (`portadaInicio`, reloj, insignia «Nuevo»), Inicio de agencia y menú «Tú» (`.cu-*`). Comunicación interna a pantalla completa en el teléfono (`chatAjustar`), menú «⋯» por mensaje. Sin migraciones nuevas.
+
 **2.46.63 (14 dic 2026).** Comunicación interna v1: migración 029 (`agora_chat_canales`, `agora_chat_miembros`, `agora_chat_mensajes`), `Controllers/Comunicacion.php` (rutas `workspace/chat/*`), módulo `comunicacion` en `Modulos` (opcional: `OPCIONALES` lo apaga en toda subcuenta hasta que la agencia lo enciende; `conoce` en `agencia.modulos`), pantalla `fuente/app/comunicacion.js`. Pruebas: `comunicacion-api.py` (55) y `comunicacion-ui.py` (34).
 
 **2.46.62 (14 dic 2026).** Avisos: estado por conversación (migración 028), responsable del contacto (`MotorMobile::responsableContacto`), leads con margen de 10 min, push por equipo con reintentos y diagnóstico. Prueba `tests/fixes-24662.py`.

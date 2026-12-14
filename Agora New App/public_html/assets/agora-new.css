@@ -2996,6 +2996,7 @@ button.cu-f:hover { background: var(--fill-2, #efeff2); }
   .chi-m.is-mio.is-seguido { padding-left: 0; }
   /* Conversación a pantalla completa entre las dos barras. */
   html.chi-pantalla, html.chi-pantalla body { overflow: hidden; overscroll-behavior: none; }
+  html.chi-pantalla footer.ft { display: none; }
   html.chi-pantalla .chi.is-chat { position: fixed; left: 0; right: 0; top: var(--chi-top, 56px); height: var(--chi-alto, calc(100dvh - 140px)); min-height: 0;
     margin: 0; border: 0; border-radius: 0; z-index: 40; }
   html.chi-pantalla.chi-teclado .chi.is-chat { z-index: 1000; }

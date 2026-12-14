@@ -28,7 +28,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 ## Git y entregas
 
 - Rama de trabajo `ccr-78b82221-4a0crl`. Sube los cambios probados con `git push -u origin ccr-78b82221-4a0crl`. Espera la autorización explícita del usuario antes de actualizar `main`.
-- **Versiones al 14 dic 2026.** ERP 2.46.63 (Comunicación interna v1) sobre 2.46.62 (avisos que no se pierden), 2.46.61 (limpieza UI), 2.46.60 (núcleo partido en ocho archivos, sin cambios en pantalla), 2.46.59 (regresión al día: las 125 pruebas en verde), 2.46.58 (automatización de firma) y 2.46.57 (piloto de chat y venta ganada). `main` está en 2.46.63 (autorizado por el usuario el 14 dic 2026). La instalación y la verificación de esta entrega en producción están pendientes.
+- **Versiones al 14 dic 2026.** ERP 2.47.0 (lo del colega, parte 1: entrada con Google, Ctrl F, Centro de mando, menú «Tú», chat interno más claro) sobre 2.46.63 (Comunicación interna v1), 2.46.62 (avisos que no se pierden), 2.46.61 (limpieza UI), 2.46.60 (núcleo partido en ocho archivos, sin cambios en pantalla), 2.46.59 (regresión al día: las 125 pruebas en verde), 2.46.58 (automatización de firma) y 2.46.57 (piloto de chat y venta ganada). `main` está en 2.46.63 (autorizado por el usuario el 14 dic 2026); 2.47.0 espera su autorización. La instalación y la verificación en producción están pendientes.
 - Los commits terminan con las líneas de atribución que indique el sistema. No pongas el nombre del modelo en código ni documentos.
 - Cada versión se entrega como **ZIP + `.sha256`**, se borra del repo el ZIP anterior (`git rm`) y se envía con SendUserFile. El manual PDF va aparte.
 
@@ -38,7 +38,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 |---|---|---|
 | Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android. **Soporte terminado el 2 dic 2026** | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia). **El producto activo** |
 | Dónde | Ya no sirve: nueva.agoradigital.app abre el ERP (`nueva.sh`; Mobile guardado en `public_html-mobile`) | Producción: mi.agoradigital.app y nueva.agoradigital.app (copia automática). Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
-| Versión | **1.10.39** | **2.46.63** |
+| Versión | **1.10.39** | **2.47.0** |
 | Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `fuente/app/*.js` (un archivo por módulo desde 2.46.56; núcleo en ocho desde 2.46.60) unidos en `public_html/assets/agora-app.js` con `tools/unir-app.py`, `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |

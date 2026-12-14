@@ -147,7 +147,7 @@ try:
         ok(caja and caja['y'] + caja['height'] <= bar + 1, 'teléfono: el cuadro de escribir queda a la vista, sobre la barra de abajo', (caja, bar))
         ok(sin_desborde(m), 'teléfono: la conversación no se desborda')
         ok(m.evaluate("document.documentElement.classList.contains('chi-pantalla') && scrollY===0"), 'teléfono: la conversación ocupa la pantalla sin desplazar la página (2.47.0)')
-        pie = m.evaluate("(()=>{const c=document.querySelector('.chi.is-chat').getBoundingClientRect();const p=[...document.querySelectorAll('footer, .foot, .app-foot')].filter(f=>f.offsetParent);return p.every(f=>{const r=f.getBoundingClientRect();return r.top>=c.bottom||r.bottom<=c.top||getComputedStyle(f).visibility==='hidden'})})()")
+        pie = m.evaluate("(()=>{const c=document.querySelector('.chi.is-chat').getBoundingClientRect();const p=[...document.querySelectorAll('footer.ft, footer, .foot')].filter(f=>f.offsetParent);return p.every(f=>{const r=f.getBoundingClientRect();return r.top>=c.bottom||r.bottom<=c.top||getComputedStyle(f).visibility==='hidden'})})()")
         ok(pie, 'teléfono: el pie de la app no aparece dentro de la conversación')
         m.locator('[data-chi-txt]').fill('Desde el teléfono'); m.click('.chi-enviar'); m.wait_for_timeout(900)
         ok(m.locator('.chi-m.is-mio', has_text='Desde el teléfono').count() == 1, 'teléfono: el botón Enviar envía')
