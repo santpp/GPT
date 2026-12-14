@@ -83,6 +83,7 @@ Cuando el usuario pide «prueba todo / no arregles nada»:
 
 ## Pruebas en local
 
+- **ERP · qué correr:** `python3 tools/pruebas.py` (solo lo afectado por lo cambiado; `--listar` para ver qué y por qué). La regresión completa (`--todas`) solo antes de actualizar `main`.
 - **ERP:** `/tmp/claude-0/-home-user-GPT/47d2de27-7ad9-51d6-885f-20e6833c2033/scratchpad/up-erp.sh` (si no existe, recrearlo) levanta MariaDB (`/tmp/mdb`, socket `/tmp/mdb/run/mysql.sock`, base `agora_erp`), la cuenta simulada `tests/fake-ghl.py 8099` y la API en `:8090` (`APP_ENV=development AGORA_GHL_FAKE=http://127.0.0.1:8099`), copiando un `config.php` local. **Borra `servidor/config/config.php` y `tests/fake-ghl.log` antes de empaquetar y de hacer commit.**
 - Cuentas: dueña `duena@example.test` / `Clave-Local-2026!`; ASOCIM `admin|supervisor|ejecutivo1|ejecutivo2|consulta.asocim@agora.test` / `Agora-Pruebas-2026!`.
 - Orden (11 s de pausa y `delete from agora_rate_limits` entre una y otra): `motor-puente.py duena@example.test 'Clave-Local-2026!'` (deja ASOCIM conectada), `permisos.py` (mismos args), `enlaces.py`, `tareas.py`, `contactos.py`, `redes.py`, `campanas.py`, `tarjetas.py`, `ventas-importadas.py`, `estudiantes.py`, `venta-cuenta.py` (no repetible), `ui-estados.py`, `menu-principal.py`, `herramientas.py`, `fixes-296.py`, `graficos-gestion.py`, `atajos.py`, `fixes-2117.py`, `consumos-reparto.py`, `fixes-2120.py`, `fixes-2121.py`, `fixes-2123.py`, `ghl-conexion.php`.

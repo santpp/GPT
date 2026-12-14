@@ -200,6 +200,8 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 
 ## Probar en local
 
+- **Qué pruebas correr (desde 2.48.0, decisión del usuario):** con la fuente repartida por módulo ya no se corre todo en cada cambio. `python3 tools/pruebas.py` mira lo cambiado contra `main` y corre solo lo afectado: el grupo «siempre» (versión, derechos, tamaño de archivos y códigos de error), las pruebas que tocan el módulo cambiado (claves en `tools/pruebas-mapa.json`), «estilos» si cambió un CSS y «nucleo» si cambió el núcleo o algo que el mapa no conoce. `--listar` dice qué y por qué; `--todas` es la regresión completa, **solo antes de actualizar `main`**. Archivo nuevo de módulo o prueba nueva de un módulo → su entrada en el mapa. La API local corre con `PHP_CLI_SERVER_WORKERS=6` (`up-erp.sh`): con un solo proceso, cada página de prueba hacía cola.
+
 - Arranque: `/tmp/claude-0/-home-user-GPT/47d2de27-7ad9-51d6-885f-20e6833c2033/scratchpad/up-erp.sh` (MariaDB en `/tmp/mdb`, cuenta simulada `tests/fake-ghl.py 8099`, API en `:8090`). No le pongas `| tail`: los procesos que deja corriendo mantienen la tubería abierta.
 - Cuentas: dueña `duena@example.test` / `Clave-Local-2026!`; ASOCIM (con reporte) `admin|supervisor|ejecutivo1|ejecutivo2|consulta.asocim@agora.test` / `Agora-Pruebas-2026!`.
 - **Base local (desde 2.46.56):** subcuenta 1 = ASOCIM (con reporte, la única conectada a la cuenta simulada) y 2 = StreamingNet (con reporte, sin conexión). Ya no existe «Prueba SA». Para el modo sin reporte, `tests/sin_reporte.py` (`sin_reporte(2)`) aparta el reporte un momento y lo devuelve al salir.
