@@ -25,7 +25,7 @@ const chatCanal = id => (CHAT.datos?.canales || []).find(c => c.id === id) || nu
 function chatUnir(d) {
   const mios = new Set(d.canales.map(c => c.id));
   for (const r of d.revision || []) if (!mios.has(r.id)) d.canales.push({id: r.id, tipo: 'directo', nombre: r.nombre, revision: true, fecha: r.fecha, sinLeer: 0, leido: 0, ultimo: null});
-  CHAT.datos = d; CHAT_SIN_LEER = d.sinLeer || 0;
+  CHAT.datos = d; CHAT_SIN_LEER = d.sinLeer || 0; msjBadge();
 }
 const chatAncho = () => matchMedia('(min-width: 761px)').matches;
 
@@ -125,7 +125,7 @@ function chatLeer() {
   if (!c || c.revision || !lista.length || document.hidden) return;
   const ult = lista[lista.length - 1].id;
   if (ult <= Math.max(c.leido || 0, CHAT.leido[c.id] || 0)) return;
-  CHAT.leido[c.id] = ult; CHAT_SIN_LEER = Math.max(0, CHAT_SIN_LEER - (c.sinLeer || 0)); c.sinLeer = 0; c.leido = ult;
+  CHAT.leido[c.id] = ult; CHAT_SIN_LEER = Math.max(0, CHAT_SIN_LEER - (c.sinLeer || 0)); c.sinLeer = 0; c.leido = ult; msjBadge();
   agoraApi('workspace/chat/leido', {method: 'POST', body: {canal: c.id, id: ult}}).then(() => { try { notifCargar(); } catch {} }).catch(() => {});
 }
 async function chatTick() {

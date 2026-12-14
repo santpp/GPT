@@ -652,8 +652,8 @@ async function accion(act, d) {
   if (act === 'eliminar') return confirmModal('Eliminar borrador', 'Se borrará el borrador y su historial. No se puede deshacer.', 'Eliminar', async () => { await api(`contratos/${uid}`, {method: 'DELETE'}); delete DATA.detalle[uid]; DATA.contratos = null; toast('Borrador eliminado.'); go('/contratos'); }, true);
 }
 
-/* ---------- Paleta ⌘K: módulos, acciones y convenios ---------- */
-/* ---------- Paleta ⌘K: módulos, acciones y convenios ---------- */
+/* ---------- Buscador (Ctrl F desde 2.47.0): módulos, acciones y convenios ---------- */
+/* ---------- Buscador: módulos, acciones y convenios ---------- */
 function openCmd(initial = '') {
   const s = openModal(`<div class="cmdk-in">${icon('search')}<input type="search" placeholder="Busca un módulo, un cliente o una acción…" value="${esc(initial)}" aria-label="Buscar o ir a" autocomplete="off"></div><div class="cmdk-list" role="listbox"></div><div class="cmdk-ft"><span><kbd>↑</kbd><kbd>↓</kbd> moverte</span><span><kbd>Enter</kbd> abrir</span><span><kbd>Esc</kbd> cerrar</span></div>`, {cls: 'cmdk'});
   const inp = s.querySelector('input'), list = s.querySelector('.cmdk-list'); let sel = 0, items = [];
@@ -789,6 +789,13 @@ document.addEventListener('click', e => {
   if (pop && !c('.pop') && !(popAnchor && popAnchor.contains(e.target))) closePop();
 });
 document.addEventListener('keydown', e => {
+  /* 2.47.0 · Ctrl F (⌘ F en Mac) abre el buscador de Ágora en lugar del de Chrome (decisión del usuario: sin Ctrl K).
+     Con el buscador ya abierto, la segunda pulsación lo cierra y deja pasar la búsqueda propia del navegador. */
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f' && (ME || AGORA_ME)) {
+    if (modal?.classList.contains('cmdk') || modal?.querySelector('.cmdk-in')) { closeModal(true); return; }
+    if (!modal) { e.preventDefault(); closePop(); openCmd(); }
+    return;
+  }
   if (e.key === 'Enter' && e.target.matches?.('tr[data-href]')) { go(e.target.dataset.href); return; }
   if (e.key === 'Escape') { if (pop) closePop(); else if (modal && !modal.querySelector('[data-fijo]')) closeModal(); return; }
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
