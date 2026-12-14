@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.47.3 (14 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.47.4 (14 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -149,6 +149,8 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 - **Quién envió (Bandeja, 2.19.1):** en cada burbuja saliente, abajo a la izquierda, un círculo de 22 px: iniciales en blanco sobre azul profundo (`--ag-2`) para una persona; ícono de automatización (dos nodos unidos y un rayo) en vino sobre vino suave para flujos, campañas, envíos masivos e integraciones; ícono de persona en gris si no se sabe quién. El nombre o el tipo va en el `title`.
 
 ### Navegación y perfil
+
+- **Barra móvil flotante (2.47.4).** Hasta 760 px, se separa de los bordes y respeta el área segura. Mantiene una altura mínima táctil de 48 px por destino y reserva espacio inferior para la página y sus avisos. Vidrio en ambos temas con desenfoque, saturación, reflejos de borde y una cápsula que sigue el destino activo. Usa fondo sólido cuando el navegador carece de filtro o el sistema pide reducir la transparencia. Sigue la preferencia de movimiento reducido. Conserva los SVG, etiquetas, permisos y destinos de subcuenta y Agencia.
 
 - En móvil, Inicio, Conversaciones, Ventas, Tú y Más forman la barra inferior de la subcuenta. Ventas abre su submódulo y Más abre el menú de módulos, incluido Oportunidades. Las herramientas de Agencia conservan sus propios accesos.
 - La cabecera muestra Ágora Digital App. En móvil, la campana y Atenea quedan separadas por 16 px. Atenea abre un menú con el agente, el manual y los tutoriales. En móvil, el perfil se abre desde Tú abajo. En escritorio, Tú aparece como acceso de texto.

@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+# © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
+"""Navegación flotante del ERP con la cuenta simulada. SCREENSHOT_DIR guarda las capturas."""
+import os
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8090')
+OUT = os.environ.get('SCREENSHOT_DIR')
+
+
+def entrar(context, correo, clave):
+    csrf = context.request.get(BASE + '/api/session/csrf').json()['csrf']
+    response = context.request.post(BASE + '/api/login', headers={'X-CSRF-Token': csrf},
+                                    data={'correo': correo, 'clave': clave})
+    assert response.ok, response.text()
+    return context.storage_state()
+
+
+def abrir(page, ruta):
+    page.goto(BASE + ruta)
+    page.locator('#ag-entrada').wait_for(state='hidden', timeout=25000)
+
+
+def captura(page, nombre):
+    if OUT:
+        directory = Path(OUT)
+        directory.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(directory / nombre), animations='disabled')
+
+
+def comprobar_barra(page, accesos, actual):
+    barra = page.locator('#tabbar')
+    expect(barra).to_be_visible()
+    assert barra.locator('.tab-label').all_inner_texts() == accesos
+    expect(barra.locator('[aria-current=page] .tab-label')).to_have_text(actual)
+    assert barra.evaluate("(e) => getComputedStyle(e).backdropFilter.includes('blur(')")
+    box = barra.bounding_box()
+    width, height = page.evaluate('() => [innerWidth, innerHeight]')
+    assert box['x'] >= 10 and width - box['x'] - box['width'] >= 10
+    assert height - box['y'] - box['height'] >= 12
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert barra.evaluate("""e => [...e.children].every(tab => {
+      const t = tab.getBoundingClientRect(), label = tab.querySelector('.tab-label').getBoundingClientRect();
+      return t.height >= 44 && label.left >= t.left && label.right <= t.right;
+    })""")
+    assert barra.evaluate("""e => {
+      const s = getComputedStyle(e, '::before'), cell = e.querySelector('[aria-current=page]');
+      const left = parseFloat(s.left) + new DOMMatrix(s.transform).m41;
+      return Number(s.opacity) > .99 && Math.abs(left - cell.offsetLeft) <= 1;
+    }""")
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
+    ctx = browser.new_context()
+    session = entrar(ctx, 'admin.asocim@agora.test', 'Agora-Pruebas-2026!')
+    ctx.close()
+    opciones = ['Inicio', 'Conversaciones', 'Ventas', 'Tú', 'Más']
+
+    for width, theme, route, active in ((390, 'light', '/centro', 'Inicio'),
+                                        (390, 'dark', '/bandeja', 'Conversaciones'),
+                                        (320, 'light', '/bandeja', 'Conversaciones')):
+        context = browser.new_context(storage_state=session, viewport={'width': width, 'height': 760},
+                                      color_scheme=theme, device_scale_factor=2, is_mobile=True,
+                                      has_touch=True, service_workers='block', reduced_motion='reduce')
+        context.add_init_script("sessionStorage.setItem('agora.push.preguntado','1');"
+                                "sessionStorage.setItem('agora.bio.preguntado','1');"
+                                "localStorage.setItem('agora.instalar.no','1');")
+        page = context.new_page()
+        abrir(page, route)
+        if route == '/bandeja':
+            expect(page.locator('[data-live-id]').first).to_be_visible(timeout=15000)
+            expect(page.locator('#tabbar .tab-n').first).to_be_visible()
+        else:
+            expect(page.locator('.home-portada')).to_be_visible()
+        expect(page.locator('html')).to_have_attribute('data-theme', theme)
+        comprobar_barra(page, opciones, active)
+        if width == 390:
+            captura(page, f'barra-liquida-{theme}.png')
+
+        if width == 390 and theme == 'dark':
+            page.locator('[data-live-id]').first.click()
+            expect(page.locator('#live-bubbles .bubble').first).to_be_visible()
+            expect(page.locator('#tabbar')).to_be_hidden()
+            page.locator('#live-back').click()
+            expect(page.locator('#tabbar')).to_be_visible()
+
+        if width == 390 and theme == 'light':
+            menu = page.locator('#tabbar [data-open-modules]')
+            menu.click()
+            expect(page.locator('#mi-panel')).to_be_visible()
+            expect(menu).to_have_attribute('aria-expanded', 'true')
+            page.keyboard.press('Escape')
+            expect(page.locator('#mi-panel')).to_be_hidden()
+            page.locator('#tabbar [data-nav-profile]').click()
+            expect(page.locator('#tabbar [data-nav-profile]')).to_have_attribute('aria-current', 'page')
+            assert page.locator('#tabbar').evaluate("e => parseFloat(getComputedStyle(e,'::before').transitionDuration) <= 0.001")
+            page.emulate_media(reduced_motion='no-preference')
+            assert page.locator('#tabbar').evaluate("e => getComputedStyle(e,'::before').transitionProperty").startswith('transform')
+            page.locator('#tabbar a').filter(has_text='Inicio').click()
+            expect(page.locator('#tabbar [aria-current=page] .tab-label')).to_have_text('Inicio')
+            assert page.locator('#tabbar').evaluate("""async e => {
+              getComputedStyle(e, '::before').transform;
+              await Promise.all(e.getAnimations({subtree:true}).map(a => a.finished.catch(() => {})));
+              return new DOMMatrix(getComputedStyle(e, '::before').transform).m41 === 0;
+            }""")
+        context.close()
+        print(f'PASS {width}px · {theme} · {active}')
+
+    transparencia = browser.new_context(storage_state=session, viewport={'width': 390, 'height': 760},
+                                       is_mobile=True, service_workers='block', reduced_motion='reduce')
+    page = transparencia.new_page()
+    transparencia.new_cdp_session(page).send('Emulation.setEmulatedMedia', {
+        'features': [{'name': 'prefers-reduced-transparency', 'value': 'reduce'}]
+    })
+    abrir(page, '/centro')
+    if page.evaluate("matchMedia('(prefers-reduced-transparency: reduce)').matches"):
+        assert page.locator('#tabbar').evaluate("e => getComputedStyle(e).backdropFilter") == 'none'
+        print('PASS transparencia reducida')
+    transparencia.close()
+
+    agency = browser.new_context(viewport={'width': 390, 'height': 760}, color_scheme='light',
+                                 device_scale_factor=2, is_mobile=True, has_touch=True, service_workers='block',
+                                 reduced_motion='reduce')
+    entrar(agency, 'duena@example.test', 'Clave-Local-2026!')
+    agency.add_init_script("localStorage.setItem('agora_admin_tour_seen', 'true')")
+    page = agency.new_page()
+    abrir(page, '/agencia')
+    comprobar_barra(page, ['Subcuentas', 'Actividad', 'Menú', 'Tú'], 'Subcuentas')
+    captura(page, 'barra-liquida-agencia.png')
+    agency.close()
+    print('PASS Agencia móvil')
+
+    desktop = browser.new_context(storage_state=session, viewport={'width': 1366, 'height': 850}, service_workers='block')
+    page = desktop.new_page()
+    abrir(page, '/centro')
+    expect(page.locator('#tb')).to_be_visible()
+    expect(page.locator('#tabbar')).to_be_hidden()
+    desktop.close()
+    browser.close()
+    print('PASS escritorio conserva su cabecera')

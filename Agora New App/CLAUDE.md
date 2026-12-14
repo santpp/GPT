@@ -1,3 +1,5 @@
+- **2.47.4 · Barra móvil.** Navegación flotante de vidrio con CSS nativo, indicador deslizante y accesos existentes de subcuenta y Agencia. Mantener el espacio inferior reservado en pantallas y avisos. Prueba reproducible con `tests/navegacion-vidrio.py`.
+
 - **2.47.3 · Correo de la ficha al emitir un contrato.** Con el flujo de firma activo, si la ficha vinculada tiene el correo vacío, se completa en la cuenta con el del firmante. Requiere permiso de editar Contactos, alcance sobre la ficha y que el correo esté libre. Dentro del turno de la cuenta se releen los datos y se comprueba que la ficha actualizada sea la única coincidencia antes de disparar. La comprobación ocurre antes del envío por correo.
 
 - **2.47.2 · Validación del flujo de firma.** Si la búsqueda exacta por correo no confirma una ficha única, se consulta la ficha vinculada por su ID para explicar el motivo. El detalle distingue correo vacío, correo distinto, fichas duplicadas, ficha no disponible y búsqueda sin confirmación. Solo se dispara el flujo con una ficha inequívoca y autorizada.

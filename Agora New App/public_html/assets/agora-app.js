@@ -686,17 +686,21 @@ function topbar() {
   const nombreTab = {bandeja: 'Conversaciones', ventas: 'Ventas'};
   const agency = esSuperAdmin() && (AGENCY_CONTEXT || path().startsWith('/agencia'));
   const tabs = agency ? [
-    `<a href="${href('/agencia')}"${['agencia', 'agencyAccount'].includes(R.view) ? ' aria-current="page"' : ''}>${icon('users')}Subcuentas</a>`,
-    `<a href="${href('/agencia/actividad')}"${R.view === 'agencyActivity' ? ' aria-current="page"' : ''}>${icon('shield')}Actividad</a>`,
-  ] : [`<a href="${href(homePath())}"${cur(homeMod())}>${icon('inicio')}Inicio</a>`,
+    `<a href="${href('/agencia')}"${['agencia', 'agencyAccount'].includes(R.view) ? ' aria-current="page"' : ''}>${icon('users')}<span class="tab-label">Subcuentas</span></a>`,
+    `<a href="${href('/agencia/actividad')}"${R.view === 'agencyActivity' ? ' aria-current="page"' : ''}>${icon('shield')}<span class="tab-label">Actividad</span></a>`,
+  ] : [`<a href="${href(homePath())}"${cur(homeMod())}>${icon('inicio')}<span class="tab-label">Inicio</span></a>`,
     ...['bandeja', 'ventas'].filter(k => MODS[k] && moduleAllowed(k)).map(k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
-      return `<a href="${href(MODS[k].path)}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}${nombreTab[k]}${n ? `<b class="tab-n" aria-label="${n} ${k === 'bandeja' ? 'mensajes sin leer' : 'pendientes'}">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
-  const more = `<button type="button" data-open-modules aria-haspopup="dialog" aria-expanded="${!!window.AgoraMenuInicio?.abiertoDesde('[data-open-modules]')}" aria-controls="mi-panel">${icon('menu')}${agency ? 'Menú' : 'Más'}</button>`;
+      return `<a href="${href(MODS[k].path)}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}<span class="tab-label">${nombreTab[k]}</span>${n ? `<b class="tab-n" aria-label="${n} ${k === 'bandeja' ? 'mensajes sin leer' : 'pendientes'}">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
+  const more = `<button type="button" data-open-modules aria-haspopup="dialog" aria-expanded="${!!window.AgoraMenuInicio?.abiertoDesde('[data-open-modules]')}" aria-controls="mi-panel">${icon('menu')}<span class="tab-label">${agency ? 'Menú' : 'Más'}</span></button>`;
   if (agency) tabs.push(more);
-  tabs.push(`<a data-nav-profile aria-label="Tú" href="${href('/perfil')}"${R.view === 'perfil' ? ' aria-current="page"' : ''}>${personalAvatar()}Tú</a>`);
+  tabs.push(`<a data-nav-profile aria-label="Tú" href="${href('/perfil')}"${R.view === 'perfil' ? ' aria-current="page"' : ''}>${personalAvatar()}<span class="tab-label">Tú</span></a>`);
   if (!agency) tabs.push(more);
-  $('#tabbar').style.setProperty('--tabs', tabs.length);
-  $('#tabbar').innerHTML = tabs.join('');
+  const tabbar = $('#tabbar');
+  tabbar.style.setProperty('--tabs', tabs.length);
+  tabbar.innerHTML = tabs.join('');
+  const activeTab = [...tabbar.children].findIndex(tab => tab.getAttribute('aria-current') === 'page');
+  tabbar.toggleAttribute('data-has-active', activeTab >= 0);
+  if (activeTab >= 0) tabbar.style.setProperty('--tab-active', activeTab);
   $('#navigation-context')?.remove();
   sideNav();
   const abiertas = [
@@ -2756,7 +2760,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.47.3').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.47.4').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

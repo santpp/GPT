@@ -1,3 +1,5 @@
+- **ERP 2.47.4 · Navegación móvil.** Barra flotante de vidrio en claro y oscuro, con indicador animado y verificación en anchos de 320 y 390 px.
+
 - **ERP 2.47.3 · Automatización de firma.** Completa el correo vacío en la ficha vinculada si el usuario puede editarla y la cuenta confirma que el correo está disponible.
 
 - **ERP 2.47.2 · Automatización de firma.** El detalle del convenio explica por qué se omitió el disparo cuando el correo o la ficha requieren revisión.

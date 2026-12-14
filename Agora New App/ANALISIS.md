@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.47.4.** La barra conserva su contenedor entre rutas. El índice de la pestaña con `aria-current` mueve la cápsula por CSS, incluso cuando varía el número de accesos según el rol.
+
 **2.47.3.** La edición de correo de la ficha ocurre antes de contactar al disparador o usar el envío por correo.
 
 **2.47.2.** La validación del destinatario de la automatización distingue las causas de omisión mediante una lectura de la ficha vinculada.

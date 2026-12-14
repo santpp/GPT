@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.47.4 · Barra móvil flotante.** El menú inferior usa vidrio translúcido e indicador deslizante en claro y oscuro, en subcuentas y Agencia.
+
 - **2.47.3 · Enlace de firma.** Ágora puede completar el correo principal vacío de la ficha vinculada antes del envío automático. El detalle del convenio confirma el cambio.
 
 - **2.47.2 · Enlace de firma.** El convenio muestra qué dato de la ficha impidió solicitar la automatización.

@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.47.4 · Barra móvil flotante (usuario).** El vidrio se aplica a la barra inferior de subcuenta y Agencia. Los SVG, etiquetas, permisos y destinos existentes se reutilizan.
+
 - **2.47.3 · Correo del firmante (usuario).** Si la ficha vinculada tiene el correo principal vacío, Ágora lo guarda y confirma la coincidencia única antes de enviar el enlace al flujo. Se conservan los correos que ya están guardados en la ficha.
 
 - **2.47.1 · Mapeo del flujo de firma (usuario, 14 dic).** Agencia puede enviar una muestra ficticia al disparador de su subcuenta antes de publicar. La muestra usa los mismos campos que la emisión real y se envía por una acción separada de guardar la automatización.
