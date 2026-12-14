@@ -37,11 +37,27 @@ La guía para la agencia (pasos 1 a 4 de arriba) va en el manual y en `INSTALAR-
 
 ## Flujo del enlace de firma
 
-1. Crea un flujo de la subcuenta con el disparador **Inbound Webhook**. La cuenta debe tener disponible este disparador. Guarda su dirección y configura el mapeo con datos ficticios antes de publicar.
-2. En **Buscar contacto**, mapea `correo` al correo de la ficha. Continúa por la rama que encontró el contacto. Usa `enlace` como variable del mensaje. Si vas a usar WhatsApp fuera de la ventana de conversación, configura una plantilla aprobada.
-3. Publica el flujo. En Ágora, abre **Agencia → Subcuentas → Administrar → Módulos → Automatización de firma**. Selecciona ese flujo y pega la dirección de su propio disparador.
-4. Prueba con un contacto de prueba vinculado al documento y con el mismo correo que el firmante. En Contratos, «La automatización recibió el enlace» confirma el disparo. Comprueba el mensaje en Conversaciones o en el historial del flujo.
+1. En GHL, abre **ASOCIM → Automations → Workflows**. En el flujo en borrador, agrega **Inbound Webhook** y copia la dirección del disparador.
+2. En Ágora, abre **Agencia → Subcuentas → ASOCIM → Administrar → Módulos → Automatización de firma**. Pega la dirección y pulsa **Enviar muestra para mapeo**. Puedes hacerlo con el selector en «Desactivado». La muestra lleva un correo ficticio y un enlace de ejemplo.
+3. Vuelve al disparador en GHL. En **Mapping Reference**, elige la solicitud más reciente y guarda el disparador. En **Find Contact**, usa el campo **correo** del webhook para buscar el contacto. Continúa por la rama que encontró el contacto e inserta **enlace** en el mensaje. Para WhatsApp fuera de la ventana de conversación, configura una plantilla aprobada.
+4. Publica el flujo y vuelve a Ágora. Elígelo en el selector, pega la dirección del mismo disparador y guarda la automatización.
+5. Prueba el envío con un contacto de prueba vinculado al documento y con el mismo correo que el firmante. En Contratos, «La automatización recibió el enlace» confirma el disparo. Comprueba el mensaje en Conversaciones o en el historial del flujo.
 
-Para el mapeo inicial puedes usar `{"correo":"prueba@example.test","enlace":"https://example.test/firmar"}` como muestra en el flujo sin publicar. La solicitud de Ágora contiene `correo`, `enlace`, `contactoId`, `eventoId`, `contratoId`, `version`, `tipo` y `vence`. El valor de `eventoId` identifica una emisión. Cada reenvío explícito con un enlace nuevo genera otro evento e invalida el enlace anterior.
+Si todavía usas una versión sin el botón de muestra, envía un POST JSON al disparador **del borrador** con este cuerpo en tu cliente HTTP.
+
+```json
+{
+  "eventoId": "muestra-firma-01",
+  "contratoId": "contrato-de-muestra",
+  "version": 1,
+  "tipo": "convenio",
+  "contactoId": "contacto-de-muestra",
+  "correo": "muestra-firma@example.invalid",
+  "enlace": "https://example.invalid/firmar",
+  "vence": "2026-12-21 12:00:00"
+}
+```
+
+El valor de `eventoId` identifica una emisión. Cada reenvío explícito con un enlace nuevo genera otro evento e invalida el enlace anterior.
 
 [Configuración del disparador entrante](https://help.gohighlevel.com/support/solutions/articles/48001237383-how-to-use-the-inbound-webhook-workflow-premium-trigger)

@@ -64,6 +64,9 @@ with sync_playwright() as pw:
         request(account, 'agency/accounts/modulos', {'id': tenant, 'apagados': [m for m in settings['apagados'] if m != 'convenios'],
                 'plantilla': {'id': 'asocim', 'datos': {}}}, 'PUT')
         request(executive, f'{RUTA}?id={tenant}', status=403)
+        request(executive, RUTA, config('', ENDPOINT + 'firma-pruebas-0001'), status=403)
+        sample_url = ENDPOINT + 'muestra-firma-pruebas'
+        request(account, RUTA, config('', sample_url.replace(LOC, 'otra-cuenta')), status=422)
         request(account, RUTA, config('wf-borrador', ENDPOINT + 'firma-pruebas-0001'), 'PUT', status=422)
         request(account, RUTA, config('wf-bienvenida', ENDPOINT.replace(LOC, 'otra-cuenta') + 'firma-pruebas-0001'), 'PUT', status=422)
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
@@ -80,6 +83,14 @@ with sync_playwright() as pw:
             expect(form.locator('[name=flujo]')).to_be_visible()
             assert form.locator('option[value=wf-borrador]').count() == 0
             if width == 390:
+                sent = len(deliveries())
+                form.locator('[name=disparador]').fill(sample_url)
+                form.get_by_role('button', name='Enviar muestra para mapeo').click()
+                expect(form.locator('[data-muestra-estado]')).to_contain_text('Muestra aceptada')
+                sample = deliveries()[-1]
+                assert len(deliveries()) == sent + 1 and sample['correo'] == 'muestra-firma@example.invalid'
+                assert sample['enlace'] == 'https://example.invalid/firmar' and sample['eventoId'].startswith('muestra-')
+                assert request(account, f'{RUTA}?id={tenant}')['flujo'] is None
                 form.locator('[name=flujo]').select_option('wf-bienvenida')
                 form.locator('[name=disparador]').fill(ENDPOINT + 'firma-pruebas-0001')
                 with page.expect_response(lambda r: r.request.method == 'PUT' and '/api/' + RUTA in r.url) as reply:
@@ -92,6 +103,7 @@ with sync_playwright() as pw:
             ctx.close()
         browser.close()
         saved = request(account, f'{RUTA}?id={tenant}')
+        request(account, RUTA, config('', ENDPOINT + 'rechazo-pruebas-0001'), status=424)
         assert saved['flujo'] == 'wf-bienvenida' and 'disparador' not in saved and 'cifrado' not in saved
         assert 'firma-pruebas-0001' not in sql(f"SELECT data FROM agora_settings WHERE tenant_id={tenant} AND setting_key='contratos.flujoFirma';")
 

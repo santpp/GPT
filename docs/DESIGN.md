@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.46.58 (13 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.47.1 (14 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -13,6 +13,10 @@ Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vi
 - El cliente **nunca** ve el nombre de la plataforma de origen (ni marcas, endpoints, alcances o tokens). Se dice «la cuenta», «la subcuenta».
 
 ## 2. Mapa de archivos
+
+En el ERP, las pantallas se editan en `Agora New App/fuente/app/`. `orden.json` carga los ocho tramos del núcleo primero, luego los módulos y al final `arranque.js`. Ejecuta `python3 tools/unir-app.py` para regenerar `public_html/assets/agora-app.js`. El paquete comprueba que coincida con la fuente. `public_html/assets/agora-modulos.js` contiene las pantallas empaquetadas de origen Mobile como Conversaciones y Contactos. Los estilos del ERP viven en `public_html/assets/`, con `agora-new.css` como capa del ERP y `entrada.css` para el inicio de sesión.
+
+### Referencia de Ágora Mobile (1.10.39)
 
 | Qué | Dónde | Notas |
 |---|---|---|
@@ -148,7 +152,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 
 - En móvil, Inicio, Conversaciones, Ventas, Tú y Más forman la barra inferior de la subcuenta. Ventas abre su submódulo y Más abre el menú de módulos, incluido Oportunidades. Las herramientas de Agencia conservan sus propios accesos.
 - La cabecera muestra Ágora Digital App. En móvil, la campana y Atenea quedan separadas por 16 px. Atenea abre un menú con el agente, el manual y los tutoriales. En móvil, el perfil se abre desde Tú abajo. En escritorio, Tú aparece como acceso de texto.
-- El perfil Tú muestra foto redonda, nombre y grupos de accesos para Contactos, Ajustes, ayuda y seguridad. La edición y la apariencia reutilizan los controles existentes.
+- El menú «Tú» muestra una tarjeta con foto o iniciales, nombre y correo, y agrupa Cuenta, Preferencias, Accesos, Soporte y Estado del espacio. El tema y la opción de fijar el menú lateral están en Preferencias.
 
 ### Conversaciones
 
@@ -175,11 +179,15 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 **Menú Inicio (2.45.0, adoptado de la versión del colega; reemplaza al menú de módulos .wm-* de 2.41.0).** Botón `#b-start` («Inicio», ícono `inicio`: cuadro de radio 4 dividido) a la derecha de la marca; en el teléfono, «Menú» (ícono `menu`, tres líneas) en la barra de abajo. Panel `#mi-panel` bajo el botón (`menu-inicio.js` / `menu-inicio.css`), ancho hasta 760 px, radio 16, sombra suave; en el teléfono ocupa el ancho con 8 px de margen.
 - Arriba, el buscador en píldora (`#mi-q`): filtra por nombre, descripción y grupo; Enter abre el primero; flecha abajo pasa a la lista; Esc cierra.
 - Cuerpo en recuadros (`.mi-box`): **Anclado** (cuadrícula de íconos con su nombre; «Editar anclados» para quitar, ordenar o anclar; se guarda por persona en `menu-anclado:<contexto>`), **Recientes** (dos columnas) y **Todo** (una caja por grupo con línea superior de 3 px de su color, el total de submódulos y «Ver los N»; se despliega al tocarla).
-- **Comunicación interna** es una caja más con solo «Próximamente» (`.mi-prox`), sin enlaces.
+- **Comunicación interna** muestra «Próximamente» mientras esté apagada en esa subcuenta. Una vez activada se abre desde Inicio o desde Mensajes en la cabecera.
 - Al pie, la persona (avatar, nombre, rol y subcuenta) y botones en píldora: «Volver a la agencia» (dueños con subcuenta abierta) y «Cerrar sesión» (rojo).
 - **Ubicación (2.45.0):** texto plano a la derecha del botón: grupo (gris, enlace a su pantalla) / módulo (negro). El grupo no se muestra si se llama igual que el módulo; en el Inicio no hay ubicación. A 420 px o menos se oculta.
 - **Inicio de agencia (2.46.0, del colega):** sin riel lateral, marco de 1400 px, tarjetas sin «Entrar», chips de estado con punto, «Descargar informe»; las conexiones (API de agencia y correo) en Centro de mando → «Conexiones de la agencia».
-- **Barra de arriba (2.45.0):** marca · Inicio · ubicación · periodo · Historial · Notificaciones · Ayuda · Atenea · cuenta. **Atenea siempre está (2.45.1):** con su nombre hasta 900 px y solo su cara debajo (teléfono incluido). **Comunicación interna (2.45.1):** también como tarjeta `.mod-tile-prox` en el Inicio de la subcuenta (ícono, nombre y «Próximamente»; sin «Entrar» ni enlace). **Íconos de las tarjetas de módulos (2.45.1, del colega):** cuadro de 32 px, radio 9, sin sombra ni giro, glifo de 16 px. El tema claro u oscuro ya no está aquí (Usuario → Apariencia).
+- **Cabecera (2.47.0).** «Buscar · Ctrl F» aparece en escritorio. Ctrl F o ⌘ F abre el buscador de Ágora. Al pulsarlo de nuevo, se cierra y se permite la búsqueda del navegador. «Mensajes» muestra el contador de Comunicación interna cuando el módulo está activo. La campana sigue mostrando los avisos generales.
+- **Centro de mando de la subcuenta (2.47.0).** La portada vino lleva el isotipo, el resumen del día y la hora en vivo. Las tarjetas muestran el nombre, la descripción y el número de submódulos. Una novedad lleva su indicador durante 30 días o hasta que se abra.
+- **Comunicación interna en móvil (2.47.0).** El chat abierto ocupa el espacio entre las barras y mantiene el compositor a la vista con el teclado. El pie de la aplicación queda oculto en la conversación. La hora y el estado de edición van al lado del mensaje. Las acciones de edición y borrado están en «⋯».
+- **Entrada (2.47.0).** La tarjeta «Hola de nuevo» conserva correo, clave y acceso biométrico cuando está activo. «Continuar con Google» aparece cuando se configura su cliente. Los enlaces legales llevan a páginas públicas en construcción.
+- **Agencia (2.47.0).** La cuadrícula ajusta cuántas tarjetas de subcuenta caben por fila. La guía de bienvenida permite marcar «No volver a mostrar».
 
 **Cifras y tarjetas (2.45.0, del colega).** Cifra de tarjeta: 28 px (24 en el teléfono), peso 700, interlineado 1,1, tracking −0,015 em, números tabulares; rótulo 13 px peso 650; contexto 12 px gris. Cuadrícula: máximo 3 por fila (4 tarjetas = 2 + 2; la última fila se reparte el ancho), una sola caja con borde de 1 px, línea de 4 px arriba y abajo en azul profundo (`--ag-2`) y separaciones internas de 1 px; en el teléfono, una columna.
 
@@ -204,7 +212,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 
 ## 4 quater. Agora New App (ERP) · Contratos y PDF
 
-- **Automatización de firma.** En Agencia → Subcuentas → Administrar → Módulos, «Automatización de firma» abre un formulario con los flujos publicados de la subcuenta y un campo privado para la dirección del disparador. El detalle del documento indica si el correo salió y si la automatización recibió el enlace.
+- **Automatización de firma.** En Agencia → Subcuentas → Administrar → Módulos, «Automatización de firma» abre un formulario con los flujos publicados de la subcuenta y un campo privado para la dirección del disparador. El detalle del documento indica si el correo salió y si la automatización recibió el enlace. «Enviar muestra para mapeo» está junto al campo de dirección y deja el resultado visible dentro de la ventana.
 
 - **Desde Venta ganada.** La ficha se puede renombrar con la casilla de Cliente. «Observación para el convenio» indica que el texto aparecerá en el PDF de ASOCIM y queda visible para revisarlo al preparar el convenio.
 

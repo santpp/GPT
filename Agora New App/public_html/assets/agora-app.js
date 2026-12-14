@@ -2756,7 +2756,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.47.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.47.1').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -12017,29 +12017,47 @@ async function agenciaFlujoFirma(a) {
   const m = openModal(modalHead('Automatización de firma', esc(a.nombre || a.name))
     + '<p data-flujo-estado role="status">Cargando flujos de la subcuenta…</p>');
   const estado = m.querySelector('[data-flujo-estado]');
-  let data;
+  let data = {flujos: []}, errorFlujos = '';
   try { data = await agoraApi(ruta + '?id=' + encodeURIComponent(a.id)); }
-  catch (e) { estado.textContent = e.message; return; }
+  catch (e) { errorFlujos = e.message || 'No se pudo leer la lista de flujos.'; }
   estado.outerHTML = `<form class="form" data-flujo-firma>
     <label class="fld">Flujo de firma<select name="flujo"><option value="">Desactivado</option>
     ${data.flujos.map(f => `<option value="${esc(f.id)}" ${f.id === data.flujo ? 'selected' : ''}>${esc(f.nombre)}</option>`).join('')}</select></label>
+    ${errorFlujos ? `<p class="fld-err" role="status">${esc(errorFlujos)} Aún puedes enviar una muestra.</p>` : ''}
     ${data.flujo && !data.flujos.some(f => f.id === data.flujo) ? `<p class="bx-help">${esc(data.nombre)} ya no aparece entre los flujos publicados.</p>` : ''}
     <label class="fld" data-flujo-url>Dirección del disparador entrante
       <input name="disparador" type="password" maxlength="350" autocomplete="off" placeholder="Pega la dirección del flujo elegido">
-      <small class="hint">Usa el disparador del mismo flujo. Mapea «correo» para encontrar al contacto y «enlace» en el mensaje.</small>
+      <small class="hint">Si estás preparando el flujo, pega la dirección de su borrador y envía una muestra para mapear «correo» y «enlace».</small>
     </label>
+    <div><button class="btn btn-sm" type="button" data-flujo-muestra disabled>Enviar muestra para mapeo</button>
+    <p class="hint" data-muestra-estado role="status"></p></div>
     <p class="fld-err" role="alert"></p>
     <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Guardar automatización</button></div>
   </form>`;
   const form = m.querySelector('form'), flujo = form.elements.flujo, disparador = form.elements.disparador;
+  const muestra = form.querySelector('[data-flujo-muestra]'), aviso = form.querySelector('[data-muestra-estado]');
+  const guardar = form.querySelector('[type=submit]');
+  let enviando = false;
   const sync = () => {
-    form.querySelector('[data-flujo-url]').hidden = !flujo.value;
     disparador.required = !!flujo.value && flujo.value !== data.flujo;
-    disparador.placeholder = flujo.value && flujo.value === data.flujo ? 'Dirección guardada. Pega otra para cambiarla.' : 'Pega la dirección del flujo elegido';
+    disparador.placeholder = flujo.value && flujo.value === data.flujo ? 'Dirección guardada. Pega otra para cambiarla.' : 'Pega la dirección del disparador';
+    muestra.disabled = enviando || !disparador.value.trim();
+    guardar.disabled = enviando || !!errorFlujos;
   };
-  flujo.onchange = sync; sync();
+  flujo.onchange = sync;
+  disparador.oninput = () => { aviso.textContent = ''; sync(); }; sync();
+  muestra.onclick = async () => {
+    enviando = true; disparador.disabled = true; sync();
+    aviso.textContent = 'Enviando muestra…';
+    try {
+      await agoraApi(ruta, {method: 'POST', body: {id: a.id, disparador: disparador.value.trim()}});
+      aviso.textContent = 'Muestra aceptada. Vuelve al disparador y busca la solicitud más reciente para mapearla.';
+    } catch (e) { aviso.textContent = e.message; }
+    finally { enviando = false; disparador.disabled = false; sync(); }
+  };
   form.onsubmit = async ev => {
     ev.preventDefault();
+    if (errorFlujos || enviando) return;
     const b = form.querySelector('[type=submit]'), err = form.querySelector('.fld-err');
     err.textContent = ''; busy(b, true, 'Guardando…');
     try {

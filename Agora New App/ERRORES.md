@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.47.1 · Migración 030 y firma.** El separador SQL ya no interpreta el punto y coma de un comentario como fin de sentencia. La comprobación de salud informa de fallos de migración. El disparador de firma recibe una muestra ficticia desde el formulario de Agencia.
+
 - **2.47.0 · Sin errores nuevos.** Detalles vistos al probar: el inicio con Google no validaba la firma en las pruebas locales porque el cliente HTTP del ERP solo acepta https (en desarrollo se lee la lista de llaves con `file_get_contents`); en el menú «Tú», «Fijar menú lateral» heredaba un centrado de su estilo anterior.
 
 - **2.46.63 · Sin errores nuevos.** Módulo nuevo. Detalle visto al probar: los botones «Editar» y «Eliminar» de cada mensaje se escondían para quien no tiene «Editar» o «Eliminar» del módulo (el vigilante de permisos los juzga por su texto); el chat queda fuera de ese vigilante (`data-pm-no`) porque el servidor decide.

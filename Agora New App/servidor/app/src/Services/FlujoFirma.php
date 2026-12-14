@@ -63,6 +63,30 @@ final class FlujoFirma {
   return ['flujo'=>$config['flujo']??null,'nombre'=>$config['nombre']??null];
  }
 
+ /** Envía la estructura del evento al editor del flujo con valores ficticios. */
+ public function enviarMuestra(int $tenant,array $body):array{
+  $url=Http::text($body,'disparador',350);
+  $connection=MotorMobile::conexion($this->db,$this->auth->config,$tenant);
+  $ruta=self::ruta($url,(string)$connection['location_id']);
+  if($ruta===null)Http::fail('Usa la dirección del disparador entrante de esta subcuenta.',422);
+  $this->auth->rate('flujo-firma-muestra:'.$tenant,5,60);
+  $resultado=$this->enviar($ruta,self::evento(
+   'muestra-'.bin2hex(random_bytes(8)),'contrato-de-muestra',1,'convenio','contacto-de-muestra',
+   'muestra-firma@example.invalid','https://example.invalid/firmar',gmdate('Y-m-d H:i:s',time()+7*86400)
+  ));
+  if($resultado['estado']!=='aceptado')Http::fail($resultado['estado']==='rechazado'
+   ?'El disparador rechazó la muestra. Abre el disparador en el editor, copia su dirección y vuelve a intentar.'
+   :'No pudimos confirmar la muestra. Busca una solicitud nueva en el disparador antes de repetir.',424);
+  $this->auth->tenant=$tenant;
+  $this->auth->audit('agencia.flujo_firma_muestra','agencia',(string)$tenant);
+  return ['ok'=>true];
+ }
+
+ private static function evento(string $evento,string $contrato,int $version,string $tipo,string $contacto,string $correo,string $enlace,string $vence):array{
+  return ['eventoId'=>$evento,'contratoId'=>$contrato,'version'=>$version,'tipo'=>$tipo,'contactoId'=>$contacto,
+   'correo'=>$correo,'enlace'=>$enlace,'vence'=>$vence];
+ }
+
  public function solicitar(int $tenant,array $contrato,string $enlace,string $vence,string $evento,string $tipo):?array{
   $cfg=$this->configurado($tenant);
   if(!$cfg)return null;
@@ -92,12 +116,15 @@ final class FlujoFirma {
    }
   }catch(\Throwable){return ['estado'=>'omitido','motivo'=>'No se pudo confirmar la conexión o la ficha para el flujo de firma.'];}
 
+  return $this->enviar($ruta,self::evento($evento,$contrato['uid'],$contrato['contractVersion'],$tipo,$id,$cliente['correo'],$enlace,$vence));
+ }
+
+ private function enviar(string $ruta,array $evento):array{
   $base=self::HOST;
   $fake=getenv('AGORA_GHL_FAKE');
   if(getenv('APP_ENV')==='development'&&preg_match('~^http://127\.0\.0\.1:\d+$~D',(string)$fake))$base=$fake;
   try{
-   $json=json_encode(['eventoId'=>$evento,'contratoId'=>$contrato['uid'],'version'=>$contrato['contractVersion'],
-    'tipo'=>$tipo,'contactoId'=>$id,'correo'=>$cliente['correo'],'enlace'=>$enlace,'vence'=>$vence],JSON_THROW_ON_ERROR);
+   $json=json_encode($evento,JSON_THROW_ON_ERROR);
    $ch=curl_init($base.$ruta);
    curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$json,CURLOPT_HTTPHEADER=>['Content-Type: application/json'],
     CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>8,

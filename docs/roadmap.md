@@ -1,3 +1,5 @@
+- **ERP 2.47.1 · Migración y automatización (14 dic).** Corrige la instalación de la bitácora y añade un envío de muestra para mapear el disparador de firma.
+
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.
 
 - **ERP 2.47.0 · Lo del colega, parte 1 (14 dic).** Entrada nueva con Google, Buscar con Ctrl F, Mensajes en la barra, Centro de mando, Inicio de agencia y menú «Tú». Páginas legales «En construcción» (plan de textos en `Agora New App/PLAN-LEGALES.md`). Sigue: 2.48.0 Buzón de comunicados y Agenda interna; 2.49.0 estilos del colega.
@@ -124,15 +126,11 @@
 
 0. **ERP · fixes pendientes de la revisión del 18 nov:** ver `Agora New App/FIXES-PENDIENTES.txt` (registro de agencia con texto técnico, pausa por oportunidad borrada, descargas sin auditoría, aviso que tapa la barra en el teléfono, menú de Agencia en el teléfono y menores).
 
-1. **Lo más urgente · ERP: separar `agora-app.js` en archivos (refactorización por etapas).** Hoy son 9.675 líneas en un solo bloque, sin importaciones.
-   - **Etapa 1 · separar sin cambiar nada:** una herramienta divide el archivo por módulos (más uno común y uno de estado) y escribe las importaciones; un archivo router los carga en el mismo orden de hoy. Se verifica con revisión automática (nada sin importar, nada sobrante), comparación antes/después de todas las pantallas (debe ser idéntica) y todas las pruebas sin errores.
-   - **Etapa 2 · carga por módulo:** cada módulo se descarga al abrirlo y un error queda dentro de su módulo.
-   - **Etapa 3 · limpiar las capas:** cada pantalla con sus ajustes en un solo lugar.
-   - Más adelante: el ERP usa los archivos separados de las pantallas de Mobile en lugar de la copia empaquetada `agora-modulos.js`.
+1. **ERP · refactorización de la interfaz.** La fuente por módulo y los ocho tramos del núcleo quedaron completados entre 2.46.56 y 2.46.60. Los cambios se hacen en `fuente/app/` y se regeneran con `tools/unir-app.py`. El paso a importaciones y carga aislada por módulo queda en pausa mientras haya dependencias circulares.
 2. **ERP · widgets editables (mediano plazo, decisión del usuario: «tan personalizable o más que la cuenta»):** cada tarjeta como cifra o gráfico; diccionario de métricas (una sola definición por cifra); ruta de cálculo en el servidor con fuentes, operaciones y agrupaciones en lista cerrada; editor «Agregar widget»; fórmulas entre widgets, datos escritos a mano y plantillas por rubro. Después de la Etapa 1.
 3. **ERP · menú principal, puntos 4 y 5** (cuatro cifras por fila y separación con la barra superior): cuando el usuario los explique.
 4. **Ágora Mobile: soporte terminado el 2 de diciembre de 2026** (gracias del usuario por la ayuda con eso). nueva.agoradigital.app abre el ERP; Mobile no entra en la refactorización ni recibe cambios.
-5. **ERP · limpieza UI (después de la refactorización, decisión del usuario 2 dic 2026):** quitar el «AI slop» de la revisión del 2 dic. Detalle en `Agora New App/FIXES-PENDIENTES.txt` § Limpieza UI.
+5. **ERP · limpieza UI.** La primera pasada se hizo en 2.46.61. Los pendientes están en `Agora New App/FIXES-PENDIENTES.txt` § Limpieza UI.
 6. **ERP · futuro lejano: inventario** (pasó de Mobile al ERP el 2 dic 2026).
 7. **ERP · en espera: agenda de citas.**
 

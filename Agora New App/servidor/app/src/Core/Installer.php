@@ -15,8 +15,9 @@ final class Installer {
   if(!(int)$db->one("SELECT GET_LOCK('agora_migration',10) ok")['ok'])Http::fail('Hay otra instalación en curso.',409);
   try{$db->pdo->exec("CREATE TABLE IF NOT EXISTS agora_schema (version VARCHAR(50) PRIMARY KEY,checksum CHAR(64) NOT NULL,applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");$done=[];
    foreach(glob(dirname(__DIR__,2).'/database/migrations/*.sql') as $f){$name=basename($f);$sql=file_get_contents($f);$sha=hash('sha256',$sql);$r=$db->one('SELECT checksum FROM agora_schema WHERE version=?',[$name]);if($r){if(!hash_equals($r['checksum'],$sha))Http::fail('La migración aplicada cambió: '.$name,409);continue;}
-    // Migrations contain simple DDL, no procedures or data values with semicolons.
-    foreach(explode(';',$sql) as $statement)if(trim($statement)!=='')$db->pdo->exec($statement);
+    // Las migraciones contienen DDL simple. Quita los comentarios de línea antes de separar las sentencias.
+    $ddl=preg_replace('/^[ \t]*--(?=[ \t\r\n]|$)[^\r\n]*/m','',$sql);
+    foreach(explode(';',$ddl) as $statement)if(trim($statement)!=='')$db->pdo->exec($statement);
     $db->run('INSERT INTO agora_schema(version,checksum) VALUES(?,?)',[$name,$sha]);$done[]=$name;
    }
    // 2.11.0 · Facturación: los disparadores que protegen lo emitido (no caben en el DDL simple de las migraciones).
