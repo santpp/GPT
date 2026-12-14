@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     abrir(page, '/bandeja')
     tabbar = page.locator('#tabbar')
     expect(tabbar.get_by_role('link')).to_have_count(4)
-    for index, name in enumerate(['Inicio', 'Conversaciones', 'Ventas', 'Tú']):
+    for index, name in enumerate(['Conversaciones', 'Ventas', 'Inicio', 'Tú']):  # 2.48.0 · Inicio en el centro
         expect(tabbar.get_by_role('link').nth(index)).to_have_accessible_name(re.compile('^' + name))
     expect(page.locator('#tb .brand small')).to_be_visible()
     expect(page.locator('#b-ayuda')).to_have_count(0)
@@ -117,6 +117,7 @@ with sync_playwright() as pw:
     expect(page.get_by_role('button', name='Editar datos personales')).to_be_visible()
     captura(page, 'tu-movil.png')
     page.get_by_role('button', name='Opciones', exact=True).click()
+    page.locator('[data-cu-tema]').click()  # 2.47.0 · el menú «Tú» despliega el tema desde su fila
     expect(page.get_by_role('radiogroup', name='Tema')).to_be_visible()
 
     desktop = browser.new_context(viewport={'width': 1366, 'height': 900}, service_workers='block', reduced_motion='reduce')

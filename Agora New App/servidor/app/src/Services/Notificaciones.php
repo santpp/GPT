@@ -64,6 +64,7 @@ final class Notificaciones {
    if($config!==null){try{$leads+=self::leads($db,$config,$t);}catch(\Throwable $e){error_log('Agora notificaciones leads: '.get_class($e));}}
    try{$hechos+=self::mensajes($db,$config,$t);}catch(\Throwable $e){error_log('Agora notificaciones mensajes: '.get_class($e));}
   }
+  try{\Agora\Controllers\Agenda::recordatorios($db);}catch(\Throwable $e){error_log('Agora agenda recordatorios: '.get_class($e));} // 2.48.0
   try{$tareas=self::tareasDelDia($db);}catch(\Throwable $e){error_log('Agora notificaciones tareas: '.get_class($e));}
   try{if(random_int(1,30)===1){$db->run('DELETE FROM agora_notifications WHERE created_at<UTC_TIMESTAMP()-INTERVAL 60 DAY');$db->run('DELETE FROM agora_notif_conversaciones WHERE updated_at<UTC_TIMESTAMP()-INTERVAL 30 DAY');}}catch(\Throwable){}
   return ['mensajes'=>$hechos,'leads'=>$leads,'tareas'=>$tareas];

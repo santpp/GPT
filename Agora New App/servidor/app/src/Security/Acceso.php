@@ -25,7 +25,7 @@ final class Acceso {
 
  public function google(array $b):array{
   $this->a->rate('google-ip:'.Auth::ipCliente(),40,900);
-  $aud=$this->clienteId();if($aud==='')Http::fail('El acceso con Google todavía no está activo. Entra con tu correo y clave.',501);
+  $aud=$this->clienteId();if($aud==='')Http::fail('El acceso con Google todavía no está activo. Entra con tu correo y clave.',409); // 2.48.0: 409 y no 501 (un 5xx es un error nuestro, no una opción apagada)
   $tok=$b['token']??'';if(!is_string($tok)||strlen($tok)>8192||substr_count($tok,'.')!==2)Http::fail('La respuesta de Google no es válida.',401);
   $c=$this->verificar($tok,$aud);
   $correo=strtolower(trim((string)($c['email']??'')));$ok=$c['email_verified']??false;

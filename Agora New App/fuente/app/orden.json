@@ -17,5 +17,6 @@
  "gestion.js",
  "costos.js",
  "comunicacion.js",
+ "interno.js",
  "arranque.js"
 ]

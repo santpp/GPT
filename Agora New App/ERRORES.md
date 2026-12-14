@@ -1,5 +1,9 @@
 # Agora New App · lista de errores
 
+- **2.48.0 · Entrada con Google sin configurar.** Respondía con un error del servidor (501) en vez de un aviso normal; ahora es 409 con el mismo texto. La prueba de cobertura de errores lo detectó.
+
+- **2.48.0 · Pruebas al día.** `navegacion-chat.py` abría el tema del menú «Tú» como antes de 2.47.0; ahora lo despliega desde su fila.
+
 - **2.47.3 · Automatización de firma.** Una ficha vinculada con correo vacío ya puede recibir el enlace por el flujo después de guardar y verificar el correo del firmante.
 
 - **2.47.2 · Automatización de firma.** Se reemplaza el aviso genérico de correo por el motivo de la omisión. El correo del convenio conserva su estado por separado.

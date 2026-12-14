@@ -23,12 +23,15 @@ final class Modulos {
   'convenios'=>['crear','editar','eliminar','descargar'],'conConvenio'=>['descargar'],'registro'=>['descargar'],'auditoria'=>['descargar'],
   'configuracion'=>['editar'],'usuarios'=>['crear','editar','eliminar'],'conexiones'=>['editar'],'personalizar'=>['editar'],'migracion'=>['crear','descargar'],
   'comunicacion'=>['crear','editar','eliminar'],
+  'buzon'=>['crear','eliminar'],'agenda'=>['crear','editar','eliminar'], // 2.48.0
  ];
  /**
   * Ruta => [módulos, acción]. Acción null = según el método (GET ver, POST crear, PUT/PATCH editar, DELETE eliminar).
   * Una lectura que usan varios módulos solo se niega si la persona no ve NINGUNO de ellos; una escritura la decide el primero (su dueño). Una ruta que termina en «/» vale para lo que cuelga de ella.
   */
  private const RUTAS=[
+  // 2.48.0 · Buzón y Agenda: basta con ver el módulo; cada controlador decide crear y retirar o cancelar (lo propio siempre se puede retirar o cancelar).
+  'workspace/buzon'=>[['buzon'],'ver'],'workspace/buzon/leido'=>[['buzon'],'ver'],'workspace/agenda'=>[['agenda'],'ver'],'workspace/agenda/respuesta'=>[['agenda'],'ver'],
   'workspace/chat/'=>[['comunicacion'],null],'workspace/chat/mensajes'=>[['comunicacion'],'crear'],'workspace/chat/leido'=>[['comunicacion'],'ver'],'workspace/chat/revision'=>[['comunicacion'],'ver'],'workspace/chat/revisiones'=>[['comunicacion'],'ver'], // 2.46.63
   'workspace/inbox'=>[['bandeja'],'ver'],'workspace/messages'=>[['bandeja'],'ver'],'workspace/automatizaciones'=>[['bandeja'],'ver'],'workspace/conversation'=>[['bandeja'],'ver'],'workspace/read'=>[['bandeja'],'ver'],
   'workspace/pulse'=>[['bandeja'],'ver'],'workspace/templates'=>[['bandeja'],'ver'],'workspace/send'=>[['bandeja'],'crear'],'workspace/assign'=>[['bandeja'],'editar'],
@@ -91,6 +94,9 @@ final class Modulos {
   'personalizar'=>['ver'=>self::A,'editar'=>self::A],'migracion'=>['ver'=>self::A,'crear'=>self::A,'descargar'=>self::A],
   // 2.46.63 · Comunicación interna: todos leen y escriben; crear canales Admin y Supervisor; archivarlos Admin.
   'comunicacion'=>['ver'=>self::TODOS,'crear'=>self::TODOS,'editar'=>self::AS,'eliminar'=>self::A],
+  // 2.48.0 · Buzón: todos leen; publica Admin y Supervisor; retirar lo ajeno, Admin. Agenda: todos ven las suyas; crean todos menos Consulta y Visor; cambiar o cancelar lo ajeno, Admin y Supervisor / Admin.
+  'buzon'=>['ver'=>self::TODOS,'crear'=>self::AS,'eliminar'=>self::A],
+  'agenda'=>['ver'=>self::TODOS,'crear'=>['ADMIN','SUPERVISOR','EJECUTIVO','REMITENTE','USUARIO'],'editar'=>self::AS,'eliminar'=>self::A],
  ];
  /** Permisos de función de antes (Auth::POLICY) → de qué módulo y acción salen ahora. */
  public const CLAVES=[
@@ -116,7 +122,7 @@ final class Modulos {
  /** 2.35.0 · Contratos, por ahora, solo para ASOCIM (decisión del usuario): una subcuenta sin elección tiene Contratos apagado. */
  public const APAGADOS_POR_DEFECTO=['convenios','conConvenio','registro'];
  /** 2.46.63 · Módulos nuevos que nacen apagados en TODAS las subcuentas, también en las que ya guardaron su lista: se encienden en Agencia → Módulos. */
- public const OPCIONALES=['comunicacion'];
+ public const OPCIONALES=['comunicacion','buzon','agenda'];
  private static array $agencia=[];
  /** 2.35.0 · Módulos que los dueños apagaron para la subcuenta (interruptor de Agencia). Aplican a todos, dueños incluidos. */
  public static function deAgencia(DB $db,int $t):array{

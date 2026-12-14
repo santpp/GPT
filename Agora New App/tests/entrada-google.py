@@ -62,7 +62,7 @@ try:
         st, j, _ = llamar('login/opciones')
         ok(st == 200 and j.get('google') is None, 'sin google_client_id, Google está apagado', j)
         st, j, _ = llamar('login/google', {'token': token('admin.asocim@agora.test')})
-        ok(st == 501, 'sin configurar, entrar con Google responde 501', (st, j))
+        ok(st == 409, 'sin configurar, entrar con Google responde 409 (no un error del servidor)', (st, j))
         br = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])
         pg = br.new_page(viewport={'width': 1280, 'height': 800}); pg.goto(B + '/entrar'); pg.wait_for_timeout(1500)
         ok(pg.locator('.lg-otros').is_hidden() and pg.locator('#lg-mail').is_visible(), 'pantalla: sin Google ni biometría no aparece «o continúa con»')

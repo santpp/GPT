@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.47.4'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.48.0'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -122,6 +122,8 @@ final class Api {
   // Every tenant endpoint must carry a per-tab workspace identifier, including reads.
   if(preg_match('~^contratos/[a-f0-9]{24}/pdf/(previa|enviado|firmado|administrativo)$~D',$p)&&$m==='GET'&&!isset($_SERVER['HTTP_X_WORKSPACE_ID']))$_SERVER['HTTP_X_WORKSPACE_ID']=(string)($_GET['workspace']??'');
   $this->a->workspace(in_array($p,['workspace/branding','admin/maintenance'],true));
+  if($p==='workspace/buzon'||$p==='workspace/buzon/leido')return (new Buzon($this->db,$this->a))->route($p,$m,$b); // 2.48.0 · Buzón de comunicados
+  if($p==='workspace/agenda'||$p==='workspace/agenda/respuesta')return (new Agenda($this->db,$this->a))->route($p,$m,$b); // 2.48.0 · Agenda del equipo
   if(str_starts_with($p,'workspace/chat/'))return (new Comunicacion($this->db,$this->a))->route($p,$m,$b); // 2.46.63 · Comunicación interna (permisos: Modulos::exigir)
   $permission='datos.consultar';
   if($p==='workspace/preferencias')$permission='datos.consultar';

@@ -1,6 +1,6 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
 "use strict";
-/* GENERADO por tools/unir-app.py desde fuente/app/ (nucleo-base.js, nucleo-barra.js, nucleo-sesion.js, nucleo-resumen.js, nucleo-comercial.js, nucleo-puente.js, nucleo-venta-ganada.js, nucleo-tablas.js, agencia.js, contratos.js, personas.js, tablero.js, ventas.js, estudio.js, descargas.js, gestion.js, costos.js, comunicacion.js, arranque.js). No se edita aquí: se edita la fuente y se vuelve a unir. */
+/* GENERADO por tools/unir-app.py desde fuente/app/ (nucleo-base.js, nucleo-barra.js, nucleo-sesion.js, nucleo-resumen.js, nucleo-comercial.js, nucleo-puente.js, nucleo-venta-ganada.js, nucleo-tablas.js, agencia.js, contratos.js, personas.js, tablero.js, ventas.js, estudio.js, descargas.js, gestion.js, costos.js, comunicacion.js, interno.js, arranque.js). No se edita aquí: se edita la fuente y se vuelve a unir. */
 (() => {
 /* =====================================================================================
    Agora Digital App
@@ -23,6 +23,9 @@ const IC = {"home": "<path d=\"M3 11l9-7 9 7\"/><path d=\"M5 10v10h14V10\"/>", "
 /* 2.45.0 · Íconos de la barra superior del colega (pedido del usuario): Inicio (botón del menú), Menú (teléfono) y Comunicación interna. */
 IC.inicio = '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 10h18M10 10v11"/>';
 IC.menu = '<path d="M4 7h16M4 12h16M4 17h16"/>';
+IC.megafono = '<path d="M3.5 10v4h3l7 4.5v-13l-7 4.5z"/><path d="M17 9a4 4 0 0 1 0 6"/><path d="M19.5 6.5a7.5 7.5 0 0 1 0 11"/>'; // 2.48.0 · Buzón (del colega)
+IC.buzon = '<path d="M3.5 13.5l2.6-7.2A2 2 0 0 1 8 5h8a2 2 0 0 1 1.9 1.3l2.6 7.2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 13.5h5l1.5 2.5h4l1.5-2.5h5"/>';
+IC.agenda = '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/>'; // 2.48.0 · Agenda
 IC.msj = '<path d="M4 16.5V6.5A2.5 2.5 0 0 1 6.5 4h9A2.5 2.5 0 0 1 18 6.5v5a2.5 2.5 0 0 1-2.5 2.5H8z"/><path d="M8 18a2.5 2.5 0 0 0 2.5 2H17l3 2.5V11.5A2.5 2.5 0 0 0 18 9"/>';
 const LOGO = "<svg width=\"62\" height=\"26\" role=\"img\" aria-label=\"Ágora\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1427.98 591.9\">\n  \n  <g>\n    <path fill=\"var(--iso,#AD103C)\" d=\"M267.09,0C128.79,0,16.67,111.74,16.67,249.59v92.72c0,137.84,112.12,249.59,250.42,249.59s250.42-111.74,250.42-249.59v-92.72c0-68.92-28.02-131.32-73.34-176.49C398.84,27.93,336.24,0,267.09,0ZM472.38,341.81c0,113.01-91.91,204.61-205.29,204.61S61.8,454.82,61.8,341.81v-91.73c0-112.99,91.91-204.61,205.29-204.61,56.69,0,108.01,22.91,145.17,59.94,37.14,37.02,60.12,88.18,60.12,144.67v91.73Z\"/>\n    <polygon fill=\"var(--iso,#AD103C)\" points=\"107.44 363.83 212.07 363.83 138.08 437.58 170.34 469.73 244.33 395.99 244.33 500.28 289.96 500.28 289.96 395.99 363.95 469.73 396.21 437.58 322.22 363.83 426.85 363.83 426.85 318.36 107.44 318.36 107.44 363.83\"/>\n    <polygon fill=\"var(--iso,#AD103C)\" points=\"396.21 153.66 363.95 121.5 289.96 195.24 289.96 90.96 244.33 90.96 244.33 195.24 170.34 121.5 138.08 153.66 212.07 227.4 107.44 227.4 107.44 272.87 426.85 272.87 426.85 227.4 322.22 227.4 396.21 153.66\"/>\n  </g>\n  <g>\n    <path d=\"M664.69,136.33l-56.12,319.9h45.51l11.5-74.1h66.92l12.58,74.1h46.01l-60.17-319.9h-66.23ZM671.37,344.82l26.18-168.63,28.62,168.63h-54.8Z\"/>\n    <polygon points=\"770.87 45.84 719.8 45.84 678.34 112.79 717.27 112.79 770.87 45.84\"/>\n    <path d=\"M905.84,247c-1.47-4.64-3.74-8.38-6.88-11.17-5.9-5.24-13.76-7.86-23.59-7.86h-17.69c-15.07,0-26.21,3.69-33.42,11.06-7.21,7.37-10.81,18.27-10.81,32.68v137.83c0,14.42,3.6,25.31,10.81,32.68,7.2,7.37,18.34,11.06,33.42,11.06h17.69c9.83,0,17.69-2.62,23.59-7.86,3.14-2.78,5.41-6.53,6.88-11.17v40.65c0,5.57-.98,9.34-2.95,11.3-1.97,1.97-5.9,2.95-11.8,2.95h-69.29v34.89h82.07c16.05,0,27.76-3.69,35.14-11.06,7.37-7.37,11.06-18.11,11.06-32.19v-252.83h-44.23v19.03ZM901.91,413.47c-2.63,2.63-6.72,3.93-12.29,3.93h-17.2c-5.9,0-9.83-.98-11.8-2.95-1.97-1.96-2.95-5.73-2.95-11.3v-125.06c0-5.9.98-9.75,2.95-11.55,1.97-1.8,5.9-2.7,11.8-2.7h17.2c5.57,0,9.66,1.31,12.29,3.93,2.62,2.63,3.93,7.05,3.93,13.27v119.16c0,6.23-1.31,10.65-3.93,13.27Z\"/>\n    <path d=\"M1089.45,227.97h-52.59c-15.72,0-27.2,3.69-34.4,11.06-7.21,7.37-10.81,18.27-10.81,32.68v141.27c0,14.09,3.6,24.82,10.81,32.19,7.2,7.37,18.67,11.06,34.4,11.06h52.59c16.05,0,27.68-3.69,34.89-11.06,7.2-7.37,10.81-18.1,10.81-32.19v-141.27c0-14.41-3.61-25.31-10.81-32.68-7.21-7.37-18.84-11.06-34.89-11.06ZM1091.42,377.6v29c0,5.9-.91,9.83-2.71,11.8-1.8,1.97-5.82,2.95-12.04,2.95h-27.03c-5.57,0-9.34-.98-11.3-2.95-1.97-1.97-2.95-5.9-2.95-11.8v-128.99c0-6.22.98-10.24,2.95-12.04,1.97-1.8,5.73-2.7,11.3-2.7h27.03c6.22,0,10.24.91,12.04,2.7,1.8,1.8,2.71,5.82,2.71,12.04v99.99Z\"/>\n    <path d=\"M1238.04,233.87c-6.07,4.26-10.65,9.75-13.76,16.46-1.1,2.37-1.99,4.75-2.7,7.14v-29.5h-44.23v228.26h44.23v-154.05c0-24.24,10.32-36.37,30.96-36.37h17.69v-38.33h-9.83c-8.85,0-16.3,2.14-22.36,6.39Z\"/>\n    <path d=\"M1383.75,227.97v19.03c-1.47-4.64-3.74-8.38-6.88-11.17-5.9-5.24-13.76-7.86-23.59-7.86h-17.69c-15.07,0-26.21,3.69-33.42,11.06-7.21,7.37-10.81,18.27-10.81,32.68v141.27c0,14.09,3.6,24.82,10.81,32.19,7.2,7.37,18.34,11.06,33.42,11.06h17.69c9.83,0,17.69-2.62,23.59-7.86,3.14-2.79,5.41-6.53,6.88-11.17v19.03h44.23v-228.26h-44.23ZM1379.82,416.67c-2.63,2.46-6.72,3.69-12.29,3.69h-17.2c-5.9,0-9.83-.98-11.8-2.95-1.97-1.97-2.95-5.73-2.95-11.3v-128c0-5.9.98-9.75,2.95-11.55,1.97-1.8,5.9-2.7,11.8-2.7h17.2c5.57,0,9.66,1.31,12.29,3.93,2.62,2.63,3.93,7.05,3.93,13.27v122.11c0,6.56-1.31,11.06-3.93,13.51Z\"/>\n  </g>\n</svg>";
 const $ = s => document.querySelector(s);
@@ -142,11 +145,12 @@ const GRUPOS = {
   gestion: {name: 'Gestión y resultados', slug: 'gestion', icon: 'stocks', c: 'var(--cat-gestion)', desc: 'Equipo, publicidad, costos, tendencias y calidad de los datos.'},
   contratos: {name: 'Contratos', slug: 'contratos', icon: 'invoice', c: 'var(--cat-contratos)', desc: 'Convenios, alumnos con convenio y su registro.'},
   // 2.46.63 · Comunicación interna: el chat del equipo. Nace apagada; la agencia la enciende por subcuenta.
-  interno: {name: 'Comunicación interna', slug: 'comunicacion', icon: 'msj', c: 'var(--mod-azul)', desc: 'Canales y mensajes directos del equipo de la subcuenta.'},
+  interno: {name: 'Comunicación interna', slug: 'comunicacion', icon: 'msj', c: 'var(--mod-azul)', desc: 'Mensajes del equipo, comunicados de la administración y agenda de reuniones.'},
   administracion: {name: 'Administración', slug: 'administracion', icon: 'gear', c: 'var(--cat-admin)', desc: 'Auditoría, configuración, usuarios, ajustes y ayuda.'},
 };
 /* 2.46.63 · Mensajes del equipo sin leer (lo actualiza comunicacion.js); el menú lo muestra como contador. */
 let CHAT_SIN_LEER = 0;
+let BUZON_SIN_LEER = 0; // 2.48.0 · comunicados sin leer (interno.js)
 const MODS = {
   centro: {g: 'general', fijo: true, view: 'centro', name: 'Inicio', icon: 'home', path: '/centro', c: 'var(--brand)', desc: 'Todos los módulos de tu subcuenta.', ok: () => !!ME || agoraReady()},
   inicio: {g: 'ingresos', view: 'tc_resumen', name: 'Gestión Comercial', icon: 'trend', path: '/inicio', c: 'var(--brand)', periodo: true,
@@ -195,6 +199,11 @@ const MODS = {
     desc: 'El manual de uso del sistema.', ok: () => agoraReady() || !!ME},
   comunicacion: {g: 'interno', view: 'comunicacion', name: 'Mensajes del equipo', icon: 'msj', path: '/comunicacion', c: 'var(--mod-azul)',
     desc: 'Canales y mensajes directos entre las personas de la subcuenta.', ok: () => !!ME || agoraReady(), n: () => CHAT_SIN_LEER || null},
+  // 2.48.0 · Buzón de comunicados y Agenda interna (interno.js). Nacen apagados; la agencia los enciende por subcuenta.
+  buzon: {g: 'interno', view: 'buzon', name: 'Buzón de comunicados', icon: 'megafono', path: '/buzon', c: 'var(--mod-azul)',
+    desc: 'Avisos de la administración para todo el equipo o algunos roles.', ok: () => !!ME || agoraReady(), n: () => BUZON_SIN_LEER || null},
+  agenda: {g: 'interno', view: 'agenda', name: 'Agenda del equipo', icon: 'agenda', path: '/agenda', c: 'var(--mod-azul)',
+    desc: 'Reuniones internas con invitados, respuesta y aviso antes de empezar.', ok: () => !!ME || agoraReady()},
 };
 /** Los módulos a los que llega quien entró, en el orden de los grupos. */
 const ALL = () => Object.keys(GRUPOS).flatMap(g => Object.keys(MODS).filter(k => MODS[k].g === g && !MODS[k].dentro && (esSuperAdmin() || !moduloOculto(k)) && moduleAllowed(k)));
@@ -249,6 +258,10 @@ function route() {
   if (m) return {view: MODS.contactos.view, mod: 'contactos', contact: m[1]};
   m = p.match(/^\/comunicacion\/(\d{1,15})$/); // 2.46.63 · el aviso de un mensaje del equipo abre su canal
   if (m) return {view: 'comunicacion', mod: 'comunicacion', canal: Number(m[1])};
+  m = p.match(/^\/buzon\/(\d{1,15})$/); // 2.48.0 · el aviso de un comunicado lo abre
+  if (m) return {view: 'buzon', mod: 'buzon', comunicado: Number(m[1])};
+  m = p.match(/^\/agenda\/(\d{1,15})$/); // 2.48.0 · el aviso de una reunión la abre
+  if (m) return {view: 'agenda', mod: 'agenda', reunion: Number(m[1])};
   m = p.match(/^\/conversations\/([A-Za-z0-9_-]{1,80})$/);
   if (m) return {view: 'ag_inbox', mod: 'bandeja', conversation: m[1]};
   m = p.match(/^\/modulos\/([a-z-]{2,30})$/);
@@ -652,12 +665,16 @@ const ATHENA_IMG = 'data:image/webp;base64,UklGRvAXAABXRUJQVlA4WAoAAAAQAAAAfwAAf
 const athenaAvatar = (cls = '') => `<img class="ath-av ${cls}" src="${ATHENA_IMG}" alt="" width="28" height="28">`;
 
 /* 2.47.0 · Íconos del colega en la barra: Mensajes del equipo (con su contador) cuando la subcuenta tiene Comunicación interna.
-   El Buzón de comunicados se suma aquí cuando exista (2.48.0). */
+   2.48.0: también el Buzón de comunicados. */
 function internoBotones() {
-  if (!ME || esSuperAdmin() && !ESPACIO || !moduleAllowed('comunicacion')) return '';
-  const n = CHAT_SIN_LEER;
-  return `<a class="tb-ic tb-int" id="b-msj" href="${href('/comunicacion')}" ${R?.view === 'comunicacion' ? 'aria-current="page"' : ''} title="Mensajes del equipo" aria-label="Mensajes del equipo${n ? `, ${n} sin leer` : ''}">${icon('msj')}<span class="notif-n" ${n ? '' : 'hidden'}>${n > 99 ? '99+' : n || ''}</span></a>`;
+  if (!ME || esSuperAdmin() && !ESPACIO) return '';
+  const n = CHAT_SIN_LEER, b = BUZON_SIN_LEER;
+  return (moduleAllowed('comunicacion') ? `<a class="tb-ic tb-int" id="b-msj" href="${href('/comunicacion')}" ${R?.view === 'comunicacion' ? 'aria-current="page"' : ''} title="Mensajes del equipo" aria-label="Mensajes del equipo${n ? `, ${n} sin leer` : ''}">${icon('msj')}<span class="notif-n" ${n ? '' : 'hidden'}>${n > 99 ? '99+' : n || ''}</span></a>` : '')
+    // 2.48.0 · Buzón de comunicados con su contador (comunicados sin leer, de la campana).
+    + (moduleAllowed('buzon') ? `<a class="tb-ic tb-int" id="b-buzon" href="${href('/buzon')}" ${R?.view === 'buzon' ? 'aria-current="page"' : ''} title="Buzón de comunicados" aria-label="Buzón de comunicados${b ? `, ${b} sin leer` : ''}">${icon('buzon')}<span class="notif-n" data-buzon-n ${b ? '' : 'hidden'}>${b > 99 ? '99+' : b || ''}</span></a>` : '');
 }
+/* 2.48.0 · El grupo «Comunicación interna» deja de ser «Próximamente» en cuanto la subcuenta tiene uno de sus módulos. */
+const internoActivo = () => ['comunicacion', 'buzon', 'agenda'].some(k => MODS[k] && moduleAllowed(k));
 function rightCluster() {
   /* 2.45.0 · El tema (claro u oscuro) vive solo en el menú de Usuario → Apariencia; «Inicio» ya es el botón de la izquierda. */
   const bloqueada = ESPACIO?.bloqueado === true;
@@ -685,16 +702,18 @@ function topbar() {
   const cur = k => R?.mod === k ? ' aria-current="page"' : '';
   const nombreTab = {bandeja: 'Conversaciones', ventas: 'Ventas'};
   const agency = esSuperAdmin() && (AGENCY_CONTEXT || path().startsWith('/agencia'));
+  const more = `<button type="button" data-open-modules aria-haspopup="dialog" aria-expanded="${!!window.AgoraMenuInicio?.abiertoDesde('[data-open-modules]')}" aria-controls="mi-panel">${icon('menu')}<span class="tab-label">${agency ? 'Menú' : 'Más'}</span></button>`;
+  const tu = `<a data-nav-profile aria-label="Tú" href="${href('/perfil')}"${R.view === 'perfil' ? ' aria-current="page"' : ''}>${personalAvatar()}<span class="tab-label">Tú</span></a>`;
+  const modTab = k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
+    return `<a href="${href(MODS[k].path)}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}<span class="tab-label">${nombreTab[k]}</span>${n ? `<b class="tab-n" aria-label="${n} ${k === 'bandeja' ? 'mensajes sin leer' : 'pendientes'}">${n > 99 ? '99+' : n}</b>` : ''}</a>`; };
+  /* 2.48.0 · Orden del usuario en la subcuenta: Conversaciones y Ventas a la izquierda, Inicio en el centro, Tú y Más a la derecha.
+     Si falta un módulo por permisos, su hueco queda vacío para que Inicio siga en el centro. */
   const tabs = agency ? [
     `<a href="${href('/agencia')}"${['agencia', 'agencyAccount'].includes(R.view) ? ' aria-current="page"' : ''}>${icon('users')}<span class="tab-label">Subcuentas</span></a>`,
     `<a href="${href('/agencia/actividad')}"${R.view === 'agencyActivity' ? ' aria-current="page"' : ''}>${icon('shield')}<span class="tab-label">Actividad</span></a>`,
-  ] : [`<a href="${href(homePath())}"${cur(homeMod())}>${icon('inicio')}<span class="tab-label">Inicio</span></a>`,
-    ...['bandeja', 'ventas'].filter(k => MODS[k] && moduleAllowed(k)).map(k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
-      return `<a href="${href(MODS[k].path)}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}<span class="tab-label">${nombreTab[k]}</span>${n ? `<b class="tab-n" aria-label="${n} ${k === 'bandeja' ? 'mensajes sin leer' : 'pendientes'}">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
-  const more = `<button type="button" data-open-modules aria-haspopup="dialog" aria-expanded="${!!window.AgoraMenuInicio?.abiertoDesde('[data-open-modules]')}" aria-controls="mi-panel">${icon('menu')}<span class="tab-label">${agency ? 'Menú' : 'Más'}</span></button>`;
-  if (agency) tabs.push(more);
-  tabs.push(`<a data-nav-profile aria-label="Tú" href="${href('/perfil')}"${R.view === 'perfil' ? ' aria-current="page"' : ''}>${personalAvatar()}<span class="tab-label">Tú</span></a>`);
-  if (!agency) tabs.push(more);
+    more, tu,
+  ] : [...['bandeja', 'ventas'].map(k => MODS[k] && moduleAllowed(k) ? modTab(k) : '<span class="tab-hueco" aria-hidden="true"></span>'),
+    `<a href="${href(homePath())}"${cur(homeMod())} class="tab-inicio">${icon('inicio')}<span class="tab-label">Inicio</span></a>`, tu, more];
   const tabbar = $('#tabbar');
   tabbar.style.setProperty('--tabs', tabs.length);
   tabbar.innerHTML = tabs.join('');
@@ -740,7 +759,7 @@ function sideNav() {
         <span class="mdm-ic" style="--c:${GRUPOS[g].c}">${icon(GRUPOS[g].icon)}</span><span class="acc-t">${esc(GRUPOS[g].name)}</span>${badge ? `<b class="nav-b" aria-label="${int(badge)} pendientes">${int(badge)}</b>` : ''}</a><button type="button" class="acc-tg" id="acc-b-${g}" aria-expanded="${open}" aria-controls="acc-p-${g}" data-acc="${g}" aria-label="${open ? 'Plegar' : 'Desplegar'} ${esc(GRUPOS[g].name)} (${ids.length} submódulos)"><span class="acc-n" aria-hidden="true">${ids.length}</span><span class="acc-chev" aria-hidden="true">${icon('chev')}</span></button></h2>
       <div class="acc-p" id="acc-p-${g}" role="region" aria-labelledby="acc-b-${g}" ${open ? '' : 'inert'}><div class="acc-in">${ids.map(item).join('')}</div></div>
     </section>`;
-  }).join('')}${moduleAllowed('comunicacion') ? '' : `<section class="acc-g acc-prox"><h2 class="acc-h"><span class="acc-b"><span class="mdm-ic" style="--c:var(--mod-azul)">${icon('msj')}</span><span class="acc-t">Comunicación interna<small>Próximamente</small></span></span></h2></section>`}</nav>`;
+  }).join('')}${internoActivo() ? '' : `<section class="acc-g acc-prox"><h2 class="acc-h"><span class="acc-b"><span class="mdm-ic" style="--c:var(--mod-azul)">${icon('msj')}</span><span class="acc-t">Comunicación interna<small>Próximamente</small></span></span></h2></section>`}</nav>`;
   side.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
     const g = b.dataset.acc, abrir = SIDE_ABIERTO !== g;
     SIDE_ABIERTO = abrir ? g : '';
@@ -854,7 +873,7 @@ function relojHoyTexto(d = new Date()) {
 }
 setInterval(() => { const t = document.querySelector('[data-reloj-hoy]'); if (!t || document.hidden) return; const d = new Date(); t.textContent = relojHoyTexto(d); t.setAttribute('datetime', d.toISOString()); }, 1000);
 /* 2.47.0 · Insignia «Nuevo» (del colega) en las etiquetas de los submódulos recién llegados: 30 días o hasta que la persona lo abre. */
-const NOVEDADES = {comunicacion: '2026-12-14'};
+const NOVEDADES = {comunicacion: '2026-12-14', buzon: '2026-12-14', agenda: '2026-12-14'};
 const esNuevo = id => { const t0 = Date.parse((NOVEDADES[id] || '') + 'T00:00:00'); return isFinite(t0) && Date.now() - t0 < 30 * 864e5 && !store.get('agora.nuevo.visto', {})?.[id]; };
 function nuevoVisto(id) { if (!NOVEDADES[id]) return; const v = store.get('agora.nuevo.visto', {}) || {}; if (v[id]) return; v[id] = Date.now(); store.set('agora.nuevo.visto', v); }
 V.centro = {
@@ -866,7 +885,7 @@ V.centro = {
     /* 2.47.0 · Centro de mando del colega (pedido del usuario: «todo de esta sección»): portada vino con el isotipo, «CENTRO DE MANDO»
        y «Resumen del día» con la fecha y la hora (cada segundo). Sin el saludo ni «N módulos · N herramientas». */
     const content = `<div class="operations-home home-v2 home-cm-v"><header class="operations-heading home-portada-h">${portadaInicio(account)}<h2 class="operations-eyebrow home-cm"><span></span>Centro de mando</h2><p class="operations-lede home-hoy"><strong>Resumen del día:</strong><span class="home-hoy-f">${icon('clock')}<time data-reloj-hoy datetime="${new Date().toISOString()}">${relojHoyTexto()}</time></span></p></header>${tableroInicioHtml()}${launcherRecent()}
-      <section class="operations-group" aria-labelledby="group-modulos"><h2 id="group-modulos">Módulos<span>${grupos.length}</span></h2><div class="mod-tiles">${grupos.map(([g, x], i) => moduloTile(g, x, i)).join('')}${moduleAllowed('comunicacion') ? '' : moduloProximo(grupos.length)}</div></section></div>`;
+      <section class="operations-group" aria-labelledby="group-modulos"><h2 id="group-modulos">Módulos<span>${grupos.length}</span></h2><div class="mod-tiles">${grupos.map(([g, x], i) => moduloTile(g, x, i)).join('')}${internoActivo() ? '' : moduloProximo(grupos.length)}</div></section></div>`;
     return launcherFrame('centro', content);
   }
 };
@@ -1034,6 +1053,7 @@ async function notifCargar() {
       try { CHAT_SIN_LEER = (await agoraApi('workspace/chat/canales')).sinLeer || 0; } catch {}
       msjBadge();
     }
+    if (moduleAllowed('buzon') && R?.view !== 'buzon') internoContar(); // 2.48.0
   } catch {} finally { NOTIF.enCurso = false; }
 }
 function msjBadge() {
@@ -2760,7 +2780,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.47.4').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.48.0').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -4097,7 +4117,7 @@ window.AgoraHost = {
     return {contexto: 'subcuenta', persona, inicio: homeId ? MODS.centro.path : homePath(), espacio: ws?.name?.() || '', volverAgencia: esSuperAdmin(),
       recientes: vistos,
       categorias: [...(homeId ? [{id: 'general', name: 'General', icon: 'home', c: 'var(--brand)', items: [{...md('centro'), name: 'Inicio de la subcuenta'}]}] : []),
-        ...gruposMenu().map(([g, ids]) => ({id: g, name: GRUPOS[g].name, icon: GRUPOS[g].icon, c: GRUPOS[g].c, desc: GRUPOS[g].desc, path: '/modulos/' + GRUPOS[g].slug, items: ids.map(md)})), ...(moduleAllowed('comunicacion') ? [] : [interno])]};
+        ...gruposMenu().map(([g, ids]) => ({id: g, name: GRUPOS[g].name, icon: GRUPOS[g].icon, c: GRUPOS[g].c, desc: GRUPOS[g].desc, path: '/modulos/' + GRUPOS[g].slug, items: ids.map(md)})), ...(internoActivo() ? [] : [interno])]};
   },
   ir: p => go(p), abrirSubcuenta: id => abrirCuentaAgencia(id), volverAgencia: () => volverAgencia(), salir: () => salir(), ruta: () => path(), store,
   zona: () => { try { return dashZona('&'); } catch { return ''; } }, moneda: () => ESPACIO?.moneda || 'USD', puedeEditar: () => ['MASTER', 'SUPERADMIN', 'ADMIN', 'SUPERVISOR'].includes(AGORA_ME?.rol || ME?.rol || ''),
@@ -6730,10 +6750,10 @@ const MOD_ACCIONES = {comercial: ['descargar'], inicio: ['descargar'], bandeja: 
   costos: ['editar', 'descargar'], tendencias: ['descargar'], calidad: ['descargar'], facturas: ['crear', 'editar', 'eliminar', 'descargar'],
   libroVentas: ['descargar'], datosFiscales: ['editar', 'eliminar'], tasasBcv: ['editar'], convenios: ['crear', 'editar', 'eliminar', 'descargar'],
   conConvenio: ['descargar'], registro: ['descargar'], auditoria: ['descargar'], configuracion: ['editar'], usuarios: ['crear', 'editar', 'eliminar'],
-  conexiones: ['editar'], personalizar: ['editar'], migracion: ['crear', 'descargar'], comunicacion: ['crear', 'editar', 'eliminar']};
+  conexiones: ['editar'], personalizar: ['editar'], migracion: ['crear', 'descargar'], comunicacion: ['crear', 'editar', 'eliminar'], buzon: ['crear', 'eliminar'], agenda: ['crear', 'editar', 'eliminar']};
 const ACC_NOMBRE = {crear: 'Crear', editar: 'Editar', eliminar: 'Eliminar', descargar: 'Descargar'};
 /* Rótulos más claros donde la acción tiene un nombre propio. */
-const ACC_ROTULO = {bandeja: {crear: 'Responder', editar: 'Reasignar'}, facturas: {eliminar: 'Anular'}, facturacion: {editar: 'Marcar cobros'}, usuarios: {crear: 'Invitar'}, comunicacion: {crear: 'Escribir', editar: 'Crear canales', eliminar: 'Archivar canales'}};
+const ACC_ROTULO = {bandeja: {crear: 'Responder', editar: 'Reasignar'}, facturas: {eliminar: 'Anular'}, facturacion: {editar: 'Marcar cobros'}, usuarios: {crear: 'Invitar'}, buzon: {crear: 'Publicar', eliminar: 'Retirar de otros'}, agenda: {crear: 'Crear reuniones', editar: 'Cambiar las de otros', eliminar: 'Cancelar las de otros'}, comunicacion: {crear: 'Escribir', editar: 'Crear canales', eliminar: 'Archivar canales'}};
 /* Qué permiso del rol hace falta para entrar al módulo o para la acción (si el rol no lo tiene, no se puede ni encender). */
 const MOD_ROL = {bandeja: 'datos.consultar', contactos: 'datos.consultar', oportunidades: 'datos.consultar', tareas: 'datos.consultar', comercial: 'datos.consultar',
   convenios: 'datos.consultar', conConvenio: 'datos.consultar', usuarios: 'usuarios.administrar', conexiones: 'ajustes.editar', auditoria: 'auditoria.ver', registro: 'auditoria.ver'};
@@ -12932,7 +12952,283 @@ V.comunicacion = {
     clearInterval(CHAT.timer); CHAT.timer = setInterval(chatTick, CHAT_PAUSA);
   },
 };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && R?.view === 'comunicacion') { chatTick(); chatLeer(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && R?.view === 'comunicacion') { chatTick(); chatLeer(); } });/* =====================================================================================
+   2.48.0 · Buzón de comunicados y Agenda interna (grupo «Comunicación interna», pedido del usuario).
+   -------------------------------------------------------------------------------------
+   Buzón: la administración o supervisión publica comunicados para todo el equipo o algunos roles;
+   cada quien los ve en Recibidos y quien publica ve cuántos lo leyeron (Enviados).
+   Agenda: reuniones del equipo de la subcuenta, con invitados, respuesta y aviso 15 min antes.
+   Servidor: Controllers/Buzon.php (workspace/buzon*) y Controllers/Agenda.php (workspace/agenda*).
+   Nacen apagados: la agencia los enciende por subcuenta (Agencia → Subcuenta → Módulos).
+   ===================================================================================== */
+const VIENDO_COMO = () => !!(AGORA_ME?.viendoComo || ME?.viendoComo);
+const BUZON = {datos: null, pestana: 'recibidos'};
+const BZ_ROLES = {ADMIN: 'Administración', SUPERVISOR: 'Supervisión', EJECUTIVO: 'Ejecutivos', REMITENTE: 'Remitentes', CONSULTA: 'Consulta', USUARIO: 'Usuarios', VISOR: 'Visores'};
+const bzFecha = iso => { try { const d = new Date(iso); return chatCuando(iso) + (d.toDateString() === new Date().toDateString() ? '' : ' · ' + chatHora(iso)); } catch { return ''; } };
+const bzPara = p => p === 'todos' ? 'Todo el equipo' : (p || []).map(r => BZ_ROLES[r] || r).join(', ');
+
+async function bzCargar() {
+  const d = await agoraApi('workspace/buzon');
+  BUZON.datos = d; BUZON_SIN_LEER = d.sinLeer || 0;
+  if (!d.puedePublicar && !d.enviados.length) BUZON.pestana = 'recibidos';
+}
+function bzItem(c, enviado) {
+  const nuevo = !enviado && !c.leido;
+  return `<li><button type="button" class="bz-it ${nuevo ? 'is-nuevo' : ''} ${c.importancia === 'alta' ? 'is-alta' : ''}" data-bz="${c.id}" data-bz-env="${enviado ? 1 : 0}">
+    <span class="bz-ic" aria-hidden="true">${icon('megafono')}</span>
+    <span class="bz-tx"><span class="bz-t">${nuevo ? '<span class="bz-punto" aria-label="Sin leer"></span>' : ''}${esc(c.titulo)}${c.importancia === 'alta' ? ' <span class="sc sc-warn">Importante</span>' : ''}</span>
+      <span class="bz-ex">${esc(String(c.cuerpo).replace(/\s+/g, ' ').slice(0, 160))}</span>
+      <span class="bz-meta">${enviado ? `Para ${esc(bzPara(c.para))} · Leído por ${c.leidos} de ${c.destinatarios}` : esc(c.autor)}</span></span>
+    <span class="bz-f">${esc(chatCuando(c.fecha))}</span></button></li>`;
+}
+function bzLista() {
+  const d = BUZON.datos, env = BUZON.pestana === 'enviados', l = env ? d.enviados : d.recibidos;
+  if (!l.length) return `<div class="panel bz-vacio"><span class="bz-vacio-ic" aria-hidden="true">${icon(env ? 'megafono' : 'buzon')}</span>
+    <h2>${env ? 'Aún no publicas comunicados' : 'Tu buzón está al día'}</h2>
+    <p>${env ? 'Lo que publiques aparece aquí con cuántas personas lo leyeron.' : 'Cuando la administración publique un comunicado para ti, llegará aquí y a la campana.'}</p>
+    ${d.puedePublicar ? '<button class="btn btn-cta" type="button" data-bz-nuevo>Nuevo comunicado</button>' : ''}</div>`;
+  return `<ul class="bz-lista" role="list">${l.map(c => bzItem(c, env)).join('')}</ul>`;
+}
+function bzVer(id, enviado) {
+  const d = BUZON.datos, c = (enviado ? d.enviados : d.recibidos).find(x => x.id === id) || d.recibidos.find(x => x.id === id) || d.enviados.find(x => x.id === id);
+  if (!c) { toast('Ese comunicado ya no está disponible.'); return; }
+  const puedeRetirar = !VIENDO_COMO() && (c.propio || d.puedeRetirar);
+  const s = openModal(modalHead(esc(c.titulo), `${esc(c.autor)} · ${esc(bzFecha(c.fecha))}`) + `<div class="bz-cuerpo">
+    ${c.importancia === 'alta' ? '<p><span class="sc sc-warn">Importante</span></p>' : ''}<div class="bz-texto">${chatTexto(c.cuerpo).replace(/\n/g, '<br>')}</div>
+    <p class="bz-meta">Para ${esc(bzPara(c.para))}${c.destinatarios != null ? ` · Leído por ${c.leidos} de ${c.destinatarios}` : ''}</p></div>
+    <div class="form-ft">${puedeRetirar ? '<button class="btn" type="button" data-bz-retirar>Retirar comunicado</button>' : ''}<button class="btn btn-cta" type="button" data-close>Cerrar</button></div>`, {wide: true});
+  s.querySelector('[data-bz-retirar]')?.addEventListener('click', async e => {
+    if (!confirm('¿Retirar este comunicado? Deja de verse para todo el equipo.')) return;
+    busy(e.currentTarget, true, 'Retirando…');
+    try { await agoraApi('workspace/buzon', {method: 'DELETE', body: {id: c.id}}); closeModal(); toast('Comunicado retirado.'); await bzCargar(); paint(V.buzon.render()); }
+    catch (err) { busy(e.currentTarget, false); toast(err.message); }
+  });
+  if (!enviado && !c.leido && !VIENDO_COMO()) {
+    agoraApi('workspace/buzon/leido', {method: 'POST', body: {id: c.id}}).then(() => {
+      c.leido = new Date().toISOString(); BUZON.datos.sinLeer = BUZON_SIN_LEER = Math.max(0, BUZON_SIN_LEER - 1);
+      NOTIF.items?.forEach?.(n => { if (n.enlace === '/buzon/' + c.id) n.leida = true; });
+      const b = document.querySelector(`[data-bz="${c.id}"]`); b?.classList.remove('is-nuevo'); b?.querySelector('.bz-punto')?.remove();
+      internoContar();
+    }).catch(() => {});
+  }
+}
+function bzNuevo() {
+  const roles = BUZON.datos.roles || Object.keys(BZ_ROLES);
+  const s = openModal(modalHead('Nuevo comunicado', 'Llega al buzón y a la campana de cada persona.') + `<form class="form" novalidate data-bz-form>
+    <label class="fld">Título<input name="titulo" maxlength="160" required autofocus></label>
+    <label class="fld">Mensaje<textarea name="cuerpo" rows="6" maxlength="4000" required></textarea></label>
+    <fieldset class="fld bz-para"><legend>Para</legend>
+      <label class="chk"><input type="radio" name="para" value="todos" checked> Todo el equipo</label>
+      <label class="chk"><input type="radio" name="para" value="roles"> Solo algunos roles</label>
+      <div class="bz-roles" hidden>${roles.map(r => `<label class="chk"><input type="checkbox" name="rol" value="${esc(r)}"> ${esc(BZ_ROLES[r] || r)}</label>`).join('')}</div></fieldset>
+    <label class="chk"><input type="checkbox" name="alta"> Marcar como importante</label>
+    <p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Publicar</button></div></form>`, {wide: true});
+  const f = s.querySelector('form'), err = f.querySelector('.fld-err');
+  f.addEventListener('change', () => { f.querySelector('.bz-roles').hidden = f.para.value !== 'roles'; });
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); err.textContent = '';
+    const titulo = f.titulo.value.trim(), cuerpo = f.cuerpo.value.trim();
+    const para = f.para.value === 'todos' ? 'todos' : [...f.querySelectorAll('[name=rol]:checked')].map(x => x.value);
+    if (!titulo) { err.textContent = 'Escribe un título.'; f.titulo.focus(); return; }
+    if (!cuerpo) { err.textContent = 'Escribe el mensaje.'; f.cuerpo.focus(); return; }
+    if (para !== 'todos' && !para.length) { err.textContent = 'Elige al menos un rol.'; return; }
+    const b = f.querySelector('[type=submit]'); busy(b, true, 'Publicando…');
+    try {
+      const r = await agoraApi('workspace/buzon', {method: 'POST', body: {titulo, cuerpo, para, importancia: f.alta.checked ? 'alta' : 'normal'}});
+      closeModal(); toast(`Comunicado publicado para ${r.comunicado.destinatarios} ${r.comunicado.destinatarios === 1 ? 'persona' : 'personas'}.`);
+      BUZON.pestana = 'enviados'; await bzCargar(); paint(V.buzon.render());
+    } catch (x) { busy(b, false); err.textContent = x.message; }
+  });
+}
+V.buzon = {
+  need: () => bzCargar(),
+  render() {
+    const d = BUZON.datos;
+    const acts = d?.puedePublicar ? `<button class="btn btn-cta" type="button" data-bz-nuevo>${icon('plus')}Nuevo comunicado</button>` : '';
+    const cabeza = head('Comunicación interna', MODS.buzon.name, '', acts);
+    if (!d) return cabeza + loading();
+    const tabs = d.puedePublicar || d.enviados.length
+      ? seg('bz', [['recibidos', 'Recibidos', d.sinLeer || null], ['enviados', 'Enviados']], BUZON.pestana, 'Comunicados') : '';
+    return cabeza + `<div class="bz" data-bz-raiz>${tabs}${bzLista()}</div>`;
+  },
+  mounted(root) {
+    const r = root.querySelector('[data-bz-raiz]'); if (!r) return;
+    root.addEventListener('click', e => {
+      if (e.target.closest('[data-bz-nuevo]')) { bzNuevo(); return; }
+      const sb = e.target.closest('[data-seg="bz"] .seg-b'); if (sb) { BUZON.pestana = sb.dataset.v; paint(V.buzon.render()); return; }
+      const it = e.target.closest('[data-bz]'); if (it) bzVer(Number(it.dataset.bz), it.dataset.bzEnv === '1');
+    });
+    if (R.comunicado) { const id = R.comunicado; R.comunicado = 0; bzVer(id, !BUZON.datos.recibidos.some(c => c.id === id)); }
+  },
+};
+
+/* ------------------------------------------------------------------ Agenda ------------------------------------------------------------------ */
+const AGENDA = {datos: null, vista: 'semana', semana: null, rango: ''};
+const agLunes = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const agDias = n => 864e5 * n;
+const agHora = iso => new Date(iso).toLocaleTimeString('es-VE', {hour: 'numeric', minute: '2-digit'});
+const agFechaLarga = iso => new Date(iso).toLocaleDateString('es-VE', {weekday: 'long', day: 'numeric', month: 'long'});
+const agDosDig = n => String(n).padStart(2, '0');
+const agFechaInput = d => `${d.getFullYear()}-${agDosDig(d.getMonth() + 1)}-${agDosDig(d.getDate())}`;
+const agHoraInput = d => `${agDosDig(d.getHours())}:${agDosDig(d.getMinutes())}`;
+const AG_RESP = {si: ['Asistirá', 'sc-ok'], no: ['No asistirá', 'sc-bad'], pendiente: ['Sin responder', 'sc-gray']};
+
+async function agCargar() {
+  if (!AGENDA.semana) AGENDA.semana = agLunes(new Date());
+  const desde = AGENDA.vista === 'semana' ? AGENDA.semana : (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; })();
+  const hasta = new Date(desde.getTime() + agDias(AGENDA.vista === 'semana' ? 7 : 31));
+  AGENDA.datos = await agoraApi(`workspace/agenda?desde=${encodeURIComponent(desde.toISOString())}&hasta=${encodeURIComponent(hasta.toISOString())}`);
+  AGENDA.desde = desde;
+}
+function agChip(r) {
+  const c = r.estado === 'cancelada';
+  return `<button type="button" class="ag-chip ${c ? 'is-cancelada' : ''} ${r.miRespuesta === 'pendiente' ? 'is-pend' : ''}" data-ag="${r.id}">
+    <span class="ag-chip-h">${esc(agHora(r.inicio))} – ${esc(agHora(r.fin))}</span><span class="ag-chip-t">${esc(r.titulo)}</span>
+    ${c ? '<span class="sc sc-bad">Cancelada</span>' : r.miRespuesta === 'pendiente' ? '<span class="sc sc-warn">Responder</span>' : ''}</button>`;
+}
+function agSemana() {
+  const hoy = new Date().toDateString();
+  return `<div class="ag-semana">${Array.from({length: 7}, (_, i) => {
+    const d = new Date(AGENDA.desde.getTime() + agDias(i)); d.setHours(0, 0, 0, 0);
+    const del = AGENDA.datos.reuniones.filter(r => new Date(r.inicio).toDateString() === d.toDateString());
+    return `<section class="ag-dia ${d.toDateString() === hoy ? 'is-hoy' : ''}" aria-label="${esc(d.toLocaleDateString('es-VE', {weekday: 'long', day: 'numeric', month: 'long'}))}">
+      <header><span class="ag-dia-n">${esc(d.toLocaleDateString('es-VE', {weekday: 'short'}).replace('.', ''))}</span><b>${d.getDate()}</b></header>
+      <div class="ag-dia-l">${del.map(agChip).join('') || '<span class="ag-libre">Libre</span>'}</div></section>`;
+  }).join('')}</div>`;
+}
+function agProximas() {
+  const l = AGENDA.datos.reuniones.filter(r => new Date(r.fin) > new Date());
+  if (!l.length) return agVacio('No tienes reuniones en los próximos 30 días');
+  let dia = '';
+  return `<div class="panel ag-prox">${l.map(r => {
+    const k = new Date(r.inicio).toDateString(), t = k !== dia ? `<h3 class="ag-prox-d">${esc(chatDia(r.inicio))}</h3>` : ''; dia = k;
+    return t + agChip(r);
+  }).join('')}</div>`;
+}
+const agVacio = t => `<div class="panel bz-vacio"><span class="bz-vacio-ic" aria-hidden="true">${icon('agenda')}</span><h2>${esc(t)}</h2>
+  <p>Las reuniones a las que te inviten aparecen aquí y te avisamos 15 minutos antes.</p>${AGENDA.datos?.puedeCrear ? '<button class="btn btn-cta" type="button" data-ag-nueva>Nueva reunión</button>' : ''}</div>`;
+async function agRecargar() { await agCargar(); paint(V.agenda.render()); }
+function agVer(id) {
+  const r = AGENDA.datos.reuniones.find(x => x.id === id);
+  if (!r) { toast('Esa reunión no está en este período.'); return; }
+  const inv = r.invitados.map(i => `<li><span>${esc(i.nombre)}</span><span class="sc ${AG_RESP[i.respuesta][1]}">${AG_RESP[i.respuesta][0]}</span></li>`).join('');
+  const responder = r.estado === 'programada' && r.miRespuesta && !VIENDO_COMO()
+    ? `<div class="ag-resp" role="group" aria-label="Tu respuesta"><button class="btn ${r.miRespuesta === 'si' ? 'is-on' : ''}" type="button" data-ag-resp="si" aria-pressed="${r.miRespuesta === 'si'}">Asistiré</button><button class="btn ${r.miRespuesta === 'no' ? 'is-on' : ''}" type="button" data-ag-resp="no" aria-pressed="${r.miRespuesta === 'no'}">No asistiré</button></div>` : '';
+  const s = openModal(modalHead(esc(r.titulo), `${esc(agFechaLarga(r.inicio))} · ${esc(agHora(r.inicio))} – ${esc(agHora(r.fin))}`) + `<div class="ag-det">
+    ${r.estado === 'cancelada' ? `<p><span class="sc sc-bad">Cancelada</span>${r.motivo ? ' ' + esc(r.motivo) : ''}</p>` : ''}
+    <dl><dt>Organiza</dt><dd>${esc(r.organizador)}</dd>${r.lugar ? `<dt>Lugar</dt><dd>${esc(r.lugar)}</dd>` : ''}
+    ${r.enlace ? `<dt>Enlace</dt><dd><a href="${esc(r.enlace)}" target="_blank" rel="noopener noreferrer">Unirse a la reunión</a></dd>` : ''}</dl>
+    ${r.descripcion ? `<p class="ag-desc">${esc(r.descripcion).replace(/\n/g, '<br>')}</p>` : ''}
+    <h3>Invitados</h3>${inv ? `<ul class="ag-inv" role="list">${inv}</ul>` : '<p class="bz-meta">Sin invitados.</p>'}${responder}</div>
+    <div class="form-ft">${r.puedeCancelar ? '<button class="btn" type="button" data-ag-cancelar>Cancelar reunión</button>' : ''}${r.puedeEditar ? '<button class="btn" type="button" data-ag-editar>Editar</button>' : ''}<button class="btn btn-cta" type="button" data-close>Cerrar</button></div>`, {wide: true});
+  s.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ag-resp]');
+    if (b) {
+      busy(b, true, 'Guardando…');
+      try { await agoraApi('workspace/agenda/respuesta', {method: 'POST', body: {id: r.id, respuesta: b.dataset.agResp}}); closeModal(); toast(b.dataset.agResp === 'si' ? 'Confirmaste tu asistencia.' : 'Avisamos que no asistirás.'); await agRecargar(); }
+      catch (x) { busy(b, false); toast(x.message); }
+      return;
+    }
+    if (e.target.closest('[data-ag-editar]')) { agForm(r); return; }
+    if (e.target.closest('[data-ag-cancelar]')) {
+      const motivo = prompt('¿Cancelar la reunión? Escribe el motivo (opcional). Avisamos a los invitados.', '');
+      if (motivo === null) return;
+      try { await agoraApi('workspace/agenda', {method: 'DELETE', body: {id: r.id, motivo: motivo.trim()}}); closeModal(); toast('Reunión cancelada.'); await agRecargar(); }
+      catch (x) { toast(x.message); }
+    }
+  });
+}
+function agForm(r = null) {
+  const eq = (AGENDA.datos.equipo || []).filter(p => p.id !== AGENDA.datos.yo), sel = new Set((r?.invitados || []).map(i => i.id));
+  const ini = r ? new Date(r.inicio) : (() => { const d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); return d; })();
+  const fin = r ? new Date(r.fin) : new Date(ini.getTime() + 36e5);
+  const s = openModal(modalHead(r ? 'Editar reunión' : 'Nueva reunión', r ? 'Si cambias la hora, los invitados vuelven a confirmar.' : 'Los invitados reciben el aviso en la campana.') + `<form class="form" novalidate>
+    <label class="fld">Título<input name="titulo" maxlength="160" required value="${esc(r?.titulo || '')}" autofocus></label>
+    <div class="ag-fechas"><label class="fld">Día<input name="dia" type="date" required value="${agFechaInput(ini)}"></label>
+      <label class="fld">Empieza<input name="hi" type="time" required value="${agHoraInput(ini)}"></label>
+      <label class="fld">Termina<input name="hf" type="time" required value="${agHoraInput(fin)}"></label></div>
+    <label class="fld">Lugar (opcional)<input name="lugar" maxlength="160" value="${esc(r?.lugar || '')}" placeholder="Sala, oficina o «En línea»"></label>
+    <label class="fld">Enlace de la videollamada (opcional)<input name="enlace" type="url" maxlength="300" value="${esc(r?.enlace || '')}" placeholder="https://"></label>
+    <label class="fld">Descripción (opcional)<textarea name="descripcion" rows="3" maxlength="2000">${esc(r?.descripcion || '')}</textarea></label>
+    <fieldset class="fld ag-invitar"><legend>Invitados <span class="bz-meta" data-ag-n></span></legend>
+      ${eq.length > 6 ? '<input type="search" class="ag-buscar" placeholder="Buscar en el equipo" aria-label="Buscar en el equipo">' : ''}
+      ${eq.length ? `<label class="chk ag-todos"><input type="checkbox" data-ag-todos> Todo el equipo</label><div class="ag-gente">${eq.map(p => `<label class="chk" data-ag-p="${esc(p.nombre.toLowerCase())}"><input type="checkbox" name="inv" value="${p.id}" ${sel.has(p.id) ? 'checked' : ''}> ${esc(p.nombre)} <span class="bz-meta">${esc(BZ_ROLES[p.rol] || p.rol)}</span></label>`).join('')}</div>` : '<p class="bz-meta">No hay otras personas activas en la subcuenta.</p>'}</fieldset>
+    <p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${r ? 'Guardar cambios' : 'Crear reunión'}</button></div></form>`, {wide: true});
+  const f = s.querySelector('form'), err = f.querySelector('.fld-err');
+  const contar = () => { const n = f.querySelectorAll('[name=inv]:checked').length; f.querySelector('[data-ag-n]').textContent = n ? `· ${n}` : ''; };
+  contar();
+  f.addEventListener('change', e => {
+    if (e.target.matches('[data-ag-todos]')) f.querySelectorAll('[name=inv]').forEach(x => { if (!x.closest('[hidden]')) x.checked = e.target.checked; });
+    contar();
+  });
+  f.querySelector('.ag-buscar')?.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); f.querySelectorAll('[data-ag-p]').forEach(l => { l.hidden = !!q && !l.dataset.agP.includes(q); }); });
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); err.textContent = '';
+    const titulo = f.titulo.value.trim();
+    if (!titulo) { err.textContent = 'Escribe un título.'; f.titulo.focus(); return; }
+    const i = new Date(`${f.dia.value}T${f.hi.value}`), t = new Date(`${f.dia.value}T${f.hf.value}`);
+    if (isNaN(i) || isNaN(t)) { err.textContent = 'Revisa el día y las horas.'; return; }
+    if (t <= i) { err.textContent = 'La reunión debe terminar después de empezar.'; f.hf.focus(); return; }
+    const enlace = f.enlace.value.trim();
+    if (enlace && !/^https:\/\//i.test(enlace)) { err.textContent = 'El enlace debe empezar con https://'; f.enlace.focus(); return; }
+    const body = {titulo, inicio: i.toISOString(), fin: t.toISOString(), lugar: f.lugar.value.trim(), enlace, descripcion: f.descripcion.value.trim(),
+      invitados: [...f.querySelectorAll('[name=inv]:checked')].map(x => Number(x.value))};
+    if (r) Object.assign(body, {id: r.id, version: r.version});
+    const b = f.querySelector('[type=submit]'); busy(b, true, 'Guardando…');
+    try {
+      const res = await agoraApi('workspace/agenda', {method: r ? 'PUT' : 'POST', body});
+      closeModal();
+      toast(res.choques?.length ? `Guardada. Ojo: ${res.choques.slice(0, 3).join(', ')} ${res.choques.length === 1 ? 'tiene' : 'tienen'} otra reunión a esa hora.` : r ? 'Reunión actualizada.' : 'Reunión creada.');
+      AGENDA.semana = agLunes(i); if (AGENDA.vista === 'semana') AGENDA.desde = AGENDA.semana;
+      await agRecargar();
+    } catch (x) { busy(b, false); err.textContent = x.message; }
+  });
+}
+V.agenda = {
+  need: () => agCargar(),
+  render() {
+    const d = AGENDA.datos;
+    const acts = d?.puedeCrear ? `<button class="btn btn-cta" type="button" data-ag-nueva>${icon('plus')}Nueva reunión</button>` : '';
+    const cabeza = head('Comunicación interna', MODS.agenda.name, '', acts);
+    if (!d) return cabeza + loading();
+    const fin = new Date(AGENDA.desde.getTime() + agDias(6));
+    const rango = `${AGENDA.desde.toLocaleDateString('es-VE', {day: 'numeric', month: 'short'})} – ${fin.toLocaleDateString('es-VE', {day: 'numeric', month: 'short', year: 'numeric'})}`;
+    const nav = AGENDA.vista === 'semana' ? `<div class="ag-nav"><button class="btn btn-sm" type="button" data-ag-mover="-1" aria-label="Semana anterior">‹</button>
+      <button class="btn btn-sm" type="button" data-ag-hoy>Hoy</button><button class="btn btn-sm" type="button" data-ag-mover="1" aria-label="Semana siguiente">›</button><b class="ag-rango">${esc(rango)}</b></div>` : '';
+    const sinNada = AGENDA.vista === 'semana' && !d.reuniones.length;
+    return cabeza + `<div class="ag-agenda" data-ag-raiz><div class="ag-barra">${seg('ag', [['semana', 'Semana'], ['proximas', 'Próximas']], AGENDA.vista, 'Vista de la agenda')}${nav}</div>
+      ${AGENDA.vista === 'semana' ? agSemana() + (sinNada ? `<p class="bz-meta ag-nota">Sin reuniones esta semana.</p>` : '') : agProximas()}</div>`;
+  },
+  mounted(root) {
+    if (!root.querySelector('[data-ag-raiz]')) return;
+    root.addEventListener('click', async e => {
+      if (e.target.closest('[data-ag-nueva]')) { agForm(); return; }
+      const sb = e.target.closest('[data-seg="ag"] .seg-b');
+      if (sb) { AGENDA.vista = sb.dataset.v; await agRecargar(); return; }
+      const mv = e.target.closest('[data-ag-mover]');
+      if (mv) { AGENDA.semana = new Date(AGENDA.semana.getTime() + agDias(7 * Number(mv.dataset.agMover))); AGENDA.semana = agLunes(new Date(AGENDA.semana.getTime() + 36e5 * 12)); await agRecargar(); return; }
+      if (e.target.closest('[data-ag-hoy]')) { AGENDA.semana = agLunes(new Date()); await agRecargar(); return; }
+      const it = e.target.closest('[data-ag]'); if (it) agVer(Number(it.dataset.ag));
+    });
+    if (R.reunion) {
+      const id = R.reunion; R.reunion = 0;
+      agoraApi(`workspace/agenda?id=${id}`).then(x => {
+        const r = x.reuniones?.[0]; if (!r) { toast('Esa reunión ya no está disponible.'); return; }
+        if (!AGENDA.datos.reuniones.some(y => y.id === r.id)) AGENDA.datos.reuniones.push(r);
+        agVer(r.id);
+      }).catch(x => toast(x.message));
+    }
+  },
+};
+
+/* Contador del Buzón en la barra: comunicados sin leer (avisos de la campana de tipo «buzon»). */
+function internoContar() {
+  const n = (typeof NOTIF !== 'undefined' && Array.isArray(NOTIF.items)) ? NOTIF.items.filter(x => x.tipo === 'buzon' && !x.leida).length : BUZON_SIN_LEER;
+  BUZON_SIN_LEER = n;
+  document.querySelectorAll('[data-buzon-n]').forEach(b => { b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n; });
+}
 
 /* =====================================================================================
    Armazón: barra superior con los módulos, pestañas en celular y pie

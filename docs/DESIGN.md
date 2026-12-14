@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.47.4 (14 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.48.0 (14 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -150,6 +150,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 
 ### Navegación y perfil
 
+- **Barra móvil (2.48.0).** Orden del usuario: Conversaciones, Ventas, Inicio en el centro, Tú y Más (5 columnas fijas; hueco vacío si falta un módulo). Vidrio con desenfoque de 26 px, brillo en el borde superior, doble filo y lente con degradado de marca.
 - **Barra móvil flotante (2.47.4).** Hasta 760 px, se separa de los bordes y respeta el área segura. Mantiene una altura mínima táctil de 48 px por destino y reserva espacio inferior para la página y sus avisos. Vidrio en ambos temas con desenfoque, saturación, reflejos de borde y una cápsula que sigue el destino activo. Usa fondo sólido cuando el navegador carece de filtro o el sistema pide reducir la transparencia. Sigue la preferencia de movimiento reducido. Conserva los SVG, etiquetas, permisos y destinos de subcuenta y Agencia.
 
 - En móvil, Inicio, Conversaciones, Ventas, Tú y Más forman la barra inferior de la subcuenta. Ventas abre su submódulo y Más abre el menú de módulos, incluido Oportunidades. Las herramientas de Agencia conservan sus propios accesos.

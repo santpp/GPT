@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         ok(time.time()-t0<8 and 'Acceso restringido' in pg.inner_text('main#app') and 'Tu rol' not in pg.inner_text('main#app'),'«Acceso restringido» se ve enseguida (la entrada ya no se queda 20 s)')
         listo(pg,'/bandeja');pg.wait_for_selector('[data-live-id]',timeout=20000);pg.wait_for_timeout(1500)
         tabs=pg.locator('#tabbar > *').all_inner_texts();tabs=[_re.sub(r'\d+','',x).strip() for x in tabs]
-        ok(tabs==['Inicio','Conversaciones','Ventas','Tú','Más'],f'la barra de abajo de la subcuenta (2.46.49): Inicio, Conversaciones, Ventas, Tú y Más ({tabs})')
+        ok(tabs==['Conversaciones','Ventas','Inicio','Tú','Más'],f'la barra de abajo de la subcuenta (2.48.0): Conversaciones, Ventas, Inicio en el centro, Tú y Más ({tabs})')
         ok(pg.locator('#tabbar .tab-n').count()==1,'la Bandeja muestra sus no leídas')
         pg.locator('#tabbar a',has_text='Ventas').click();pg.wait_for_timeout(2500)
         ok('/ventas' in pg.url and pg.locator('#tabbar a[aria-current="page"]',has_text='Ventas').count()==1,'Ventas se abre a un toque y queda marcado')

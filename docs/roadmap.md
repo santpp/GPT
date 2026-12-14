@@ -1,3 +1,4 @@
+- **ERP 2.48.0 · Buzón, Agenda y barra móvil.** Comunicados de la administración con lectura, reuniones internas con invitados y aviso 15 min antes (módulos opcionales por subcuenta), barra del teléfono con Inicio al centro y vidrio más fino.
 - **ERP 2.47.4 · Navegación móvil.** Barra flotante de vidrio en claro y oscuro, con indicador animado y verificación en anchos de 320 y 390 px.
 
 - **ERP 2.47.3 · Automatización de firma.** Completa el correo vacío en la ficha vinculada si el usuario puede editarla y la cuenta confirma que el correo está disponible.

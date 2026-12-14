@@ -197,12 +197,16 @@ const ATHENA_IMG = 'data:image/webp;base64,UklGRvAXAABXRUJQVlA4WAoAAAAQAAAAfwAAf
 const athenaAvatar = (cls = '') => `<img class="ath-av ${cls}" src="${ATHENA_IMG}" alt="" width="28" height="28">`;
 
 /* 2.47.0 · Íconos del colega en la barra: Mensajes del equipo (con su contador) cuando la subcuenta tiene Comunicación interna.
-   El Buzón de comunicados se suma aquí cuando exista (2.48.0). */
+   2.48.0: también el Buzón de comunicados. */
 function internoBotones() {
-  if (!ME || esSuperAdmin() && !ESPACIO || !moduleAllowed('comunicacion')) return '';
-  const n = CHAT_SIN_LEER;
-  return `<a class="tb-ic tb-int" id="b-msj" href="${href('/comunicacion')}" ${R?.view === 'comunicacion' ? 'aria-current="page"' : ''} title="Mensajes del equipo" aria-label="Mensajes del equipo${n ? `, ${n} sin leer` : ''}">${icon('msj')}<span class="notif-n" ${n ? '' : 'hidden'}>${n > 99 ? '99+' : n || ''}</span></a>`;
+  if (!ME || esSuperAdmin() && !ESPACIO) return '';
+  const n = CHAT_SIN_LEER, b = BUZON_SIN_LEER;
+  return (moduleAllowed('comunicacion') ? `<a class="tb-ic tb-int" id="b-msj" href="${href('/comunicacion')}" ${R?.view === 'comunicacion' ? 'aria-current="page"' : ''} title="Mensajes del equipo" aria-label="Mensajes del equipo${n ? `, ${n} sin leer` : ''}">${icon('msj')}<span class="notif-n" ${n ? '' : 'hidden'}>${n > 99 ? '99+' : n || ''}</span></a>` : '')
+    // 2.48.0 · Buzón de comunicados con su contador (comunicados sin leer, de la campana).
+    + (moduleAllowed('buzon') ? `<a class="tb-ic tb-int" id="b-buzon" href="${href('/buzon')}" ${R?.view === 'buzon' ? 'aria-current="page"' : ''} title="Buzón de comunicados" aria-label="Buzón de comunicados${b ? `, ${b} sin leer` : ''}">${icon('buzon')}<span class="notif-n" data-buzon-n ${b ? '' : 'hidden'}>${b > 99 ? '99+' : b || ''}</span></a>` : '');
 }
+/* 2.48.0 · El grupo «Comunicación interna» deja de ser «Próximamente» en cuanto la subcuenta tiene uno de sus módulos. */
+const internoActivo = () => ['comunicacion', 'buzon', 'agenda'].some(k => MODS[k] && moduleAllowed(k));
 function rightCluster() {
   /* 2.45.0 · El tema (claro u oscuro) vive solo en el menú de Usuario → Apariencia; «Inicio» ya es el botón de la izquierda. */
   const bloqueada = ESPACIO?.bloqueado === true;
@@ -230,16 +234,18 @@ function topbar() {
   const cur = k => R?.mod === k ? ' aria-current="page"' : '';
   const nombreTab = {bandeja: 'Conversaciones', ventas: 'Ventas'};
   const agency = esSuperAdmin() && (AGENCY_CONTEXT || path().startsWith('/agencia'));
+  const more = `<button type="button" data-open-modules aria-haspopup="dialog" aria-expanded="${!!window.AgoraMenuInicio?.abiertoDesde('[data-open-modules]')}" aria-controls="mi-panel">${icon('menu')}<span class="tab-label">${agency ? 'Menú' : 'Más'}</span></button>`;
+  const tu = `<a data-nav-profile aria-label="Tú" href="${href('/perfil')}"${R.view === 'perfil' ? ' aria-current="page"' : ''}>${personalAvatar()}<span class="tab-label">Tú</span></a>`;
+  const modTab = k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
+    return `<a href="${href(MODS[k].path)}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}<span class="tab-label">${nombreTab[k]}</span>${n ? `<b class="tab-n" aria-label="${n} ${k === 'bandeja' ? 'mensajes sin leer' : 'pendientes'}">${n > 99 ? '99+' : n}</b>` : ''}</a>`; };
+  /* 2.48.0 · Orden del usuario en la subcuenta: Conversaciones y Ventas a la izquierda, Inicio en el centro, Tú y Más a la derecha.
+     Si falta un módulo por permisos, su hueco queda vacío para que Inicio siga en el centro. */
   const tabs = agency ? [
     `<a href="${href('/agencia')}"${['agencia', 'agencyAccount'].includes(R.view) ? ' aria-current="page"' : ''}>${icon('users')}<span class="tab-label">Subcuentas</span></a>`,
     `<a href="${href('/agencia/actividad')}"${R.view === 'agencyActivity' ? ' aria-current="page"' : ''}>${icon('shield')}<span class="tab-label">Actividad</span></a>`,
-  ] : [`<a href="${href(homePath())}"${cur(homeMod())}>${icon('inicio')}<span class="tab-label">Inicio</span></a>`,
-    ...['bandeja', 'ventas'].filter(k => MODS[k] && moduleAllowed(k)).map(k => { let n = 0; try { n = +(MODS[k].n?.() || 0); } catch {}
-      return `<a href="${href(MODS[k].path)}"${cur(k)} class="tab-mod">${icon(MODS[k].icon)}<span class="tab-label">${nombreTab[k]}</span>${n ? `<b class="tab-n" aria-label="${n} ${k === 'bandeja' ? 'mensajes sin leer' : 'pendientes'}">${n > 99 ? '99+' : n}</b>` : ''}</a>`; })];
-  const more = `<button type="button" data-open-modules aria-haspopup="dialog" aria-expanded="${!!window.AgoraMenuInicio?.abiertoDesde('[data-open-modules]')}" aria-controls="mi-panel">${icon('menu')}<span class="tab-label">${agency ? 'Menú' : 'Más'}</span></button>`;
-  if (agency) tabs.push(more);
-  tabs.push(`<a data-nav-profile aria-label="Tú" href="${href('/perfil')}"${R.view === 'perfil' ? ' aria-current="page"' : ''}>${personalAvatar()}<span class="tab-label">Tú</span></a>`);
-  if (!agency) tabs.push(more);
+    more, tu,
+  ] : [...['bandeja', 'ventas'].map(k => MODS[k] && moduleAllowed(k) ? modTab(k) : '<span class="tab-hueco" aria-hidden="true"></span>'),
+    `<a href="${href(homePath())}"${cur(homeMod())} class="tab-inicio">${icon('inicio')}<span class="tab-label">Inicio</span></a>`, tu, more];
   const tabbar = $('#tabbar');
   tabbar.style.setProperty('--tabs', tabs.length);
   tabbar.innerHTML = tabs.join('');
@@ -285,7 +291,7 @@ function sideNav() {
         <span class="mdm-ic" style="--c:${GRUPOS[g].c}">${icon(GRUPOS[g].icon)}</span><span class="acc-t">${esc(GRUPOS[g].name)}</span>${badge ? `<b class="nav-b" aria-label="${int(badge)} pendientes">${int(badge)}</b>` : ''}</a><button type="button" class="acc-tg" id="acc-b-${g}" aria-expanded="${open}" aria-controls="acc-p-${g}" data-acc="${g}" aria-label="${open ? 'Plegar' : 'Desplegar'} ${esc(GRUPOS[g].name)} (${ids.length} submódulos)"><span class="acc-n" aria-hidden="true">${ids.length}</span><span class="acc-chev" aria-hidden="true">${icon('chev')}</span></button></h2>
       <div class="acc-p" id="acc-p-${g}" role="region" aria-labelledby="acc-b-${g}" ${open ? '' : 'inert'}><div class="acc-in">${ids.map(item).join('')}</div></div>
     </section>`;
-  }).join('')}${moduleAllowed('comunicacion') ? '' : `<section class="acc-g acc-prox"><h2 class="acc-h"><span class="acc-b"><span class="mdm-ic" style="--c:var(--mod-azul)">${icon('msj')}</span><span class="acc-t">Comunicación interna<small>Próximamente</small></span></span></h2></section>`}</nav>`;
+  }).join('')}${internoActivo() ? '' : `<section class="acc-g acc-prox"><h2 class="acc-h"><span class="acc-b"><span class="mdm-ic" style="--c:var(--mod-azul)">${icon('msj')}</span><span class="acc-t">Comunicación interna<small>Próximamente</small></span></span></h2></section>`}</nav>`;
   side.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
     const g = b.dataset.acc, abrir = SIDE_ABIERTO !== g;
     SIDE_ABIERTO = abrir ? g : '';
@@ -399,7 +405,7 @@ function relojHoyTexto(d = new Date()) {
 }
 setInterval(() => { const t = document.querySelector('[data-reloj-hoy]'); if (!t || document.hidden) return; const d = new Date(); t.textContent = relojHoyTexto(d); t.setAttribute('datetime', d.toISOString()); }, 1000);
 /* 2.47.0 · Insignia «Nuevo» (del colega) en las etiquetas de los submódulos recién llegados: 30 días o hasta que la persona lo abre. */
-const NOVEDADES = {comunicacion: '2026-12-14'};
+const NOVEDADES = {comunicacion: '2026-12-14', buzon: '2026-12-14', agenda: '2026-12-14'};
 const esNuevo = id => { const t0 = Date.parse((NOVEDADES[id] || '') + 'T00:00:00'); return isFinite(t0) && Date.now() - t0 < 30 * 864e5 && !store.get('agora.nuevo.visto', {})?.[id]; };
 function nuevoVisto(id) { if (!NOVEDADES[id]) return; const v = store.get('agora.nuevo.visto', {}) || {}; if (v[id]) return; v[id] = Date.now(); store.set('agora.nuevo.visto', v); }
 V.centro = {
@@ -411,7 +417,7 @@ V.centro = {
     /* 2.47.0 · Centro de mando del colega (pedido del usuario: «todo de esta sección»): portada vino con el isotipo, «CENTRO DE MANDO»
        y «Resumen del día» con la fecha y la hora (cada segundo). Sin el saludo ni «N módulos · N herramientas». */
     const content = `<div class="operations-home home-v2 home-cm-v"><header class="operations-heading home-portada-h">${portadaInicio(account)}<h2 class="operations-eyebrow home-cm"><span></span>Centro de mando</h2><p class="operations-lede home-hoy"><strong>Resumen del día:</strong><span class="home-hoy-f">${icon('clock')}<time data-reloj-hoy datetime="${new Date().toISOString()}">${relojHoyTexto()}</time></span></p></header>${tableroInicioHtml()}${launcherRecent()}
-      <section class="operations-group" aria-labelledby="group-modulos"><h2 id="group-modulos">Módulos<span>${grupos.length}</span></h2><div class="mod-tiles">${grupos.map(([g, x], i) => moduloTile(g, x, i)).join('')}${moduleAllowed('comunicacion') ? '' : moduloProximo(grupos.length)}</div></section></div>`;
+      <section class="operations-group" aria-labelledby="group-modulos"><h2 id="group-modulos">Módulos<span>${grupos.length}</span></h2><div class="mod-tiles">${grupos.map(([g, x], i) => moduloTile(g, x, i)).join('')}${internoActivo() ? '' : moduloProximo(grupos.length)}</div></section></div>`;
     return launcherFrame('centro', content);
   }
 };
@@ -579,6 +585,7 @@ async function notifCargar() {
       try { CHAT_SIN_LEER = (await agoraApi('workspace/chat/canales')).sinLeer || 0; } catch {}
       msjBadge();
     }
+    if (moduleAllowed('buzon') && R?.view !== 'buzon') internoContar(); // 2.48.0
   } catch {} finally { NOTIF.enCurso = false; }
 }
 function msjBadge() {

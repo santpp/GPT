@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.48.0 · Buzón de comunicados y Agenda del equipo (usuario, punto 7 de la versión del colega; sin Aprobaciones).** Grupo «Comunicación interna». Nacen apagados (`Modulos::OPCIONALES`). Buzón: publican Admin y Supervisor (todo el equipo o roles); retira el autor o Admin; los dueños no reciben. Agenda: crean todos menos Consulta y Visor; cambia o cancela quien organiza, Admin y Supervisor cambian y Admin cancela; Admin y dueños ven toda la agenda; recordatorio 15 min antes (cron). «Entrar como»: se ve, no se actúa.
+- **2.48.0 · Barra móvil (usuario).** Orden fijo: Conversaciones, Ventas, Inicio (centro), Tú, Más; solo esos. Vidrio mejorado. Agencia conserva Subcuentas, Actividad, Menú, Tú.
 - **2.47.4 · Barra móvil flotante (usuario).** El vidrio se aplica a la barra inferior de subcuenta y Agencia. Los SVG, etiquetas, permisos y destinos existentes se reutilizan.
 
 - **2.47.3 · Correo del firmante (usuario).** Si la ficha vinculada tiene el correo principal vacío, Ágora lo guarda y confirma la coincidencia única antes de enviar el enlace al flujo. Se conservan los correos que ya están guardados en la ficha.

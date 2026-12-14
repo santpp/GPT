@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.48.0.** Buzón (`Controllers/Buzon.php`) y Agenda (`Controllers/Agenda.php`) con migración 031; los destinatarios de un comunicado se fijan al publicar. Rutas con «ver» en `Modulos::RUTAS`: cada controlador decide crear, retirar y cancelar, para que lo propio siempre se pueda retirar o cancelar. Barra móvil de 5 columnas fijas con huecos si falta un módulo, así Inicio queda en el centro.
+
 **2.47.4.** La barra conserva su contenedor entre rutas. El índice de la pestaña con `aria-current` mueve la cápsula por CSS, incluso cuando varía el número de accesos según el rol.
 
 **2.47.3.** La edición de correo de la ficha ocurre antes de contactar al disparador o usar el envío por correo.

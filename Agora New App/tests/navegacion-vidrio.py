@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     ctx = browser.new_context()
     session = entrar(ctx, 'admin.asocim@agora.test', 'Agora-Pruebas-2026!')
     ctx.close()
-    opciones = ['Inicio', 'Conversaciones', 'Ventas', 'Tú', 'Más']
+    opciones = ['Conversaciones', 'Ventas', 'Inicio', 'Tú', 'Más']  # 2.48.0 · orden del usuario: Inicio en el centro
 
     for width, theme, route, active in ((390, 'light', '/centro', 'Inicio'),
                                         (390, 'dark', '/bandeja', 'Conversaciones'),
@@ -104,7 +104,10 @@ with sync_playwright() as pw:
             assert page.locator('#tabbar').evaluate("""async e => {
               getComputedStyle(e, '::before').transform;
               await Promise.all(e.getAnimations({subtree:true}).map(a => a.finished.catch(() => {})));
-              return new DOMMatrix(getComputedStyle(e, '::before').transform).m41 === 0;
+              // 2.48.0 · Inicio va en el centro (tercera pestaña): la lente queda sobre ella.
+              const i = [...e.children].findIndex(t => t.getAttribute('aria-current') === 'page');
+              const w = parseFloat(getComputedStyle(e, '::before').width);
+              return i === 2 && Math.abs(new DOMMatrix(getComputedStyle(e, '::before').transform).m41 - i * w) < 1;
             }""")
         context.close()
         print(f'PASS {width}px · {theme} · {active}')
