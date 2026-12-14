@@ -1,5 +1,5 @@
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
-"""2.9.4 · Menú principal: la franja «Ágora Digital App / Hola», «Ir a Dashboard», cifras iguales y etiquetas que llevan a cada herramienta.
+"""2.9.4 · Menú principal (2.47.0: portada del Centro de mando), «Ir a Dashboard», cifras iguales y etiquetas que llevan a cada herramienta.
 Requiere la API local en :8090 con la subcuenta ASOCIM. Uso: python3 tests/menu-principal.py"""
 import sys
 from playwright.sync_api import sync_playwright
@@ -19,9 +19,12 @@ with sync_playwright() as p:
         bt=pg.locator('article:has-text("ASOCIM") [data-agency-open], .agency-card:has-text("ASOCIM") [data-agency-open]')
         if bt.count():bt.first.click();pg.wait_for_timeout(2500)
         pg.goto(B+'/centro');pg.wait_for_timeout(3500)
-        f=pg.locator('.home-franja .home-brand').inner_text()
-        if W>600:ok('Digital App' in f and 'Hola,' in f and '/' in f,f'franja «Ágora Digital App / Hola» ({W})')
-        else:ok('Hola,' in f and not pg.locator('.home-franja .home-brand-logo').is_visible(),f'2.46.7 · en el teléfono la franja deja solo el saludo, sin el logo ({W})')
+        f=pg.locator('.home-portada').inner_text()
+        ok('Digital App' in f and pg.locator('.home-portada .hp-sello svg').is_visible(),f'2.47.0 · portada del Centro de mando con el isotipo y «Digital App» ({W})')
+        ok(pg.locator('.home-cm').inner_text().strip().upper()=='CENTRO DE MANDO',f'2.47.0 · título «Centro de mando» ({W})')
+        t1=pg.locator('[data-reloj-hoy]').inner_text();pg.wait_for_timeout(1300)
+        ok(t1!=pg.locator('[data-reloj-hoy]').inner_text(),f'2.47.0 · la hora del Resumen del día avanza ({W})')
+        ok(pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),f'sin desborde ({W})')
         ver=pg.locator('.inicio-resumen-ver')
         ok(ver.inner_text().strip()==('Ir a Dashboard' if W>600 else 'Dashboard'),f'botón del tablero dice «{ver.inner_text().strip()}» ({W})')
         ed=pg.locator('[data-ir-editar]');est=lambda l:l.evaluate("e=>{const c=getComputedStyle(e);return [c.backgroundColor,c.borderRadius,c.height,c.fontSize]}")

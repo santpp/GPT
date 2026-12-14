@@ -2822,3 +2822,184 @@ main#app :is(.operations-home .mod-tile, .grupo-v .operation-card) .operation-ba
 .tb-int .notif-n { position: absolute; top: 2px; right: 0; display: inline-grid; place-items: center; box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--ag-1); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; }
 .tb-int .notif-n[hidden] { display: none; }
 @media (max-width: 760px) { #tb .tb-search { display: none; } }
+
+/* 2.47.0 · Centro de mando (del colega): portada vino sólida + sello blanco con el isotipo; debajo, Ágora + «Digital App».
+   «CENTRO DE MANDO» con su rayita y «Resumen del día:» con la fecha y la hora. */
+.home-cm-v .home-portada-h { margin: 0 0 8px; }
+.home-portada { position: relative; display: flex; flex-direction: column; align-items: center; margin: 0 0 28px; }
+.home-portada .hp-banda { align-self: stretch; height: 92px; border-radius: 16px; background: var(--brand, #AD103C); }
+.home-portada .hp-sello { width: 104px; height: 104px; margin-top: -56px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+  box-shadow: 0 0 0 5px #fff, 0 6px 18px rgba(29, 29, 31, .16); }
+.home-portada .hp-sello svg { width: 54px; height: auto; overflow: hidden; --iso: var(--brand, #AD103C); }
+.home-portada .hp-marca { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; }
+.home-portada .hp-palabra { display: inline-flex; color: var(--ink); }
+.home-portada .hp-palabra svg { height: 30px; width: auto; overflow: hidden; }
+.home-portada .hp-palabra svg path, .home-portada .hp-palabra svg polygon:not([fill]) { fill: currentColor; }
+.home-portada .hp-app { font: 600 14px/1 var(--font-text); color: var(--muted); white-space: nowrap; align-self: flex-end; padding-bottom: 3px; }
+.home-portada .hp-sep { width: 1px; height: 26px; background: var(--line); }
+.home-portada .hp-cliente img { display: block; max-height: 34px; max-width: 160px; width: auto; object-fit: contain; }
+main#app .home-cm-v .operations-eyebrow.home-cm { display: flex; align-items: center; gap: 16px; margin: 0 0 10px; font: 800 22px/1.2 var(--font-display, var(--font-text)); letter-spacing: .06em;
+  text-transform: uppercase; color: var(--brand); }
+.home-cm-v .home-cm span { width: 46px; height: 4px; border-radius: 9px; background: var(--brand); flex: none; }
+main#app .home-cm-v .home-hoy { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 0 0 20px; }
+.home-cm-v .home-hoy strong { font: 700 16px/1.3 var(--font-text); color: var(--ink); }
+.home-cm-v .home-hoy-f { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; color: var(--ink-2, var(--ink)); }
+.home-cm-v .home-hoy-f svg { width: 18px; height: 18px; flex: none; }
+.home-cm-v .home-hoy time { font-variant-numeric: tabular-nums; }
+/* El tablero ya no repite «Resumen del día»: quedan sus botones a la derecha. */
+.home-cm-v .inicio-resumen-h { justify-content: flex-end; }
+.home-cm-v .inicio-resumen-h h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[data-theme="dark"] .home-portada .hp-sello { background: #fff; }
+[data-theme="dark"] main#app .home-cm-v .operations-eyebrow.home-cm { color: #F0627F; }
+[data-theme="dark"] .home-cm-v .home-cm span { background: #F0627F; }
+@media (max-width: 600px) {
+  .home-portada .hp-banda { height: 68px; border-radius: 14px; }
+  .home-portada .hp-sello { width: 84px; height: 84px; margin-top: -44px; box-shadow: 0 0 0 4px #fff, 0 4px 14px rgba(29, 29, 31, .16); }
+  .home-portada .hp-sello svg { width: 44px; }
+  .home-portada .hp-palabra svg { height: 24px; }
+  .home-portada .hp-cliente img { max-height: 28px; }
+  main#app .home-cm-v .operations-eyebrow.home-cm { font-size: 18px; gap: 12px; }
+  .home-cm-v .home-hoy strong, .home-cm-v .home-hoy-f { font-size: 14px; }
+}
+/* Insignia «Nuevo» (del colega) en las etiquetas de submódulos. */
+.ins-nuevo { display: inline-flex; align-items: center; gap: 4px; height: 18px; margin-left: 6px; padding: 0 7px; border-radius: 99px; vertical-align: middle;
+  font: 700 10.5px/1 var(--font-text); letter-spacing: .03em; white-space: nowrap;
+  background: color-mix(in srgb, var(--brand) 10%, var(--surface)); color: color-mix(in srgb, var(--brand) 82%, var(--ink)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 24%, transparent); }
+.ins-nuevo::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+/* 2.47.0 · Guía de la agencia: «No volver a mostrar» (del colega). */
+.tour-no-mas { display: flex; align-items: center; gap: 12px; margin-top: 4px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.tour-no-mas input { width: 22px; height: 22px; margin: 0; accent-color: var(--brand); cursor: pointer; }
+
+/* 2.47.0 · Menú «Tú» del colega (cuenta.css 2.48.1 de su versión): tarjeta de identidad y secciones con filas. */
+.pop.cu-pop { width: min(380px, calc(100vw - 16px)); max-height: calc(100dvh - var(--top-h, 56px) - 16px); overflow: auto; padding: 0; background: var(--surface); overscroll-behavior: contain; }
+.cu { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
+.cu-id { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; margin: 0; border: 0; border-radius: 16px; text-align: left; cursor: pointer;
+  background: var(--fill-3, #f6f6f8); color: var(--ink); font: inherit; box-shadow: none; }
+.cu-id:hover { background: var(--fill-2, #efeff2); }
+.cu-av { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: var(--ag-2, #282E49); color: #fff; font: 700 16px/1 var(--font-text); }
+.cu-av img { width: 100%; height: 100%; object-fit: cover; }
+.cu-id-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cu-id-tx b { font: 700 15px/1.25 var(--font-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cu-id-tx small { color: var(--ink-3, #6e6e73); font: 500 12.5px/1.3 var(--font-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cu-s { display: flex; flex-direction: column; gap: 6px; }
+.cu-t { margin: 0; padding: 0 4px; color: var(--ink-3, #6e6e73); font: 600 12.5px/1.2 var(--font-text); letter-spacing: .01em; text-transform: none; }
+.cu-g { display: flex; flex-direction: column; border-radius: 14px; background: var(--fill-3, #f6f6f8); overflow: hidden; }
+.cu-f { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 10px 12px; margin: 0; border: 0; border-radius: 0;
+  background: transparent; color: var(--ink); font: 500 14px/1.25 var(--font-text); text-align: left; cursor: pointer; box-shadow: none; }
+button.cu-f:hover { background: var(--fill-2, #efeff2); }
+.cu-f.is-dato { cursor: default; }
+/* separación entre filas: una línea fina que empieza después del icono (no toca los bordes) */
+.cu-g > .cu-f + .cu-f::before, .cu-g > .cu-temas + .cu-f::before { content: ""; position: absolute; top: 0; left: 46px; right: 12px; height: 1px; background: var(--line, #e5e5ea); }
+.cu-ic { flex: none; display: grid; place-items: center; width: 22px; height: 22px; color: var(--ink-2, #3a3a3c); }
+.cu-ic .ic, .cu-ic svg { width: 18px; height: 18px; }
+.cu-tx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cu-tx small { color: var(--ink-3, #6e6e73); font: 500 12px/1.35 var(--font-text); }
+.cu-v { flex: none; color: var(--ink-3, #6e6e73); font: 500 13.5px/1 var(--font-text); }
+.cu-chev { flex: none; display: grid; place-items: center; color: var(--ink-3, #8e8e93); transition: transform .18s ease; }
+.cu-chev .ic, .cu-chev svg { width: 16px; height: 16px; }
+.cu-f[aria-expanded="true"] .cu-chev { transform: rotate(90deg); }
+.cu-f kbd { flex: none; padding: 3px 7px; border-radius: 6px; background: var(--surface); color: var(--ink-3); font: 600 11.5px/1 var(--font-text); box-shadow: none; border: 0; }
+.cu-temas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 4px 12px 12px 46px; }
+.cu-temas[hidden] { display: none; }
+.cu-op { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 8px; border: 0; border-radius: 10px;
+  background: var(--surface); color: var(--ink-2); font: 600 12.5px/1 var(--font-text); cursor: pointer; box-shadow: none; }
+.cu-op .ic, .cu-op svg { width: 15px; height: 15px; }
+.cu-op.is-on { background: var(--ag-1, #AD103C); color: #fff; }
+.cu-est .lt { flex: none; }
+.cu-nota { margin: 0; padding: 0 12px 12px 46px; color: var(--ink-3); font: 500 12px/1.35 var(--font-text); }
+.cu-salir .cu-f { color: var(--bad, #c4002b); font-weight: 600; }
+.cu-salir .cu-ic { color: var(--bad, #c4002b); }
+.cu :focus-visible { outline: 2px solid var(--e-foco, var(--brand)) !important; outline-offset: -2px !important; }
+.cu-g > .cu-f:focus-visible { border-radius: 0; }
+:root[data-theme="dark"] .cu-g, :root[data-theme="dark"] .cu-id { background: color-mix(in srgb, #fff 6%, var(--surface)); }
+:root[data-theme="dark"] button.cu-f:hover, :root[data-theme="dark"] .cu-id:hover { background: color-mix(in srgb, #fff 10%, var(--surface)); }
+:root[data-theme="dark"] .cu-op, :root[data-theme="dark"] .cu-f kbd { background: color-mix(in srgb, #fff 4%, var(--surface)); }
+@media (pointer: coarse) { .cu-f { min-height: 48px; } }
+/* «Fijar menú lateral» como una fila más de Preferencias. */
+.cu-g > .ap-fijar.cu-f { margin: 0; padding: 10px 12px; border-radius: 0; background: transparent; box-shadow: none; }
+.cu-g > .ap-fijar.cu-f + .cu-f::before, .cu-g > .cu-f + .ap-fijar.cu-f::before { content: ""; position: absolute; top: 0; left: 46px; right: 12px; height: 1px; background: var(--line, #e5e5ea); }
+.cu-g > .ap-fijar .pz-sw { flex: none; }
+.cu-g > .ap-fijar .cu-tx { align-items: flex-start; text-align: left; font: 500 14px/1.25 var(--font-text); color: var(--ink); }
+.cu-g > .ap-fijar .cu-tx small { display: block; margin: 0; }
+@media (max-width: 760px) { .cu [data-buscar] kbd { display: none; } }
+
+/* =====================================================================================
+   2.47.0 · Comunicación interna más clara (pedido del usuario: «mejor visualmente y más intuitivas»).
+   Lista con filas grandes, hora y contador; burbujas sin «Tú», hora dentro; Editar/Eliminar en «⋯»;
+   en el teléfono la conversación abierta ocupa la pantalla con el cuadro para escribir siempre a la vista.
+   ===================================================================================== */
+.chi-lista { padding: 8px 10px 16px; }
+.chi-sec { padding: 14px 8px 8px; }
+.chi-sec-h { font: 700 14px/1.2 var(--font-text); color: var(--ink); }
+.chi-nuevo { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: color-mix(in srgb, var(--ag-1) 9%, transparent); color: var(--ag-1); font: 600 13px/1 var(--font-text); }
+.chi-nuevo:hover { background: var(--ag-1); color: #fff; }
+.chi-nuevo svg { width: 16px; height: 16px; }
+.chi-it { min-height: 60px; padding: 8px 10px; gap: 12px; }
+.chi-it .chi-av { width: 42px; height: 42px; font-size: 14px; }
+.chi-it .chi-av.is-canal { font-size: 18px; border-radius: 12px; }
+.chi-it-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 36px; }
+.chi-it-r time { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.chi-it.is-new .chi-it-r time { color: var(--ag-1); font-weight: 600; }
+.chi-it.is-new .chi-it-tx b { font-weight: 700; }
+.chi-vacio-dm { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 4px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); line-height: 1.45; }
+.chi-vacio-dm svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--muted); }
+.chi-sec-rev { margin-top: 16px; padding-top: 16px; }
+.chi-nota { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; padding: 0; }
+.chi-nota .ic, .chi-nota svg { flex: none; width: 14px; height: 14px; }
+.chi-vacio { padding: 6px 8px; }
+/* Conversación */
+.chi-chat-h { min-height: 64px; }
+.chi-chat-h .chi-av { width: 40px; height: 40px; }
+.chi-msgs { gap: 4px; background: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); }
+.chi-m { position: relative; max-width: min(80%, 620px); margin-top: 6px; }
+.chi-m.is-seguido { margin-top: 0; }
+.chi-b { padding: 8px 12px 6px; border-radius: 18px 18px 18px 6px; background: var(--surface); box-shadow: 0 1px 1px rgba(0,0,0,.06); }
+.chi-m.is-mio .chi-b { border-radius: 18px 18px 6px 18px; box-shadow: none; }
+.chi-b .chi-quien { margin: 0 0 2px; color: var(--ag-1); }
+.chi-b .chi-quien b { font-weight: 700; }
+.chi-meta { display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; margin-top: 2px; font-size: 11.5px; line-height: 1; opacity: .7; }
+.chi-meta .chi-ed { font-size: 11.5px; opacity: 1; }
+.chi-m.is-mio .chi-tx a { color: #fff; }
+.chi-mas { align-self: center; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent;
+  color: var(--muted); cursor: pointer; opacity: 0; transition: opacity .15s; }
+.chi-mas svg { width: 18px; height: 18px; }
+.chi-m:hover .chi-mas, .chi-mas:focus-visible, .chi-m.is-acc .chi-mas { opacity: 1; }
+.chi-mas:hover, .chi-m.is-acc .chi-mas { background: var(--surface-3, rgba(0,0,0,.06)); color: var(--ink); }
+.chi-acc { display: none; position: absolute; z-index: 3; top: calc(100% + 4px); right: 0; flex-direction: column; gap: 2px; min-width: 150px; margin: 0; padding: 6px;
+  border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(29,29,31,.16); }
+.chi-m.is-acc .chi-acc { display: flex; }
+.chi-m:not(.is-mio) .chi-acc { right: auto; left: 38px; }
+.chi-m.acc-arriba .chi-acc { top: auto; bottom: calc(100% + 4px); }
+.chi-acc-b { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--ink); font: 500 14px/1 var(--font-text); text-align: left; cursor: pointer; }
+.chi-acc-b:hover { background: var(--surface-2); }
+.chi-acc-b.is-bad { color: var(--bad, #c4002b); }
+.chi-acc-b svg { width: 16px; height: 16px; }
+.chi-vacio-chat { gap: 6px; font-size: 14px; }
+.chi-vacio-ic { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 6px; border-radius: 50%; background: color-mix(in srgb, var(--ag-2) 10%, transparent); color: var(--ag-2); }
+.chi-vacio-ic svg { width: 26px; height: 26px; }
+.chi-form { align-items: center; padding: 10px 12px; background: var(--surface); }
+.chi-form textarea { border-color: var(--line); background: var(--surface-2); line-height: 1.4; }
+.chi-form textarea:focus, .chi-form textarea:focus-visible { outline: 0 !important; border-color: var(--ag-2) !important; background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ag-2) 16%, transparent) !important; }
+.chi-enviar { width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 50%; justify-content: center; flex: none; }
+.chi-enviar span { display: none; }
+.chi-enviar svg { width: 20px; height: 20px; margin: 0; }
+@media (pointer: coarse) { .chi-mas { opacity: .8; } }
+@media (max-width: 760px) {
+  /* Lista: altura natural, sin el bloque blanco vacío. */
+  .chi:not(.is-chat) { height: auto; min-height: 0; }
+  .chi:not(.is-chat) .chi-lista { overflow: visible; }
+  .chi-m { max-width: 86%; }
+  .chi-m.is-seguido { padding-left: 38px; }
+  .chi-m.is-mio.is-seguido { padding-left: 0; }
+  /* Conversación a pantalla completa entre las dos barras. */
+  html.chi-pantalla, html.chi-pantalla body { overflow: hidden; overscroll-behavior: none; }
+  html.chi-pantalla .chi.is-chat { position: fixed; left: 0; right: 0; top: var(--chi-top, 56px); height: var(--chi-alto, calc(100dvh - 140px)); min-height: 0;
+    margin: 0; border: 0; border-radius: 0; z-index: 40; }
+  html.chi-pantalla.chi-teclado .chi.is-chat { z-index: 1000; }
+  html.chi-pantalla .chi-chat-h { min-height: 60px; padding: 6px 12px 6px 6px; }
+  html.chi-pantalla .chi-form { padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px) * 0); }
+  .chi-form textarea { font-size: 16px; } /* 16 px: el iPhone no amplía la pantalla al escribir */
+}

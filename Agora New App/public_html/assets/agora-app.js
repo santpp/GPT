@@ -361,6 +361,8 @@ function paint(html, enter) {
   placeThumbs(document);
   // Agora New App: sobre «cargando», «error» o «sin acceso» no se ejecuta el código del módulo (antes, Ajustes se quedaba cargando).
   if (!app.querySelector('[data-placeholder]')) V[R.view]?.mounted?.(app);
+  if (R?.view !== 'comunicacion') document.documentElement.classList.remove('chi-pantalla', 'chi-teclado'); // 2.47.0: el chat a pantalla completa es solo de su módulo
+  try { if (R?.mod && typeof nuevoVisto === 'function') nuevoVisto(R.mod); } catch {} // 2.47.0: al abrir un módulo nuevo, su insignia «Nuevo» se va
   try { if (ME && window.AgoraTutorial) { if (window.AgoraTutorial.activo() && window.AgoraTutorial.modulo?.() !== R.mod) window.AgoraTutorial.cerrar(); /* 2.41.1: repintar el mismo módulo (cambiar de pestaña) no corta el tutorial */ window.AgoraTutorial.alPintar(R.mod, ME.id); } } catch {} // 2.21.0: tutorial la primera vez en cada módulo
   // 2.4.0 · quien solo ve «lo asignado» y no está enlazado con la cuenta no verá nada: se le dice por qué.
   if (['bandeja', 'contactos', 'oportunidades', 'comercial'].includes(R.mod) && sinEnlace()) {
@@ -487,37 +489,66 @@ function applyTheme() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 function toggleTheme() { store.set('tema', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); applyTheme(); toast(document.documentElement.dataset.theme === 'dark' ? 'Tema oscuro' : 'Tema claro'); }
+/* 2.47.0 · Menú «Tú» del colega (pedido del usuario): tarjeta de la persona arriba (foto o iniciales, nombre y correo) y secciones
+   Cuenta, Preferencias, Accesos y Soporte; cada fila con icono, texto, valor actual y flecha. Se conservan los data-* de antes y
+   «Fijar menú lateral» (decisión 2.41.1) en Preferencias. El atajo del buscador es Ctrl F (sin Ctrl K). */
+const TEMA_TX = {auto: 'Automático', light: 'Claro', dark: 'Oscuro'};
+IC.lang = '<path d="M4 5h9M8.5 3v2M6 5c.8 3.4 3 6 6 7.5"/><path d="M11 5c-.8 3.6-3.4 6.6-7 8"/><path d="M12.5 21l4-10 4 10M14 17.5h5"/>';
+function cuentaIniciales(n) { return String(n || '').trim().split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase() || 'Tú'; }
 function openAccount(anchor = $('#b-acct')) {
   const bloqueada = ESPACIO?.bloqueado === true, puedeBloquear = esSuperAdmin();
-  const opcion = (attrs, icono, rotulo, atajo = '') => `<button class="acct-op" type="button" ${attrs}>${icon(icono)}<span>${rotulo}</span>${atajo ? `<kbd>${atajo}</kbd>` : ''}</button>`;
-  // 2.34.3 · Sin la fila «Sesión unificada · Activa» (pedido del usuario): el menú empieza en Apariencia.
   if (!anchor) return;
-  const el = openPop(anchor, `${aparienciaHtml()}
-    <div class="acct-ops">
-      ${opcion(`data-ir="${href('/perfil')}"`, 'user', 'Perfil de cuenta')}
-      ${opcion(`data-ir="${href(homePath())}"`, 'home', 'Ir al inicio')}
-      ${esSuperAdmin() && !AGENCY_CONTEXT ? opcion('data-agency-back', 'briefcase', 'Volver a Agencia') : ''}
-      ${opcion(`data-ir="${href(MODS.conexiones.path)}"`, 'gear', 'Ajustes')}
-      ${ME && !esSuperAdmin() ? opcion('data-clave', 'lock', 'Cambiar mi clave') : ''}
-      ${opcion('data-keys', 'keyboard', 'Atajos del teclado', '?')}
-      ${ME && window.PublicKeyCredential ? opcion('data-biometria', 'finger', 'Acceso biométrico') : ''}
-      ${ME ? opcion('data-push', 'bell', 'Avisos en este equipo') : ''}
-      ${!instalada() ? opcion('data-instalar', 'download', 'Instalar Ágora en este equipo') : ''}
-      ${ME ? opcion('data-reportar', 'warn', 'Reportar un problema') : ''}
-    </div>
-    ${ESPACIO ? `<div class="acct-est">
-      <h4>Estado del espacio</h4>
-      <div class="est-h"><span class="lt ${bloqueada ? 'lt-bad' : 'lt-ok'}"><i aria-hidden="true"></i>${bloqueada ? 'Bloqueada' : 'Activa'}</span></div>
-      <p>${bloqueada
-        ? 'El equipo ve la pantalla de mantenimiento. Quien administra sigue entrando con normalidad.'
-        : 'El equipo entra con normalidad. Al bloquearla, solo quien administra sigue trabajando.'}</p>
-      ${puedeBloquear ? `<button class="btn btn-sm ${bloqueada ? 'btn-cta' : 'btn-danger'}" type="button" data-bloqueo>${icon(bloqueada ? 'unlock' : 'lock')}${bloqueada ? 'Reabrir el espacio' : 'Bloquear el espacio'}</button>` : '<p class="src">Solo quien administra lo cambia.</p>'}
-    </div>` : ''}
-    <div class="acct-ft"><button class="acct-op acct-out" type="button" data-logout>${icon('logout')}<span>Cerrar sesión</span></button></div>`, 'acct', {align: 'right'});
+  const nombre = ME?.nombre || AGORA_ME?.user?.name || 'Mi cuenta', correo = AGORA_ME?.user?.email || ME?.correo || '';
+  const foto = profilePhoto(), menu = menuModo();
+  const fila = (attrs, ic, rotulo, valor = '', fin = 'chev') => `<button class="cu-f" type="button" ${attrs}><span class="cu-ic" aria-hidden="true">${icon(ic)}</span><span class="cu-tx">${rotulo}</span>${valor ? `<span class="cu-v">${valor}</span>` : ''}${fin === 'chev' ? `<span class="cu-chev" aria-hidden="true">${icon('chevR')}</span>` : fin ? `<kbd>${fin}</kbd>` : ''}</button>`;
+  const dato = (ic, rotulo, valor) => `<div class="cu-f is-dato"><span class="cu-ic" aria-hidden="true">${icon(ic)}</span><span class="cu-tx">${rotulo}</span><span class="cu-v">${valor}</span></div>`;
+  const grupo = (t, filas) => filas.trim() ? `<section class="cu-s" aria-label="${t}"><h4 class="cu-t">${t}</h4><div class="cu-g">${filas}</div></section>` : '';
+  const tema = store.get('tema', 'auto');
+  const temaOps = ['auto', 'light', 'dark'].map(v => `<button type="button" class="cu-op ${tema === v ? 'is-on' : ''}" data-tema="${v}" role="radio" aria-checked="${tema === v}">${icon(v === 'auto' ? 'auto' : v === 'light' ? 'sun' : 'moon')}<span>${TEMA_TX[v]}</span></button>`).join('');
+  const el = openPop(anchor, `<div class="cu">
+    <button class="cu-id" type="button" data-ir="${href('/perfil')}" aria-label="Abrir mi perfil: ${esc(nombre)}">
+      <span class="cu-av" aria-hidden="true">${foto ? `<img src="${foto}" alt="">` : esc(cuentaIniciales(nombre))}</span>
+      <span class="cu-id-tx"><b>${esc(nombre)}</b>${correo ? `<small>${esc(correo)}</small>` : ''}</span>
+      <span class="cu-chev" aria-hidden="true">${icon('chevR')}</span>
+    </button>
+    ${grupo('Cuenta', `
+      ${fila(`data-ir="${href('/perfil')}"`, 'user', 'Perfil')}
+      ${ME && !esSuperAdmin() ? fila('data-clave', 'lock', 'Contraseña y seguridad') : fila(`data-ir="${href('/perfil')}"`, 'lock', 'Contraseña y seguridad')}
+      ${ME ? fila('data-push', 'bell', 'Avisos en este equipo') : ''}
+      ${ME && window.PublicKeyCredential ? fila('data-biometria', 'finger', 'Acceso biométrico') : ''}`)}
+    ${grupo('Preferencias', `
+      ${fila('data-cu-tema aria-expanded="false" aria-controls="cu-tema"', tema === 'dark' ? 'moon' : tema === 'light' ? 'sun' : 'auto', 'Tema', `<span data-cu-tema-v>${TEMA_TX[tema] || TEMA_TX.auto}</span>`)}
+      <div class="cu-temas" id="cu-tema" role="radiogroup" aria-label="Tema" hidden>${temaOps}</div>
+      <label class="cu-f ap-fijar"><span class="cu-ic" aria-hidden="true">${icon('sidebar')}</span><span class="cu-tx ap-fijar-t">Fijar menú lateral<small>${menu === 'side' ? 'Los módulos quedan a la izquierda.' : 'Los módulos se abren desde el botón Inicio.'}</small></span><span class="pz-sw"><input type="checkbox" role="switch" data-menu-lateral ${menu === 'side' ? 'checked' : ''}><i aria-hidden="true"></i></span></label>
+      ${dato('lang', 'Idioma', 'Español')}
+      ${!instalada() ? fila('data-instalar', 'download', 'Instalar Ágora en este equipo') : ''}`)}
+    ${grupo('Accesos', `
+      ${fila('data-buscar', 'search', 'Buscar o ir a…', '', `${MODK} F`)}
+      ${fila(`data-ir="${href(homePath())}"`, 'home', 'Ir al inicio')}
+      ${esSuperAdmin() && !AGENCY_CONTEXT ? fila('data-agency-back', 'briefcase', 'Volver a Agencia') : ''}
+      ${fila(`data-ir="${href(MODS.conexiones.path)}"`, 'gear', 'Ajustes')}`)}
+    ${grupo('Soporte', `
+      ${ME ? fila('data-ayuda', 'help', 'Centro de ayuda y manual') : ''}
+      ${fila('data-keys', 'keyboard', 'Atajos del teclado', '', '?')}
+      ${ME ? fila('data-reportar', 'warn', 'Reportar un problema') : ''}`)}
+    ${ESPACIO ? `<section class="cu-s" aria-label="Estado del espacio"><h4 class="cu-t">Estado del espacio</h4><div class="cu-g cu-est">
+      <div class="cu-f is-dato"><span class="cu-ic" aria-hidden="true">${icon(bloqueada ? 'lock' : 'shield')}</span><span class="cu-tx">${bloqueada ? 'Bloqueado' : 'Activo'}<small>${bloqueada ? 'El equipo ve la pantalla de mantenimiento. Quien administra sigue entrando.' : 'El equipo entra con normalidad.'}</small></span><span class="lt ${bloqueada ? 'lt-bad' : 'lt-ok'}"><i aria-hidden="true"></i></span></div>
+      ${puedeBloquear ? fila('data-bloqueo', bloqueada ? 'unlock' : 'lock', bloqueada ? 'Reabrir el espacio' : 'Bloquear el espacio', '', '') : '<p class="cu-nota">Solo quien administra lo cambia.</p>'}
+    </div></section>` : ''}
+    <div class="cu-g cu-salir">${fila('data-logout', 'logout', 'Cerrar sesión', '', '')}</div>
+  </div>`, 'acct cu-pop', {align: 'right'});
   if (!el) return;
   placeThumbs(el);
   aparienciaMounted(el);
+  const tg = el.querySelector('[data-cu-tema]'), panel = el.querySelector('#cu-tema');
+  tg?.addEventListener('click', () => { const abrir = panel.hidden; panel.hidden = !abrir; tg.setAttribute('aria-expanded', String(abrir)); tg.classList.toggle('is-open', abrir); });
+  el.querySelectorAll('[data-tema]').forEach(b => b.addEventListener('click', () => {
+    const v = el.querySelector('[data-cu-tema-v]'); if (v) v.textContent = TEMA_TX[b.dataset.tema];
+    const ic = tg?.querySelector('.cu-ic'); if (ic) ic.innerHTML = icon(b.dataset.tema === 'dark' ? 'moon' : b.dataset.tema === 'light' ? 'sun' : 'auto');
+  }));
   el.querySelector('[data-agency-back]')?.addEventListener('click', volverAgencia);
+  el.querySelector('[data-buscar]')?.addEventListener('click', () => { closePop(); openCmd(); });
+  el.querySelector('[data-ayuda]')?.addEventListener('click', () => { closePop(); ayudaPop(); });
   el.querySelector('[data-reportar]')?.addEventListener('click', () => { closePop(); reportarProblema(); });
   el.querySelector('[data-instalar]')?.addEventListener('click', () => { closePop(); instalar(); }); // 2.32.0
   el.querySelector('[data-biometria]')?.addEventListener('click', () => { closePop(); bioVentana(); }); // 2.32.0
@@ -778,16 +809,17 @@ function moduloProximo(i) {
     <span class="mod-tile-tx"><h3>Comunicación interna</h3><p>Próximamente</p></span></div>`;
 }
 function moduloTile(g, ids, i) {
-  const G = GRUPOS[g];
+  const G = GRUPOS[g], habil = ids.filter(moduleAllowed).length;
   const badge = ids.reduce((t, id) => t + (moduleAllowed(id) ? Number(MODS[id].n?.() || 0) : 0), 0);
-  /* Toda la tarjeta lleva al módulo (enlace que la cubre) y cada etiqueta, directo a su herramienta. Sin la frase del grupo ni
-     «N submódulos»: las etiquetas ya dicen qué hay dentro (limpieza UI, 2.46.61). */
+  /* Toda la tarjeta lleva al módulo (enlace que la cubre) y cada etiqueta, directo a su herramienta.
+     2.47.0 · Vuelven la frase del grupo y «N submódulos», como en el Centro de mando del colega (pedido del usuario; deroga ese punto de 2.46.61). */
   return `<div class="mod-tile" style="--module-color:${G.c};--card-order:${i}">
     <a class="mod-tile-link" href="${href('/modulos/' + G.slug)}" aria-label="Entrar a ${esc(G.name)}"></a>
     <span class="mod-tile-ic">${icon(G.icon)}</span>${badge ? `<span class="operation-badge">${badge > 99 ? '99+' : int(badge)}</span>` : ''}
     <span class="mod-tile-end" aria-hidden="true">${icon('chevR')}</span>
-    <span class="mod-tile-tx"><h3>${esc(G.name)}</h3></span>
-    <span class="mod-tile-subs">${ids.map(id => moduleAllowed(id) ? `<a href="${href(MODS[id].path)}">${esc(MODS[id].name)}</a>` : `<span title="Sin acceso">${esc(MODS[id].name)}</span>`).join('')}</span>
+    <span class="mod-tile-tx"><h3>${esc(G.name)}</h3>${G.desc ? `<p>${esc(G.desc)}</p>` : ''}</span>
+    <span class="mod-tile-subs">${ids.map(id => moduleAllowed(id) ? `<a href="${href(MODS[id].path)}" data-mod-id="${id}">${esc(MODS[id].name)}${esNuevo(id) ? '<span class="ins-nuevo" title="Nuevo">Nuevo</span>' : ''}</a>` : `<span title="Sin acceso">${esc(MODS[id].name)}</span>`).join('')}</span>
+    <span class="mod-tile-ft"><span>${ids.length} ${ids.length === 1 ? 'submódulo' : 'submódulos'}${habil < ids.length ? ` · ${habil} habilitados` : ''}</span></span>
   </div>`;
 }
 /* Marca del Inicio de subcuenta (2.1.10): logo de Ágora + logo de la empresa dueña de la subcuenta, lado a lado
@@ -801,14 +833,35 @@ function marcaInicio(account, saludo = '') {
   if (!logo) return `<div class="home-brand home-brand-duo is-solo">${ag}${saludo}</div>`;
   return `<div class="home-brand home-brand-duo">${ag}${saludo}<span class="home-brand-client"><img src="${esc(logo)}" alt="Logo de ${esc(nombre)}" decoding="async"></span></div>`;
 }
+/* 2.47.0 · Portada del Centro de mando (del colega): franja vino, el isotipo en un círculo blanco y, debajo, la palabra Ágora + «Digital App»;
+   si la subcuenta cargó su logo (Ajustes → Identidad del espacio), va al lado (regla 2.1.10). */
+const LOGO_ISO = LOGO.replace('width="62" height="26"', 'aria-hidden="true" focusable="false"').replace('role="img" aria-label="Ágora" ', '').replace('viewBox="0 0 1427.98 591.9"', 'viewBox="0 0 534 591.9"');
+const LOGO_PALABRA = LOGO.replace('width="62" height="26"', '').replace('viewBox="0 0 1427.98 591.9"', 'viewBox="600 40 830 512"');
+function portadaInicio(account) {
+  const logo = typeof ESPACIO?.logo === 'string' && /^(data:image\/|\/assets\/|https:\/\/)/.test(ESPACIO.logo) ? ESPACIO.logo : '';
+  return `<div class="home-portada"><div class="hp-banda" aria-hidden="true"></div><div class="hp-sello" aria-hidden="true">${LOGO_ISO}</div>
+    <div class="hp-marca"><span class="hp-palabra">${LOGO_PALABRA}</span><small class="hp-app">Digital App</small>${logo ? `<span class="hp-sep" aria-hidden="true"></span><span class="hp-cliente"><img src="${esc(logo)}" alt="Logo de ${esc(ESPACIO?.nombre || account)}" decoding="async"></span>` : ''}</div>
+    <h1 class="sr-only">Inicio</h1></div>`;
+}
+function relojHoyTexto(d = new Date()) {
+  const dia = d.toLocaleDateString('es-VE', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+  const hora = d.toLocaleTimeString('es-VE', {hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true});
+  return `${dia.charAt(0).toUpperCase()}${dia.slice(1)} · ${hora}`;
+}
+setInterval(() => { const t = document.querySelector('[data-reloj-hoy]'); if (!t || document.hidden) return; const d = new Date(); t.textContent = relojHoyTexto(d); t.setAttribute('datetime', d.toISOString()); }, 1000);
+/* 2.47.0 · Insignia «Nuevo» (del colega) en las etiquetas de los submódulos recién llegados: 30 días o hasta que la persona lo abre. */
+const NOVEDADES = {comunicacion: '2026-12-14'};
+const esNuevo = id => { const t0 = Date.parse((NOVEDADES[id] || '') + 'T00:00:00'); return isFinite(t0) && Date.now() - t0 < 30 * 864e5 && !store.get('agora.nuevo.visto', {})?.[id]; };
+function nuevoVisto(id) { if (!NOVEDADES[id]) return; const v = store.get('agora.nuevo.visto', {}) || {}; if (v[id]) return; v[id] = Date.now(); store.set('agora.nuevo.visto', v); }
 V.centro = {
   render() {
     const grupos = gruposMenu(), ids = grupos.flatMap(([, x]) => x);
     const name = String(AGORA_ME?.user?.name || ME?.nombre || 'equipo').split(' ')[0];
     const account = ws?.name() || ESPACIO?.nombre || 'Tu subcuenta';
     try { localStorage.removeItem('agora_ultima_cuenta'); } catch { /* modo privado */ }
-    /* 2.9.4 · Encabezado en una franja: «Ágora Digital App / Hola, nombre», con el logo de la empresa a la derecha si lo tiene. */
-    const content = `<div class="operations-home home-v2"><header class="operations-heading home-franja">${marcaInicio(account, `<span class="home-franja-sep" aria-hidden="true">/</span><h1>Hola, <em>${esc(name)}</em></h1>`)}<p class="operations-lede home-franja-lede">Elige un módulo para ver sus herramientas · <strong>${grupos.length} módulos</strong> · ${ids.length} herramientas a tu alcance.</p></header>${tableroInicioHtml()}${launcherRecent()}
+    /* 2.47.0 · Centro de mando del colega (pedido del usuario: «todo de esta sección»): portada vino con el isotipo, «CENTRO DE MANDO»
+       y «Resumen del día» con la fecha y la hora (cada segundo). Sin el saludo ni «N módulos · N herramientas». */
+    const content = `<div class="operations-home home-v2 home-cm-v"><header class="operations-heading home-portada-h">${portadaInicio(account)}<h2 class="operations-eyebrow home-cm"><span></span>Centro de mando</h2><p class="operations-lede home-hoy"><strong>Resumen del día:</strong><span class="home-hoy-f">${icon('clock')}<time data-reloj-hoy datetime="${new Date().toISOString()}">${relojHoyTexto()}</time></span></p></header>${tableroInicioHtml()}${launcherRecent()}
       <section class="operations-group" aria-labelledby="group-modulos"><h2 id="group-modulos">Módulos<span>${grupos.length}</span></h2><div class="mod-tiles">${grupos.map(([g, x], i) => moduloTile(g, x, i)).join('')}${moduleAllowed('comunicacion') ? '' : moduloProximo(grupos.length)}</div></section></div>`;
     return launcherFrame('centro', content);
   }
@@ -11613,7 +11666,7 @@ V.agencia = {
     const advButton = mobile => `<button type="button" class="btn ${mobile ? 'agency-mobile-filter' : 'agency-desktop-filter'}" data-adv-toggle aria-haspopup="dialog" aria-label="Filtros avanzados" title="Filtros avanzados">${icon('tune')}${mobile ? '' : '<span>Filtros avanzados</span>'}<span class="agency-adv-badge" data-adv-badge hidden>0</span></button>`;
     const filterBar = accounts && accounts.length ? `
       <div class="agency-filter-bar">
-        <div class="agency-search-wrap" id="agency-search-panel"><span class="search-in">${icon('search')}<input type="search" id="agency-search-input" placeholder="Buscar subcuentas…" autocomplete="off" aria-label="Buscar subcuentas por empresa, código, rubro o plan"></span></div>
+        <div class="agency-search-wrap" id="agency-search-panel"><span class="search-in">${icon('search')}<input type="search" id="agency-search-input" placeholder="Buscar por empresa, código, rubro o plan…" autocomplete="off" aria-label="Buscar subcuentas por empresa, código, rubro o plan"></span></div>
         <div class="agency-status-filters" role="group" aria-label="Filtro rápido por estado">
           <button type="button" class="agency-status-btn" data-agency-filter="all">Todas <span class="agency-filter-count">${accounts.length}</span></button>
           <button type="button" class="agency-status-btn" data-agency-filter="activa">Activas <span class="agency-filter-count">${n('activa')}</span></button>
@@ -11624,7 +11677,7 @@ V.agencia = {
       </div>
       <div class="agency-active-chips-bar" data-adv-chips hidden></div>
       <p class="agency-filter-empty" id="agency-filter-empty" hidden>No hay subcuentas que coincidan con los filtros.<br><button type="button" class="btn btn-sm" id="agency-filter-reset">Restablecer filtros</button></p>` : '';
-    return launcherFrame('agencia', `<div class="agency-shell"><header class="operations-heading"><p class="operations-eyebrow"><span></span>Administración de Agencia</p><h1>Hola, <em>${esc(name)}</em></h1><p class="operations-lede">Elige una empresa y entra a su espacio de trabajo.</p><p class="launch-summary"><strong>${accounts ? accounts.length : '—'} subcuentas</strong> · Cada empresa con sus usuarios, módulos y datos aparte.</p></header><section aria-labelledby="launch-accounts"><div class="launch-section-heading"><h2 id="launch-accounts">Todas las subcuentas</h2><div class="acts"><button type="button" class="btn" id="agency-export" ${accounts?.length ? '' : 'disabled'} aria-label="Descargar informe" title="Descargar informe">${icon('download')}<span>Descargar informe</span></button><button type="button" class="btn btn-cta" data-agency-create ${esMaster() ? '' : 'disabled title="Solo el Master puede crear subcuentas"'}>${icon('plus')}Nueva subcuenta</button>${accounts?.length ? `<button type="button" class="btn agency-search-toggle" data-agency-search aria-label="Buscar subcuentas" title="Buscar subcuentas" aria-controls="agency-search-panel" aria-expanded="false">${icon('search')}</button>${advButton(true)}` : ''}</div></div>${filterBar}<div class="agency-grid" id="agency-cards-grid">${cards}</div>
+    return launcherFrame('agencia', `<div class="agency-shell"><header class="operations-heading"><p class="operations-eyebrow"><span></span>Administración de Agencia</p><h1 class="sr-only">Subcuentas</h1><p class="operations-lede">Elige una empresa y entra a su espacio de trabajo.</p><p class="launch-summary"><strong>${accounts ? accounts.length : '—'} subcuentas</strong> · Cada empresa con sus usuarios, módulos y datos aparte.</p></header><section aria-labelledby="launch-accounts"><div class="launch-section-heading"><h2 id="launch-accounts">Todas las subcuentas</h2><div class="acts"><button type="button" class="btn" id="agency-export" ${accounts?.length ? '' : 'disabled'} aria-label="Descargar informe" title="Descargar informe">${icon('download')}<span>Descargar informe</span></button><button type="button" class="btn btn-cta" data-agency-create ${esMaster() ? '' : 'disabled title="Solo el Master puede crear subcuentas"'}>${icon('plus')}Nueva subcuenta</button>${accounts?.length ? `<button type="button" class="btn agency-search-toggle" data-agency-search aria-label="Buscar subcuentas" title="Buscar subcuentas" aria-controls="agency-search-panel" aria-expanded="false">${icon('search')}</button>${advButton(true)}` : ''}</div></div>${filterBar}<div class="agency-grid" id="agency-cards-grid">${cards}</div>
       ${accounts?.length ? `<div class="agency-carousel-controls" data-agency-carousel hidden>
         <div class="agency-carousel-pager" data-agency-pager><button class="btn" type="button" data-agency-prev aria-label="Subcuenta anterior" aria-controls="agency-cards-grid">${icon('chevL')}</button><span data-agency-position role="status"></span><button class="btn" type="button" data-agency-next aria-label="Subcuenta siguiente" aria-controls="agency-cards-grid">${icon('chevR')}</button></div>
         <button class="btn" type="button" data-agency-mode aria-controls="agency-cards-grid">Ver lista</button>
@@ -11787,9 +11840,12 @@ function agenciaIniciarTour(step = 1) {
             : `<button type="button" class="btn btn-sm btn-cta" id="tour-finish-btn">${icon('check')}Comenzar</button>`}
         </div>
       </div>
+      <label class="tour-no-mas"><input type="checkbox" id="tour-no-mas" ${store.get('admin_tour_seen') ? 'checked' : ''}><span>No volver a mostrar</span></label>
     </div>`
   );
 
+  /* 2.47.0 · Como el colega: «No volver a mostrar». Sin marcarla, cerrar con la X deja la guía para la próxima visita. */
+  s.querySelector('#tour-no-mas')?.addEventListener('change', e => store.set('admin_tour_seen', e.target.checked));
   s.querySelector('#tour-skip-btn').onclick = () => {
     store.set('admin_tour_seen', true);
     closeModal();
@@ -12503,6 +12559,13 @@ const chatDia = iso => {
   return d.toLocaleDateString('es-VE', {weekday: 'long', day: 'numeric', month: 'long'});
 };
 /* El texto se escapa y solo después se vuelven enlaces las direcciones https. */
+/* 2.47.0 · Hora del último mensaje en la lista: la hora si es de hoy; si no, «Ayer» o la fecha corta. */
+const chatCuando = iso => {
+  if (!iso) return ''; const d = new Date(iso), h = new Date(); if (isNaN(d)) return '';
+  if (d.toDateString() === h.toDateString()) return chatHora(iso);
+  const ay = new Date(h); ay.setDate(h.getDate() - 1); if (d.toDateString() === ay.toDateString()) return 'Ayer';
+  return d.toLocaleDateString('es-VE', {day: 'numeric', month: 'short'});
+};
 const chatTexto = t => esc(t).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)'"]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
 const chatCanal = id => (CHAT.datos?.canales || []).find(c => c.id === id) || null;
 /* Dueños: los directos del equipo se pueden leer en una emergencia (solo lectura, con motivo y bitácora). */
@@ -12548,36 +12611,39 @@ function chatItem(c) {
   return `<li><button class="chi-it ${on ? 'is-on' : ''} ${c.sinLeer ? 'is-new' : ''}" type="button" data-chi-abrir="${c.id}" ${on ? 'aria-current="true"' : ''}>
     <span class="chi-av ${c.tipo === 'canal' ? 'is-canal' : ''}" aria-hidden="true">${av}</span>
     <span class="chi-it-tx"><b>${esc(c.nombre)}</b><small>${ult}</small></span>
-    ${c.sinLeer ? `<b class="chi-n" aria-label="${int(c.sinLeer)} sin leer">${int(c.sinLeer)}</b>` : ''}</button></li>`;
+    <span class="chi-it-r">${c.ultimo?.fecha ? `<time>${esc(chatCuando(c.ultimo.fecha))}</time>` : ''}${c.sinLeer ? `<b class="chi-n" aria-label="${int(c.sinLeer)} sin leer">${int(c.sinLeer)}</b>` : ''}</span></button></li>`;
 }
 function chatLista() {
   const d = CHAT.datos, canales = d.canales.filter(c => c.tipo === 'canal'), directos = d.canales.filter(c => c.tipo === 'directo' && !c.revision), rev = d.canales.filter(c => c.revision);
   const dueno = Array.isArray(d.revision) ? `<div class="chi-sec chi-sec-rev"><h2 class="chi-sec-h">Revisión de dueños</h2><button class="btn btn-sm" type="button" data-chi-bitacora>${icon('history')}Bitácora</button></div>
-    <p class="chi-nota">Solo lectura. Cada apertura pide el motivo y queda en la bitácora.</p>
+    <p class="chi-nota">${icon('lock')}Solo lectura. Cada apertura pide el motivo y queda en la bitácora.</p>
     <ul class="chi-ul">${rev.length ? rev.map(chatItem).join('') : '<li class="chi-vacio">Sin mensajes directos en esta subcuenta.</li>'}</ul>` : '';
-  return `<div class="chi-sec"><h2 class="chi-sec-h">Canales</h2>${d.puede.canal ? `<button class="btn btn-sm" type="button" data-chi-canal>${icon('plus')}Canal</button>` : ''}</div>
+  return `<div class="chi-sec"><h2 class="chi-sec-h">Canales</h2>${d.puede.canal ? `<button class="chi-nuevo" type="button" data-chi-canal>${icon('plus')}Nuevo canal</button>` : ''}</div>
     <ul class="chi-ul">${canales.map(chatItem).join('')}</ul>
-    <div class="chi-sec"><h2 class="chi-sec-h">Mensajes directos</h2>${d.puede.enviar && d.personas.length ? `<button class="btn btn-sm" type="button" data-chi-directo>${icon('plus')}Directo</button>` : ''}</div>
-    <ul class="chi-ul">${directos.length ? directos.map(chatItem).join('') : '<li class="chi-vacio">Sin mensajes directos.</li>'}</ul>${dueno}`;
+    <div class="chi-sec"><h2 class="chi-sec-h">Mensajes directos</h2>${d.puede.enviar && d.personas.length ? `<button class="chi-nuevo" type="button" data-chi-directo>${icon('plus')}Nuevo mensaje</button>` : ''}</div>
+    <ul class="chi-ul">${directos.length ? directos.map(chatItem).join('') : `<li class="chi-vacio chi-vacio-dm">${icon('chat')}<span>Aún no tienes mensajes directos.${d.puede.enviar && d.personas.length ? ' Toca «Nuevo mensaje» para escribirle a alguien del equipo.' : ''}</span></li>`}</ul>${dueno}`;
 }
 function chatBurbujas(id) {
   const lista = CHAT.msgs[id] || [];
-  if (!lista.length) return '<p class="chi-vacio chi-vacio-chat">Todavía no hay mensajes. Escribe el primero.</p>';
+  if (!lista.length) return `<p class="chi-vacio chi-vacio-chat"><span class="chi-vacio-ic">${icon('chat')}</span><b>Todavía no hay mensajes</b>Escribe el primero abajo.</p>`;
   let dia = '', prev = null;
   return (CHAT.hayMas[id] ? '<button class="btn btn-sm chi-antes" type="button" data-chi-antes>Ver mensajes anteriores</button>' : '') + lista.map(m => {
     const d = chatDia(m.fecha), sep = d !== dia ? `<p class="chi-dia"><span>${esc(d)}</span></p>` : '';
     const seguido = !sep && prev && prev.autor === m.autor && !prev.borrado && (new Date(m.fecha) - new Date(prev.fecha)) < 5 * 60e3;
     dia = d; prev = m;
-    const acc = m.editable ? `<span class="chi-acc"><button class="chi-lnk" type="button" data-chi-editar="${m.id}">Editar</button><button class="chi-lnk" type="button" data-chi-borrar="${m.id}">Eliminar</button></span>` : '';
+    /* 2.47.0 · Editar y Eliminar salen del botón «⋯» (ya no como enlaces subrayados en cada burbuja). */
+    const acc = m.editable ? `<button class="chi-mas" type="button" data-chi-mas="${m.id}" aria-label="Opciones del mensaje" aria-expanded="false">${icon('more')}</button>
+      <span class="chi-acc"><button class="chi-acc-b" type="button" data-chi-editar="${m.id}">${icon('edit')}Editar</button><button class="chi-acc-b is-bad" type="button" data-chi-borrar="${m.id}">Eliminar</button></span>` : '';
+    const meta = `<span class="chi-meta">${m.editado && !m.borrado ? '<small class="chi-ed">editado</small>' : ''}<time datetime="${esc(m.fecha)}">${esc(chatHora(m.fecha))}</time></span>`;
     return `${sep}<div class="chi-m ${m.propio ? 'is-mio' : ''} ${seguido ? 'is-seguido' : ''}" data-chi-m="${m.id}">
       ${m.propio || seguido ? '' : `<span class="chi-av chi-av-sm" aria-hidden="true">${esc(chatIni(m.nombre))}</span>`}
-      <div class="chi-b ${m.borrado ? 'is-borrado' : ''}">${seguido ? '' : `<p class="chi-quien"><b>${m.propio ? 'Tú' : esc(m.nombre)}</b><time datetime="${esc(m.fecha)}">${esc(chatHora(m.fecha))}</time></p>`}
-        <p class="chi-tx">${m.borrado ? (m.original != null ? `<small class="chi-ed">Eliminado por su autor · solo lo ven los dueños</small>${chatTexto(m.original)}` : 'Mensaje eliminado') : chatTexto(m.texto)}</p>${m.editado && !m.borrado ? '<small class="chi-ed">editado</small>' : ''}${m.versiones?.length ? `<button class="chi-lnk" type="button" data-chi-versiones="${m.id}">Ver versiones</button>` : ''}${acc}</div></div>`;
+      <div class="chi-b ${m.borrado ? 'is-borrado' : ''}">${seguido || m.propio ? '' : `<p class="chi-quien"><b>${esc(m.nombre)}</b></p>`}
+        <p class="chi-tx">${m.borrado ? (m.original != null ? `<small class="chi-ed">Eliminado por su autor · solo lo ven los dueños</small>${chatTexto(m.original)}` : 'Mensaje eliminado') : chatTexto(m.texto)}</p>${m.versiones?.length ? `<button class="chi-lnk" type="button" data-chi-versiones="${m.id}">Ver versiones</button>` : ''}${meta}</div>${acc}</div>`;
   }).join('');
 }
 function chatPanel() {
   const c = chatCanal(CHAT.activo), d = CHAT.datos;
-  if (!c) return `<p class="chi-vacio chi-vacio-chat"><b>Elige una conversación</b>Un canal para todo el equipo o un mensaje directo.</p>`;
+  if (!c) return `<p class="chi-vacio chi-vacio-chat"><span class="chi-vacio-ic">${icon('chat')}</span><b>Elige una conversación</b>Un canal para todo el equipo o un mensaje directo.</p>`;
   const sub = c.revision ? 'Revisión de dueños · solo lectura' : c.tipo === 'canal' ? 'Todo el equipo de la subcuenta' : (c.miembros?.length > 1 ? `Mensaje directo · ${c.miembros.length + 1} personas` : 'Mensaje directo');
   const archivar = c.tipo === 'canal' && !c.general && d.puede.archivar ? `<button class="btn btn-sm" type="button" data-chi-archivar>Archivar</button>` : '';
   const form = c.revision
@@ -12591,8 +12657,27 @@ function chatPanel() {
       <div class="chi-chat-t"><h2>${esc(c.nombre)}</h2><small>${sub}</small></div>${archivar}</header>
     <div class="chi-msgs" data-chi-msgs role="log" aria-live="polite" aria-label="Mensajes">${chatBurbujas(c.id)}</div>${form}`;
 }
+/* 2.47.0 · En el teléfono la conversación abierta ocupa la pantalla entre la barra de arriba y la de abajo (como un chat del
+   teléfono), con el cuadro para escribir siempre a la vista. Con el teclado abierto toma todo el alto visible. */
+function chatAjustar() {
+  const root = $('[data-chi]'), html = document.documentElement;
+  const on = !!root && R?.view === 'comunicacion' && !!CHAT.activo && !chatAncho();
+  html.classList.toggle('chi-pantalla', on);
+  if (!on) { root?.style.removeProperty('--chi-top'); root?.style.removeProperty('--chi-alto'); return; }
+  const vv = window.visualViewport, altoV = vv ? vv.height : innerHeight, arribaV = vv ? vv.offsetTop : 0;
+  const teclado = altoV < innerHeight * .8;
+  const tb = $('#tb')?.getBoundingClientRect(), bar = $('.tabbar');
+  const top = teclado ? arribaV : Math.max(0, tb ? tb.bottom : 56);
+  const abajo = !teclado && bar && bar.offsetParent ? Math.max(0, innerHeight - bar.getBoundingClientRect().top) : 0;
+  root.style.setProperty('--chi-top', top + 'px');
+  root.style.setProperty('--chi-alto', Math.max(240, (teclado ? altoV : innerHeight - top - abajo)) + 'px');
+  html.classList.toggle('chi-teclado', teclado);
+}
+addEventListener('resize', () => chatAjustar());
+window.visualViewport?.addEventListener('resize', () => chatAjustar());
+window.visualViewport?.addEventListener('scroll', () => chatAjustar());
 function chatPintar({lista = true, panel = true, abajo = false} = {}) {
-  const root = $('[data-chi]'); if (!root) return;
+  const root = $('[data-chi]'); if (!root) { chatAjustar(); return; }
   root.classList.toggle('is-chat', !!CHAT.activo);
   if (lista) root.querySelector('.chi-lista').innerHTML = chatLista();
   if (panel) {
@@ -12602,7 +12687,7 @@ function chatPintar({lista = true, panel = true, abajo = false} = {}) {
     else { root.querySelector('.chi-chat').innerHTML = chatPanel(); root.dataset.chiActivo = String(CHAT.activo); }
     const b = root.querySelector('[data-chi-msgs]'); if (b && (abajo || cerca || !mismo)) b.scrollTop = b.scrollHeight;
   }
-  topbar();
+  topbar(); chatAjustar();
 }
 function chatLeer() {
   const c = chatCanal(CHAT.activo), lista = CHAT.msgs[CHAT.activo] || [];
@@ -12786,6 +12871,19 @@ V.comunicacion = {
     const box = chi.querySelector('[data-chi-msgs]'); if (box) box.scrollTop = box.scrollHeight;
     chi.addEventListener('click', e => {
       const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.chiMas) {
+        const m = t.closest('.chi-m'), abrir = !m.classList.contains('is-acc');
+        chi.querySelectorAll('.chi-m.is-acc').forEach(x => { x.classList.remove('is-acc'); x.querySelector('[data-chi-mas]')?.setAttribute('aria-expanded', 'false'); });
+        m.classList.toggle('is-acc', abrir); t.setAttribute('aria-expanded', String(abrir));
+        if (abrir) {
+          // Sin espacio debajo (últimos mensajes): el menú se abre hacia arriba.
+          const acc = m.querySelector('.chi-acc'), caja = m.closest('[data-chi-msgs]');
+          m.classList.remove('acc-arriba');
+          if (acc && caja && acc.getBoundingClientRect().bottom > caja.getBoundingClientRect().bottom) m.classList.add('acc-arriba');
+        }
+        if (abrir) m.querySelector('[data-chi-editar]')?.focus({preventScroll: true});
+        return;
+      }
       if (t.dataset.chiAbrir) chatAbrir(Number(t.dataset.chiAbrir));
       else if ('chiVolver' in t.dataset) { CHAT.activo = 0; R.canal = 0; history.replaceState(null, '', HASH ? location.pathname + '#/comunicacion' : '/comunicacion'); chatPintar(); }
       else if ('chiDirecto' in t.dataset) chatNuevoDirecto();
@@ -12806,7 +12904,8 @@ V.comunicacion = {
       e.preventDefault(); chatEnviar(e.target.form);
     });
     chi.addEventListener('input', e => { if (e.target.matches('[data-chi-txt]')) { const t = e.target; t.style.height = ''; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; } });
-    chatLeer();
+    chi.addEventListener('focusin', e => { if (e.target.matches('[data-chi-txt]')) setTimeout(chatAjustar, 250); });
+    chatLeer(); chatAjustar();
     clearInterval(CHAT.timer); CHAT.timer = setInterval(chatTick, CHAT_PAUSA);
   },
 };

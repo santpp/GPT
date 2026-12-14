@@ -25,7 +25,7 @@ input,select,textarea,button{font-family:var(--font-text)}
 .launch-content .operation-card p,.launch-content .agency-card>p{font-size:14px;line-height:1.45;margin-bottom:12px}
 .launch-content .operation-open{font-size:14px;color:var(--ink)}
 .launch-content .operations-group{margin-bottom:24px}
-.launch-content .agency-grid{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.launch-content .agency-grid{grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}
 @media(max-width:480px){.launch-content .operation-card{min-height:164px}.launch-brand-logo{padding:4px 16px 14px}.launch-brand-logo>svg{width:116px}.launch-person{margin-top:12px}}
 [data-theme="dark"] .launch-chip{background:#282E49;color:#EFEFEF;border-color:#4b526b}
 [data-theme="dark"] .launch-content .operation-card,[data-theme="dark"] .launch-content .agency-card{border-color:#454857}

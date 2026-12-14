@@ -361,6 +361,8 @@ function paint(html, enter) {
   placeThumbs(document);
   // Agora New App: sobre «cargando», «error» o «sin acceso» no se ejecuta el código del módulo (antes, Ajustes se quedaba cargando).
   if (!app.querySelector('[data-placeholder]')) V[R.view]?.mounted?.(app);
+  if (R?.view !== 'comunicacion') document.documentElement.classList.remove('chi-pantalla', 'chi-teclado'); // 2.47.0: el chat a pantalla completa es solo de su módulo
+  try { if (R?.mod && typeof nuevoVisto === 'function') nuevoVisto(R.mod); } catch {} // 2.47.0: al abrir un módulo nuevo, su insignia «Nuevo» se va
   try { if (ME && window.AgoraTutorial) { if (window.AgoraTutorial.activo() && window.AgoraTutorial.modulo?.() !== R.mod) window.AgoraTutorial.cerrar(); /* 2.41.1: repintar el mismo módulo (cambiar de pestaña) no corta el tutorial */ window.AgoraTutorial.alPintar(R.mod, ME.id); } } catch {} // 2.21.0: tutorial la primera vez en cada módulo
   // 2.4.0 · quien solo ve «lo asignado» y no está enlazado con la cuenta no verá nada: se le dice por qué.
   if (['bandeja', 'contactos', 'oportunidades', 'comercial'].includes(R.mod) && sinEnlace()) {

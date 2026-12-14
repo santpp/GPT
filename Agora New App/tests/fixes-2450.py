@@ -68,9 +68,9 @@ with sync_playwright() as p:
     ok('Ctrl K' not in k and '⌘K' not in k and 'menú de módulos' not in k and 'Atenea' in k,'la ayuda de atajos ya no nombra Ctrl K ni M')
     pg.keyboard.press('Escape');pg.wait_for_timeout(300)
     # Menú de Usuario: tema y sin «Buscar o ir a…»
-    abrir_cuenta(pg);pg.wait_for_selector('.pop .ap-themes');c=pg.locator('.pop:has(.ap-themes)').first.text_content()  # la ventana que tiene el tema (puede haber otra .pop cerrándose)
+    abrir_cuenta(pg);pg.wait_for_selector('.pop .cu');pg.click('.pop [data-cu-tema]');pg.wait_for_timeout(300);c=pg.locator('.pop:has(.cu)').first.text_content()  # 2.47.0: menú «Tú» del colega, el tema se despliega
     ok('Oscuro' in c and 'Claro' in c,'el tema claro u oscuro está en el menú de Usuario')
-    ok('Buscar o ir a' not in c and 'Ctrl K' not in c and '⌘K' not in c,'el menú de Usuario ya no ofrece Ctrl K')
+    ok('Ctrl K' not in c and '⌘K' not in c,'el menú de Usuario ya no ofrece Ctrl K (2.47.0: el buscador es Ctrl F)')
     pg.click('.pop [data-tema="dark"]');pg.wait_for_timeout(300)
     ok(pg.evaluate("document.documentElement.dataset.theme")=='dark','el tema oscuro se elige desde ahí')
     pg.click('.pop [data-tema="light"]');pg.wait_for_timeout(200);pg.keyboard.press('Escape')

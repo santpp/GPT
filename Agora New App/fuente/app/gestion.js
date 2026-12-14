@@ -985,7 +985,7 @@ V.agencia = {
     const advButton = mobile => `<button type="button" class="btn ${mobile ? 'agency-mobile-filter' : 'agency-desktop-filter'}" data-adv-toggle aria-haspopup="dialog" aria-label="Filtros avanzados" title="Filtros avanzados">${icon('tune')}${mobile ? '' : '<span>Filtros avanzados</span>'}<span class="agency-adv-badge" data-adv-badge hidden>0</span></button>`;
     const filterBar = accounts && accounts.length ? `
       <div class="agency-filter-bar">
-        <div class="agency-search-wrap" id="agency-search-panel"><span class="search-in">${icon('search')}<input type="search" id="agency-search-input" placeholder="Buscar subcuentas…" autocomplete="off" aria-label="Buscar subcuentas por empresa, código, rubro o plan"></span></div>
+        <div class="agency-search-wrap" id="agency-search-panel"><span class="search-in">${icon('search')}<input type="search" id="agency-search-input" placeholder="Buscar por empresa, código, rubro o plan…" autocomplete="off" aria-label="Buscar subcuentas por empresa, código, rubro o plan"></span></div>
         <div class="agency-status-filters" role="group" aria-label="Filtro rápido por estado">
           <button type="button" class="agency-status-btn" data-agency-filter="all">Todas <span class="agency-filter-count">${accounts.length}</span></button>
           <button type="button" class="agency-status-btn" data-agency-filter="activa">Activas <span class="agency-filter-count">${n('activa')}</span></button>
@@ -996,7 +996,7 @@ V.agencia = {
       </div>
       <div class="agency-active-chips-bar" data-adv-chips hidden></div>
       <p class="agency-filter-empty" id="agency-filter-empty" hidden>No hay subcuentas que coincidan con los filtros.<br><button type="button" class="btn btn-sm" id="agency-filter-reset">Restablecer filtros</button></p>` : '';
-    return launcherFrame('agencia', `<div class="agency-shell"><header class="operations-heading"><p class="operations-eyebrow"><span></span>Administración de Agencia</p><h1>Hola, <em>${esc(name)}</em></h1><p class="operations-lede">Elige una empresa y entra a su espacio de trabajo.</p><p class="launch-summary"><strong>${accounts ? accounts.length : '—'} subcuentas</strong> · Cada empresa con sus usuarios, módulos y datos aparte.</p></header><section aria-labelledby="launch-accounts"><div class="launch-section-heading"><h2 id="launch-accounts">Todas las subcuentas</h2><div class="acts"><button type="button" class="btn" id="agency-export" ${accounts?.length ? '' : 'disabled'} aria-label="Descargar informe" title="Descargar informe">${icon('download')}<span>Descargar informe</span></button><button type="button" class="btn btn-cta" data-agency-create ${esMaster() ? '' : 'disabled title="Solo el Master puede crear subcuentas"'}>${icon('plus')}Nueva subcuenta</button>${accounts?.length ? `<button type="button" class="btn agency-search-toggle" data-agency-search aria-label="Buscar subcuentas" title="Buscar subcuentas" aria-controls="agency-search-panel" aria-expanded="false">${icon('search')}</button>${advButton(true)}` : ''}</div></div>${filterBar}<div class="agency-grid" id="agency-cards-grid">${cards}</div>
+    return launcherFrame('agencia', `<div class="agency-shell"><header class="operations-heading"><p class="operations-eyebrow"><span></span>Administración de Agencia</p><h1 class="sr-only">Subcuentas</h1><p class="operations-lede">Elige una empresa y entra a su espacio de trabajo.</p><p class="launch-summary"><strong>${accounts ? accounts.length : '—'} subcuentas</strong> · Cada empresa con sus usuarios, módulos y datos aparte.</p></header><section aria-labelledby="launch-accounts"><div class="launch-section-heading"><h2 id="launch-accounts">Todas las subcuentas</h2><div class="acts"><button type="button" class="btn" id="agency-export" ${accounts?.length ? '' : 'disabled'} aria-label="Descargar informe" title="Descargar informe">${icon('download')}<span>Descargar informe</span></button><button type="button" class="btn btn-cta" data-agency-create ${esMaster() ? '' : 'disabled title="Solo el Master puede crear subcuentas"'}>${icon('plus')}Nueva subcuenta</button>${accounts?.length ? `<button type="button" class="btn agency-search-toggle" data-agency-search aria-label="Buscar subcuentas" title="Buscar subcuentas" aria-controls="agency-search-panel" aria-expanded="false">${icon('search')}</button>${advButton(true)}` : ''}</div></div>${filterBar}<div class="agency-grid" id="agency-cards-grid">${cards}</div>
       ${accounts?.length ? `<div class="agency-carousel-controls" data-agency-carousel hidden>
         <div class="agency-carousel-pager" data-agency-pager><button class="btn" type="button" data-agency-prev aria-label="Subcuenta anterior" aria-controls="agency-cards-grid">${icon('chevL')}</button><span data-agency-position role="status"></span><button class="btn" type="button" data-agency-next aria-label="Subcuenta siguiente" aria-controls="agency-cards-grid">${icon('chevR')}</button></div>
         <button class="btn" type="button" data-agency-mode aria-controls="agency-cards-grid">Ver lista</button>
@@ -1159,9 +1159,12 @@ function agenciaIniciarTour(step = 1) {
             : `<button type="button" class="btn btn-sm btn-cta" id="tour-finish-btn">${icon('check')}Comenzar</button>`}
         </div>
       </div>
+      <label class="tour-no-mas"><input type="checkbox" id="tour-no-mas" ${store.get('admin_tour_seen') ? 'checked' : ''}><span>No volver a mostrar</span></label>
     </div>`
   );
 
+  /* 2.47.0 · Como el colega: «No volver a mostrar». Sin marcarla, cerrar con la X deja la guía para la próxima visita. */
+  s.querySelector('#tour-no-mas')?.addEventListener('change', e => store.set('admin_tour_seen', e.target.checked));
   s.querySelector('#tour-skip-btn').onclick = () => {
     store.set('admin_tour_seen', true);
     closeModal();

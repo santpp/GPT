@@ -19,6 +19,13 @@ const chatDia = iso => {
   return d.toLocaleDateString('es-VE', {weekday: 'long', day: 'numeric', month: 'long'});
 };
 /* El texto se escapa y solo después se vuelven enlaces las direcciones https. */
+/* 2.47.0 · Hora del último mensaje en la lista: la hora si es de hoy; si no, «Ayer» o la fecha corta. */
+const chatCuando = iso => {
+  if (!iso) return ''; const d = new Date(iso), h = new Date(); if (isNaN(d)) return '';
+  if (d.toDateString() === h.toDateString()) return chatHora(iso);
+  const ay = new Date(h); ay.setDate(h.getDate() - 1); if (d.toDateString() === ay.toDateString()) return 'Ayer';
+  return d.toLocaleDateString('es-VE', {day: 'numeric', month: 'short'});
+};
 const chatTexto = t => esc(t).replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)'"]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
 const chatCanal = id => (CHAT.datos?.canales || []).find(c => c.id === id) || null;
 /* Dueños: los directos del equipo se pueden leer en una emergencia (solo lectura, con motivo y bitácora). */
@@ -64,36 +71,39 @@ function chatItem(c) {
   return `<li><button class="chi-it ${on ? 'is-on' : ''} ${c.sinLeer ? 'is-new' : ''}" type="button" data-chi-abrir="${c.id}" ${on ? 'aria-current="true"' : ''}>
     <span class="chi-av ${c.tipo === 'canal' ? 'is-canal' : ''}" aria-hidden="true">${av}</span>
     <span class="chi-it-tx"><b>${esc(c.nombre)}</b><small>${ult}</small></span>
-    ${c.sinLeer ? `<b class="chi-n" aria-label="${int(c.sinLeer)} sin leer">${int(c.sinLeer)}</b>` : ''}</button></li>`;
+    <span class="chi-it-r">${c.ultimo?.fecha ? `<time>${esc(chatCuando(c.ultimo.fecha))}</time>` : ''}${c.sinLeer ? `<b class="chi-n" aria-label="${int(c.sinLeer)} sin leer">${int(c.sinLeer)}</b>` : ''}</span></button></li>`;
 }
 function chatLista() {
   const d = CHAT.datos, canales = d.canales.filter(c => c.tipo === 'canal'), directos = d.canales.filter(c => c.tipo === 'directo' && !c.revision), rev = d.canales.filter(c => c.revision);
   const dueno = Array.isArray(d.revision) ? `<div class="chi-sec chi-sec-rev"><h2 class="chi-sec-h">Revisión de dueños</h2><button class="btn btn-sm" type="button" data-chi-bitacora>${icon('history')}Bitácora</button></div>
-    <p class="chi-nota">Solo lectura. Cada apertura pide el motivo y queda en la bitácora.</p>
+    <p class="chi-nota">${icon('lock')}Solo lectura. Cada apertura pide el motivo y queda en la bitácora.</p>
     <ul class="chi-ul">${rev.length ? rev.map(chatItem).join('') : '<li class="chi-vacio">Sin mensajes directos en esta subcuenta.</li>'}</ul>` : '';
-  return `<div class="chi-sec"><h2 class="chi-sec-h">Canales</h2>${d.puede.canal ? `<button class="btn btn-sm" type="button" data-chi-canal>${icon('plus')}Canal</button>` : ''}</div>
+  return `<div class="chi-sec"><h2 class="chi-sec-h">Canales</h2>${d.puede.canal ? `<button class="chi-nuevo" type="button" data-chi-canal>${icon('plus')}Nuevo canal</button>` : ''}</div>
     <ul class="chi-ul">${canales.map(chatItem).join('')}</ul>
-    <div class="chi-sec"><h2 class="chi-sec-h">Mensajes directos</h2>${d.puede.enviar && d.personas.length ? `<button class="btn btn-sm" type="button" data-chi-directo>${icon('plus')}Directo</button>` : ''}</div>
-    <ul class="chi-ul">${directos.length ? directos.map(chatItem).join('') : '<li class="chi-vacio">Sin mensajes directos.</li>'}</ul>${dueno}`;
+    <div class="chi-sec"><h2 class="chi-sec-h">Mensajes directos</h2>${d.puede.enviar && d.personas.length ? `<button class="chi-nuevo" type="button" data-chi-directo>${icon('plus')}Nuevo mensaje</button>` : ''}</div>
+    <ul class="chi-ul">${directos.length ? directos.map(chatItem).join('') : `<li class="chi-vacio chi-vacio-dm">${icon('chat')}<span>Aún no tienes mensajes directos.${d.puede.enviar && d.personas.length ? ' Toca «Nuevo mensaje» para escribirle a alguien del equipo.' : ''}</span></li>`}</ul>${dueno}`;
 }
 function chatBurbujas(id) {
   const lista = CHAT.msgs[id] || [];
-  if (!lista.length) return '<p class="chi-vacio chi-vacio-chat">Todavía no hay mensajes. Escribe el primero.</p>';
+  if (!lista.length) return `<p class="chi-vacio chi-vacio-chat"><span class="chi-vacio-ic">${icon('chat')}</span><b>Todavía no hay mensajes</b>Escribe el primero abajo.</p>`;
   let dia = '', prev = null;
   return (CHAT.hayMas[id] ? '<button class="btn btn-sm chi-antes" type="button" data-chi-antes>Ver mensajes anteriores</button>' : '') + lista.map(m => {
     const d = chatDia(m.fecha), sep = d !== dia ? `<p class="chi-dia"><span>${esc(d)}</span></p>` : '';
     const seguido = !sep && prev && prev.autor === m.autor && !prev.borrado && (new Date(m.fecha) - new Date(prev.fecha)) < 5 * 60e3;
     dia = d; prev = m;
-    const acc = m.editable ? `<span class="chi-acc"><button class="chi-lnk" type="button" data-chi-editar="${m.id}">Editar</button><button class="chi-lnk" type="button" data-chi-borrar="${m.id}">Eliminar</button></span>` : '';
+    /* 2.47.0 · Editar y Eliminar salen del botón «⋯» (ya no como enlaces subrayados en cada burbuja). */
+    const acc = m.editable ? `<button class="chi-mas" type="button" data-chi-mas="${m.id}" aria-label="Opciones del mensaje" aria-expanded="false">${icon('more')}</button>
+      <span class="chi-acc"><button class="chi-acc-b" type="button" data-chi-editar="${m.id}">${icon('edit')}Editar</button><button class="chi-acc-b is-bad" type="button" data-chi-borrar="${m.id}">Eliminar</button></span>` : '';
+    const meta = `<span class="chi-meta">${m.editado && !m.borrado ? '<small class="chi-ed">editado</small>' : ''}<time datetime="${esc(m.fecha)}">${esc(chatHora(m.fecha))}</time></span>`;
     return `${sep}<div class="chi-m ${m.propio ? 'is-mio' : ''} ${seguido ? 'is-seguido' : ''}" data-chi-m="${m.id}">
       ${m.propio || seguido ? '' : `<span class="chi-av chi-av-sm" aria-hidden="true">${esc(chatIni(m.nombre))}</span>`}
-      <div class="chi-b ${m.borrado ? 'is-borrado' : ''}">${seguido ? '' : `<p class="chi-quien"><b>${m.propio ? 'Tú' : esc(m.nombre)}</b><time datetime="${esc(m.fecha)}">${esc(chatHora(m.fecha))}</time></p>`}
-        <p class="chi-tx">${m.borrado ? (m.original != null ? `<small class="chi-ed">Eliminado por su autor · solo lo ven los dueños</small>${chatTexto(m.original)}` : 'Mensaje eliminado') : chatTexto(m.texto)}</p>${m.editado && !m.borrado ? '<small class="chi-ed">editado</small>' : ''}${m.versiones?.length ? `<button class="chi-lnk" type="button" data-chi-versiones="${m.id}">Ver versiones</button>` : ''}${acc}</div></div>`;
+      <div class="chi-b ${m.borrado ? 'is-borrado' : ''}">${seguido || m.propio ? '' : `<p class="chi-quien"><b>${esc(m.nombre)}</b></p>`}
+        <p class="chi-tx">${m.borrado ? (m.original != null ? `<small class="chi-ed">Eliminado por su autor · solo lo ven los dueños</small>${chatTexto(m.original)}` : 'Mensaje eliminado') : chatTexto(m.texto)}</p>${m.versiones?.length ? `<button class="chi-lnk" type="button" data-chi-versiones="${m.id}">Ver versiones</button>` : ''}${meta}</div>${acc}</div>`;
   }).join('');
 }
 function chatPanel() {
   const c = chatCanal(CHAT.activo), d = CHAT.datos;
-  if (!c) return `<p class="chi-vacio chi-vacio-chat"><b>Elige una conversación</b>Un canal para todo el equipo o un mensaje directo.</p>`;
+  if (!c) return `<p class="chi-vacio chi-vacio-chat"><span class="chi-vacio-ic">${icon('chat')}</span><b>Elige una conversación</b>Un canal para todo el equipo o un mensaje directo.</p>`;
   const sub = c.revision ? 'Revisión de dueños · solo lectura' : c.tipo === 'canal' ? 'Todo el equipo de la subcuenta' : (c.miembros?.length > 1 ? `Mensaje directo · ${c.miembros.length + 1} personas` : 'Mensaje directo');
   const archivar = c.tipo === 'canal' && !c.general && d.puede.archivar ? `<button class="btn btn-sm" type="button" data-chi-archivar>Archivar</button>` : '';
   const form = c.revision
@@ -107,8 +117,27 @@ function chatPanel() {
       <div class="chi-chat-t"><h2>${esc(c.nombre)}</h2><small>${sub}</small></div>${archivar}</header>
     <div class="chi-msgs" data-chi-msgs role="log" aria-live="polite" aria-label="Mensajes">${chatBurbujas(c.id)}</div>${form}`;
 }
+/* 2.47.0 · En el teléfono la conversación abierta ocupa la pantalla entre la barra de arriba y la de abajo (como un chat del
+   teléfono), con el cuadro para escribir siempre a la vista. Con el teclado abierto toma todo el alto visible. */
+function chatAjustar() {
+  const root = $('[data-chi]'), html = document.documentElement;
+  const on = !!root && R?.view === 'comunicacion' && !!CHAT.activo && !chatAncho();
+  html.classList.toggle('chi-pantalla', on);
+  if (!on) { root?.style.removeProperty('--chi-top'); root?.style.removeProperty('--chi-alto'); return; }
+  const vv = window.visualViewport, altoV = vv ? vv.height : innerHeight, arribaV = vv ? vv.offsetTop : 0;
+  const teclado = altoV < innerHeight * .8;
+  const tb = $('#tb')?.getBoundingClientRect(), bar = $('.tabbar');
+  const top = teclado ? arribaV : Math.max(0, tb ? tb.bottom : 56);
+  const abajo = !teclado && bar && bar.offsetParent ? Math.max(0, innerHeight - bar.getBoundingClientRect().top) : 0;
+  root.style.setProperty('--chi-top', top + 'px');
+  root.style.setProperty('--chi-alto', Math.max(240, (teclado ? altoV : innerHeight - top - abajo)) + 'px');
+  html.classList.toggle('chi-teclado', teclado);
+}
+addEventListener('resize', () => chatAjustar());
+window.visualViewport?.addEventListener('resize', () => chatAjustar());
+window.visualViewport?.addEventListener('scroll', () => chatAjustar());
 function chatPintar({lista = true, panel = true, abajo = false} = {}) {
-  const root = $('[data-chi]'); if (!root) return;
+  const root = $('[data-chi]'); if (!root) { chatAjustar(); return; }
   root.classList.toggle('is-chat', !!CHAT.activo);
   if (lista) root.querySelector('.chi-lista').innerHTML = chatLista();
   if (panel) {
@@ -118,7 +147,7 @@ function chatPintar({lista = true, panel = true, abajo = false} = {}) {
     else { root.querySelector('.chi-chat').innerHTML = chatPanel(); root.dataset.chiActivo = String(CHAT.activo); }
     const b = root.querySelector('[data-chi-msgs]'); if (b && (abajo || cerca || !mismo)) b.scrollTop = b.scrollHeight;
   }
-  topbar();
+  topbar(); chatAjustar();
 }
 function chatLeer() {
   const c = chatCanal(CHAT.activo), lista = CHAT.msgs[CHAT.activo] || [];
@@ -302,6 +331,19 @@ V.comunicacion = {
     const box = chi.querySelector('[data-chi-msgs]'); if (box) box.scrollTop = box.scrollHeight;
     chi.addEventListener('click', e => {
       const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.chiMas) {
+        const m = t.closest('.chi-m'), abrir = !m.classList.contains('is-acc');
+        chi.querySelectorAll('.chi-m.is-acc').forEach(x => { x.classList.remove('is-acc'); x.querySelector('[data-chi-mas]')?.setAttribute('aria-expanded', 'false'); });
+        m.classList.toggle('is-acc', abrir); t.setAttribute('aria-expanded', String(abrir));
+        if (abrir) {
+          // Sin espacio debajo (últimos mensajes): el menú se abre hacia arriba.
+          const acc = m.querySelector('.chi-acc'), caja = m.closest('[data-chi-msgs]');
+          m.classList.remove('acc-arriba');
+          if (acc && caja && acc.getBoundingClientRect().bottom > caja.getBoundingClientRect().bottom) m.classList.add('acc-arriba');
+        }
+        if (abrir) m.querySelector('[data-chi-editar]')?.focus({preventScroll: true});
+        return;
+      }
       if (t.dataset.chiAbrir) chatAbrir(Number(t.dataset.chiAbrir));
       else if ('chiVolver' in t.dataset) { CHAT.activo = 0; R.canal = 0; history.replaceState(null, '', HASH ? location.pathname + '#/comunicacion' : '/comunicacion'); chatPintar(); }
       else if ('chiDirecto' in t.dataset) chatNuevoDirecto();
@@ -322,7 +364,8 @@ V.comunicacion = {
       e.preventDefault(); chatEnviar(e.target.form);
     });
     chi.addEventListener('input', e => { if (e.target.matches('[data-chi-txt]')) { const t = e.target; t.style.height = ''; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; } });
-    chatLeer();
+    chi.addEventListener('focusin', e => { if (e.target.matches('[data-chi-txt]')) setTimeout(chatAjustar, 250); });
+    chatLeer(); chatAjustar();
     clearInterval(CHAT.timer); CHAT.timer = setInterval(chatTick, CHAT_PAUSA);
   },
 };
