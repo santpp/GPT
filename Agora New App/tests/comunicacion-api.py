@@ -115,7 +115,7 @@ try:
         ok(m1 in cambios and cambios[m1]['editado'] and m2 in cambios and cambios[m2]['borrado'] and cambios[m2]['texto'] == '',
            'quien ya tenía los mensajes recibe la edición y el borrado', j)
         ok(sql(f"select texto from agora_chat_mensajes where id={m2}") == 'Segundo aviso', 'el texto eliminado se conserva para la bitácora de los dueños')
-        ok(sql(f"select group_concat(concat(accion,':',texto) order by id separator '|') from agora_chat_historial where mensaje_id in ({m1},{m2})") == 'editar:Hola equipo <b>hoy</b>\nsegunda línea|eliminar:Segundo aviso',
+        ok(sql(f"select group_concat(concat(accion,':',texto) order by id separator '|') from agora_chat_historial where mensaje_id in ({m1},{m2})") == 'editar:Hola equipo <b>hoy</b>\\nsegunda línea|eliminar:Segundo aviso',
            'el historial guarda la versión anterior de lo editado y de lo eliminado')
         st, j = llamar(duena, f'workspace/chat/mensajes?canal={G}')
         md = {x['id']: x for x in j.get('mensajes', [])}

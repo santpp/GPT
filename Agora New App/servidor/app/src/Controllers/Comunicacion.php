@@ -212,7 +212,7 @@ final class Comunicacion {
  }
  public function enviar(array $b):array{
   if(!$this->puede('crear'))Http::fail('Tu acceso a Comunicación interna es solo de lectura.',403);
-  $c=$this->canal($b['canal']??null);$texto=$this->texto($b);$this->auth->rate('chat:'.$this->uid(),30,60);
+  $c=$this->canal($b['canal']??null,true);$texto=$this->texto($b);$this->auth->rate('chat:'.$this->uid(),30,60);
   if((int)$c['archivado']===1)Http::fail('Este canal está archivado.',422);
   if($c['revision'])Http::fail('En una revisión solo se lee.',403);
   $this->db->run('INSERT INTO agora_chat_mensajes(canal_id,user_id,texto) VALUES(?,?,?)',[(int)$c['id'],$this->uid(),$texto]);

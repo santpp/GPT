@@ -12667,7 +12667,7 @@ function chatRevision(id) {
   const s = openModal(modalHead("Leer una conversación privada", esc(c.nombre)) + `<form class="form" data-chi-rev>
     <p>Vas a leer esta conversación en modo de solo lectura. No podrás escribir ni cambiar nada, y nadie del equipo recibe aviso.</p>
     <p>Tu nombre, la hora y el motivo quedan en la bitácora y en Auditoría.</p>
-    <label class="fld">Motivo<textarea name="motivo" rows="3" maxlength="300" required minlength="10" placeholder="Por ejemplo: queja de un cliente sobre un trato indebido"></textarea></label>
+    <label class="fld">Motivo<textarea name="motivo" rows="3" maxlength="300" placeholder="Por ejemplo: queja de un cliente sobre un trato indebido"></textarea></label>
     <p class="fld-err" data-err hidden></p>
     <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Leer la conversación</button></div></form>`);
   s.setAttribute('data-pm-no', '');
