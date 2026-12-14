@@ -1376,10 +1376,26 @@ async function pushAviso() {
     try { await pushActivar(true); closeModal(); toast('Listo: avisos activados en este equipo.'); } catch (x) { busy(bt, false); err.textContent = x.message; } };
   return true;
 }
+/* 2.46.62 · «A veces no salen»: con el permiso ya dado, este equipo se vuelve a anotar en el servidor al entrar (aunque el teléfono
+   muestre antes otra ventana), al volver a Ágora si pasaron 6 h y cuando el navegador cambia la suscripción. Así un equipo que el
+   servidor dio de baja, o cuya suscripción cambió, vuelve a recibir avisos sin que la persona tenga que activarlos de nuevo. */
+async function pushRenovar(forzar = false) {
+  try {
+    if (!ME || AGORA_ME?.viendoComo || ME.viendoComo || !PUSH.soporta() || PUSH.permiso() !== 'granted') return false;
+    const k = 'agora.push.renovado.' + ME.id; let antes = 0;
+    try { antes = Number(localStorage.getItem(k)) || 0; } catch { /* modo privado */ }
+    if (!forzar && Date.now() - antes < 6 * 3600e3) return false;
+    await pushActivar(false);
+    try { localStorage.setItem(k, String(Date.now())); } catch { /* modo privado */ }
+    return true;
+  } catch { return false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pushRenovar(); });
 /* El trabajador de servicio avisa que llegó algo (la campana se actualiza) o que se tocó un aviso con Ágora abierta (ir sin recargar). */
 navigator.serviceWorker?.addEventListener('message', e => {
   const d = e.data || {};
   if (d.type === 'agora-aviso') { NOTIF.enCurso = false; notifCargar(); }
+  if (d.type === 'agora-push-renovar') pushRenovar(true);
   if (d.type === 'agora-ir' && typeof d.path === 'string' && /^\/[A-Za-z0-9/_-]{0,120}$/.test(d.path)) go(d.path);
 });
 /* «Entrar como»: operar con los permisos de la persona de la subcuenta. */
@@ -1414,6 +1430,7 @@ async function bootAgora() {
   try { vcFranja(); } catch {}
   if (AGORA_ME?.claveTemporal && !AGORA_ME.viendoComo) setTimeout(claveCrearModal, 600); // 2.39.0 · entró con una clave temporal
   setTimeout(() => { avisosTelefono().catch(() => {}); }, 4000); // 2.32.0
+  setTimeout(() => { pushRenovar(true); }, 2500); // 2.46.62 · cada entrada vuelve a anotar este equipo (si ya dio permiso)
   if (!AGORA_ME) { AGORA_CONN = []; ws?.reset(); return; }
   ws.setProfile(AGORA_ME);
   try {
@@ -2659,7 +2676,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.46.61').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.46.62').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

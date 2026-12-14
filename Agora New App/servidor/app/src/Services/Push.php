@@ -15,6 +15,9 @@ use Agora\Core\{DB,Http};
 final class Push {
  public const MAX_POR_PERSONA=10;
  private static ?string $archivo=null;
+ private static string $ultimoMotivo='';
+ /** 2.46.62 · Intentos por aviso y equipo: el servicio del navegador a veces falla un momento (5xx, sin respuesta). */
+ public const INTENTOS=4;
 
  /** El archivo de claves que espera el motor, armado siempre igual desde app_key (fuera de la web, 0600). */
  public static function archivo(array $config):string{
@@ -90,29 +93,65 @@ final class Push {
   try{
    $payload=json_encode(['title'=>$aviso['title'],'body'=>$aviso['body'],'unread'=>(int)$aviso['unread'],'tag'=>$aviso['tag'],'data'=>['path'=>$aviso['path']]],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
    self::motor($config)->sendPayload(['token'=>$s['endpoint'],'p256dh'=>$s['p256dh'],'auth'=>$s['auth']],$payload);
+   self::$ultimoMotivo='';
    $db->run('UPDATE agora_push_subs SET fallos=0,last_ok_at=UTC_TIMESTAMP() WHERE id=?',[(int)$s['id']]);return true;
   }catch(\PushProblem $e){
+   self::$ultimoMotivo=$e->reason;
    if($e->reason==='unregistered')$db->run('DELETE FROM agora_push_subs WHERE id=?',[(int)$s['id']]);
    else $db->run('UPDATE agora_push_subs SET fallos=fallos+1 WHERE id=?',[(int)$s['id']]);
-   $db->run('DELETE FROM agora_push_subs WHERE id=? AND fallos>=20',[(int)$s['id']]);
+   // 2.46.62 · Antes, 20 fallos seguidos borraban el equipo: una caída de unos minutos del servicio del navegador dejaba a todos sin
+   // avisos hasta volver a activarlos. Ahora solo se borra si además lleva 7 días sin recibir ninguno.
+   $db->run('DELETE FROM agora_push_subs WHERE id=? AND fallos>=20 AND COALESCE(last_ok_at,created_at)<UTC_TIMESTAMP()-INTERVAL 7 DAY',[(int)$s['id']]);
    return $e->getMessage();
-  }catch(\Throwable $e){return 'No se pudo enviar el aviso.';}
+  }catch(\Throwable $e){self::$ultimoMotivo='error';return 'No se pudo enviar el aviso.';}
  }
 
- /** Desde el cron: lo nuevo de la campana sale como push (una sola vez por notificación). */
+ /**
+  * Desde el cron: lo nuevo de la campana sale como push a cada equipo de la persona.
+  * 2.46.62 · Antes se marcaba el aviso como enviado ANTES de mandarlo y un fallo pasajero lo perdía para siempre. Ahora cada equipo
+  * tiene su entrega (agora_push_entregas): si falla se reintenta en las pasadas siguientes (cada 10 s, hasta INTENTOS veces, dentro de
+  * los 15 min del aviso); un equipo que ya lo recibió no lo vuelve a recibir. Los avisos de un mismo chat comparten etiqueta: en el
+  * teléfono se agrupan en uno y suena cada mensaje nuevo. Un equipo recién anotado recibe solo lo que llega después de anotarse.
+  */
  public static function entregar(DB $db,array $config):int{
   try{
-   $rows=$db->all('SELECT n.id,n.user_id,n.titulo,n.texto,n.enlace,n.clave FROM agora_notifications n JOIN agora_users u ON u.id=n.user_id AND u.active=1 LEFT JOIN agora_push_envios e ON e.notification_id=n.id
-    WHERE e.notification_id IS NULL AND n.leida_at IS NULL AND n.created_at>NOW()-INTERVAL 15 MINUTE AND EXISTS(SELECT 1 FROM agora_push_subs s WHERE s.user_id=n.user_id) ORDER BY n.id LIMIT 200');
+   $rows=$db->all('SELECT n.id,n.user_id,n.titulo,n.texto,n.enlace,n.clave,s.id sub_id,s.endpoint,s.p256dh,s.auth,COALESCE(e.intentos,0) intentos
+    FROM agora_notifications n JOIN agora_users u ON u.id=n.user_id AND u.active=1 JOIN agora_push_subs s ON s.user_id=n.user_id
+    LEFT JOIN agora_push_entregas e ON e.notification_id=n.id AND e.sub_id=s.id
+    WHERE n.leida_at IS NULL AND n.created_at>UTC_TIMESTAMP()-INTERVAL 15 MINUTE AND n.created_at>=s.created_at
+     AND (e.notification_id IS NULL OR (e.ok=0 AND e.intentos<? AND e.ultimo_at<UTC_TIMESTAMP()-INTERVAL 8 SECOND))
+    ORDER BY n.id LIMIT 300',[self::INTENTOS]);
   }catch(\PDOException){return 0;}
-  $n=0;
+  $n=0;$sinLeer=[];$baja=[];
   foreach($rows as $r){
-   if($db->run('INSERT IGNORE INTO agora_push_envios(notification_id) VALUES(?)',[(int)$r['id']])->rowCount()!==1)continue; // otro cron ya lo tomó
-   $sin=(int)($db->one('SELECT COUNT(*) c FROM agora_notifications WHERE user_id=? AND leida_at IS NULL',[(int)$r['user_id']])['c']??0);
-   $aviso=['title'=>$r['titulo'],'body'=>$r['texto'],'path'=>self::ruta((string)$r['enlace']),'tag'=>'n'.substr(hash('sha256',(string)$r['clave']),0,20),'unread'=>$sin];
-   foreach($db->all('SELECT * FROM agora_push_subs WHERE user_id=?',[(int)$r['user_id']]) as $s)if(self::enviar($db,$config,$s,$aviso)===true)$n++;
+   if(isset($baja[$r['sub_id']]))continue; // ese equipo ya se dio de baja en esta pasada
+   // Se toma la entrega (sube el intento) antes de mandar: dos cron a la vez no la repiten.
+   $toma=$db->run('INSERT INTO agora_push_entregas(notification_id,sub_id,intentos,ultimo_at) VALUES(?,?,1,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE intentos=IF(ok=0 AND intentos=?,intentos+1,intentos),ultimo_at=IF(ok=0 AND intentos=?+1,UTC_TIMESTAMP(),ultimo_at)',
+    [(int)$r['id'],(int)$r['sub_id'],(int)$r['intentos'],(int)$r['intentos']])->rowCount();
+   if($toma<1)continue;
+   $uid=(int)$r['user_id'];
+   $sinLeer[$uid]??=(int)($db->one('SELECT COUNT(*) c FROM agora_notifications WHERE user_id=? AND leida_at IS NULL',[$uid])['c']??0);
+   $tag=preg_match('~^msg:([A-Za-z0-9_-]{1,80}):~',(string)$r['clave'],$m)?'c'.substr(hash('sha256',$m[1]),0,20):'n'.substr(hash('sha256',(string)$r['clave']),0,20);
+   $aviso=['title'=>$r['titulo'],'body'=>$r['texto'],'path'=>self::ruta((string)$r['enlace']),'tag'=>$tag,'unread'=>$sinLeer[$uid]];
+   $res=self::enviar($db,$config,['id'=>$r['sub_id'],'endpoint'=>$r['endpoint'],'p256dh'=>$r['p256dh'],'auth'=>$r['auth']],$aviso);
+   if($res===true){$db->run('UPDATE agora_push_entregas SET ok=1,motivo=\'\' WHERE notification_id=? AND sub_id=?',[(int)$r['id'],(int)$r['sub_id']]);$n++;}
+   else{
+    // Rechazado o equipo dado de baja: no se reintenta. Caída del servicio: sí.
+    $fin=in_array(self::$ultimoMotivo,['unregistered','rejected','unconfigured'],true);
+    if(self::$ultimoMotivo==='unregistered')$baja[$r['sub_id']]=true;
+    $db->run('UPDATE agora_push_entregas SET motivo=?,intentos=IF(?,?,intentos) WHERE notification_id=? AND sub_id=?',[mb_substr((string)$res,0,160),$fin?1:0,self::INTENTOS,(int)$r['id'],(int)$r['sub_id']]);
+   }
   }
-  try{if(random_int(1,50)===1)$db->run('DELETE FROM agora_push_envios WHERE enviado_at<NOW()-INTERVAL 2 DAY');}catch(\Throwable){}
+  try{if(random_int(1,50)===1){$db->run('DELETE FROM agora_push_entregas WHERE ultimo_at<UTC_TIMESTAMP()-INTERVAL 2 DAY');$db->run('DELETE FROM agora_push_envios WHERE enviado_at<UTC_TIMESTAMP()-INTERVAL 2 DAY');}}catch(\Throwable){}
   return $n;
+ }
+
+ /** 2.46.62 · Para el diagnóstico: avisos push de las últimas 24 h (entregados, fallidos sin remedio y en reintento) y equipos anotados. */
+ public static function resumen(DB $db):array{
+  try{
+   $e=$db->one('SELECT SUM(ok=1) ok,SUM(ok=0 AND intentos>=?) fallidos,SUM(ok=0 AND intentos<?) pendientes FROM agora_push_entregas WHERE ultimo_at>UTC_TIMESTAMP()-INTERVAL 1 DAY',[self::INTENTOS,self::INTENTOS]);
+   $m=$db->one('SELECT motivo FROM agora_push_entregas WHERE ok=0 AND motivo<>\'\' ORDER BY ultimo_at DESC LIMIT 1');
+   return ['equipos'=>(int)($db->one('SELECT COUNT(*) c FROM agora_push_subs')['c']??0),'entregados'=>(int)($e['ok']??0),'fallidos'=>(int)($e['fallidos']??0),'pendientes'=>(int)($e['pendientes']??0),'ultimoFallo'=>(string)($m['motivo']??'')];
+  }catch(\Throwable){return ['equipos'=>0,'entregados'=>0,'fallidos'=>0,'pendientes'=>0,'ultimoFallo'=>''];}
  }
 }

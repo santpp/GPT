@@ -69,6 +69,10 @@ $cr=$uno("SELECT data FROM agora_settings WHERE tenant_id=0 AND setting_key='cro
 if(!is_array($cd))$linea('mal','Cron','nunca ha corrido · agrega en CyberPanel: * * * * * php '.dirname(__DIR__).'/bin/cron.php');
 else{$hace=time()-strtotime((string)$cd['at']);$linea($hace<=180?'ok':($hace<=900?'aviso':'mal'),'Última corrida',$hace<=180?"hace {$hace} s":'hace '.intdiv($hace,60).' min · revisa la línea del cron en CyberPanel');
  if(!empty($cd['errores']))$linea('aviso','  Problemas del cron',implode('; ',array_slice($cd['errores'],0,3)));}
+// 2.46.62 · Avisos push: cuántos equipos y cómo fueron las entregas de las últimas 24 h.
+$pe=$uno('SELECT COUNT(*) n FROM agora_push_subs');$pt=$uno('SELECT SUM(ok=1) ok,SUM(ok=0 AND intentos>=4) mal,SUM(ok=0 AND intentos<4) pend FROM agora_push_entregas WHERE ultimo_at>UTC_TIMESTAMP()-INTERVAL 1 DAY');
+if($pe!==null&&$pt!==null){$mal=(int)($pt['mal']??0);$ok=(int)($pt['ok']??0);$um=$uno("SELECT motivo FROM agora_push_entregas WHERE ok=0 AND motivo<>'' ORDER BY ultimo_at DESC LIMIT 1");
+ $linea($mal>0&&$mal>=$ok?'aviso':'ok','Avisos push (24 h)',$ok.' entregados · '.$mal.' sin entregar · '.(int)($pt['pend']??0).' en reintento · '.(int)$pe['n'].' equipos'.($mal&&$um?' · último fallo: '.$um['motivo']:''));}
 $seccion('Últimas 24 horas');
 $e=$uno('SELECT COUNT(*) n,SUM(status>=500) g FROM agora_error_log WHERE created_at>=UTC_TIMESTAMP()-INTERVAL 1 DAY');
 if($e===null)$linea('aviso','Errores','la bitácora todavía no existe (se crea al abrir la web)');

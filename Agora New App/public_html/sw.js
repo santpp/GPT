@@ -5,7 +5,7 @@
    Nació del de Ágora 1.10.0. Desde 2.34.0 los avisos push son los del ERP: cualquier
    notificación de la campana (mensaje, lead, convenio, tarea…), y tocarla abre lo que avisa.
    ===================================================================================== */
-const CACHE="agora-digital-app-2.46.61-20261213";
+const CACHE="agora-digital-app-2.46.62-20261214";
 const SHELL=["/", "/manifest.webmanifest", "/assets/backend-client.js", "/assets/marca.css", "/assets/diseno.css", "/assets/ecosistema.css", "/assets/agora-new.css", "/assets/menu-inicio.css", "/assets/athena/athena-saludo.webp", "/assets/fonts/Author-Variable.woff2", "/assets/fonts/Author-VariableItalic.woff2", "/assets/sistema.css", "/assets/modulos.css", "/assets/config.js", "/assets/agora-modulos.js", "/assets/agora-app.js", "/assets/widgets.js", "/assets/menu-inicio.js", "/assets/diagnostico.js", "/assets/tutorial.js", "/assets/agora-logo.png", "/assets/agora-mark.png", "/assets/favicon.ico", "/assets/icons/icon-192.png", "/assets/icons/icon-512.png", "/assets/icons/badge-96.png", "/assets/icons/apple-touch-icon.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('message',e=>{
@@ -30,8 +30,22 @@ self.addEventListener('push',event=>{
   const open=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(c=>new URL(c.url).origin===self.location.origin);
   open.forEach(c=>{try{c.postMessage({type:'agora-aviso'})}catch{}});
   const badge=unread!==null&&self.navigator?.setAppBadge?(unread>0?self.navigator.setAppBadge(unread):self.navigator.clearAppBadge()).catch(()=>{}):Promise.resolve();
-  if(open.some(c=>c.focused&&c.visibilityState==='visible'))return badge;
+  // 2.46.62 · Safari (iPhone, iPad y Mac) da de baja la suscripción si un aviso llega y no se muestra: ahí siempre se muestra.
+  const safari=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Safari\//.test(navigator.userAgent)&&!/Chrome|Chromium|Edg|OPR|Android/.test(navigator.userAgent));
+  if(!safari&&open.some(c=>c.focused&&c.visibilityState==='visible'))return badge;
   return Promise.all([badge,self.registration.showNotification(title,{body,data:{path:safe},tag,renotify:true,icon:'/assets/icons/icon-192.png',badge:'/assets/icons/badge-96.png'})]);
+ })());
+});
+// 2.46.62 · Si el navegador cambia la suscripción (lo hace solo de vez en cuando), se crea la nueva al momento y Ágora la anota en el
+// servidor la próxima vez que se abra (pushRenovar). Antes ese equipo dejaba de recibir avisos sin decir nada.
+self.addEventListener('pushsubscriptionchange',event=>{
+ event.waitUntil((async()=>{
+  try{
+   const key=event.oldSubscription?.options?.applicationServerKey;
+   if(key&&!(await self.registration.pushManager.getSubscription()))await self.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  }catch{}
+  const open=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(c=>new URL(c.url).origin===self.location.origin);
+  open.forEach(c=>{try{c.postMessage({type:'agora-push-renovar'})}catch{}});
  })());
 });
 self.addEventListener('notificationclick',event=>{

@@ -359,6 +359,23 @@ final class MotorMobile {
   throw $e;
  }
  /** 2.33.0 · Contactos que entraron a la cuenta después de $desde (para avisar de leads nuevos). Nunca lanza: null si la cuenta falló. */
+ /**
+  * 2.46.62 · Responsable del contacto para los avisos de mensajes (como la Bandeja desde 2.46.0: manda el contacto, no la marca de la
+  * conversación, que tarda en cambiar al reasignar). Usa la ficha leída hace menos de 5 min; si no, la pide a la cuenta mientras
+  * queden lecturas en $presupuesto. null = no se pudo saber (se usa la marca de la conversación).
+  */
+ public static function responsableContacto(DB $erp,array $config,int $tenant,string $contacto,int &$presupuesto):?string{
+  if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contacto))return null;
+  try{
+   $c=self::conexion($erp,$config,$tenant);
+   $row=\query('SELECT payload,UNIX_TIMESTAMP(fetched_at) AS at FROM contact_profile_cache WHERE connection_id=? AND contact_id=?',[$c['id'],$contacto])->fetch();
+   if($row&&time()-(int)$row['at']<300){$p=json_decode((string)$row['payload'],true);if(is_array($p))return is_string($p['assignedTo']??null)?$p['assignedTo']:'';}
+   if($presupuesto<=0)return null;$presupuesto--;
+   require_once dirname(__DIR__,3).'/motor/src/ContactProfile.php';
+   $p=(new \ContactProfile())->get($c,$contacto);
+   return is_string($p['assignedTo']??null)?$p['assignedTo']:'';
+  }catch(\Throwable){return null;}
+ }
  public static function contactosNuevos(DB $erp,array $config,int $tenant,string $desde):?array{
   try{
    $c=self::conexion($erp,$config,$tenant);

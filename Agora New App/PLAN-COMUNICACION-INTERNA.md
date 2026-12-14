@@ -28,7 +28,7 @@ Un chat **del equipo**, dentro del ERP, para que la gente de una subcuenta y de 
 
 **Entrega de mensajes:** sin servidor de tiempo real (OpenLiteSpeed + PHP no lo da sin piezas nuevas). Con el chat abierto, la pantalla pide lo nuevo cada 4 s (`?desde=<último id>`, respuesta vacía casi siempre). Con el chat cerrado, el contador va con la consulta de la campana (20 s) y el push cubre el resto. Es lo mismo que hace la Bandeja y aguanta bien el tamaño de las subcuentas actuales.
 
-## Base de datos (migración 028, idempotente, utf8mb4)
+## Base de datos (migración nueva, idempotente, utf8mb4)
 
 - `agora_chat_canales`: id, `tenant_id`, tipo (`canal`, `directo`, `agencia`), nombre, creado_por, archivado, fechas. Único por (`tenant_id`, nombre) en los canales.
 - `agora_chat_miembros`: canal, persona, rol en el canal (`admin`, `miembro`), `ultimo_leido` (id de mensaje), silenciado. Único (canal, persona).

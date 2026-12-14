@@ -12,11 +12,11 @@ use Agora\Core\DB;
  * Cada aviso es de una persona y sale una sola vez (clave única por persona). Se guardan 60 días.
  */
 final class Notificaciones {
- public static function crear(DB $db,int $userId,?int $tenant,string $tipo,string $titulo,string $texto='',string $enlace='',string $clave=''):void{
+ public static function crear(DB $db,int $userId,?int $tenant,string $tipo,string $titulo,string $texto='',string $enlace='',string $clave=''):bool{
   try{
-   $db->run('INSERT IGNORE INTO agora_notifications(user_id,tenant_id,tipo,titulo,texto,enlace,clave) VALUES(?,?,?,?,?,?,?)',
-    [$userId,$tenant,mb_substr($tipo,0,30),mb_substr($titulo,0,160),mb_substr($texto,0,300),mb_substr($enlace,0,200),mb_substr($clave!==''?$clave:$tipo.':'.bin2hex(random_bytes(6)),0,120)]);
-  }catch(\Throwable){}
+   return $db->run('INSERT IGNORE INTO agora_notifications(user_id,tenant_id,tipo,titulo,texto,enlace,clave) VALUES(?,?,?,?,?,?,?)',
+    [$userId,$tenant,mb_substr($tipo,0,30),mb_substr($titulo,0,160),mb_substr($texto,0,300),mb_substr($enlace,0,200),mb_substr($clave!==''?$clave:$tipo.':'.bin2hex(random_bytes(6)),0,120)])->rowCount()===1;
+  }catch(\Throwable $e){error_log('Agora notificacion no guardada: '.get_class($e));return false;} // 2.46.62 · antes se perdía en silencio
  }
  /** A todas las personas activas con esos roles (de la subcuenta, o los dueños si $tenant es null). */
  public static function aRoles(DB $db,?int $tenant,array $roles,string $tipo,string $titulo,string $texto='',string $enlace='',string $clave=''):void{
@@ -41,40 +41,65 @@ final class Notificaciones {
   $para=[];if($asignado!=='')foreach($cache['enlaces'] as $uid=>$e)if(($e['id']??'')===$asignado)$para[]=(int)$uid;
   if($para)return [$para,false];
   foreach($cache['usuarios'] as $u)if($u['role']==='ADMIN')$para[]=(int)$u['id'];
+  if(!$para)foreach($cache['usuarios'] as $u)if($u['role']==='SUPERVISOR')$para[]=(int)$u['id']; // 2.46.62 · subcuenta sin administración: a supervisión, para que no se pierda
   return [$para,true];
  }
 
  /**
   * Lo que hace el cron después de cada pasada: mensajes nuevos de clientes y leads nuevos en cada subcuenta conectada, tareas y limpieza.
-  * Mensaje nuevo = conversación con mensajes sin leer cuyo último mensaje es del cliente y llegó después de la última revisión.
   * Le llega a su responsable (ver responsables()).
+  *
+  * 2.46.62 · «A veces no salen» (usuario, 14 dic). Antes se comparaba con una sola marca por subcuenta (la fecha del último mensaje avisado)
+  * y solo si el último mensaje era del cliente. Se perdían: (1) el mensaje al que una automatización contestaba antes de la revisión,
+  * (2) los que la cuenta listaba tarde con una fecha anterior a otro ya avisado, (3) los de una conversación reasignada (avisaba al
+  * responsable anterior) y (4) todas las subcuentas siguientes si una fallaba. Ahora cada conversación lleva su estado
+  * (agora_notif_conversaciones): hay mensaje nuevo del cliente cuando sube el contador de no leídos, o cuando llega otro con el mismo
+  * contador y el último es del cliente. El aviso va al responsable del contacto. Cada subcuenta se revisa por separado.
   */
  public static function generar(DB $db,?array $config=null):array{
   $hechos=0;$leads=0;$tareas=0;
-  try{
-   foreach($db->all("SELECT tenant_id FROM agora_ghl_connections WHERE status='conectada'") as $c){
-    $t=(int)$c['tenant_id'];$clave='notif.mensajes';
-    if($config!==null)$leads+=self::leads($db,$config,$t);
-    $desde=(int)($db->setting($t,$clave,['ms'=>0])['ms']??0);
-    if($desde===0){$db->saveSetting($t,$clave,['ms'=>(int)(microtime(true)*1000)]);continue;} // la primera vez solo marca desde cuándo (no avisa de lo viejo)
-    try{$rows=$db->all('SELECT conversation_id,payload FROM conversation_index WHERE connection_id=? AND seen_at>=FROM_UNIXTIME(?) LIMIT 300',[$t,intdiv($desde,1000)-120]);}catch(\PDOException){continue;}
-    $max=$desde;$cache=null;
-    foreach($rows as $r){
-     $p=json_decode((string)$r['payload'],true);if(!is_array($p))continue;
-     $ms=is_numeric($p['lastMessageDate']??null)?(int)$p['lastMessageDate']:(int)(strtotime((string)($p['lastMessageDate']??''))*1000);
-     if($ms<=$desde||(int)($p['unreadCount']??0)<=0||($p['lastMessageDirection']??'')==='outbound')continue;
-     $max=max($max,$ms);
-     [$para,$sin]=self::responsables($db,$t,(string)($p['assignedTo']??''),$cache);
-     $quien=trim((string)($p['contactName']??$p['fullName']??''))?:'Un cliente';
-     $texto=mb_substr(trim((string)($p['lastMessageBody']??'')),0,140);
-     foreach($para as $uid){self::crear($db,$uid,$t,'mensaje',($sin?'Sin responsable · ':'').'Nuevo mensaje de '.$quien,$texto,'/bandeja?c='.rawurlencode((string)$r['conversation_id']),'msg:'.$r['conversation_id'].':'.$ms);$hechos++;}
-    }
-    if($max>$desde)$db->saveSetting($t,$clave,['ms'=>$max]);
-   }
-  }catch(\Throwable $e){error_log('Agora notificaciones: '.get_class($e));}
+  try{$subcuentas=$db->all("SELECT tenant_id FROM agora_ghl_connections WHERE status='conectada'");}catch(\Throwable $e){error_log('Agora notificaciones: '.get_class($e));$subcuentas=[];}
+  foreach($subcuentas as $c){
+   $t=(int)$c['tenant_id'];
+   if($config!==null){try{$leads+=self::leads($db,$config,$t);}catch(\Throwable $e){error_log('Agora notificaciones leads: '.get_class($e));}}
+   try{$hechos+=self::mensajes($db,$config,$t);}catch(\Throwable $e){error_log('Agora notificaciones mensajes: '.get_class($e));}
+  }
   try{$tareas=self::tareasDelDia($db);}catch(\Throwable $e){error_log('Agora notificaciones tareas: '.get_class($e));}
-  try{if(random_int(1,30)===1)$db->run('DELETE FROM agora_notifications WHERE created_at<UTC_TIMESTAMP()-INTERVAL 60 DAY');}catch(\Throwable){}
+  try{if(random_int(1,30)===1){$db->run('DELETE FROM agora_notifications WHERE created_at<UTC_TIMESTAMP()-INTERVAL 60 DAY');$db->run('DELETE FROM agora_notif_conversaciones WHERE updated_at<UTC_TIMESTAMP()-INTERVAL 30 DAY');}}catch(\Throwable){}
   return ['mensajes'=>$hechos,'leads'=>$leads,'tareas'=>$tareas];
+ }
+
+ /** 2.46.62 · Mensajes nuevos de clientes de una subcuenta (ver generar()). */
+ public static function mensajes(DB $db,?array $config,int $t):int{
+  $st=$db->setting($t,'notif.mensajes',['ms'=>0]);$inicio=(int)($st['ms']??0);$ahora=(int)(microtime(true)*1000);
+  if($inicio===0){$db->saveSetting($t,'notif.mensajes',['ms'=>$ahora,'revisado'=>time()]);return 0;} // la primera vez solo marca desde cuándo (no avisa de lo viejo)
+  $revisado=(int)($st['revisado']??0);if($revisado<=0)$revisado=time()-300;
+  // Lo que la pasada de la Bandeja cambió desde la última revisión (con 2 min de margen); lo más reciente primero.
+  try{$rows=$db->all('SELECT conversation_id,payload FROM conversation_index WHERE connection_id=? AND content_changed_at>=FROM_UNIXTIME(?) ORDER BY content_changed_at DESC LIMIT 500',[$t,$revisado-120]);}catch(\PDOException){return 0;}
+  $db->saveSetting($t,'notif.mensajes',['ms'=>$inicio,'revisado'=>time()]);
+  if(!$rows)return 0;
+  $ids=array_column($rows,'conversation_id');$ph=implode(',',array_fill(0,count($ids),'?'));
+  $antes=[];foreach($db->all("SELECT conversation_id,unread,ultimo_ms FROM agora_notif_conversaciones WHERE tenant_id=? AND conversation_id IN ($ph)",array_merge([$t],$ids)) as $r)$antes[$r['conversation_id']]=$r;
+  $n=0;$cache=null;$lecturas=5; // lecturas de ficha a la cuenta por pasada (cuidan la cuota)
+  foreach($rows as $r){
+   $p=json_decode((string)$r['payload'],true);if(!is_array($p))continue;
+   $cid=(string)$r['conversation_id'];
+   $ms=is_numeric($p['lastMessageDate']??null)?(int)$p['lastMessageDate']:(int)(strtotime((string)($p['lastMessageDate']??''))*1000);
+   $sin=max(0,(int)($p['unreadCount']??0));$entrante=($p['lastMessageDirection']??'')!=='outbound';
+   $prev=$antes[$cid]??null;
+   $db->run('INSERT INTO agora_notif_conversaciones(tenant_id,conversation_id,unread,ultimo_ms) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE unread=VALUES(unread),ultimo_ms=GREATEST(ultimo_ms,VALUES(ultimo_ms))',[$t,mb_substr($cid,0,80),$sin,$ms]);
+   if($sin<=0||$ms<=$inicio)continue;
+   if($prev===null)$nuevo=$ms>$ahora-1800000;                       // conversación que no se había visto: solo si el mensaje es reciente
+   else $nuevo=$sin>(int)$prev['unread']||($entrante&&$ms>(int)$prev['ultimo_ms']);
+   if(!$nuevo)continue;
+   $asignado=(string)($p['assignedTo']??'');
+   if($config!==null&&is_string($p['contactId']??null)){$dueno=\Agora\Core\MotorMobile::responsableContacto($db,$config,$t,$p['contactId'],$lecturas);if($dueno!==null)$asignado=$dueno;}
+   [$para,$sinResp]=self::responsables($db,$t,$asignado,$cache);
+   $quien=trim((string)($p['contactName']??$p['fullName']??''))?:'Un cliente';
+   $texto=$entrante?mb_substr(trim((string)($p['lastMessageBody']??'')),0,140):'Escribió un mensaje nuevo.';
+   foreach($para as $uid)if(self::crear($db,$uid,$t,'mensaje',($sinResp?'Sin responsable · ':'').'Nuevo mensaje de '.$quien,$texto,'/bandeja?c='.rawurlencode($cid),'msg:'.$cid.':'.$ms))$n++;
+  }
+  return $n;
  }
 
  /**
@@ -84,22 +109,24 @@ final class Notificaciones {
  public static function leads(DB $db,array $config,int $t):int{
   $clave='notif.leads';$st=$db->setting($t,$clave,['desde'=>'','prox'=>0]);
   if(time()<(int)($st['prox']??0))return 0;
-  if(($st['desde']??'')===''){$db->saveSetting($t,$clave,['desde'=>gmdate('Y-m-d\TH:i:s\Z'),'prox'=>time()+55]);return 0;}
-  $desde=(string)$st['desde'];
-  $lista=\Agora\Core\MotorMobile::contactosNuevos($db,$config,$t,$desde);
-  if($lista===null){$db->saveSetting($t,$clave,['desde'=>$desde,'prox'=>time()+55]);return 0;}
+  if(($st['desde']??'')===''){$g=gmdate('Y-m-d\TH:i:s\Z');$db->saveSetting($t,$clave,['desde'=>$g,'inicio'=>$g,'prox'=>time()+55]);return 0;}
+  $desde=(string)$st['desde'];$inicio=(string)($st['inicio']??$desde);
+  // 2.46.62 · La búsqueda de la cuenta muestra un contacto nuevo con retraso: si entretanto se avisó de otro más nuevo, el primero
+  // quedaba antes de la marca y no avisaba nunca. Se pide con 10 min de margen; la clave del aviso evita repetirlo.
+  $lista=\Agora\Core\MotorMobile::contactosNuevos($db,$config,$t,gmdate('Y-m-d\\TH:i:s\\Z',max(strtotime($inicio),strtotime($desde)-600)));
+  if($lista===null){$db->saveSetting($t,$clave,['desde'=>$desde,'inicio'=>$inicio,'prox'=>time()+55]);return 0;}
   $n=0;$max=strtotime($desde);$cache=null;
   foreach($lista as $c){
    $id=(string)($c['id']??'');$at=strtotime((string)($c['dateAdded']??''));
-   if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$id)||!$at||$at<=strtotime($desde))continue;
+   if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$id)||!$at||$at<=strtotime($inicio))continue;
    $max=max($max,$at);
    if(in_array('agora-acceso-interno',(array)($c['tags']??[]),true)||in_array('agora-documentos',(array)($c['tags']??[]),true))continue; // fichas que crea Ágora (correo de acceso y documentos): no son leads
    [$para,$sin]=self::responsables($db,$t,(string)($c['assignedTo']??''),$cache);
    $nombre=trim((string)($c['contactName']??trim(($c['firstName']??'').' '.($c['lastName']??''))))?:'Contacto sin nombre';
    $dato=trim(implode(' · ',array_filter([(string)($c['source']??''),(string)($c['phone']??''),(string)($c['email']??'')])));
-   foreach($para as $uid){self::crear($db,$uid,$t,'lead',($sin?'Sin responsable · ':'').'Nuevo lead: '.$nombre,mb_substr($dato,0,140),'/contactos?c='.rawurlencode($id),'lead:'.$id);$n++;}
+   foreach($para as $uid)if(self::crear($db,$uid,$t,'lead',($sin?'Sin responsable · ':'').'Nuevo lead: '.$nombre,mb_substr($dato,0,140),'/contactos?c='.rawurlencode($id),'lead:'.$id))$n++;
   }
-  $db->saveSetting($t,$clave,['desde'=>gmdate('Y-m-d\TH:i:s\Z',$max),'prox'=>time()+55]);
+  $db->saveSetting($t,$clave,['desde'=>gmdate('Y-m-d\TH:i:s\Z',$max),'inicio'=>$inicio,'prox'=>time()+55]);
   return $n;
  }
 

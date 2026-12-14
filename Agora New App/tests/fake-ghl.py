@@ -125,6 +125,10 @@ class H(BaseHTTPRequestHandler):
         if p=='/__push' and m=='POST':
             raw=self.rfile.read(int(self.headers.get('Content-Length') or 0));H.pushes=getattr(H,'pushes',[])
             H.pushes.append({'u':q.get('u',''),'h':{k:v for k,v in self.headers.items()},'b':__import__('base64').b64encode(raw).decode()})
+            # 2.46.62 · «falla» en la dirección: el servicio responde 503 las dos primeras veces (caída pasajera)
+            if 'falla' in q.get('u',''):
+                H.fallas=getattr(H,'fallas',{});n=H.fallas.get(q['u'],0);H.fallas[q['u']]=n+1
+                if n<2:return self.out(503,{})
             return self.out(410 if 'gone' in q.get('u','') else 201,{})
         if p=='/__pushes':
             r=getattr(H,'pushes',[]);
@@ -345,7 +349,7 @@ class H(BaseHTTPRequestHandler):
         # 2.33.0 · Pruebas: entra un lead nuevo a la cuenta (contacto con fecha de alta de ahora).
         if p=='/__lead' and m=='POST':
             k='L'+__import__('uuid').uuid4().hex[:18];n=b.get('name','Lead Prueba')
-            CONTACTS[k]={'id':k,'locationId':LOC,'contactName':n,'firstName':n.split()[0],'lastName':(n.split()+[''])[1],'email':b.get('email'),'phone':b.get('phone',''),'assignedTo':b.get('assignedTo'),'tags':b.get('tags',[]),'source':b.get('source',''),'dateAdded':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'customFields':[]}
+            CONTACTS[k]={'id':k,'locationId':LOC,'contactName':n,'firstName':n.split()[0],'lastName':(n.split()+[''])[1],'email':b.get('email'),'phone':b.get('phone',''),'assignedTo':b.get('assignedTo'),'tags':b.get('tags',[]),'source':b.get('source',''),'dateAdded':b.get('dateAdded') or time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'customFields':[]}
             return self.out(200,{'ok':True,'id':k})
         # 2.40.0 · Pruebas: conversación con recorrido. tipo «comentario» (comenta en una publicación → la automatización
         # le escribe por DM → responde), «dm» (escribe por DM directo), «auto» (empieza un envío automático) o «restaurar».
@@ -374,7 +378,10 @@ class H(BaseHTTPRequestHandler):
             if not cv:return self.out(404,{'message':'no'})
             ahora=int(time.time()*1000);mid=f"{cv['id']}-in{ahora}"
             MSGS[cv['id']].append({'id':mid,'conversationId':cv['id'],'contactId':cv['contactId'],'locationId':LOC,'body':b.get('body','Hola'),'direction':'inbound','dateAdded':time.strftime('%Y-%m-%dT%H:%M:%S.000Z',time.gmtime()),'messageType':cv['lastMessageType'],'status':'delivered','attachments':[]})
-            cv.update({'lastMessageBody':b.get('body','Hola'),'lastMessageDate':ahora,'lastMessageDirection':'inbound','unreadCount':cv['unreadCount']+1})
+            cv.update({'lastMessageBody':b.get('body','Hola'),'lastMessageDate':int(b.get('fecha') or ahora),'lastMessageDirection':'inbound','unreadCount':cv['unreadCount']+1})
+            if b.get('auto'):  # 2.46.62 · una automatización contesta enseguida (el último mensaje queda saliente)
+                MSGS[cv['id']].append({'id':mid+'-auto','conversationId':cv['id'],'contactId':cv['contactId'],'locationId':LOC,'body':b['auto'],'direction':'outbound','source':'workflow','dateAdded':time.strftime('%Y-%m-%dT%H:%M:%S.000Z',time.gmtime()),'messageType':cv['lastMessageType'],'status':'delivered','attachments':[]})
+                cv.update({'lastMessageBody':b['auto'],'lastMessageDate':cv['lastMessageDate']+1,'lastMessageDirection':'outbound'})
             return self.out(200,{'ok':True,'id':mid})
         if p=='/contacts/search/duplicate':
             c=next((c for c in CONTACTS.values() if c.get('email') and c.get('email')==q.get('email')),None)

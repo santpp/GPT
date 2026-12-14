@@ -67,7 +67,7 @@ Tarjetas con «Editar Dashboard»:
 
 También: «Descargar» con la lista filtrada, gráficos al final del módulo y atajos de tarjeta (`tarjIr`) con el filtro puesto.
 
-## Base de datos (migración 029, idempotente, utf8mb4)
+## Base de datos (migración nueva, idempotente, utf8mb4)
 
 - `agora_casos`:
   - id, `tenant_id`, numero, asunto, descripcion, estado, prioridad, categoria;

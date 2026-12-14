@@ -49,7 +49,7 @@ def vapid_ok(h,clave):
     try:pub.verify(encode_dss_signature(int.from_bytes(raw[:32],'big'),int.from_bytes(raw[32:],'big')),(head+'.'+claim).encode(),ec.ECDSA(hashes.SHA256()));c=json.loads(d64u(claim))
     except Exception:return False
     return c['aud']=='https://push.ejemplo.test' and c['exp']>time.time() and c['sub'].startswith('mailto:')
-fake('/__pushes');db("delete from agora_push_subs");db("delete from agora_push_envios")
+fake('/__pushes');db("delete from agora_push_subs");db("delete from agora_push_envios");db("delete from agora_push_entregas")
 ok(db("show tables like 'agora_push_subs'")=='agora_push_subs','la migración 019 crea las tablas de equipos y envíos')
 # ---- servidor
 anon=C.__new__(C);anon.cj=__import__('http.cookiejar').cookiejar.CookieJar();anon.op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(anon.cj));anon.ws=None
@@ -77,11 +77,11 @@ out=cron();rx=recibidos(A)
 ok(re.search(r'[1-9]\d* aviso\(s\) push',out),f'el cron manda los avisos: {out.strip()[-70:]}')
 msg=[y for _,y in rx if y['title']=='Nuevo mensaje de Lucía Fernández' and y['body']=='Hola, ¿siguen las inscripciones?']
 ok(msg and msg[0]['data']['path']=='/conversations/c0','el mensaje nuevo llega al teléfono de su responsable y abre esa conversación')
-ok(msg and msg[0]['unread']>=1 and re.match(r'^n[0-9a-f]{20}$',msg[0]['tag']),'con el número de no leídas (para el ícono) y una etiqueta propia')
+ok(msg and msg[0]['unread']>=1 and re.match(r'^c[0-9a-f]{20}$',msg[0]['tag']),'con el número de no leídas (para el ícono) y la etiqueta de su chat (2.46.62: los de un mismo chat se agrupan)')
 cnt=len(rx);cron();ok(len(recibidos(A))==cnt,'cada notificación sale una sola vez')
 lead=fake('/__lead',{'name':'Rosa Avisos','assignedTo':'u-paola','phone':'+584145550000'})['id'];time.sleep(1.1);cron()
 ok(any(y['title']=='Nuevo lead: Rosa Avisos' and y['data']['path']=='/contactos/'+lead for _,y in recibidos(A)),'el lead nuevo llega y abre su ficha (/contactos/<id>)')
-ok(db("select count(*) from agora_push_envios e join agora_notifications n on n.id=e.notification_id where n.user_id<>4")=='0','a quien no tiene equipos no se le manda nada')
+ok(db("select count(*) from agora_push_entregas e join agora_notifications n on n.id=e.notification_id where n.user_id<>4")=='0','a quien no tiene equipos no se le manda nada')
 db("insert into agora_notifications(user_id,tenant_id,tipo,titulo,texto,enlace,clave,created_at) values(4,1,'x','Aviso viejo 2340','','/centro','viejo2340',NOW()-interval 2 hour)")
 cron();ok(not any(y['title']=='Aviso viejo 2340' for _,y in recibidos(A)),'lo de hace más de 15 minutos no se manda (no llega una lluvia de avisos al activar)')
 db("delete from agora_notifications where clave='viejo2340'")

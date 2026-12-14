@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.46.62 · Avisos que no se pierden.** Ahora llega el aviso de un mensaje aunque una respuesta automática conteste al instante, y le llega a quien tiene hoy el contacto, aunque lo hayan reasignado. También llegan los leads que la cuenta tarda en mostrar. Si el teléfono no recibe un aviso porque su servicio falla un momento, se reintenta. Los avisos de un mismo chat se agrupan en el teléfono. Al abrir Ágora, el equipo se vuelve a anotar solo si ya dio permiso; en iPhone y Mac, los avisos ya no se apagan solos.
+
 - **2.46.61 · Limpieza visual.** Textos más directos (sin frases de relleno ni «¡Listo!»). En el ordenador, las tarjetas del Inicio muestran el módulo y sus herramientas, sin la frase que las repetía. Las ventanas de avisos y acceso biométrico dicen lo justo. La barra de arriba, la lateral y los menús usan fondos sólidos.
 
 - **2.46.60 · Núcleo partido.** Sin cambios en pantalla: el código del núcleo del ERP queda en ocho archivos por tema, más fáciles de mantener.

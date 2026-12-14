@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.46.62 (14 dic 2026).** Avisos: estado por conversación (migración 028), responsable del contacto (`MotorMobile::responsableContacto`), leads con margen de 10 min, push por equipo con reintentos y diagnóstico. Prueba `tests/fixes-24662.py`.
+
 **2.46.61 (13 dic 2026).** Limpieza UI de la revisión del 2 dic: textos, tarjetas del Inicio en el ordenador, ventanas de aviso, sin vidrio (`--blur-*: none`, `--glass*` sólidos) y CSS sin uso. Lo que queda y su motivo, en `FIXES-PENDIENTES.txt` § Limpieza UI.
 
 **2.46.60 (13 dic 2026).** El núcleo (`nucleo.js`, 4.000 líneas) se parte en ocho tramos seguidos (`nucleo-base`, `-barra`, `-sesion`, `-resumen`, `-comercial`, `-puente`, `-venta-ganada`, `-tablas`). Al unirlos, `agora-app.js` sale igual línea a línea que en 2.46.59 (solo cambia el comentario que lista los archivos). Ningún archivo de `fuente/app/` pasa de 1.500 líneas.

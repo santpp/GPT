@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.46.62 · Avisos que a veces no salían (usuario, 14 dic).** (1) Mensaje contestado por una automatización antes de la revisión: se exigía que el último mensaje fuera del cliente. (2) Mensaje que la cuenta listaba tarde con fecha anterior a otro ya avisado: una sola marca por subcuenta lo dejaba atrás. (3) Contacto reasignado: el aviso iba a quien la conversación aún marcaba. (4) Una subcuenta con error cortaba la revisión de las siguientes. (5) Lead que la búsqueda de la cuenta mostraba tarde. (6) Push: se marcaba como enviado antes de mandarlo y un fallo pasajero lo perdía; 20 fallos seguidos borraban el equipo; Safari da de baja la suscripción si un aviso no se muestra; el cambio de suscripción del navegador no se atendía y en el teléfono el equipo no se volvía a anotar si antes salía otra ventana. (7) Un aviso que no se podía guardar se perdía sin dejar rastro. Arreglo: estado por conversación (`agora_notif_conversaciones`), responsable del contacto, revisión por subcuenta, margen de 10 min en leads, entregas por equipo con reintentos (`agora_push_entregas`), `pushsubscriptionchange` y `pushRenovar`. Prueba: `tests/fixes-24662.py`.
+
 - **2.46.61 · Sin errores nuevos.** Limpieza de textos y estilos; se quitaron estilos que ninguna pantalla usaba (`agency-hero`, `lg-halo`).
 
 - **2.46.60 · Sin errores nuevos.** Reorganización interna del núcleo; el archivo que recibe el navegador es el mismo de 2.46.59.
