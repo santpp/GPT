@@ -12,6 +12,7 @@ return [
  'db' => ['host'=>'localhost','port'=>3306,'name'=>'u123_agora','user'=>'u123_agora','password'=>'CAMBIAR','persistent'=>true],
  'session_seconds'=>28800,     // sesión normal: 8 horas
  'remember_seconds'=>1209600,  // «Recuérdame en este equipo»: 14 días (sesión y equipo de confianza)
+ 'google_client_id'=>'',  // 2.47.0 · «Continuar con Google»: ID de cliente OAuth (tipo «Aplicación web») de Google Cloud. Vacío = botón oculto. Ver INSTALAR-CYBERPANEL.md
  'cookie_secure'=>true,
  'page_size'=>100,
  // Las conexiones con las cuentas se escriben en la app (Agencia → Editar datos) y se guardan cifradas.

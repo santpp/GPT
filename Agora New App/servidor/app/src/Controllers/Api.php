@@ -14,6 +14,9 @@ final class Api {
   // 2.14.0 · Código por correo al entrar y «¿Olvidaste tu clave?» (sin sesión).
   if($m==='POST'&&$p==='login/codigo')return $this->a->loginCodigo($b);
   if($m==='POST'&&$p==='login/reenviar')return $this->a->loginReenviar($b);
+  // 2.47.0 · Entrar con Google (solo usuarios ya creados; se activa con google_client_id en config.php).
+  if($m==='GET'&&$p==='login/opciones')return (new \Agora\Security\Acceso($this->db,$this->a,$this->config))->opciones();
+  if($m==='POST'&&$p==='login/google')return (new \Agora\Security\Acceso($this->db,$this->a,$this->config))->google($b);
   if($m==='POST'&&$p==='clave/olvido')return $this->a->olvido($b);
   if($m==='POST'&&$p==='clave/restablecer')return $this->a->restablecer($b);
   // 2.32.0 · Entrar con huella o rostro (sin sesión): reto y comprobación de la firma del equipo.

@@ -157,13 +157,15 @@ final class Auth {
   $u=$this->db->one('SELECT * FROM agora_users WHERE email=?',[$email]);$dummy='$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
   if(!password_verify($pw,$u['password_hash']??$dummy)||!($u['active']??false))Http::fail('Correo o contraseña incorrectos.',401);
   $remember=($b['recordar']??false)===true;
-  // 2.13.0 · Código por correo al entrar (si el dueño eligió el correo de Ágora). Un equipo de confianza no lo vuelve a pedir.
-  if($this->otpActivo()&&!$this->equipoConfiable((int)$u['id'],(int)$u['auth_version'])){
-   [$desafio]=$this->codigoNuevo($u,'login',600);
-   $this->audit('codigo.enviado','sesion',(string)$u['id']);
-   return ['codigo'=>true,'desafio'=>$desafio,'destino'=>self::ocultarCorreo($u['email']),'recordar'=>$remember];
-  }
-  return $this->abrirSesion($u,$remember,false);
+  return $this->pasoCodigo($u,$remember)??$this->abrirSesion($u,$remember,false);
+ }
+ /** 2.13.0 · Código por correo al entrar (si el dueño eligió el correo de Ágora). Un equipo de confianza no lo vuelve a pedir.
+  *  2.47.0 · Lo comparten la clave y Google (Security/Acceso.php). */
+ public function pasoCodigo(array $u,bool $remember):?array{
+  if(!$this->otpActivo()||$this->equipoConfiable((int)$u['id'],(int)$u['auth_version']))return null;
+  [$desafio]=$this->codigoNuevo($u,'login',600);
+  $this->audit('codigo.enviado','sesion',(string)$u['id']);
+  return ['codigo'=>true,'desafio'=>$desafio,'destino'=>self::ocultarCorreo($u['email']),'recordar'=>$remember];
  }
  /** Crea la sesión (14 días si «Recuérdame»; si no, la duración normal) y, si se pide, marca el equipo como de confianza. */
  private function recordarSegundos():int{$v=(int)($this->config['remember_seconds']??0);return $v>0&&$v!==604800?$v:1209600;} // 2.13.0: 14 días (el antiguo valor por defecto de 7 días se toma como 14)

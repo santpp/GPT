@@ -122,6 +122,22 @@ function athenaEscena(stage) {
   const siguiente = () => { i = (i + 1) % ATHENA_CONSEJOS.length; msg.innerHTML = ATHENA_CONSEJOS[i]; bubble.classList.remove('is-new'); void bubble.offsetWidth; bubble.classList.add('is-new'); };
   wrap?.addEventListener('click', siguiente); bubble?.addEventListener('click', siguiente);
 }
+/* 2.47.0 · Entrada tomada de la versión 2.51.0 del colega (sin video, Apple, llave de acceso ni idioma: decisión del usuario). */
+const LG_GOOGLE = '<svg class="lg-pv-i" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+const lgScript = (() => { const hechos = {}; return src => (hechos[src] ??= new Promise((ok, mal) => { const sc = document.createElement('script'); sc.src = src; sc.async = true; sc.onload = ok; sc.onerror = () => { delete hechos[src]; mal(new Error('No se pudo cargar el acceso con Google. Revisa tu conexión.')); }; document.head.append(sc); })); })();
+function lgPie() {
+  const W = 'https://agoradigital.app/', L = (h, t, ext = true) => `<a href="${h}"${ext ? ' target="_blank" rel="noopener"' : ''}>${esc(t)}</a>`;
+  return `<footer class="lg-pie" aria-label="Ágora Digital">
+    <div class="lg-pie-in">
+      <div class="lg-pie-marca"><a class="lg-pie-logo" href="${W}" target="_blank" rel="noopener" aria-label="Ágora">${LOGO}</a><p>Cada conversación, una oportunidad.<br>Ventas, facturación y atención en un solo lugar.</p>
+        <div class="lg-pie-redes"><a href="https://instagram.com/agoradigital.app" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7h.01"/></svg></a><a href="/contacto-legal.html" target="_blank" rel="noopener" aria-label="Contacto">${icon('mail')}</a></div></div>
+      <nav class="lg-pie-col" aria-label="Producto"><h2>Producto</h2>${L(W, 'Ágora Digital')}${L(W + '#modulos', 'Módulos')}${L(W + '#atenea', 'Atenea')}${L(W + '#precios', 'Precios')}</nav>
+      <nav class="lg-pie-col" aria-label="Ágora"><h2>Ágora</h2>${L(W, 'agoradigital.app')}${L('https://instagram.com/agoradigital.app', 'Instagram @agoradigital.app')}${L('/contacto-legal.html', 'Contacto')}</nav>
+      <nav class="lg-pie-col" aria-label="Legal"><h2>Legal</h2>${L('/terminos.html', 'Términos y condiciones')}${L('/privacidad.html', 'Política de privacidad')}${L('/reembolsos.html', 'Reembolsos')}</nav>
+    </div>
+    <div class="lg-pie-fin"><span>© ${new Date().getFullYear()} Ágora Digital. Todos los derechos reservados.</span></div>
+  </footer>`;
+}
 V.entrar = {
   render() {
     document.documentElement.classList.add('is-auth');
@@ -139,24 +155,32 @@ V.entrar = {
           <div class="lg-athena-wrap"><div class="lg-athena-fig"><img class="lg-athena" src="/assets/athena/athena-saludo.webp" alt="" width="1100" height="1160" decoding="async" onerror="this.closest('.lg-stage').classList.add('no-img')"><img class="lg-athena-arm" alt="" width="1100" height="1160" decoding="async"></div><span class="lg-floor"></span></div>
         </div>
       </div>
-      <section class="lg-card lg-panel" aria-labelledby="lg-title">
-        <div class="lg-logo">${LOGO}<small>Digital App</small></div>
-        <h1 id="lg-title">Inicia sesión</h1>
+      <section class="lg-card lg-panel lg-250" aria-labelledby="lg-title">
+        <div class="lg-logo lg-logo-250">${LOGO}<small>Digital App</small></div>
+        <h1 id="lg-title">Hola de nuevo</h1>
+        <p class="lg-sub lg-sub-250">Inicia sesión para entrar a tu espacio de trabajo.</p>
         <form novalidate>
           <div class="lg-fields">
-            <label class="lg-f"><span class="sr-only">Usuario o correo</span><input id="lg-mail" type="text" placeholder="Usuario o correo" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
-            <label class="lg-f"><span class="sr-only">Clave</span><input id="lg-pw" type="password" placeholder="Clave" autocomplete="current-password" required><button class="lg-eye" type="button" aria-pressed="false" aria-label="Mostrar clave">${icon('eye')}</button></label>
+            <label class="lg-f lg-f-ic"><span class="lg-f-i" aria-hidden="true">${icon('mail')}</span><span class="sr-only">Usuario o correo</span><input id="lg-mail" type="text" inputmode="email" placeholder="Usuario o correo" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+            <label class="lg-f lg-f-ic"><span class="lg-f-i" aria-hidden="true">${icon('lock')}</span><span class="sr-only">Clave</span><input id="lg-pw" type="password" placeholder="Clave" autocomplete="current-password" required><button class="lg-eye lg-eye-ic" type="button" aria-pressed="false" aria-label="Mostrar clave">${icon('eye')}</button></label>
           </div>
-          <label class="lg-remember"><input type="checkbox" id="lg-rec" role="switch"><span class="lg-sw" aria-hidden="true"></span><span>Recuérdame en este equipo (14 días)</span></label>
+          <div class="lg-fila"><label class="lg-remember lg-casilla"><input type="checkbox" id="lg-rec"><span>Recuérdame (14 días)</span></label><button class="lg-link lg-forgot" type="button">¿Olvidaste tu clave?</button></div>
+          <p class="lg-aux"><a class="lg-link lg-soporte" href="/contacto-legal.html" target="_blank" rel="noopener">¿No puedes entrar? Contacta a soporte</a></p>
           <p class="fld-err" role="alert"></p>
           <button class="btn btn-cta lg-go" type="submit"><span>Continuar</span><span class="lg-go-ic" aria-hidden="true">${icon('arrowR')}</span></button>
         </form>
-        <button class="btn lg-bio" type="button" hidden>${icon('finger')}<span>Entrar con acceso biométrico</span></button>
-        <button class="lg-link lg-forgot" type="button">¿Olvidaste tu clave?</button>
+        <div class="lg-otros" hidden>
+          <div class="lg-o" role="separator"><span>o continúa con</span></div>
+          <div class="lg-prov">
+            <button type="button" class="lg-pv" data-pv="google" hidden>${LG_GOOGLE}<span>Google</span></button>
+            <button type="button" class="lg-pv lg-bio" hidden>${icon('finger')}<span>Acceso biométrico</span></button>
+          </div>
+        </div>
+        <p class="lg-legal">Al continuar, confirmas que entiendes y aceptas los <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> y la <a href="/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</p>
         <p class="lg-help" id="lg-forgot-help" hidden>Pide a quien administra tu empresa que restablezca tu clave desde Usuarios y roles. Por seguridad no se envían claves por correo.</p>
         ${window.__DEMO__ ? '<p class="lg-help lg-demo"><b>Cuenta de prueba:</b> usuario <b>admin</b> · clave <b>123456789</b><br><small>Solo funciona en prueba.html; no es una cuenta real.</small></p>' : ''}
       </section>
-    </div>`;
+    </div>${lgPie()}`;
     const entrado = async () => { try { window.AgoraEntrada?.mostrar(); } catch {} /* 2.18.8: entrada al iniciar sesión */ await Promise.all([bootContratos(), bootAgora()]); if (!esSuperAdmin()) await bootEspacio(); await loadUiTexts(); const back = store.get('volver', ''); store.set('volver', ''); go(esSuperAdmin() ? '/agencia' : (back && back !== '/entrar' ? back : homePath()), {replace: true}); };
     const card = s.querySelector('.lg-card');
     athenaEscena(s.querySelector('.lg-stage'));
@@ -219,8 +243,29 @@ V.entrar = {
         catch (x) { busy(bt, false); err.textContent = x.message; } };
     }
     s.querySelector('.lg-forgot').onclick = () => pasoOlvido(s.querySelector('#lg-mail')?.value.trim() || '');
+    /* 2.47.0 · «o continúa con»: Google (si config.php trae su client ID) y el acceso biométrico (si se activó en este equipo). */
+    const otros = () => { s.querySelector('.lg-otros').hidden = ![...s.querySelectorAll('.lg-pv')].some(b => !b.hidden); };
+    { const gb = s.querySelector('[data-pv="google"]');
+      api('login/opciones').then(o => { if (o?.google) { gb.hidden = false; gb.dataset.cliente = o.google; otros(); } }).catch(() => {});
+      gb.onclick = async () => { const err = card.querySelector('.fld-err'), rec = !!s.querySelector('#lg-rec')?.checked; err.textContent = '';
+        busy(gb, true, 'Esperando a Google…');
+        try {
+          await lgScript('https://accounts.google.com/gsi/client');
+          const token = await new Promise((ok, mal) => {
+            window.google.accounts.id.initialize({client_id: gb.dataset.cliente, callback: r => r?.credential ? ok(r.credential) : mal(new Error('Google no respondió. Vuelve a intentarlo.')), ux_mode: 'popup', use_fedcm_for_prompt: true, cancel_on_tap_outside: true, itp_support: true});
+            window.google.accounts.id.prompt(n => { if (n.isNotDisplayed?.() || n.isSkippedMoment?.()) {
+              /* Si Google no muestra su ventana (bloqueada o cerrada hace poco), se pone su botón oficial en la tarjeta. */
+              const h = s.querySelector('.lg-g-oficial') || (() => { const d = document.createElement('div'); d.className = 'lg-g-oficial'; s.querySelector('.lg-prov').after(d); return d; })();
+              window.google.accounts.id.renderButton(h, {theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(360, h.clientWidth || 320), locale: 'es'});
+              mal(Object.assign(new Error(''), {silencio: true})); } });
+          });
+          const d = await api('login/google', {method: 'POST', body: {token, recordar: rec}});
+          if (d.codigo) { busy(gb, false); pasoCodigo(d, rec); return; }
+          await listo(d);
+        } catch (x) { busy(gb, false); if (!x?.silencio && x?.message) err.textContent = x.message; }
+      }; }
     /* 2.32.0 · Acceso biométrico: el botón aparece en el equipo donde la persona lo activó. */
-    { const bb = s.querySelector('.lg-bio'); if (BIO.get('activa')) BIO.hay().then(ok => { bb.hidden = !ok; });
+    { const bb = s.querySelector('.lg-bio'); if (BIO.get('activa')) BIO.hay().then(ok => { bb.hidden = !ok; otros(); });
       bb.onclick = async () => { const err = card.querySelector('.fld-err'); busy(bb, true, 'Esperando la verificación…'); err.textContent = '';
         try { await listo(await bioEntrar(true)); } catch (x) { busy(bb, false); err.textContent = x.message; if (!BIO.get('activa')) bb.hidden = true; } }; }
     s.querySelector('form').onsubmit = async e => {

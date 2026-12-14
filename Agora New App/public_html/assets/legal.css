@@ -1,0 +1,11 @@
+/* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
+/* 2.47.0 · Páginas legales («En construcción» hasta que el usuario entregue los textos; ver PLAN-LEGALES.md). */
+@font-face{font-family:Author;src:url(/assets/fonts/Author-Variable.woff2) format("woff2");font-weight:300 800;font-display:swap}
+:root{color-scheme:light dark;--ink:#1d1d1f;--muted:#6e6e73;--bg:#f5f5f7;--brand:#a81d3f;--line:#e5e5ea}
+@media (prefers-color-scheme:dark){:root{--ink:#f5f5f7;--muted:#a1a1a6;--bg:#111113;--line:#2c2c2e}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Author,system-ui,sans-serif}
+.lg-doc{box-sizing:border-box;max-width:720px;margin:0 auto;padding:48px 20px 64px}
+.lg-doc-logo img{height:40px;width:auto}
+.lg-doc h1{font-size:28px;line-height:1.2;margin:32px 0 8px}
+.lg-doc-estado{display:inline-block;margin:0 0 20px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
+.lg-doc a{color:var(--brand)}
