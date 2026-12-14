@@ -1,5 +1,6 @@
 - **Gasto en GHL por subcuenta (sólo propietario):** verificado en la documentación local (`apps/v3/saas-v3.json`): existe el saldo por subcuenta `GET /saas-api/public-api/companies/{companyId}/locations/{locationId}/wallet-balance` (devuelve `balance`, `complimentaryCredits`, `walletId`). NO aparece en la documentación local el listado de transacciones de billetera (`/saas/companies/{companyId}/wallet-transactions`) que se citó; falta confirmarlo con un token de agencia (PIT con `saas/company.read`). Sin ese listado sólo hay saldo, no gasto del mes. Pendiente: confirmar el endpoint de transacciones.
 
+- **ERP · Prueba de la refactorización y planes (14 dic).** Carpeta `refactorizacion/` para instalar 2.46.61 en un sitio aparte; planes de Comunicación interna y Soporte (casos), sin código.
 - **ERP 2.46.61 · Limpieza UI (13 dic).** Textos sin relleno, tarjetas del Inicio sin descripción repetida en el ordenador, avisos más cortos y fondos sólidos en barras y menús. Lo aprobado después del 2 dic se conserva.
 
 - **ERP 2.46.60 · Núcleo partido (13 dic).** Refactorización: el núcleo en ocho archivos por tema, sin cambios de comportamiento (el archivo unido es el mismo).
