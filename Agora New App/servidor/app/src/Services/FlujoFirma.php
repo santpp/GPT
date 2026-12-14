@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Agora\Services;
 
 use Agora\Core\{DB,Http,MotorMobile};
-use Agora\Security\Auth;
+use Agora\Security\{Auth,Modulos};
 
 /** El disparador recibe el enlace de esta emisión, sin escribirlo en un campo compartido del contacto. */
 final class FlujoFirma {
@@ -93,6 +93,7 @@ final class FlujoFirma {
   $cliente=$contrato['cliente'];
   $id=$cliente['contact_id']??'';
   if(!is_string($id)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$id))return ['estado'=>'omitido','motivo'=>'El documento no está vinculado a un contacto de la cuenta.'];
+  $correoAgregado=false;
   try{
    $connection=MotorMobile::conexion($this->db,$this->auth->config,$tenant);
    $location=(string)$connection['location_id'];
@@ -115,28 +116,76 @@ final class FlujoFirma {
     catch(\GhlApiException $e){if($e->status!==404)throw $e;$ct=[];}
     if(($ct['id']??null)!==$id||($ct['locationId']??null)!==$location)
      return ['estado'=>'omitido','motivo'=>'La ficha vinculada ya no está disponible en esta subcuenta.'];
-    $motivo=$this->verificarFicha($tenant,$ct,$cliente['correo']);
+    $motivo=$this->verificarFicha($tenant,$ct,$cliente['correo'],true);
     if($motivo)return ['estado'=>'omitido','motivo'=>$motivo];
-    return ['estado'=>'omitido','motivo'=>$varias
-     ?'Hay varias fichas con el correo del firmante. Revisa los duplicados en Contactos.'
-     :'El correo coincide con la ficha, pero la búsqueda de la cuenta no confirmó que sea la única coincidencia.'];
+    if(trim((string)($ct['email']??''))===''){
+     if($items!==[]||$varias)return ['estado'=>'omitido','motivo'=>'Otra ficha ya usa el correo del firmante. Revisa los duplicados en Contactos.'];
+     $completado=$this->completarCorreo($gateway,$connection,$tenant,$id,$cliente['correo'],$filtros);
+     if(isset($completado['estado']))return $completado;
+     $ct=$completado['contacto'];
+     $correoAgregado=$completado['correoAgregado'];
+    }else{
+     return ['estado'=>'omitido','motivo'=>$varias
+      ?'Hay varias fichas con el correo del firmante. Revisa los duplicados en Contactos.'
+      :'El correo coincide con la ficha, pero la búsqueda de la cuenta no confirmó que sea la única coincidencia.'];
+    }
    }
    $motivo=$this->verificarFicha($tenant,$ct,$cliente['correo']);
-   if($motivo)return ['estado'=>'omitido','motivo'=>$motivo];
+   if($motivo)return ['estado'=>'omitido','motivo'=>$motivo,'correoAgregado'=>$correoAgregado];
   }catch(\Throwable){return ['estado'=>'omitido','motivo'=>'No se pudo confirmar la conexión o la ficha para el flujo de firma.'];}
 
-  return $this->enviar($ruta,self::evento($evento,$contrato['uid'],$contrato['contractVersion'],$tipo,$id,$cliente['correo'],$enlace,$vence));
+  return $this->enviar($ruta,self::evento($evento,$contrato['uid'],$contrato['contractVersion'],$tipo,$id,$cliente['correo'],$enlace,$vence))
+   +['correoAgregado'=>$correoAgregado];
  }
 
- private function verificarFicha(int $tenant,array $contacto,string $correo):?string{
+ private function verificarFicha(int $tenant,array $contacto,string $correo,bool $permitirVacio=false):?string{
   if($this->auth->assignedOnly()){
    $yo=(new UserLinks($this->db))->forUser($tenant,$this->auth->user)['id']??null;
    if(!$yo||($contacto['assignedTo']??null)!==$yo)return 'La ficha vinculada está fuera de tu alcance para el envío automático.';
   }
   $guardado=trim((string)($contacto['email']??''));
-  if($guardado==='')return 'La ficha vinculada no tiene un correo principal. Agrégalo en Contactos para usar el envío automático.';
+  if($guardado==='')return $permitirVacio?null:'La cuenta todavía no confirma el correo principal de la ficha.';
   if(strcasecmp($guardado,$correo)!==0)return 'El correo principal de la ficha vinculada es distinto del correo del firmante. Revisa los datos en Contactos.';
   return null;
+ }
+
+ /** Relee y actualiza dentro del turno de la cuenta para respetar otras escrituras de Ágora. */
+ private function completarCorreo(\GhlGateway $gateway,array $connection,int $tenant,string $id,string $correo,array $filtros):array{
+  $user=$this->auth->user;
+  $dueno=in_array($user['role'],['MASTER','SUPERADMIN'],true);
+  if(in_array('contactos',Modulos::deAgencia($this->db,$tenant),true)
+   ||(!$dueno&&!(Modulos::de($this->db,$user,$tenant)['contactos']['editar']??false)))
+   return ['estado'=>'omitido','motivo'=>'La ficha no tiene correo principal y tu acceso no permite editar Contactos.'];
+  $location=$connection['location_id'];
+  $resultado=$gateway->execute($connection,function(\GhlClient $client)use($tenant,$id,$location,$correo,$filtros):array{
+   $ct=$client->contact($id)['contact']??[];
+   if(($ct['id']??null)!==$id||($ct['locationId']??null)!==$location)
+    return ['estado'=>'omitido','motivo'=>'La ficha vinculada ya no está disponible en esta subcuenta.'];
+   $motivo=$this->verificarFicha($tenant,$ct,$correo,true);
+   if($motivo)return ['estado'=>'omitido','motivo'=>$motivo];
+
+   $vacio=trim((string)($ct['email']??''))==='';
+   if($vacio){
+    $busqueda=$client->searchContacts($location,$filtros,1,2);
+    if(($busqueda['contacts']??null)!==[]||(int)($busqueda['total']??$busqueda['meta']['total']??0)>0)
+     return ['estado'=>'omitido','motivo'=>'La cuenta no confirmó que este correo esté libre. Revisa los contactos de la subcuenta.'];
+    $client->updateContact($id,['email'=>$correo]);
+   }
+   $busqueda=$client->searchContacts($location,$filtros,1,2);
+   $items=$busqueda['contacts']??null;
+   $confirmacion=$items[0]??[];
+   if(!is_array($items)||count($items)!==1||(int)($busqueda['total']??$busqueda['meta']['total']??0)>1
+    ||($confirmacion['id']??null)!==$id||($confirmacion['locationId']??$location)!==$location
+    ||strcasecmp(trim((string)($confirmacion['email']??'')),$correo)!==0)
+    return ['estado'=>'omitido','motivo'=>'La cuenta todavía no confirmó una única ficha con el correo del firmante. Revisa su ficha antes de reenviar.'];
+   return ['contacto'=>array_replace($ct,['email'=>$correo]),'correoAgregado'=>$vacio];
+  },false,true);
+  if(!empty($resultado['correoAgregado'])){
+   \query('DELETE FROM contact_profile_cache WHERE connection_id=? AND contact_id=?',[(int)$connection['id'],$id]);
+   (new Espejo($this->db,$tenant))->contacto($resultado['contacto']);
+   $this->auth->audit('convenio.correo_completado','contacto',$id);
+  }
+  return $resultado;
  }
 
  private function enviar(string $ruta,array $evento):array{

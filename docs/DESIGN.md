@@ -2,7 +2,7 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.47.2 (14 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.47.3 (14 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 ---
 
@@ -212,7 +212,7 @@ Lo de arriba es de Ágora Mobile. El ERP (`Agora New App/`) **no** pasa por `mak
 
 ## 4 quater. Agora New App (ERP) · Contratos y PDF
 
-- **Automatización de firma.** En Agencia → Subcuentas → Administrar → Módulos, «Automatización de firma» abre un formulario con los flujos publicados de la subcuenta y un campo privado para la dirección del disparador. El detalle del documento indica si el correo salió y si la automatización recibió el enlace. Cuando se omite el disparo, indica qué dato de la ficha requiere revisión. «Enviar muestra para mapeo» está junto al campo de dirección y deja el resultado visible dentro de la ventana.
+- **Automatización de firma.** En Agencia → Subcuentas → Administrar → Módulos, «Automatización de firma» abre un formulario con los flujos publicados de la subcuenta y un campo privado para la dirección del disparador. El detalle del documento indica si el correo salió y si la automatización recibió el enlace. Cuando se omite el disparo, indica qué dato de la ficha requiere revisión. Si se completó el correo principal, el resultado lo indica junto al estado de la automatización. «Enviar muestra para mapeo» está junto al campo de dirección y deja el resultado visible dentro de la ventana.
 
 - **Desde Venta ganada.** La ficha se puede renombrar con la casilla de Cliente. «Observación para el convenio» indica que el texto aparecerá en el PDF de ASOCIM y queda visible para revisarlo al preparar el convenio.
 

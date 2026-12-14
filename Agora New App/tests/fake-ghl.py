@@ -113,7 +113,7 @@ class H(BaseHTTPRequestHandler):
             data=self.body()
             if self.headers.get('Authorization') or not isinstance(data.get('enlace'),str):
                 return self.out(422,{'message':'Invalid contract delivery'})
-            H.firma_solicitudes=getattr(H,'firma_solicitudes',[])+[data]
+            H.firma_solicitudes=getattr(H,'firma_solicitudes',[])+[{**data,'correoFichaAlDisparar':CONTACTS.get(data.get('contactoId'),{}).get('email')}]
             code=400 if p.endswith('rechazo-pruebas-0001') else 200
             return self.out(code,{})
         if p=='/__post.png':

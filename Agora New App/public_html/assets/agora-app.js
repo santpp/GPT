@@ -2756,7 +2756,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.47.2').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.47.3').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -6118,8 +6118,9 @@ function corregirCliente(d) {
 }
 function avisoFlujoFirma(flujo) {
   if (!flujo) return '';
-  if (flujo.estado === 'aceptado') return 'La automatización recibió el enlace.';
-  return flujo.motivo ? `Automatización de firma. ${flujo.motivo}` : '';
+  const correo = flujo.correoAgregado ? 'Se completó el correo en la ficha. ' : '';
+  if (flujo.estado === 'aceptado') return correo + 'La automatización recibió el enlace.';
+  return correo + (flujo.motivo ? `Automatización de firma. ${flujo.motivo}` : '');
 }
 function enlaceModal(titulo, enlace, vence, extra = '') {
   const s = openModal(modalHead(esc(titulo), extra) + `<div class="secret link"><small>Enlace para que el cliente firme${vence ? ` · vence el ${esc(fstamp(vence))}` : ''}.</small><code>${esc(enlace)}</code><div class="row"><button class="btn btn-sm btn-cta" type="button" data-copy="${esc(enlace)}">${icon('split')}Copiar enlace</button></div></div><div class="form-ft"><button class="btn" type="button" data-close>Listo</button></div>`);

@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.47.3.** La edición de correo de la ficha ocurre antes de contactar al disparador o usar el envío por correo.
+
 **2.47.2.** La validación del destinatario de la automatización distingue las causas de omisión mediante una lectura de la ficha vinculada.
 
 **2.47.1 (14 dic 2026).** Se aplica la migración de bitácora sin modificar su checksum y se puede preparar el mapeo del flujo de firma con una muestra desde Agencia.

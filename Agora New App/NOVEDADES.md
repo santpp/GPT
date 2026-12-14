@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.47.3 · Enlace de firma.** Ágora puede completar el correo principal vacío de la ficha vinculada antes del envío automático. El detalle del convenio confirma el cambio.
+
 - **2.47.2 · Enlace de firma.** El convenio muestra qué dato de la ficha impidió solicitar la automatización.
 
 - **2.47.1 · Actualización de base y automatización.** Se corrige la migración de la bitácora. Automatización de firma incluye un botón para enviar una muestra y poder mapear los campos del enlace antes de publicar el flujo.

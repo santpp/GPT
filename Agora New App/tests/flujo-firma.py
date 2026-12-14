@@ -133,7 +133,8 @@ with sync_playwright() as pw:
             assert 'varias fichas' in repeated['flujoFirma']['motivo'], repeated
             assert fake.put('/contacts/k2', data={'email': ''}).ok
             blank = send(create())
-            assert 'no tiene un correo principal' in blank['flujoFirma']['motivo'], blank
+            assert 'Otra ficha' in blank['flujoFirma']['motivo'], blank
+            assert fake.get('/contacts/k2').json()['contact']['email'] == ''
         finally:
             fake.put('/contacts/k1', data={'email': other['email']})
             fake.put('/contacts/k2', data={'email': 'camila@ejemplo.test'})
@@ -141,6 +142,19 @@ with sync_playwright() as pw:
         outside = send(create('marcos@ejemplo.test', contact='k1'))
         assert outside['flujoFirma']['estado'] == 'omitido' and 'alcance' in outside['flujoFirma']['motivo']
         assert len(deliveries()) == before
+
+        try:
+            assert fake.put('/contacts/k2', data={'email': ''}).ok
+            completed = send(create('correo-firma-nuevo@ejemplo.test'))
+            assert completed['delivery'] == 'correo' and completed['flujoFirma']['estado'] == 'aceptado', completed
+            assert completed['flujoFirma']['correoAgregado'] is True
+            event = deliveries()[-1]
+            assert event['contactoId'] == 'k2'
+            assert event['correoFichaAlDisparar'] == event['correo'] == 'correo-firma-nuevo@ejemplo.test'
+            contact = fake.get('/contacts/k2').json()['contact']
+            assert contact['email'] == event['correo'] and contact['firstName'] == 'Camila'
+        finally:
+            fake.put('/contacts/k2', data={'email': 'camila@ejemplo.test'})
 
         request(account, RUTA, config('wf-bienvenida', ENDPOINT + 'rechazo-pruebas-0001'), 'PUT')
         rejected = send(create())

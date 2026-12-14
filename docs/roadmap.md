@@ -1,3 +1,5 @@
+- **ERP 2.47.3 · Automatización de firma.** Completa el correo vacío en la ficha vinculada si el usuario puede editarla y la cuenta confirma que el correo está disponible.
+
 - **ERP 2.47.2 · Automatización de firma.** El detalle del convenio explica por qué se omitió el disparo cuando el correo o la ficha requieren revisión.
 
 - **ERP 2.47.1 · Migración y automatización (14 dic).** Corrige la instalación de la bitácora y añade un envío de muestra para mapear el disparador de firma.

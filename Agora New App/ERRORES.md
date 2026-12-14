@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.47.3 · Automatización de firma.** Una ficha vinculada con correo vacío ya puede recibir el enlace por el flujo después de guardar y verificar el correo del firmante.
+
 - **2.47.2 · Automatización de firma.** Se reemplaza el aviso genérico de correo por el motivo de la omisión. El correo del convenio conserva su estado por separado.
 
 - **2.47.1 · Migración 030 y firma.** El separador SQL ya no interpreta el punto y coma de un comentario como fin de sentencia. La comprobación de salud informa de fallos de migración. El disparador de firma recibe una muestra ficticia desde el formulario de Agencia.

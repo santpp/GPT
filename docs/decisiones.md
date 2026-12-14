@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.47.3 · Correo del firmante (usuario).** Si la ficha vinculada tiene el correo principal vacío, Ágora lo guarda y confirma la coincidencia única antes de enviar el enlace al flujo. Se conservan los correos que ya están guardados en la ficha.
+
 - **2.47.1 · Mapeo del flujo de firma (usuario, 14 dic).** Agencia puede enviar una muestra ficticia al disparador de su subcuenta antes de publicar. La muestra usa los mismos campos que la emisión real y se envía por una acción separada de guardar la automatización.
 
 - **2.46.58 · Entrega automática del enlace de firma (usuario, 13 dic).** La agencia elige el flujo publicado y pega su disparador entrante. La URL queda cifrada. Cada emisión envía su propio conjunto de datos para que el flujo encuentre un contacto por correo y use ese enlace en el mensaje. Un acuse de recepción del flujo aún deja pendiente el resultado del mensaje.

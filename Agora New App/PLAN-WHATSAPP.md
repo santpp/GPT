@@ -41,7 +41,7 @@ La guía para la agencia (pasos 1 a 4 de arriba) va en el manual y en `INSTALAR-
 2. En Ágora, abre **Agencia → Subcuentas → ASOCIM → Administrar → Módulos → Automatización de firma**. Pega la dirección y pulsa **Enviar muestra para mapeo**. Puedes hacerlo con el selector en «Desactivado». La muestra lleva un correo ficticio y un enlace de ejemplo.
 3. Vuelve al disparador en GHL. En **Mapping Reference**, elige la solicitud más reciente y guarda el disparador. En **Find Contact**, usa el campo **correo** del webhook para buscar el contacto. Continúa por la rama que encontró el contacto e inserta **enlace** en el mensaje. Para WhatsApp fuera de la ventana de conversación, configura una plantilla aprobada.
 4. Publica el flujo y vuelve a Ágora. Elígelo en el selector, pega la dirección del mismo disparador y guarda la automatización.
-5. Prueba el envío con un contacto de prueba vinculado al documento y con el mismo correo que el firmante. En Contratos, «La automatización recibió el enlace» confirma el disparo. Comprueba el mensaje en Conversaciones o en el historial del flujo.
+5. Prueba el envío con un contacto de prueba vinculado al documento. Si la ficha tiene el correo principal vacío, Ágora puede completarlo con el del firmante cuando tienes permiso de editar Contactos y el correo está disponible. En Contratos, «La automatización recibió el enlace» confirma el disparo. Comprueba el mensaje en Conversaciones o en el historial del flujo.
 
 Si todavía usas una versión sin el botón de muestra, envía un POST JSON al disparador **del borrador** con este cuerpo en tu cliente HTTP.
 

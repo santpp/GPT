@@ -87,11 +87,11 @@ final class Contracts {
    // 2.20.0 · El enlace se envía por correo al cliente, desde la propia subcuenta (respaldo: Correo de Ágora). Si no sale, queda para compartirlo a mano.
    $enlace=$this->auth->config['app_url'].'/firmar.html#'.$token;
    $empresa=(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[$this->auth->tenant])['name']??'Tu asesor');$cli=$d['cliente'];$vence=date('d/m/Y',strtotime($expires.' UTC'));$ob=self::esContrato($d)?'contrato':'convenio'; // 2.38.0 · IESO es «contrato»
+   $resultado=$automatico?$flujo->solicitar($tenant,$d,$enlace,$expires,$hash,$ob):null;
    $envio=\Agora\Core\MotorMobile::correoCliente($this->db,$this->auth->config,(int)$this->auth->tenant,(string)$cli['correo'],(string)$cli['nombre'],
     "Tu $ob con $empresa para firmar","Tu $ob está listo",'Hola '.trim(explode(' ',(string)$cli['nombre'])[0]).". $empresa te envió el $ob para que lo revises y lo firmes en línea, desde el teléfono o la computadora.",
     ["Revisar y firmar el $ob",$enlace],"El enlace es personal y vence el $vence. Si no esperabas este correo, ignóralo.","Hola. $empresa te envió el $ob para revisarlo y firmarlo: $enlace (vence el $vence).");
    $d['ultimoEnvio']=['fecha'=>gmdate('c'),'correo'=>$cli['correo'],'enviado'=>$envio['enviado'],'via'=>$envio['via']??null,'motivo'=>$envio['motivo']??null];
-   $resultado=$automatico?$flujo->solicitar($tenant,$d,$enlace,$expires,$hash,$ob):null;
    $this->db->transaction(function()use($id,$d,$resultado){
     $actual=$this->r->payload($this->r->get('contract',$id,true));
     if($actual['estado']!=='ENVIADO'||$actual['contractVersion']!==$d['contractVersion'])return;
