@@ -22,6 +22,7 @@ with sync_playwright() as pw:
                 lastMessageDate=fecha, lastMessageBody='Mensaje inicial', unreadCount=0, lastMessageType='TYPE_WHATSAPP')
     historial = [dict(id='inicio', direction='inbound', body='Mensaje inicial', dateAdded=fecha, messageType='TYPE_WHATSAPP')]
     pendientes = []
+    sondeos = []
 
     def canal(route):
         endpoint = route.request.url.split('/workspace/')[1].split('?', 1)[0]
@@ -31,6 +32,8 @@ with sync_playwright() as pw:
         if endpoint == 'inbox':
             respuesta = dict(items=[chat], total=1, limit=20)
         elif endpoint == 'messages':
+            if 'vivo=1' in route.request.url:
+                sondeos.append(route.request.url)
             respuesta = dict(items=historial, hasMore=False)
         elif endpoint == 'pulse':
             respuesta = dict(token='sin-cambios-en-el-indice', unread=0, intervalSeconds=10)
@@ -50,15 +53,15 @@ with sync_playwright() as pw:
     texto.press('Enter')
     expect(pagina.locator('#live-send-status')).to_have_text('Enviando…')
     historial.append(dict(id='entrada', direction='inbound', body='Respuesta entrante', dateAdded=fecha, messageType='TYPE_WHATSAPP'))
-    expect(pagina.locator('#live-bubbles')).to_contain_text('Respuesta entrante', timeout=16000)
-    assert len(pendientes) == 1
+    expect(pagina.locator('#live-bubbles')).to_contain_text('Respuesta entrante', timeout=6500)
+    assert len(pendientes) == 1 and sondeos
     expect(pagina.locator('#live-send-status')).to_have_text('Enviando…')
     pendientes.pop().fulfill(json=dict(state='accepted', messageId='salida', deliveryStatus='pending'))
     expect(pagina.locator('[data-mid="salida"]')).to_contain_text('En cola del canal')
     expect(pagina.locator('#live-send-status')).to_have_text('Mensaje aceptado por el canal.')
     historial.append(dict(id='salida', direction='outbound', body='Respuesta de prueba', dateAdded=fecha,
                           messageType='TYPE_WHATSAPP', status='delivered'))
-    expect(pagina.locator('[data-mid="salida"]')).to_contain_text('Entregado', timeout=16000)
+    expect(pagina.locator('[data-mid="salida"]')).to_contain_text('Entregado', timeout=6500)
     expect(pagina.locator('[data-mid="salida"]')).to_have_count(1)
     print('PASS llegada con el envío en curso, estado de cola y confirmación de entrega sin duplicados')
     navegador.close()

@@ -1,5 +1,7 @@
 # Motor de Ágora Mobile dentro de Agora New App
 
+- **Agora New App 2.49.7.** `MessageFeed.php` conserva el historial reciente 2 s para solicitudes del chat activo (`vivo=1`) y 8 s para las demás.
+
 - **Agora New App 2.49.6.** `MessageSender.php` conserva el estado de envío que devolvió el canal. `agora-modulos.js` refresca el historial con el chat visible y separa el envío en curso, la cola y la entrega.
 
 - **Agora New App 2.49.5.** `agora-modulos.js` muestra el aviso de mensajes externos como texto desplegable en la ficha de Conversaciones. La detección y los avisos a administración conservan su entrega.

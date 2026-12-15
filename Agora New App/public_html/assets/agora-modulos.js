@@ -3067,7 +3067,7 @@
         feedback.textContent = workspace.noAccountText("las conversaciones");
         return;
       }
-      const PULSE = 10, CHAT_FALLBACK = 12;
+      const PULSE = 10, CHAT_FALLBACK = 3;
       let disposed = false, timer3 = null, chatTimer = null, pollTimer = null, interval = 120, pause = 0, syncBusy = false, messageBusy = 0, chatNeedsRefresh = false;
       let focusWanted = false;
       try {
@@ -3217,7 +3217,7 @@
           if (!older && !messages.size) $("#live-bubbles").innerHTML = skeleton("chat");
         }
         try {
-          const r = await request2(`workspace/messages?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(conversation)}${previous ? "&lastMessageId=" + encodeURIComponent(previous) : ""}${fresh ? "&refresh=1" : ""}`);
+          const r = await request2(`workspace/messages?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(conversation)}${previous ? "&lastMessageId=" + encodeURIComponent(previous) : ""}${fresh ? "&refresh=1" : ""}${refresh && !older ? "&vivo=1" : ""}`);
           if (!active() || current2 !== chatGeneration) return;
           if (r.plantillas && flowWatch && flowWatch.generation === chatGeneration) flowStatus(r.plantillas);
           if (Array.isArray(r.channels)) syncChatChannels(selected, r.channels);

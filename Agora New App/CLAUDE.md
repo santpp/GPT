@@ -1,3 +1,5 @@
+- **2.49.7 · Conversaciones.** El chat visible consulta cada 3 s más desfase y usa un historial compartido de 2 s para estas consultas. El servidor conserva los límites de la cuenta.
+
 - **2.49.6 · Conversaciones y Ventas.** Sondeo más rápido con el chat visible, estados de envío separados y registro de ventas con el producto opcional.
 
 - **2.49.5 · Ficha y notificaciones.** El aviso de Atenea por mensajes externos aparece plegado en la ficha del chat. En escritorio el panel de Notificaciones usa una cabecera de una fila y una lista con desplazamiento propio.

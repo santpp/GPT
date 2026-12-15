@@ -1,3 +1,5 @@
+- **ERP 2.49.7 · Conversaciones.** Actualización del chat abierto cada 3–4 s en condiciones normales.
+
 - **ERP 2.49.6 · Conversaciones y Ventas.** Actualización más frecuente del chat activo y producto opcional al guardar.
 
 - **ERP 2.49.5 · Conversaciones y notificaciones.** Advertencia en la ficha del chat y panel de escritorio ajustado.

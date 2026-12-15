@@ -6,11 +6,13 @@ require_once __DIR__.'/MessageHistory.php';
 
 final class MessageFeed {
     private const FRESH_SECONDS=8;
+    private const LIVE_SECONDS=2;
     public function __construct(private readonly GhlGateway $gateway=new GhlGateway()) {}
 
-    public function recent(array $connection,string $conversation,bool $force=false):array {
+    public function recent(array $connection,string $conversation,bool $force=false,bool $live=false):array {
+        $freshness=$live?self::LIVE_SECONDS:self::FRESH_SECONDS;
         $cached=$this->cached((int)$connection['id'],$conversation);
-        if(!$force && $cached && strtotime($cached['fetched_at'])>=time()-self::FRESH_SECONDS)return $this->response($cached,true);
+        if(!$force && $cached && strtotime($cached['fetched_at'])>=time()-$freshness)return $this->response($cached,true);
         $lock='agora-messages:'.$connection['id'].':'.substr(hash('sha256',$conversation),0,32);
         if((int)query('SELECT GET_LOCK(?,5)',[$lock])->fetchColumn()!==1) {
             if($cached)return $this->response($cached,true);
@@ -18,7 +20,7 @@ final class MessageFeed {
         }
         try {
             $cached=$this->cached((int)$connection['id'],$conversation);
-            if(!$force && $cached && strtotime($cached['fetched_at'])>=time()-self::FRESH_SECONDS)return $this->response($cached,true);
+            if(!$force && $cached && strtotime($cached['fetched_at'])>=time()-$freshness)return $this->response($cached,true);
             $data=$this->gateway->execute($connection,fn(GhlClient $client)=>$client->conversationMessages($conversation));
             $page=MessageHistory::page($data,$conversation,$connection['location_id'],null);
             query('INSERT INTO conversation_message_cache(connection_id,conversation_id,payload,last_message_id,has_more) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload),last_message_id=VALUES(last_message_id),has_more=VALUES(has_more),fetched_at=CURRENT_TIMESTAMP',[(int)$connection['id'],$conversation,json_encode($page['items'],JSON_THROW_ON_ERROR),$page['lastMessageId'],(int)$page['hasMore']]);
