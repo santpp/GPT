@@ -816,18 +816,6 @@ function launcherRecent(agency = false) {
   }
   return `<section class="launch-recent" aria-label="${title}"><h2>${title}</h2><div class="launch-chips">${chips || `<p class="launch-empty">${agency ? 'Las empresas que abras aparecerán aquí.' : 'Tus últimos módulos aparecerán aquí al comenzar a trabajar.'}</p>`}</div></section>`;
 }
-const AGENCY_LINKS = [
-  ['control', 'agencyControl', 'pie', 'vino', 'Resumen'],
-  ['usuarios', 'agencyTeam', 'team', 'azul', 'Gestión de usuarios'],
-  ['actividad', 'agencyActivity', 'shield', 'seguridad', 'Registro de actividad'],
-  ['accesos', 'agencyAccesos', 'lock', 'seguridad', 'Accesos con código'],
-  ['errores', 'agencyErrores', 'warn', 'seguridad', 'Errores y reportes'],
-  ['consumos', 'agencyConsumos', 'wallet', 'oro', 'Consumos'],
-  ['consolidado', 'agencyConsolidado', 'stocks', 'azul', 'Consolidado'],
-];
-function agenciaHerramientasHtml() {
-  return AGENCY_LINKS.map(([route, view, ic, color, label]) => `<a href="${href('/agencia/' + route)}" ${R.view === view ? 'aria-current="page"' : ''}><span class="mdm-ic" style="--c:var(--mod-${color})">${icon(ic)}</span><span>${label}</span>${icon('chevR')}</a>`).join('');
-}
 function launcherFrame(mode, content) {
   const agency = mode === 'agencia';
   /* 2.46.0 · Como el colega (pedido del usuario): la Agencia tampoco lleva riel lateral; Subcuentas y Centro de mando salen del menú Inicio. */
@@ -2797,7 +2785,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.48.3').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.48.4').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -4117,7 +4105,7 @@ window.AgoraHost = {
       const rec = (store.get('agency-recent:' + String(ME?.id || ''), []) || []).map(id => subs.find(x => x.abrirSub === String(id))).filter(Boolean);
       return {contexto: 'agencia', persona, inicio: '/agencia', recientes: rec,
         categorias: [
-          {id: 'agencia', name: 'Agencia', icon: 'users', c: 'var(--brand)', items: [it('agencia', 'Subcuentas', '/agencia', 'users', 'Todas las empresas de la agencia'), it('funciones-agencia', 'Funciones de Agencia', '/agencia/funciones', 'briefcase', 'Conexión, correo y herramientas de administración')]},
+          {id: 'agencia', name: 'Agencia', icon: 'users', c: 'var(--brand)', items: [it('agencia', 'Subcuentas', '/agencia', 'users', 'Todas las empresas de la agencia'), it('funciones-agencia', 'Funciones de Agencia', '/agencia/funciones', 'briefcase', 'Token de agencia y correo de Ágora')]},
           {id: 'mando', name: AG_GOB_NOMBRE, icon: 'pie', c: 'var(--mod-vino)', items: [
             it('control', 'Resumen', '/agencia/control', 'pie', 'Cómo va la agencia'), it('usuarios', 'Gestión de usuarios', '/agencia/usuarios', 'team', 'Quién administra la agencia'),
             it('actividad', 'Registro de actividad', '/agencia/actividad', 'shield', 'Todo lo que se ha hecho'), it('accesos', 'Accesos con código', '/agencia/accesos', 'lock', 'Códigos pedidos y usados'),
@@ -11750,10 +11738,6 @@ V.agencyFunctions = {
       <section class="agency-functions-group" aria-labelledby="agency-functions-connections">
         <h2 id="agency-functions-connections">Conexiones</h2>
         <div class="agency-functions-list">${agenciaConexionesHtml()}</div>
-      </section>
-      <section class="agency-functions-group" aria-labelledby="agency-functions-tools">
-        <h2 id="agency-functions-tools">Herramientas</h2>
-        <nav class="agency-functions-list agency-mobile-links" aria-labelledby="agency-functions-tools">${agenciaHerramientasHtml()}</nav>
       </section>
     </div>`);
   },

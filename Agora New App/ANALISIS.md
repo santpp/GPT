@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.48.4.** El submódulo monta los dos formularios de conexiones con los permisos existentes. Los enlaces administrativos viven en los puntos de navegación de Agencia.
+
 **2.48.3.** Funciones de Agencia tiene ruta propia, protegida como el resto de las vistas de Agencia. Los formularios de correo y conexión reutilizan sus controladores.
 
 **2.48.2.** Tú conserva los controles de sesión y monta en la vista los eventos del antiguo menú de cuenta. El submenú de Agencia reutiliza las rutas y los formularios existentes.

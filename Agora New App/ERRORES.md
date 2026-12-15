@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.48.4 · Funciones de Agencia.** Se retira el listado de herramientas administrativas que se mostraba debajo del token y del correo.
+
 - **2.48.3 · Funciones de Agencia.** Los enlaces del desplegable anterior se redirigen a la pantalla propia.
 
 - **2.48.2 · Menú de cuenta.** Se elimina el panel lateral duplicado de Opciones. El perfil reúne sus acciones en una sola página.

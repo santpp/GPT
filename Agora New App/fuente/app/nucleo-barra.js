@@ -342,18 +342,6 @@ function launcherRecent(agency = false) {
   }
   return `<section class="launch-recent" aria-label="${title}"><h2>${title}</h2><div class="launch-chips">${chips || `<p class="launch-empty">${agency ? 'Las empresas que abras aparecerán aquí.' : 'Tus últimos módulos aparecerán aquí al comenzar a trabajar.'}</p>`}</div></section>`;
 }
-const AGENCY_LINKS = [
-  ['control', 'agencyControl', 'pie', 'vino', 'Resumen'],
-  ['usuarios', 'agencyTeam', 'team', 'azul', 'Gestión de usuarios'],
-  ['actividad', 'agencyActivity', 'shield', 'seguridad', 'Registro de actividad'],
-  ['accesos', 'agencyAccesos', 'lock', 'seguridad', 'Accesos con código'],
-  ['errores', 'agencyErrores', 'warn', 'seguridad', 'Errores y reportes'],
-  ['consumos', 'agencyConsumos', 'wallet', 'oro', 'Consumos'],
-  ['consolidado', 'agencyConsolidado', 'stocks', 'azul', 'Consolidado'],
-];
-function agenciaHerramientasHtml() {
-  return AGENCY_LINKS.map(([route, view, ic, color, label]) => `<a href="${href('/agencia/' + route)}" ${R.view === view ? 'aria-current="page"' : ''}><span class="mdm-ic" style="--c:var(--mod-${color})">${icon(ic)}</span><span>${label}</span>${icon('chevR')}</a>`).join('');
-}
 function launcherFrame(mode, content) {
   const agency = mode === 'agencia';
   /* 2.46.0 · Como el colega (pedido del usuario): la Agencia tampoco lleva riel lateral; Subcuentas y Centro de mando salen del menú Inicio. */

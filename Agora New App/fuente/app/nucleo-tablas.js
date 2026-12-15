@@ -174,7 +174,7 @@ window.AgoraHost = {
       const rec = (store.get('agency-recent:' + String(ME?.id || ''), []) || []).map(id => subs.find(x => x.abrirSub === String(id))).filter(Boolean);
       return {contexto: 'agencia', persona, inicio: '/agencia', recientes: rec,
         categorias: [
-          {id: 'agencia', name: 'Agencia', icon: 'users', c: 'var(--brand)', items: [it('agencia', 'Subcuentas', '/agencia', 'users', 'Todas las empresas de la agencia'), it('funciones-agencia', 'Funciones de Agencia', '/agencia/funciones', 'briefcase', 'Conexión, correo y herramientas de administración')]},
+          {id: 'agencia', name: 'Agencia', icon: 'users', c: 'var(--brand)', items: [it('agencia', 'Subcuentas', '/agencia', 'users', 'Todas las empresas de la agencia'), it('funciones-agencia', 'Funciones de Agencia', '/agencia/funciones', 'briefcase', 'Token de agencia y correo de Ágora')]},
           {id: 'mando', name: AG_GOB_NOMBRE, icon: 'pie', c: 'var(--mod-vino)', items: [
             it('control', 'Resumen', '/agencia/control', 'pie', 'Cómo va la agencia'), it('usuarios', 'Gestión de usuarios', '/agencia/usuarios', 'team', 'Quién administra la agencia'),
             it('actividad', 'Registro de actividad', '/agencia/actividad', 'shield', 'Todo lo que se ha hecho'), it('accesos', 'Accesos con código', '/agencia/accesos', 'lock', 'Códigos pedidos y usados'),

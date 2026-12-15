@@ -144,8 +144,6 @@ with sync_playwright() as pw:
     acceso.scroll_into_view_if_needed()
     token = page.locator('[data-agency-conn]')
     correo = page.locator('[data-correo-editar]')
-    links = page.locator('.agency-mobile-links > a')
-    expect(links).to_have_count(0)
     expect(token).to_have_count(0)
     assert acceso.bounding_box()['y'] >= grid.bounding_box()['y'] + grid.bounding_box()['height']
     captura(page, 'acceso-funciones.png')
@@ -155,9 +153,15 @@ with sync_playwright() as pw:
     expect(cards).to_have_count(0)
     expect(token).to_be_visible(timeout=10000)
     expect(correo).to_be_visible(timeout=10000)
-    for link in links.all():
-        assert link.bounding_box()['height'] >= 48
-        expect(link).to_have_css('font-size', '14px')
+    funciones = page.locator('.agency-functions-page')
+    expect(funciones.locator('.agency-conn')).to_have_count(2)
+    expect(funciones.locator('a[href^="/agencia/"]:not([href="/agencia/consumos"])')).to_have_count(0)
+    menu = page.locator('#tabbar [data-open-modules]')
+    menu.click()
+    buscar = page.locator('#mi-q')
+    buscar.fill('Gestión de usuarios')
+    expect(page.locator('#mi-panel [data-mi-ir="/agencia/usuarios"]')).to_be_visible()
+    page.keyboard.press('Escape')
     for button in (token, correo):
         assert button.bounding_box()['height'] >= 44
     page.set_viewport_size({'width': 320, 'height': 820})
@@ -174,11 +178,9 @@ with sync_playwright() as pw:
 
     page.get_by_role('link', name='Volver a Agencia').click()
     expect(page).to_have_url(BASE + '/agencia')
-    expect(links).to_have_count(0)
     page.locator('#tabbar [data-nav-profile]').click()
     page.get_by_role('link', name='Funciones de Agencia').click()
     expect(page).to_have_url(BASE + '/agencia/funciones')
-    expect(links.first).to_be_visible()
     expect(token).to_be_visible()
     page.get_by_role('link', name='Volver a Agencia').click()
 
@@ -209,7 +211,7 @@ with sync_playwright() as pw:
     expect(wide.locator('.agency-card .agency-tipo').first).to_be_visible()
     expect(wide.locator('.agency-card .agency-mobile-facts').first).to_be_hidden()
     expect(wide.get_by_role('link', name='Funciones de Agencia', exact=True)).to_be_visible()
-    expect(wide.locator('.agency-mobile-links > a')).to_have_count(0)
+    expect(wide.locator('[data-agency-conn]')).to_have_count(0)
     expect(wide.locator('#agency-search-input')).to_be_visible()
     expect(wide.locator('[data-agency-search]')).to_be_hidden()
     wide.goto(BASE + '/agencia?funciones=1')
@@ -217,6 +219,8 @@ with sync_playwright() as pw:
     wide.locator('#ag-entrada').wait_for(state='hidden', timeout=25000)
     expect(wide.get_by_role('heading', name='Funciones de Agencia')).to_be_visible()
     expect(wide.locator('[data-agency-conn]')).to_be_visible()
+    expect(wide.locator('.agency-functions-page .agency-conn')).to_have_count(2)
+    expect(wide.get_by_role('heading', name='Herramientas', exact=True)).to_have_count(0)
     captura(wide, 'funciones-escritorio.png')
 
     wide.goto(BASE + '/agencia/control')

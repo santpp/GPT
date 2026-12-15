@@ -1032,10 +1032,6 @@ V.agencyFunctions = {
         <h2 id="agency-functions-connections">Conexiones</h2>
         <div class="agency-functions-list">${agenciaConexionesHtml()}</div>
       </section>
-      <section class="agency-functions-group" aria-labelledby="agency-functions-tools">
-        <h2 id="agency-functions-tools">Herramientas</h2>
-        <nav class="agency-functions-list agency-mobile-links" aria-labelledby="agency-functions-tools">${agenciaHerramientasHtml()}</nav>
-      </section>
     </div>`);
   },
   mounted: agenciaConexionesMounted,

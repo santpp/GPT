@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.48.4 · Funciones de Agencia (usuario).** El submódulo contiene solo el token de agencia y el correo de Ágora. El resto de las herramientas se conserva en sus accesos de Agencia.
+
 - **2.48.3 · Funciones de Agencia (usuario).** Funciones de Agencia se abre como submódulo desde la Vista de Agencia. La pantalla agrupa Conexiones y Herramientas, y permite volver a Subcuentas.
 
 - **2.48.2 · Tú y funciones de Agencia (usuario).** Unificar el menú de la derecha en Tú, por secciones. Poner las funciones de Agencia en un submenú compacto y conservar los permisos de sus herramientas.

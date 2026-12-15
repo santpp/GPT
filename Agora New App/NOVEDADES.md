@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.48.4 · Funciones de Agencia.** En esta pantalla se configuran el token de agencia y el correo de Ágora. El resto de funciones se abre desde el menú de Agencia.
+
 - **2.48.3 · Funciones de Agencia.** La Vista de Agencia abre el correo, la conexión y las herramientas administrativas en una pantalla propia.
 
 - **2.48.2 · Tú y funciones de Agencia.** Las opciones de cuenta viven en la página Tú. Agencia muestra una fila desplegable para sus herramientas, el correo y la conexión.
