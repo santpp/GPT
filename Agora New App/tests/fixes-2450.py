@@ -101,7 +101,7 @@ with sync_playwright() as p:
     tabs=pg.evaluate("[...document.querySelectorAll('#tabbar > a, #tabbar > button')].map(e=>e.innerText.trim())")
     # 2.46.49 · barra móvil de subcuenta: Inicio, Conversaciones, Ventas, Tú y «Más» (el menú de módulos, con el ícono del colega)
     ok(tabs and tabs[-1]=='Más' and tabs[-2]=='Tú' and 'M4 7h16' in pg.locator('#tabbar [data-open-modules]').inner_html(),f'teléfono: «Más» con el ícono del colega ({tabs})')
-    ok('M3 10h18' in pg.locator('#tabbar > a.tab-inicio').inner_html(),'teléfono: «Inicio» (en el centro desde 2.48.0) con el ícono del colega')
+    ok('M3 11l9-7 9 7' in pg.locator('#tabbar > a.tab-inicio').inner_html(),'teléfono: «Inicio» (en el centro desde 2.48.0) con la casa (2.48.1)')
     cols=pg.evaluate("[...document.querySelectorAll('main .ag-resumen-grid, main .g-hero, main .grid:has(> .micro)')].filter(c=>c.offsetParent).map(c=>getComputedStyle(c).gridTemplateColumns.split(' ').length)")
     ok(cols and all(c in (1,2) for c in cols),f'teléfono (rediseño 2.46.7): tarjetas en dos columnas, o una si es sola {cols}')
     cif=pg.evaluate("[...document.querySelectorAll('main .cel :is(.ag-resumen-v,.t-metric)')].filter(e=>e.offsetParent).map(e=>parseFloat(getComputedStyle(e).fontSize))")

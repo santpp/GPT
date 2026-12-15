@@ -276,7 +276,7 @@ main#app .btn.btn-sm .ic, main#app .btn.btn-sm > svg { width: 14px; height: 14px
    2.40.0 · Menú Inicio (botón Inicio de la barra superior, como el de Windows 11)
    Panel con buscador arriba, Anclado, Recientes, Todo por categoría y pie con la persona.
    ===================================================================================== */
-.side, #side, .launch-rail { display: none !important; }            /* la barra lateral ya no existe */
+/* 2.49.0 · Ágora: no aplica (decisión vigente del usuario) · .side, #side, .launch-rail { display: none !important; } */            /* la barra lateral ya no existe */
 .mi-scrim { position: fixed; inset: 0; z-index: 140; background: color-mix(in srgb, #000 18%, transparent); }
 .mi-panel { position: fixed; z-index: 141; top: var(--mi-top, 60px); left: var(--mi-left, 8px);
   width: min(760px, calc(100vw - 16px)); max-height: calc(100dvh - var(--mi-top, 60px) - 12px);
@@ -380,7 +380,7 @@ main#app .btn.btn-sm .ic, main#app .btn.btn-sm > svg { width: 14px; height: 14px
 @media (max-width: 760px) { .mi-obar { flex-wrap: wrap; bottom: 8px; } .mi-obar > span { flex-basis: 100%; } .mi-obar .mi-btn { flex: 1; } }
 @media print { .mi-panel, .mi-scrim, .mi-obar, .mi-handle { display: none !important; } }
 /* 2.40.0 · «Acceso reciente» del Inicio de subcuenta se quita: lo mismo está en Recientes del menú Inicio. */
-.launch-recent { display: none !important; }
+/* 2.49.0 · Ágora: no aplica (decisión vigente del usuario) · .launch-recent { display: none !important; } */
 
 /* =====================================================================================
    2.40.1 · Marca completa «Ágora Digital App» en la barra superior (como en el inicio de sesión)
@@ -440,7 +440,7 @@ main#app#app :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.g-hero,.grid:has
   border-radius: 16px !important; overflow: hidden; background: var(--surface) !important; }
 /* sin líneas propias por tarjeta ni la del pie: solo las de la caja (arriba y abajo, mismo grosor) */
 main#app#app :is(.ag-resumen-grid,.g-hero,.grid,.gc-caja-g,.inicio-resumen-g):has(> .cel)::after { display: none !important; }
-main#app#app .cel::before { display: none !important; }
+/* 2.49.0 · Ágora: no aplica (decisión vigente del usuario) · main#app#app .cel::before { display: none !important; } */
 /* separaciones internas: 1px a la izquierda y arriba de cada tarjeta, recortadas por la caja (coinciden en filas y columnas) */
 main#app#app :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.g-hero,.grid:has(> .micro),.grid:has(> .cel)):not(.wg-ggrid) > :is(.cel,.micro,.ag-resumen,.inicio-resumen-c,.hero) {
   margin: -1px 0 0 -1px !important; border: 0 !important; border-left: 1px solid var(--line) !important; border-top: 1px solid var(--line) !important;

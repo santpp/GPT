@@ -20,7 +20,9 @@ Lo esencial, por si solo lees esto:
   - El ZIP con su `.sha256`; el anterior se borra con `git rm`.
 - **Rama de trabajo: `ccr-78b82221-4a0crl`.** `main` solo se actualiza con la autorización del usuario.
 
-## Hojas de estilo del colega · ERP 2.49.0 (pendiente)
+## Hojas de estilo del colega · ERP 2.49.0 (aplicadas el 15 dic 2026)
+
+**Ya están aplicadas.** Lo que sigue queda como referencia de cómo se hizo. Regla vigente: sus hojas dan el estilo pero no deciden qué partes existen. Las tres líneas de `criterio.css` que escondían el menú lateral, «Acceso reciente» y la línea de cada cifra están comentadas con «2.49.0 · Ágora: no aplica». Lo nuestro que sus reglas pisaban se recupera al final de `agora-new.css` (bloque 2.49.0), sin editar sus reglas de estilo.
 
 **La decisión.** El usuario la tomó el 14 dic 2026, en el punto 9 de la revisión de la versión 2.51.0 del colega: «copiar sus hojas de estilo». Está anotada en `docs/decisiones.md` («ERP 2.47.0 · Lo del colega, parte 1»).
 

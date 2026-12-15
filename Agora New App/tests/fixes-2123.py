@@ -21,7 +21,7 @@ def ok(c,m):
 R=['/inicio','/comercial','/ventas','/cobros','/facturas','/tasas','/equipo','/publicidad','/costos','/tendencias','/calidad','/redes']
 CAJA="""()=>[...document.querySelectorAll('main .ag-resumen-grid, main .g-hero, main .grid')].filter(g=>g.offsetParent&&g.querySelector(':scope > .micro, :scope > .ag-resumen, :scope > .hero, :scope > .grid > .micro')).map(g=>{const c=getComputedStyle(g);
   const kids=[...g.querySelectorAll(':scope > .micro, :scope > .ag-resumen, :scope > .hero, :scope > .grid > .micro')].filter(k=>k.offsetParent);
-  return {cls:g.className,gap:c.rowGap,borde:c.borderTopWidth,celdas:kids.every(k=>getComputedStyle(k).borderTopLeftRadius==='0px')}})"""
+  return {cls:g.className,gap:c.rowGap,borde:(c.borderTopWidth==='0px'&&getComputedStyle(g,'::before').display!=='none')?getComputedStyle(g,'::before').height:c.borderTopWidth,celdas:kids.every(k=>getComputedStyle(k).borderTopLeftRadius==='0px')}})"""
 TIENE="""()=>[...document.querySelectorAll('main button')].some(b=>b.offsetParent&&/Editar Dashboard/.test(b.textContent))"""
 CIFRAS="""()=>[...document.querySelectorAll('main .micro, main .ag-resumen, main .g-hero > .hero')].filter(e=>e.offsetParent).length"""
 ESTILO="""()=>{const out=[];const cel=[...document.querySelectorAll('main .ag-resumen-grid > .ag-resumen, main .g-hero > .hero, main .grid:has(> .micro) > .micro, main .inicio-resumen-c')].filter(e=>e.offsetParent);
