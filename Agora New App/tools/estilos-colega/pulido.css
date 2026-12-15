@@ -1,0 +1,182 @@
+/* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
+/* =====================================================================================
+   2.43.0 · Pulido visual (pedido del usuario, 2026-12-07)
+   - Cuadrículas simétricas: máximo 3 tarjetas por fila, nunca una tarjeta sola al final
+     (4 → 2 + 2, 5 → 3 + 2, 7 → 3 + 2 + 2, 8 → 3 + 3 + 2). Rejilla de 6 columnas.
+   - Sin scroll infinito ni cajas que se desplazan por dentro: las listas largas usan «Ver más».
+   - Animaciones suaves y cortas, con los mismos tiempos del sistema (--dur-*, --ease-out).
+   Se carga después de todas las demás hojas. Detalle en docs/DESIGN.md §3.5.
+   ===================================================================================== */
+
+:root {
+  --pl-dur: var(--dur-2, .24s);
+  --pl-ease: var(--ease-out, cubic-bezier(.22, 1, .36, 1));
+  --pl-gap: 12px;
+}
+
+/* ---------- 1 · Cuadrícula uniforme (.g-sim y listas de tarjetas) ----------
+   2.45.1 · Pedido del usuario: TODAS las tarjetas del mismo tamaño y proporción, siempre 3 por fila.
+   La última fila conserva el mismo ancho y queda alineada a la izquierda (4 → 3 + 1, 7 → 3 + 3 + 1, 8 → 3 + 3 + 2).
+   Todas las filas miden lo mismo de alto (la más alta manda). Reemplaza la regla «sin huérfanas» de 2.43.0. */
+main#app :is(.g-sim, .mod-tiles, .operations-grid, .apr-lista, .int-filas, .hx-kpis) {
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: var(--pl-gap) !important;
+  grid-auto-rows: 1fr; align-items: stretch; justify-content: start;
+}
+main#app :is(.mod-tiles, .operations-grid) { gap: 16px !important; }
+main#app :is(.g-sim, .mod-tiles, .operations-grid, .apr-lista, .int-filas, .hx-kpis) > :is(*, :nth-child(n):nth-last-child(n)) {
+  grid-column: span 1 !important; min-width: 0 !important; flex: none !important; max-width: none !important; margin: 0 !important;
+}
+/* Tabletas: 2 por fila, mismo ancho; la última puede quedar sola a la izquierda. */
+@media (max-width: 1000px) {
+  main#app :is(.g-sim, .mod-tiles, .operations-grid, .apr-lista, .int-filas, .hx-kpis) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+/* Teléfono: una columna (las cifras pequeñas del reporte, dos). */
+@media (max-width: 700px) {
+  main#app :is(.g-sim, .mod-tiles, .operations-grid, .apr-lista, .int-filas) { grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: auto; }
+}
+/* Mismo alto por fila y acciones siempre abajo, alineadas entre tarjetas vecinas. */
+main#app :is(.apr-it, .buz-it, .pc-card, .mod-tile, .operation-card) { height: 100%; }
+main#app :is(.apr-acts, .pc-card-acts) { margin-top: auto !important; }
+
+/* ---------- 2 · Aprobaciones y Buzón: un solo estilo de borde ---------- */
+/* Todas las tarjetas llevan el mismo marco; el estado se marca con una línea de 3px a la izquierda (no con marcos distintos). */
+main#app :is(.apr-it, .buz-it) { border: 1px solid var(--line, rgb(0 0 0 / .08)) !important; box-shadow: inset 3px 0 0 transparent; }
+main#app .apr-it.is-vencida { box-shadow: inset 3px 0 0 var(--bad, #c62828) !important; }
+main#app .buz-it.is-nuevo { box-shadow: inset 3px 0 0 var(--brand) !important; }
+main#app .buz-it.is-imp { box-shadow: inset 3px 0 0 var(--warn, #b25e00) !important; }
+/* Barra de filtros: las pestañas y los selectores quedan sobre la misma línea de base. */
+main#app section.panel > .tools:has(.seg) { align-items: flex-end !important; row-gap: 10px; }
+main#app section.panel > .tools:has(.seg) > .seg { margin-bottom: 0; }
+main#app section.panel > .tools:has(.seg) .fld select { min-height: 40px; }
+
+/* ---------- 3 · Productos y servicios ---------- */
+/* Selector Tabla · Tarjetas · Comparar en la misma fila que las herramientas de la tabla. */
+main#app .prod-lista .pc-vista-fila { float: left; margin: 0 12px 10px 0; }
+main#app .prod-lista .pc-vista-fila + .xt-bar { min-height: 40px; align-items: center; }
+main#app .prod-lista .xt-bar ~ * { clear: both; }
+@media (max-width: 700px) { main#app .prod-lista .pc-vista-fila { float: none; margin: 0 0 10px; } }
+main#app .prod-lista .pc-vista-fila + .xt-bar .xt-n { white-space: nowrap; }
+/* Tarjetas en cuadrícula (antes carrusel). */
+.pc-grilla-caja { margin-top: 4px; }
+.pc-grilla { list-style: none; margin: 0; padding: 0; }
+.pc-grilla > .pc-card { scroll-snap-align: none; }
+.pc-card .precio-cuotas { margin-top: auto !important; }
+.pc-card-acts { margin-top: 0 !important; }
+/* Rubros: la fila elegida («Todos») mide lo mismo que las demás. */
+main#app .prod-rub-list > li { width: 100%; }
+main#app .prod-rub-list > li > .prod-rub { flex: 1 1 auto; max-width: none; }
+main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { content: ""; flex: 0 0 48px; }
+
+/* Tabla comparativa: columnas del mismo ancho, títulos alineados arriba, sin desplazamiento vertical interno. */
+.pc-comp-scroll { max-height: none !important; overflow-x: auto; overflow-y: visible; }
+.pc-comp-t { table-layout: fixed; min-width: calc(180px + var(--pc-n, 5) * 140px); }
+.pc-comp-t thead th { vertical-align: top !important; padding-top: 34px !important; }
+.pc-comp-t thead th:first-child { width: 180px; }
+.pc-comp-t th:first-child { width: 180px; min-width: 0 !important; max-width: none !important; box-shadow: 1px 0 0 var(--line, #e5e4e9); }
+.pc-comp-t th, .pc-comp-t td { min-width: 0 !important; overflow-wrap: anywhere; vertical-align: middle; }
+.pc-comp-t tbody th { vertical-align: middle; }
+.pc-comp-t thead th { position: relative; }
+.pc-comp-t thead th b { min-height: 2.6em; }
+.pc-dest-l { position: absolute; top: 9px; left: 14px; margin: 0 !important; white-space: nowrap; }
+.pc-comp-acts td { vertical-align: middle; }
+@media (max-width: 700px) {
+  .pc-comp-t { min-width: calc(128px + var(--pc-n, 5) * 150px); }
+  .pc-comp-t th:first-child, .pc-comp-t thead th:first-child { width: 128px; }
+  .pc-dest-l { left: 12px; }
+}
+
+/* ---------- 4 · Sin desplazamiento interno en tablas: la página baja, la tabla no ---------- */
+main#app .tw:not(.vg-r-plan .tw, .vg-det-plan .tw) { max-height: none !important; overflow-y: visible; overflow-x: auto; }
+main#app .inf-pie [data-inf-mas] { min-width: 96px; }
+main#app .inf-pie { justify-content: center; padding: 12px 0 4px; }
+
+/* ---------- 5 · Reporte de Gestión Comercial: seis cifras en dos filas de 3 ---------- */
+@media (max-width: 700px) {
+  main#app .hx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  main#app .hx-kpis > :is(*, :nth-child(n):nth-last-child(n)) { grid-column: span 1 !important; }
+}
+
+/* ---------- 6 · Animaciones suaves ---------- */
+@keyframes plEntra { from { opacity: 0; transform: translateY(6px); } }
+@keyframes plAparece { from { opacity: 0; } }
+/* Tarjetas que entran en cascada corta (máximo 8 pasos de 30 ms). */
+main#app :is(.g-sim, .mod-tiles, .operations-grid, .apr-lista, .int-filas) > * { animation: plEntra var(--pl-dur) var(--pl-ease) both; }
+main#app :is(.g-sim, .mod-tiles, .operations-grid, .apr-lista, .int-filas) > :nth-child(2) { animation-delay: 30ms; }
+main#app :is(.g-sim, .mod-tiles, .operations-grid, .apr-lista, .int-filas) > :nth-child(3) { animation-delay: 60ms; }
+main#app :is(.g-sim, .mod-tiles, .operations-grid, .apr-lista, .int-filas) > :nth-child(4) { animation-delay: 90ms; }
+main#app :is(.g-sim, .mod-tiles, .operations-grid, .apr-lista, .int-filas) > :nth-child(5) { animation-delay: 120ms; }
+main#app :is(.g-sim, .mod-tiles, .operations-grid, .apr-lista, .int-filas) > :nth-child(6) { animation-delay: 150ms; }
+main#app :is(.g-sim, .mod-tiles, .operations-grid, .apr-lista, .int-filas) > :nth-child(n+7) { animation-delay: 180ms; }
+/* Cambiar de vista (Tabla, Tarjetas, Comparar) o de pestaña: aparece sin salto. */
+.pc-vista-caja, .pc-comparar { animation: plAparece var(--pl-dur) var(--pl-ease) both; }
+/* Tarjetas que se pueden tocar: se elevan apenas al pasar el ratón. */
+main#app :is(.mod-tile, .operation-card, .pc-card, .apr-it, .buz-it, .ag-reu) {
+  transition: transform var(--dur-1, .16s) var(--pl-ease), box-shadow var(--dur-1, .16s) var(--pl-ease), border-color var(--dur-1, .16s) var(--pl-ease) !important;
+}
+@media (hover: hover) {
+  main#app :is(.mod-tile, .operation-card, .pc-card):hover { transform: translateY(-2px); box-shadow: 0 10px 24px -16px rgb(20 22 40 / .35) !important; }
+  main#app :is(.apr-it, .buz-it):hover { border-color: var(--line-2, rgb(0 0 0 / .16)) !important; }
+  main#app .ag-reu:hover { transform: translateY(-1px); }
+}
+/* Botones e interruptores: cambio de color suave. */
+:is(.btn, .seg-b, .agency-chip-btn, .tb-start) { transition: background-color var(--dur-1, .16s) var(--pl-ease), color var(--dur-1, .16s) var(--pl-ease), box-shadow var(--dur-1, .16s) var(--pl-ease), transform var(--dur-1, .16s) var(--pl-ease); }
+:is(.btn, .tb-start):active { transform: scale(.98); }
+/* Botón Inicio: el icono sube un poco al pasar el ratón y al abrir el menú. */
+.tb-start .ic { transition: transform var(--dur-2, .24s) var(--ease-spring, var(--pl-ease)); }
+@media (hover: hover) { .tb-start:hover .ic { transform: translateY(-1px); } }
+.tb-start[aria-expanded="true"] .ic { transform: translateY(-1px) scale(1.06); }
+/* Barras de avance: crecen al entrar. */
+main#app .hx-k .fill, main#app .bar-row .bar > i { transform-origin: left center; animation: grow .6s var(--pl-ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  main#app *, .tb-start .ic { animation: none !important; transition: none !important; }
+  main#app :is(.mod-tile, .operation-card, .pc-card, .ag-reu):hover { transform: none !important; }
+}
+
+/* ---------- 7 · Detalles ---------- */
+/* La insignia «Nuevo» mide lo que dice, también dentro de tarjetas en columna. */
+main#app .ins-nuevo { justify-self: start; align-self: flex-start; width: max-content; max-width: 100%; flex: none; }
+main#app :is(.seg-b, .agency-chip-btn, .mod-tile, .chip, a) .ins-nuevo { align-self: center; }
+
+/* =====================================================================================
+   2.44.0 · Paneles fijos (pulido.js mide el alto en --pf-alto y pone .pf-fijo)
+   La lista con la información clave queda fija; cada panel se desplaza por su cuenta.
+   ===================================================================================== */
+/* ---------- Bandeja de conversaciones ---------- */
+#view.ag .live-inbox-layout.pf-fijo { height: var(--pf-alto); align-items: stretch !important; }
+#view.ag .live-inbox-layout.pf-fijo > .live-sidebar { min-height: 0; height: 100%; overflow: hidden; }
+#view.ag .live-inbox-layout.pf-fijo #live-list { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+#view.ag .live-inbox-layout.pf-fijo > #live-messages { min-height: 0 !important; height: 100%; }
+#view.ag .live-inbox-layout.pf-fijo > #live-messages > .live-chat-header,
+#view.ag .live-inbox-layout.pf-fijo > #live-messages > .live-rec,
+#view.ag .live-inbox-layout.pf-fijo > #live-messages > .live-composer { flex: none; }
+#view.ag .live-inbox-layout.pf-fijo #live-log { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; overscroll-behavior: contain; }
+#view.ag .live-inbox-layout.pf-fijo.contact-open .live-contact-panel { overflow-y: auto; overscroll-behavior: contain; }
+/* Filtros de la bandeja: estados en cuadrícula de 2 (simétrica) y debajo canal y orden, uno al lado del otro. */
+#view.ag .live-sidebar .tabs { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+#view.ag .live-sidebar .tabs > button { width: 100%; justify-content: center; text-align: center; margin: 0; }
+#view.ag .live-sidebar .tabs > button[hidden] { display: none !important; }
+#view.ag .live-sidebar .tabs #live-channel-filters, #view.ag .live-sidebar .tabs #live-orden { min-width: 0; margin: 0; }
+#view.ag .live-sidebar .tabs #live-channel-filters select, #view.ag .live-sidebar .tabs #live-orden { width: 100%; min-height: 38px; font-size: 13px; }
+#view.ag .live-sidebar .tabs #live-count { display: none; }
+#view.ag .live-sidebar .search > span[aria-hidden] { display: inline-flex; color: var(--muted, #6e6e73); }
+#view.ag .live-sidebar .search > span[aria-hidden] .ic, #view.ag .records-list .search > span[aria-hidden] .ic, #view.ag .board-search > span[aria-hidden] .ic { width: 16px; height: 16px; }
+#view.ag .live-more > span[role=status] { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+#view.ag .live-more { width: auto !important; min-height: 0 !important; margin: 8px 0 0 !important; border: 0 !important; background: none !important; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; padding: 12px 0 6px; font-size: 12.5px; color: var(--muted, #6e6e73); }
+#view.ag .live-toolbar label:has(#live-limit) { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+
+/* ---------- Contactos ---------- */
+#view.ag .records-layout.pf-fijo { height: var(--pf-alto); align-items: stretch !important; }
+#view.ag .records-layout.pf-fijo > .records-list { min-height: 0; height: 100%; overflow: hidden; }
+#view.ag .records-layout.pf-fijo #contact-results { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+#view.ag .records-layout.pf-fijo > .records-record { min-height: 0; height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+
+/* ---------- Mensajes y sala de reunión ---------- */
+main#app .msj.pf-fijo { height: var(--pf-alto) !important; }
+main#app .msj.pf-fijo :is(.msj-lista-items, .msj-log, .msj-hilo) { overscroll-behavior: contain; }
+
+/* ---------- Productos: el recuadro de Rubros queda fijo mientras la lista baja ---------- */
+@media (min-width: 1001px) {
+  main#app :is(.prod-grid, .prod-layout) > :is(aside, .prod-rubros, section:has(.prod-rub-list)) { position: sticky; top: 72px; align-self: start; }
+}
+@media (prefers-reduced-motion: reduce) { #view.ag #live-log { scroll-behavior: auto; } }
