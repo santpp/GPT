@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.48.5.** El menú móvil cubre la cabecera y el contenido de fondo, reserva el espacio de la barra y ajusta su altura al área visible cuando aparece el teclado.
+
 **2.48.4.** El submódulo monta los dos formularios de conexiones con los permisos existentes. Los enlaces administrativos viven en los puntos de navegación de Agencia.
 
 **2.48.3.** Funciones de Agencia tiene ruta propia, protegida como el resto de las vistas de Agencia. Los formularios de correo y conexión reutilizan sus controladores.

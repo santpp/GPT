@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.48.5 · Menú móvil a pantalla completa.** Más y Menú de Agencia muestran sus accesos de borde a borde sobre la barra inferior.
+
 - **2.48.4 · Funciones de Agencia.** En esta pantalla se configuran el token de agencia y el correo de Ágora. El resto de funciones se abre desde el menú de Agencia.
 
 - **2.48.3 · Funciones de Agencia.** La Vista de Agencia abre el correo, la conexión y las herramientas administrativas en una pantalla propia.

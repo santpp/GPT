@@ -1,3 +1,5 @@
+- **ERP 2.48.5 · Menú móvil a pantalla completa.** La barra flotante conserva sus accesos al abrir Más o Menú de Agencia.
+
 - **ERP 2.48.4 · Funciones de Agencia.** El submódulo agrupa solo el token y el correo.
 
 - **ERP 2.48.3 · Funciones de Agencia.** Submódulo con ruta propia para el correo, la conexión y las herramientas administrativas.

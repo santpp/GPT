@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.48.5 · Menú móvil.** La cabecera, el contenido de fondo y los avisos se ocultan al abrir el menú desde la barra inferior.
+
 - **2.48.4 · Funciones de Agencia.** Se retira el listado de herramientas administrativas que se mostraba debajo del token y del correo.
 
 - **2.48.3 · Funciones de Agencia.** Los enlaces del desplegable anterior se redirigen a la pantalla propia.

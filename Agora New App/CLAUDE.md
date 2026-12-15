@@ -1,3 +1,5 @@
+- **2.48.5 · Menú móvil.** Más y Menú de Agencia ocupan todo el ancho y la altura hasta la barra flotante. El foco entra al panel; Buscar se activa al tocarlo.
+
 - **2.48.4 · Funciones de Agencia.** `/agencia/funciones` muestra solo el token y el correo de Ágora. Las herramientas de administración siguen en el menú de Agencia.
 
 - **2.48.3 · Funciones de Agencia.** Submódulo en `/agencia/funciones`, enlazado desde Subcuentas, desde el menú de Agencia y desde Tú en contexto de agencia. El enlace anterior con `?funciones=1` redirige.

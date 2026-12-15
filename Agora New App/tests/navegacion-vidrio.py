@@ -52,7 +52,7 @@ def comprobar_barra(page, accesos, actual):
     }""")
 
 
-def comprobar_menu(page, consulta="Ventas"):
+def comprobar_menu(page, consulta="Ventas", captura_menu=None):
     menu = page.locator('#tabbar [data-open-modules]')
     panel = page.locator('#mi-panel')
     campo = panel.locator('#mi-q')
@@ -60,14 +60,20 @@ def comprobar_menu(page, consulta="Ventas"):
     expect(panel).to_be_focused()
     expect(campo).not_to_be_focused()
     expect(menu).to_have_attribute('aria-expanded', 'true')
+    expect(page.locator('#tb')).to_be_hidden()
+    expect(page.locator('#app')).to_be_hidden()
+    expect(page.locator('#tabbar')).to_be_visible()
     assert panel.evaluate("""e => {
       const r = e.getBoundingClientRect(), footer = e.querySelector('.mi-ft').getBoundingClientRect();
       const dock = document.querySelector('#tabbar').getBoundingClientRect();
-      return r.bottom <= dock.top - 6 && footer.bottom <= r.bottom &&
+      return r.top === 0 && r.left === 0 && r.right === innerWidth &&
+        Math.abs(dock.top - r.bottom - 6) <= 1 && footer.bottom <= r.bottom &&
         e.querySelector('.mi-body').scrollHeight > 0;
     }""")
     expect(panel.locator('.mi-pins')).to_be_visible()
     expect(panel.locator('.mi-ft')).to_be_visible()
+    if captura_menu:
+        captura(page, captura_menu)
     panel.locator('.mi-body').evaluate('e => e.scrollTop = e.scrollHeight')
     expect(panel.locator('.mi-cats')).to_be_in_viewport()
     panel.locator('.mi-body').evaluate('e => e.scrollTop = 0')
@@ -77,6 +83,8 @@ def comprobar_menu(page, consulta="Ventas"):
     expect(panel.locator('.mi-it').first).to_be_visible()
     page.keyboard.press('Escape')
     expect(panel).to_be_hidden()
+    expect(page.locator('#tb')).to_be_visible()
+    expect(page.locator('#app')).to_be_visible()
     expect(menu).to_be_focused()
     menu.tap()
     expect(panel).to_be_visible()
@@ -188,7 +196,7 @@ with sync_playwright() as pw:
     page = agency.new_page()
     abrir(page, '/agencia')
     comprobar_barra(page, ['Subcuentas', 'Actividad', 'Menú', 'Tú'], 'Subcuentas')
-    comprobar_menu(page, 'Subcuentas')
+    comprobar_menu(page, 'Subcuentas', captura_menu='menu-agencia-movil.png')
     captura(page, 'barra-liquida-agencia.png')
     agency.close()
     print('PASS Agencia móvil')
@@ -200,6 +208,7 @@ with sync_playwright() as pw:
     expect(page.locator('#tb-notif-right #b-notif')).to_be_visible()
     page.locator('#b-start').click()
     expect(page.locator('#mi-q')).to_be_focused()
+    expect(page.locator('#tb')).to_be_visible()
     expect(page.locator('#tabbar')).to_be_hidden()
     desktop.close()
     browser.close()

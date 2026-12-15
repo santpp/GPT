@@ -115,10 +115,13 @@
     trigger = button;
     const desdeBarra = Boolean(button?.closest('#tabbar'));
     const d = datos, p = d.persona || {};
+    const buscar = d.contexto === 'agencia' ? 'Buscar en Agencia' : 'Buscar módulos';
+    const buscarPlaceholder = desdeBarra ? buscar : d.contexto === 'agencia'
+      ? 'Buscar subcuentas y herramientas de la agencia' : 'Buscar módulos y herramientas';
     const scrim = document.createElement('div'); scrim.className = desdeBarra ? 'mi-scrim mi-desde-barra' : 'mi-scrim'; scrim.dataset.miCerrar = '';
     panel = document.createElement('div');
     panel.id = 'mi-panel'; panel.className = desdeBarra ? 'mi-panel mi-desde-barra' : 'mi-panel'; panel.tabIndex = -1; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Menú Inicio');
-    panel.innerHTML = `<div class="mi-top"><label class="mi-search">${ic('search')}<input type="search" id="mi-q" placeholder="${d.contexto === 'agencia' ? 'Buscar subcuentas y herramientas de la agencia' : 'Buscar módulos y herramientas'}" autocomplete="off" aria-label="Buscar en el menú"></label>${desdeBarra ? `<button type="button" class="mi-cerrar" data-mi-cerrar aria-label="Cerrar menú">${ic('plus')}</button>` : ''}</div>
+    panel.innerHTML = `<div class="mi-top"><label class="mi-search">${ic('search')}<input type="search" id="mi-q" placeholder="${buscarPlaceholder}" autocomplete="off" aria-label="Buscar en el menú"></label>${desdeBarra ? `<button type="button" class="mi-cerrar" data-mi-cerrar aria-label="Cerrar menú">${ic('plus')}</button>` : ''}</div>
       <div class="mi-body"></div>
       <footer class="mi-ft">
         <a class="mi-me" href="${(location.protocol === 'file:' || location.hash.startsWith('#/') ? '#' : '') + esc(p.perfil || '/perfil')}" data-mi-ir="${esc(p.perfil || '/perfil')}"><span class="mi-av">${p.avatar || ''}</span><span class="mi-tx"><b>${esc(p.nombre)}</b><small>${esc(p.rol || '')}${d.espacio ? ' · ' + esc(d.espacio) : ''}</small></span></a>
@@ -153,9 +156,8 @@
       const viewport = window.visualViewport;
       if (viewport) {
         const ajustar = () => {
-          const y = Math.max(top, viewport.offsetTop + 6);
-          panel.style.setProperty('--mi-visible-top', y + 'px');
-          panel.style.setProperty('--mi-visible-height', Math.max(0, viewport.height + viewport.offsetTop - y - 8) + 'px');
+          panel.style.setProperty('--mi-visible-top', viewport.offsetTop + 'px');
+          panel.style.setProperty('--mi-visible-height', viewport.height + 'px');
         };
         viewport.addEventListener('resize', ajustar);
         viewport.addEventListener('scroll', ajustar);

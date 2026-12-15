@@ -153,16 +153,29 @@
 .acc-prox .acc-b { cursor: default; } .acc-prox .acc-t small { display: block; font: 500 12px/1.2 var(--font-text); color: var(--muted); }
 .mod-tile.mod-tile-prox { cursor: default; } .mod-tile.mod-tile-prox:hover { transform: none; } .mod-tile-prox .mod-tile-tx p { color: var(--muted); }
 
-/* El menú inferior ocupa el espacio entre la cabecera y la barra flotante. */
+/* El menú móvil cubre la pantalla y deja la barra flotante disponible. */
 @media (max-width: 760px) {
-  .mi-scrim.mi-desde-barra { bottom: calc(var(--safe-b) + var(--tab-h) + 4px); }
+  :root:has(.mi-panel.mi-desde-barra) { overflow: hidden; }
+  :root:has(.mi-panel.mi-desde-barra) :is(#tb, #side, #app, body > .ft, body > .skip, #won-banner, #demo-bar) { visibility: hidden; }
+  :root:has(.mi-panel.mi-desde-barra) #tabbar { z-index: 142; }
+  .mi-scrim.mi-desde-barra { background: var(--surface-2); }
   .mi-panel.mi-desde-barra {
-    --mi-limite: calc(100dvh - var(--mi-top, 56px) - var(--safe-b) - var(--tab-h) - 8px);
-    top: var(--mi-visible-top, var(--mi-top, 56px));
-    max-height: min(var(--mi-limite), var(--mi-visible-height, var(--mi-limite)));
+    --mi-limite: calc(100dvh - var(--mi-visible-top, 0px) - var(--safe-b) - var(--tab-h) - 6px);
+    top: var(--mi-visible-top, 0px);
+    inset-inline: 0;
+    height: min(var(--mi-limite), var(--mi-visible-height, var(--mi-limite)));
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
   .mi-desde-barra:focus { outline: 0; }
-  .mi-desde-barra .mi-top { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+  .mi-desde-barra .mi-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
+  }
   .mi-desde-barra .mi-search { flex: 1; min-width: 0; min-height: 44px; }
   .mi-desde-barra .mi-search input { font-size: 16px; }
   .mi-desde-barra .mi-body { min-height: 0; }

@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.48.5 · Menú móvil (usuario).** Más y Menú de Agencia cubren la pantalla desde el borde superior; la barra flotante queda visible y operativa.
+
 - **2.48.4 · Funciones de Agencia (usuario).** El submódulo contiene solo el token de agencia y el correo de Ágora. El resto de las herramientas se conserva en sus accesos de Agencia.
 
 - **2.48.3 · Funciones de Agencia (usuario).** Funciones de Agencia se abre como submódulo desde la Vista de Agencia. La pantalla agrupa Conexiones y Herramientas, y permite volver a Subcuentas.

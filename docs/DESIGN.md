@@ -2,7 +2,9 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.48.4 (15 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.48.5 (15 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+
+**Menú móvil (2.48.5).** Más y Menú de Agencia abren una superficie opaca de borde a borde. La barra flotante permanece visible y operativa. El cuerpo del menú se desplaza y el buscador recibe el foco al tocarlo.
 
 ---
 
