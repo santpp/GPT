@@ -143,7 +143,7 @@
 #view.ag .form-msg, #action-dialog .form-msg { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 #view.ag .form-sec, #action-dialog .form-sec { margin: 18px 0 8px; color: var(--ink); font: 600 13.5px/1.3 var(--font-text); }
 #view.ag .sr-only { position: absolute; width: 1px; height: 1px; clip: rect(0, 0, 0, 0); overflow: hidden; }
-#view.ag .ui-icon, #view.ag .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+#view.ag .ui-icon, #view.ag .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
 
 /* Pares «rótulo / cifra» del v3 (van dentro de la tarjeta principal del Tablero). */
 #view.ag .pair { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
@@ -161,7 +161,7 @@
 
 /* Esqueletos de carga (skeleton.js). */
 #view.ag .sk-wrap { display: flex; flex-direction: column; gap: 12px; }
-#view.ag .sk-wrap.sk-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+#view.ag .sk-wrap.sk-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 #view.ag .sk-wrap .sk { display: block; border-radius: 8px; background: linear-gradient(90deg, var(--fill-3), var(--fill), var(--fill-3)); background-size: 200% 100%; animation: ag-sk 1.3s linear infinite; }
 #view.ag .sk-row { display: flex; align-items: center; gap: 12px; }
 #view.ag .sk-row > div { flex: 1; display: flex; flex-direction: column; gap: 7px; }
@@ -466,7 +466,7 @@ body.agora-focus #view.ag .messages { max-height: calc(100dvh - 300px); }
 #view.ag .settings-notice label { margin-top: 12px; max-width: 420px; }
 #view.ag .settings-notice.warn, #view.ag .backup-notice.warn { background: var(--warn-bg); color: var(--warn); }
 #view.ag .access-state { margin-top: 10px; font-size: 12.5px; }
-#view.ag #integration-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+#view.ag #integration-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
 #view.ag .integration-card { position: relative; }
 #view.ag .integration-status { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: var(--r-pill); background: var(--fill); color: var(--muted); font: 600 11.5px/1.5 var(--font-text); }
 #view.ag .integration-card footer { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
@@ -477,7 +477,7 @@ body.agora-focus #view.ag .messages { max-height: calc(100dvh - 300px); }
 #view.ag .push-chain li.ok::before { background: var(--ok-solid); }
 #view.ag .push-chain li.bad::before { background: var(--bad-solid); }
 #view.ag .push-chain li.bad { background: var(--bad-bg); }
-#view.ag .device-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; }
+#view.ag .device-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; }
 #view.ag .external-check { margin: 16px 0; padding: 18px 20px; border-radius: var(--r-md); background: var(--fill-3); }
 #view.ag .external-check h3 { margin-bottom: 8px; }
 #view.ag .external-check p { margin: 8px 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
@@ -680,7 +680,7 @@ body.in-maintenance { overflow: hidden; }
 @keyframes lnDraw { to { stroke-dashoffset: 0; } }
 
 /* Los espacios atendidos y quién responde por ellos. */
-.esp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.esp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .esp-card { display: flex; align-items: center; gap: 11px; padding: 12px 14px; border-radius: var(--r-md); background: var(--fill-3); min-width: 0; }
 .esp-card .tx { flex: 1; min-width: 0; }
 .esp-card .tx b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

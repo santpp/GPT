@@ -1,5 +1,6 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.49.0 · Hojas de estilo del colega (usuario, punto 9 del 14 dic: «copiarlas»).** Entran las siete que no dependen de JS del colega ni contradicen decisiones (sin video, Oportunidades igual, sin ⌘K, sin Aprobaciones). Se cargan después de `agora-new.css`; el «Editar» de las cifras conserva su forma 2.12.8.
 - **2.48.5 · Menú móvil (usuario).** Más y Menú de Agencia cubren la pantalla desde el borde superior; la barra flotante queda visible y operativa.
 
 - **2.48.4 · Funciones de Agencia (usuario).** El submódulo contiene solo el token de agencia y el correo de Ágora. El resto de las herramientas se conserva en sus accesos de Agencia.

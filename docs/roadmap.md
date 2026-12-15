@@ -1,3 +1,4 @@
+- **ERP 2.49.0 · Hojas de estilo del colega.** Siete hojas nuevas (criterio, patrones base, capas y comercio, pulido, estándar y bordes) y ajustes chicos en las bases.
 - **ERP 2.48.5 · Menú móvil a pantalla completa.** La barra flotante conserva sus accesos al abrir Más o Menú de Agencia.
 
 - **ERP 2.48.4 · Funciones de Agencia.** El submódulo agrupa solo el token y el correo.

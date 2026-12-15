@@ -636,7 +636,7 @@ button.ag-resumen:focus-visible { outline: 3px solid var(--focus); outline-offse
 .launch-summary-link .ic { width: 14px; height: 14px; }
 .ag-tools { margin: 22px 0 0; }
 .ag-tools > h2 { margin: 0 0 10px; text-transform: uppercase; letter-spacing: .1em; font-size: 11px; font-weight: 700; color: var(--muted); }
-.ag-tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.ag-tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .ag-tool { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); text-decoration: none; transition: transform var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out); }
 .ag-tool:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
 .ag-tool:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -708,7 +708,7 @@ button.ag-resumen:focus-visible { outline: 3px solid var(--focus); outline-offse
 .pf-row-tx small { font-size: 13px; color: var(--muted); line-height: 1.4; }
 .pf-row .btn { flex: none; }
 .pf-text { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--ink); max-width: 64ch; }
-.pf-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 16px; }
+.pf-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 16px; }
 .pf-link { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--fill-3); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; transition: background var(--dur-2) var(--ease-out); }
 .pf-link:hover { background: var(--fill-2); }
 .pf-link .ic { flex: none; width: 18px; height: 18px; color: var(--brand); }
@@ -1119,7 +1119,7 @@ button.ag-resumen:focus-visible { outline: 3px solid var(--focus); outline-offse
 }
 /* Identidad del espacio en celular: recuadros en una columna (la regla de dos columnas venía después de la general). */
 @media (max-width: 1000px) { .ident-sec .bx-grid { grid-template-columns: minmax(0, 1fr); } }
-.pal-row { grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
+.pal-row { grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); }
 .pal-prev { grid-column: 1 / -1; min-width: 0; }
 
 /* =====================================================================================

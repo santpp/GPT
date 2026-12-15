@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.49.0 · Hojas de estilo del colega.** Toda la app usa sus siete hojas: una sola escala de texto y espacios, botones, insignias, ventanas y avisos con el mismo dibujo, cajas con una sola línea por lado y como máximo tres tarjetas por fila. Las rejillas ya no estiran la última tarjeta, los íconos tienen un trazo más firme y las flechas de orden de las tablas son nuevas.
+
 - **2.48.5 · Menú móvil a pantalla completa.** Más y Menú de Agencia muestran sus accesos de borde a borde sobre la barra inferior.
 
 - **2.48.4 · Funciones de Agencia.** En esta pantalla se configuran el token de agencia y el correo de Ágora. El resto de funciones se abre desde el menú de Agencia.

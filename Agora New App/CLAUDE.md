@@ -1,3 +1,5 @@
+- **2.49.0 · Hojas de estilo del colega.** `criterio.css`, `patrones-base.css`, `patrones-capas.css`, `patrones-comercio.css`, `pulido.css`, `estandar.css` y `bordes.css` en `public_html/assets/`, enlazadas después de `agora-new.css` (y en `SHELL` de `sw.js`). No se editan: si pisan algo nuestro, se gana con más especificidad al final de `agora-new.css` (bloque 2.49.0; hoy solo el `.cel-ed`, que `estandar.css` volvía píldora y en el Inicio móvil quedaba círculo). Ajustes de las bases: rejillas `auto-fill`, íconos de `#view.ag` con trazo 2, flechas de orden de `.xt-th`. Las demás del colega no entran (ver `../AGENTS.md`). Orden y regla en `../docs/DESIGN.md` § Hojas de estilo.
+
 - **2.48.5 · Menú móvil.** Más y Menú de Agencia ocupan todo el ancho y la altura hasta la barra flotante. El foco entra al panel; Buscar se activa al tocarlo.
 
 - **2.48.4 · Funciones de Agencia.** `/agencia/funciones` muestra solo el token y el correo de Ágora. Las herramientas de administración siguen en el menú de Agencia.

@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.49.0.** Se cargan después de `agora-new.css`, en este orden: `criterio.css`, `patrones-base.css`, `patrones-capas.css`, `patrones-comercio.css`, `pulido.css`, `estandar.css` y `bordes.css`. No traen desenfoque y respetan la barra móvil, Tú, la campana y Funciones de Agencia. Las del colega que dependen de sus archivos JS, el video, Oportunidades, la paleta ⌘K y Aprobaciones no entran.
+
 **2.48.5.** El menú móvil cubre la cabecera y el contenido de fondo, reserva el espacio de la barra y ajusta su altura al área visible cuando aparece el teclado.
 
 **2.48.4.** El submódulo monta los dos formularios de conexiones con los permisos existentes. Los enlaces administrativos viven en los puntos de navegación de Agencia.

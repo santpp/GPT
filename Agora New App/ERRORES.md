@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.49.0 · Hojas del colega.** Con ellas, el botón «Editar» de las cifras del Inicio quedaba como un círculo en el teléfono; conserva su forma rectangular de siempre.
+
 - **2.48.5 · Menú móvil.** La cabecera, el contenido de fondo y los avisos se ocultan al abrir el menú desde la barra inferior.
 
 - **2.48.4 · Funciones de Agencia.** Se retira el listado de herramientas administrativas que se mostraba debajo del token y del correo.
