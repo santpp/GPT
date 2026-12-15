@@ -1,3 +1,5 @@
+- **ERP 2.49.6 · Conversaciones y Ventas.** Actualización más frecuente del chat activo y producto opcional al guardar.
+
 - **ERP 2.49.5 · Conversaciones y notificaciones.** Advertencia en la ficha del chat y panel de escritorio ajustado.
 
 - **ERP 2.49.4 · Ventas y notificaciones.** Registro sin catálogo activo y botón «Probar notificación» visible.

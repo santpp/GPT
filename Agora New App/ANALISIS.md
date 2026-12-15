@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.49.6.** El historial del chat activo se consulta cada 12 s más desfase y respeta las pausas de la cuenta. El pulso de la bandeja usa 10 s. El envío de texto conserva su identificador de reintento y separa cola de entrega. Una venta sin producto se guarda con identificador y nombre vacíos.
+
 **2.49.5.** La ficha recibe el indicador de mensajes externos del historial. El aviso mantiene su estado al cargar los datos de la ficha. El panel de escritorio limita su altura al espacio disponible.
 
 **2.49.4.** El catálogo sin productos activos usa el mismo formato de venta que las importadas con producto escrito. El monto y la fecha se conservan en su plan de cobros.

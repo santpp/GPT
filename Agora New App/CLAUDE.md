@@ -1,3 +1,5 @@
+- **2.49.6 · Conversaciones y Ventas.** Sondeo más rápido con el chat visible, estados de envío separados y registro de ventas con el producto opcional.
+
 - **2.49.5 · Ficha y notificaciones.** El aviso de Atenea por mensajes externos aparece plegado en la ficha del chat. En escritorio el panel de Notificaciones usa una cabecera de una fila y una lista con desplazamiento propio.
 
 - **2.49.4 · Venta ganada.** Si el catálogo carece de productos activos, `vgFormulario()` y `Ventas::leer()` guardan el nombre escrito en la venta. «Probar notificación» se mantiene visible en la campana.

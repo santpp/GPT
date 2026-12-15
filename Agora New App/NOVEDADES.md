@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.49.6.** Conversaciones trae mensajes nuevos con más frecuencia. Se puede completar una venta dejando el producto en blanco.
+
 - **2.49.5.** Advertencia discreta en la ficha del chat y panel de Notificaciones más ancho en escritorio.
 
 - **2.49.4.** Registro de ventas con el nombre escrito cuando el catálogo está vacío o solo tiene productos pausados. La campana muestra «Probar notificación».

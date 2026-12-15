@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
-"""Una oportunidad ganada se puede registrar cuando el catálogo no tiene productos activos."""
+"""Una oportunidad ganada se puede registrar sin producto, haya o no catálogo activo."""
 import json
 import os
 import secrets
@@ -25,43 +25,45 @@ def probar(base, db_path, navegador):
                                       data={'correo': 'admin.asocim@agora.test', 'clave': '123456789'})
         assert login.ok, login.text()
         tenant = int(login.json()['activeTenantId'])
-        with sqlite3.connect(db_path) as db:
-            op, = db.execute("SELECT uid FROM agora_records WHERE tenant_id=? AND kind='opportunity' AND status='won' LIMIT 1", (tenant,)).fetchone()
-            catalogo = {'rubros': [], 'productos': [{'id': 'pausado', 'nombre': 'Pausado', 'activo': False}]}
-            db.execute("UPDATE agora_settings SET data=? WHERE tenant_id=? AND setting_key='catalogo.productos'", (json.dumps(catalogo), tenant))
         pagina = contexto.new_page()
         pagina.goto(base + '/ventas')
         expect(pagina.get_by_role('heading', name='Ventas registradas')).to_be_visible(timeout=12000)
-        pagina.evaluate('(id) => { window.agoraVentaGanada(id); }', op)
-        formulario = pagina.locator('.vg-form')
-        expect(formulario).to_be_visible(timeout=20000)
-        renombrar = formulario.locator('[name=actualizarNombreContacto]')
-        if renombrar.count():
-            renombrar.uncheck()
-        siguiente = formulario.locator('[data-siguiente]')
-        siguiente.click()
-        producto = formulario.locator('[name=producto]')
-        formulario.locator('[name=monto]').fill('130,00')
-        formulario.locator('[name=fechaInicio]').fill('2026-12-13')
-        formulario.locator('[name=cuotas]').fill('1')
-        siguiente.click()
-        expect(producto).to_be_focused()
-        expect(formulario.locator('[data-err=producto]')).to_contain_text('Escribe el nombre')
-        expect(formulario.locator('[data-err=monto]')).to_be_empty()
-        expect(formulario.locator('[data-err=fechaInicio]')).to_be_empty()
-        producto.fill('Servicio de prueba')
-        siguiente.click()
-        expect(formulario.locator('[data-paso="2"]')).to_be_visible()
-        siguiente.click()
-        expect(formulario.locator('[data-resumen]')).to_contain_text('Servicio de prueba')
-        with pagina.expect_response(lambda r: r.url.endswith('/api/workspace/ventas') and r.request.method == 'POST') as guardada:
-            formulario.locator('[data-guardar]').click()
-        assert guardada.value.ok, guardada.value.text()
-        venta = guardada.value.json()['venta']
-        assert venta['productoId'] == '' and venta['producto'] == 'Servicio de prueba'
-        assert venta['monto'] == 130 and venta['fechaInicio'] == '2026-12-13'
-        assert venta['plan'][0]['fecha'] == '2026-12-13' and venta['plan'][0]['monto'] == 130
-        print('PASS venta ganada sin productos activos · monto 130,00 · fecha de inicio · plan guardado')
+        for catalogo_activo, nombre in ((False, ''), (True, ''), (False, 'Servicio de prueba')):
+            with sqlite3.connect(db_path) as db:
+                op, = db.execute("SELECT uid FROM agora_records WHERE tenant_id=? AND kind='opportunity' AND status='won' AND json_extract(data,'$.ventaId') IS NULL LIMIT 1", (tenant,)).fetchone()
+                catalogo = {'rubros': [], 'productos': [{'id': 'curso', 'nombre': 'Curso', 'cobro': 'recurrente',
+                            'precio': 80, 'activo': catalogo_activo}]}
+                db.execute("UPDATE agora_settings SET data=? WHERE tenant_id=? AND setting_key='catalogo.productos'", (json.dumps(catalogo), tenant))
+            pagina.evaluate('(id) => { window.agoraVentaGanada(id); }', op)
+            formulario = pagina.locator('.vg-form')
+            expect(formulario).to_be_visible(timeout=20000)
+            siguiente = formulario.locator('[data-siguiente]')
+            siguiente.click()
+            if catalogo_activo:
+                formulario.locator('[name=productoId]').select_option('')
+            producto = formulario.locator('[name=producto]')
+            expect(producto).to_be_visible()
+            if nombre:
+                producto.fill(nombre)
+            formulario.locator('[name=monto]').fill('130,00')
+            formulario.locator('[name=fechaInicio]').fill('2026-12-13')
+            formulario.locator('[name=cuotas]').fill('1')
+            siguiente.click()
+            expect(formulario.locator('[data-paso="2"]')).to_be_visible()
+            siguiente.click()
+            expect(formulario.locator('[data-resumen]')).to_contain_text(nombre or 'Sin producto')
+            with pagina.expect_response(lambda r: r.url.endswith('/api/workspace/ventas') and r.request.method == 'POST') as guardada:
+                formulario.locator('[data-guardar]').click()
+            assert guardada.value.ok, guardada.value.text()
+            venta = guardada.value.json()['venta']
+            assert venta['productoId'] == '' and venta['producto'] == nombre
+            assert venta['monto'] == 130 and venta['fechaInicio'] == '2026-12-13'
+            assert venta['plan'][0]['fecha'] == '2026-12-13' and venta['plan'][0]['monto'] == 130
+            expect(formulario).to_be_hidden()
+            # Una oferta para crear convenio puede aparecer según la plantilla de la subcuenta.
+            if pagina.locator('.scrim [data-close]').count():
+                pagina.keyboard.press('Escape')
+            print(f'PASS catálogo activo={catalogo_activo} · producto={nombre or "(en blanco)"} · monto y fecha guardados')
     finally:
         contexto.close()
 

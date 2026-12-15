@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.49.6.** El historial ya se actualiza mientras se envía un mensaje. Un mensaje aceptado que sigue pendiente aparece en cola del canal. El producto dejó de ser obligatorio en Venta ganada.
+
 - **2.49.5 · Conversaciones.** Los mensajes externos ya no abren una ventana que interrumpa el chat.
 
 - **2.49.4 · Producto y cobro.** El formulario ofrece un campo de producto cuando el catálogo no tiene opciones y enfoca el primer dato que falta.

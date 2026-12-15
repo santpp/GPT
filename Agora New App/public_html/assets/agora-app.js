@@ -2888,7 +2888,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.49.5').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.49.6').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -3699,8 +3699,6 @@ async function vgAbrir(oportunidadId, {nueva = false, ventaId = null, desdeGanar
 function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGuardar}) {
   const op = ctx.oportunidad || {}, ct = ctx.contacto || {}, v = ctx.venta, perfil = ctx.perfil || ESPACIO?.perfil || {};
   const productos = (ctx.catalogo?.productos || []).filter(p => p.activo !== false || p.id === v?.productoId);
-  const sinCatalogo = !v && !productos.length;
-  const libre = sinCatalogo || !!(v && !v.productoId);
   const sinVend = !!(v && !v.vendedorId); // 2.8.14: venta cargada por Excel con el vendedor escrito (sin usuario)
   const rubros = ctx.catalogo?.rubros || [];
   const borr = (!v && VG.borrador[op.id]) || null;
@@ -3740,10 +3738,9 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     <section class="vg-paso-c" data-paso="1" hidden>
       <div class="bx-grid">
         <fieldset class="bx"><legend>${icon('wallet')}Producto o servicio</legend>
-          ${libre ? `${fld('producto', 'Nombre del producto o servicio', v?.producto, {req: sinCatalogo || !productos.length, ph: 'Ej. Curso de inglés', ayuda: sinCatalogo ? 'No hay productos activos en el catálogo. Escribe el nombre para registrar esta venta.' : 'Puedes conservar el producto escrito o enlazarlo al catálogo.'})}
-          ${productos.length ? `<label class="fld"><span class="fld-l">Enlazar al catálogo (opcional)</span><select name="productoId"><option value="" selected>Dejar el producto escrito</option>${opcionesProd.replace(/ selected/g, '')}</select><small class="vg-err" data-err="productoId"></small></label>` : ''}
-          <div class="vg-prod" data-prod-info></div>` : `<label class="fld"><span class="fld-l">Producto <span class="req" aria-hidden="true">*</span></span><select name="productoId" required><option value="">Elige un producto…</option>${opcionesProd}</select><small class="vg-err" data-err="productoId"></small></label>
-          <div class="vg-prod" data-prod-info></div>`}
+          ${productos.length ? `<label class="fld"><span class="fld-l">Producto del catálogo</span><select name="productoId"><option value="">Sin producto de catálogo</option>${opcionesProd}</select></label>` : ''}
+          <div data-producto-libre ${p0 ? 'hidden' : ''}>${fld('producto', 'Nombre del producto o servicio (opcional)', v && !p0 ? v.producto : '', {ph: 'Puedes dejarlo en blanco'})}</div>
+          <div class="vg-prod" data-prod-info></div>
           <div class="pfl-ops pfl-1 vg-cobros" role="radiogroup" aria-label="Sistema de cobro">${cobroOp('recurrente')}${cobroOp('unico')}${cobroOp('venta')}</div>
         </fieldset>
         <fieldset class="bx"><legend>${icon('coins')}Monto y cobro</legend>
@@ -3794,8 +3791,6 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     documento: () => val('documento') && !/^[A-Za-z0-9 ./-]{3,40}$/.test(val('documento')) ? 'Usa letras, números, punto o guion. Ej.: V-12345678.' : '',
     correo: () => val('correo') && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val('correo')) ? 'Revisa el correo.' : '',
     telefono: () => val('telefono') && !/^[0-9+() .-]{7,40}$/.test(val('telefono')) ? 'Revisa el teléfono: solo números, espacios, +, guion y paréntesis.' : '',
-    producto: () => libre && !prod() && val('producto').length < 2 ? 'Escribe el nombre del producto o servicio.' : '',
-    productoId: () => !libre && !prod() ? 'Elige un producto del catálogo.' : '',
     monto: () => { const m = leerMonto(val('monto')); return !val('monto') || m === null || !(m > 0) ? 'Escribe un monto mayor que cero. Usa coma para los decimales.' : ''; },
     cuotas: () => { const c = cobro(), q = val('cuotas'); if (c === 'venta') return ''; if (c === 'unico' && q === '') return ''; return q !== '' && !(/^\d{1,3}$/.test(q) && +q >= 1 && +q <= (c === 'unico' ? 120 : 600)) ? `Debe ser un número entero entre 1 y ${c === 'unico' ? 120 : 600}.` : ''; },
     cantidad: () => { if (cobro() !== 'venta') return ''; const q = val('cantidad'); if (!/^\d{1,6}$/.test(q) || +q < 1) return 'La cantidad debe ser 1 o más.'; const p = prod(); return p && p.cobro === 'venta' && p.stock != null && +q > Number(p.stock) + (v && v.productoId === p.id ? Number(v.cantidad || 0) : 0) ? `Solo quedan ${p.stock} en existencia.` : ''; },
@@ -3804,7 +3799,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     fecha: () => !/^\d{4}-\d{2}-\d{2}$/.test(val('fecha')) ? 'Elige la fecha de la venta.' : val('fecha') > vgHoy() ? 'La fecha de la venta no puede ser futura.' : '',
   };
   for (const x of campos) if (x.requerido) REGLAS['cf__' + x.clave] = () => { const el = f.elements.namedItem('cf__' + x.clave); return el && el.type !== 'checkbox' && !String(el.value).trim() ? `Completa ${x.nombre}.` : ''; };
-  const PASO_CAMPOS = [['nombre', 'documento', 'correo', 'telefono'], ['producto', 'productoId', 'monto', 'cuotas', 'cantidad', 'fechaInicio', 'diaCobro'], ['fecha', ...campos.filter(x => x.requerido).map(x => 'cf__' + x.clave)], []];
+  const PASO_CAMPOS = [['nombre', 'documento', 'correo', 'telefono'], ['monto', 'cuotas', 'cantidad', 'fechaInicio', 'diaCobro'], ['fecha', ...campos.filter(x => x.requerido).map(x => 'cf__' + x.clave)], []];
   const tocados = new Set();
   const validar = (lista, mostrar = true) => { let ok = true; for (const n of lista) { const m = REGLAS[n]?.() || ''; if (m) ok = false; if (mostrar || tocados.has(n)) ponErr(n, m); } return ok; };
   const plan = () => { const m = leerMonto(val('monto')) || 0, c = cobro(); return vgPlan(c, m, c === 'venta' ? '' : val('frecuencia'), c === 'recurrente' ? (cuotasN() ?? 12) : c === 'unico' ? (cuotasN() || 1) : 1, val('fechaInicio'), val('diaCobro') ? +val('diaCobro') : null); };
@@ -3814,6 +3809,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     const ql = f.querySelector('[data-cuotas-l]'); if (ql) ql.textContent = c === 'unico' ? 'Cuotas' : 'Número de cobros';
     const qi = f.elements.namedItem('cuotas'); if (qi) qi.placeholder = c === 'unico' ? '1 = de contado' : 'Vacío = sin fin';
     const fr = f.elements.namedItem('frecuencia'); if (fr) fr.closest('label').hidden = c === 'unico' && (q || 1) < 2;
+    f.querySelector('[data-producto-libre]').hidden = !!p;
     const info = f.querySelector('[data-prod-info]');
     if (info) info.innerHTML = p ? `<span class="sc ${VG_COBRO[p.cobro]?.[1] || 'sc-gray'}">${esc(VG_COBRO[p.cobro]?.[0] || p.cobro)}</span><span>${esc(vgMonto(p.precio, p.moneda))}${p.cobro === 'recurrente' ? ' / ' + esc(VG_FREC_CADA[p.frecuencia] || 'mes') : ''}${p.cobro === 'recurrente' && p.duracion ? ` · ${esc(p.duracion)} cobros` : ''}</span>${p.cobro === 'venta' && p.stock != null ? `<span class="${p.stock < 1 ? 'vg-bad' : ''}">Existencia: ${esc(p.stock)}</span>` : ''}${p.descripcion ? `<small>${esc(p.descripcion)}</small>` : ''}` : '';
     const st = f.querySelector('[data-stock]'); if (st) st.textContent = p && p.cobro === 'venta' && p.stock != null ? `Quedan ${p.stock}` : 'Sin control de existencia';
@@ -3837,7 +3833,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     const stock = p && c === 'venta' && p.stock != null ? `${p.stock} → ${Math.max(0, p.stock - (+val('cantidad') || 1) + (v && v.productoId === p.id && v.cobro === 'venta' ? Number(v.cantidad || 0) : 0))}` : '';
     const item = (ic, t, d) => `<li><span class="vg-r-ic" aria-hidden="true">${icon(ic)}</span><div><b>${t}</b><small>${d}</small></div></li>`;
     return `<div class="vg-resumen">
-      <div class="vg-r-total"><span>${esc(p?.nombre || (libre ? val('producto') : '') || 'Producto')}</span><strong>${esc(vgMonto(m, mon))}${c === 'recurrente' ? `<small> / ${esc(VG_FREC_CADA[val('frecuencia')] || 'mes')}</small>` : ''}</strong><span class="sc ${VG_COBRO[c][1]}">${VG_COBRO[c][0]}</span><small>${esc(val('nombre'))} · vende ${esc(vend)}</small></div>
+      <div class="vg-r-total"><span>${esc(p?.nombre || val('producto') || 'Sin producto')}</span><strong>${esc(vgMonto(m, mon))}${c === 'recurrente' ? `<small> / ${esc(VG_FREC_CADA[val('frecuencia')] || 'mes')}</small>` : ''}</strong><span class="sc ${VG_COBRO[c][1]}">${VG_COBRO[c][0]}</span><small>${esc(val('nombre'))} · vende ${esc(vend)}</small></div>
       <div><p class="vg-r-l">Al ${ventaId ? 'guardar' : 'registrar'} se ${ventaId ? 'actualiza' : 'crea'}:</p><ul class="vg-r-lista">
         ${item('receipt', ventaId ? 'La venta' : 'Una venta en Ventas registradas', `${pl.length}${c === 'recurrente' && !q ? '+' : ''} ${pl.length === 1 ? 'cobro' : 'cobros'} · ${c === 'recurrente' && !q ? 'sin fecha de fin' : 'total ' + esc(vgMonto(pl.reduce((t, x) => t + x.monto, 0), mon))}`)}
         ${item('trend', 'La oportunidad', `Queda ganada con valor ${esc(vgMonto(m, mon))} y la marca "Venta registrada".`)}
@@ -3869,7 +3865,6 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
   f.querySelector('[data-usar-valor]')?.addEventListener('click', () => { f.elements.namedItem('monto').value = NF.format(valorOp); sync(); validar(['monto']); });
   f.elements.namedItem('productoId')?.addEventListener('change', () => {
     const p = prod();
-    if (libre && p) ponErr('producto', '');
     if (!p) return;
     f.elements.namedItem('monto').value = NF.format(Number(p.precio) * (p.cobro === 'venta' ? (+val('cantidad') || 1) : 1));
     f.elements.namedItem('moneda').value = p.moneda || 'USD';
@@ -3895,7 +3890,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     const body = {
       oportunidadId: op.id, contactoId: ct.id || op.contactId || '',
       cliente: {nombre: val('nombre'), documento: val('documento'), correo: val('correo'), telefono: val('telefono'), direccion: val('direccion'), empresa: val('empresa')},
-      productoId: val('productoId'), ...(libre ? {producto: val('producto')} : {}), cobro: c, monto: leerMonto(val('monto')), moneda: val('moneda'),
+      productoId: val('productoId'), ...(prod() ? {} : {producto: val('producto')}), cobro: c, monto: leerMonto(val('monto')), moneda: val('moneda'),
       frecuencia: c === 'venta' ? null : val('frecuencia'), cuotas: c === 'venta' ? 1 : (c === 'unico' ? (cuotasN() || 1) : cuotasN()),
       cantidad: c === 'venta' ? +val('cantidad') || 1 : 1, fechaInicio: val('fechaInicio'), diaCobro: val('diaCobro') ? +val('diaCobro') : null,
       vendedorId: val('vendedorId') ? +val('vendedorId') || val('vendedorId') : null, ...(sinVend && !val('vendedorId') ? {vendedor: v.vendedor || ''} : {}), fecha: val('fecha'), notas: val('notas'),
@@ -9674,7 +9669,7 @@ if (typeof V === 'object' && V.tc_catalogo) {
 function vgDetalle(id) {
   const v = VG.datos?.items?.find(x => x.id === id); if (!v) return;
   const puede = VG.datos.canEdit;
-  const s = openModal(modalHead(esc(v.cliente?.nombre || 'Venta'), `${esc(v.producto)} · ${esc(VG_COBRO[v.cobro]?.[0] || v.cobro)} · vendida el ${esc(vgFecha(v.fecha))}`) + `<div class="vg-det">
+  const s = openModal(modalHead(esc(v.cliente?.nombre || 'Venta'), `${esc(v.producto || 'Sin producto')} · ${esc(VG_COBRO[v.cobro]?.[0] || v.cobro)} · vendida el ${esc(vgFecha(v.fecha))}`) + `<div class="vg-det">
     <div class="vg-det-datos">${kv([['Monto', esc(vgMonto(v.monto, v.moneda)) + (v.cobro === 'recurrente' ? ` / ${esc(VG_FREC_CADA[v.frecuencia] || 'mes')}` : '')], ['Total', v.sinFin ? 'Sin fecha de fin' : esc(vgMonto(v.total, v.moneda))], ['Documento', esc(v.cliente?.documento || '—')], ['Correo', esc(v.cliente?.correo || '—')], ['Teléfono', esc(v.cliente?.telefono || '—')], ['Vendedor', esc(v.vendedor || '—')], ['Día de cobro', v.diaCobro ? esc(v.diaCobro) : '—'], ...(v.customFields || []).map(x => [esc(x.nombre), esc(x.valor || '—')]), ['Notas', esc(v.notas || '—')]])}</div>
     <div class="vg-det-plan"><p class="vg-r-l">Plan de cobros</p><div class="tw"><table><thead><tr><th>N.º</th><th>Fecha</th><th class="n">Monto</th><th>Estado</th></tr></thead><tbody>${(v.plan || []).map(c => { const venc = c.estado !== 'pagado' && c.fecha < vgHoy(); return `<tr><td>${c.n}</td><td>${esc(vgFecha(c.fecha))}</td><td class="n">${esc(vgMonto(c.monto, v.moneda))}</td><td>${puede ? `<button type="button" class="sc ${c.estado === 'pagado' ? 'sc-ok' : venc ? 'sc-warn' : 'sc-gray'} vg-cobro-b" data-cobro="${c.n}" data-pagado="${c.estado === 'pagado' ? 0 : 1}" title="${c.estado === 'pagado' ? 'Marcar como pendiente' : 'Marcar como pagado'}">${c.estado === 'pagado' ? 'Pagado' : venc ? 'Vencido' : 'Pendiente'}</button>` : `<span class="sc ${c.estado === 'pagado' ? 'sc-ok' : 'sc-gray'}">${c.estado === 'pagado' ? 'Pagado' : 'Pendiente'}</span>`}</td></tr>`; }).join('')}</tbody></table></div><p class="bx-help">${puede ? 'Toca el estado de un cobro para marcarlo pagado o pendiente. Su tarea se cierra sola.' : ''}</p></div>
   </div><div class="bx-foot"><p class="bx-help"></p><div class="acts"><button class="btn" type="button" data-close>Cerrar</button>${puede ? `<button class="btn btn-cta" type="button" data-editar>${icon('edit')}Editar venta</button>` : ''}</div></div>`, {wide: true});
@@ -9807,7 +9802,7 @@ async function vgFicha(panel, contactId) {
   const items = d.items || [];
   if (!items.length) return;
   const box = document.createElement('div'); box.className = 'vg-ficha';
-  box.innerHTML = `<div class="section-label">Ventas registradas</div><ul class="vg-ficha-l">${items.map(v => { const prox = (v.plan || []).find(c => c.estado !== 'pagado'); return `<li><span><b>${esc(v.producto)}</b><small>${esc(vgMonto(v.monto, v.moneda))}${v.cobro === 'recurrente' ? ' / ' + esc(VG_FREC_CADA[v.frecuencia] || 'mes') : ''} · ${esc(vgFecha(v.fecha))}${prox ? ` · próximo cobro ${esc(vgFecha(prox.fecha))}` : ''}</small></span><span class="sc ${VG_ESTADO[v.estado]?.[1] || 'sc-gray'}">${esc(VG_ESTADO[v.estado]?.[0] || v.estado)}</span>${d.canEdit ? `<button type="button" class="icon-btn" data-vg-editar="${esc(v.id)}" aria-label="Editar venta" title="Editar venta">${icon('edit')}</button>` : ''}</li>`; }).join('')}</ul>`;
+  box.innerHTML = `<div class="section-label">Ventas registradas</div><ul class="vg-ficha-l">${items.map(v => { const prox = (v.plan || []).find(c => c.estado !== 'pagado'); return `<li><span><b>${esc(v.producto || 'Sin producto')}</b><small>${esc(vgMonto(v.monto, v.moneda))}${v.cobro === 'recurrente' ? ' / ' + esc(VG_FREC_CADA[v.frecuencia] || 'mes') : ''} · ${esc(vgFecha(v.fecha))}${prox ? ` · próximo cobro ${esc(vgFecha(prox.fecha))}` : ''}</small></span><span class="sc ${VG_ESTADO[v.estado]?.[1] || 'sc-gray'}">${esc(VG_ESTADO[v.estado]?.[0] || v.estado)}</span>${d.canEdit ? `<button type="button" class="icon-btn" data-vg-editar="${esc(v.id)}" aria-label="Editar venta" title="Editar venta">${icon('edit')}</button>` : ''}</li>`; }).join('')}</ul>`;
   box.querySelectorAll('[data-vg-editar]').forEach(b => b.onclick = () => vgAbrir(null, {ventaId: b.dataset.vgEditar}));
   (panel.querySelector('.record-columns') || panel.querySelector('.record-header'))?.after(box);
 }

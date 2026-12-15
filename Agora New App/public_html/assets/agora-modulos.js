@@ -1821,8 +1821,8 @@
     viewer.querySelector(".viewer-close").focus();
   }
   var STATES2 = {
-    pending: ["Enviando…", "wait"],
-    queued: ["Enviando…", "wait"],
+    pending: ["En cola del canal", "wait"],
+    queued: ["En cola del canal", "wait"],
     scheduled: ["Programado", "wait"],
     sent: ["Enviado", "ok"],
     delivered: ["Entregado", "ok"],
@@ -2189,9 +2189,9 @@
     throw new Error("La búsqueda cambió.");
   }
 
-  async function request2(path, method = "GET", csrf2 = "", body = null) {
+  async function request2(path, method = "GET", csrf2 = "", body = null, signal) {
     const multipart = body instanceof FormData;
-    const r = await fetch((window.AGORA_API || "/api/") + path, { method, cache: "no-store", ...body !== null ? { body: multipart ? body : JSON.stringify(body) } : {}, headers: { ...multipart ? {} : { "Content-Type": "application/json" }, ...csrf2 ? { "X-CSRF-Token": csrf2 } : {} } });
+    const r = await fetch((window.AGORA_API || "/api/") + path, { method, signal, cache: "no-store", ...body !== null ? { body: multipart ? body : JSON.stringify(body) } : {}, headers: { ...multipart ? {} : { "Content-Type": "application/json" }, ...csrf2 ? { "X-CSRF-Token": csrf2 } : {} } });
     let data;
     try {
       data = await r.json();
@@ -2225,7 +2225,7 @@
     let listPage = 0;
     let arrangeChat = null, pendingProfileShortcut = "";
     let reminderTimer, windowHintTimer;
-    let chatExterno = false;
+    let chatExterno = false, historialReciente = "";
     // Agora New App · El aviso de Atenea se consulta en la ficha del chat, sin interrumpir la conversación.
     const avisoExternoFicha = (abierto = false) => `<details class="live-external-notice" ${chatExterno ? "" : "hidden"} ${abierto ? "open" : ""}>
       <summary>${UI_ICONS.warning}<span>Mensajes enviados fuera de Ágora</span></summary>
@@ -2241,14 +2241,14 @@
         clearTimeout(timer3);
         if (!canRefresh()) return;
         timer3 = setTimeout(tick, Math.max(1, seconds) * 1e3);
-      }, scheduleChat = function(seconds = CHAT_FALLBACK) {
+      }, scheduleChat = function(seconds = effectiveChatDelay()) {
         clearTimeout(pollTimer);
         if (!canRefresh() || !selected || !layout.classList.contains("chat-open")) return;
-        pollTimer = setTimeout(pollChat, Math.max(2, seconds) * 1e3 + Math.random()*5000);
+        pollTimer = setTimeout(pollChat, Math.max(2, seconds, pause - Date.now() / 1e3) * 1e3 + Math.random()*1000);
       }, schedulePulse = function(seconds = PULSE) {
         clearTimeout(pulseTimer);
         if (!canRefresh()) return;
-        pulseTimer = setTimeout(pulseTick, Math.max(2, seconds) * 1e3 + Math.random()*5000);
+        pulseTimer = setTimeout(pulseTick, Math.max(2, seconds) * 1e3 + Math.random()*1000);
       }, wake = function() {
         if (selected) pintarRecordatorio(selected);
         updateWindowHint();
@@ -2259,7 +2259,7 @@
         if (canRefresh()) {
           say();
           schedule2(Math.max(1, pause - Date.now() / 1e3));
-          scheduleChat();
+          scheduleChat(2);
           schedulePulse(1);
         } else say(navigator.onLine ? "En pausa mientras la pantalla está oculta" : "Sin conexión · se reanudará solo");
       }, list = function() {
@@ -2778,16 +2778,18 @@
           draft.notice = "Enviando…";
           show2();
           let storageKey;
+          const control = new AbortController();
+          const espera = setTimeout(() => control.abort(), 22000);
           const body = { channel: chatChannel || sendChannels[c.lastMessageType], message: draft.message.trim(), subject: draft.subject.trim() };
           try {
             const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(body)));
             storageKey = "agora-send:" + key + ":" + Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
             const requestId = sessionStorage.getItem(storageKey) || crypto.randomUUID();
             sessionStorage.setItem(storageKey, requestId);
-            const result = await request2(`workspace/send?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(c.id)}`, "POST", me.csrf, { ...body, requestId });
+            const result = await request2(`workspace/send?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(c.id)}`, "POST", me.csrf, { ...body, requestId }, control.signal);
             sessionStorage.removeItem(storageKey);
             draft.message = "";
-            draft.notice = result.deliveryStatus === "failed" ? "El canal registró el mensaje como fallido. Revisa su configuración." : "Mensaje aceptado por el canal.";
+            draft.notice = ["failed", "undelivered"].includes(result.deliveryStatus) ? "El canal registró el mensaje como fallido. Revisa su configuración." : "Mensaje aceptado por el canal.";
             if (active() && version === chatGeneration) {
               messages.set(result.messageId, { id: result.messageId, body: body.message, direction: "outbound", dateAdded: (/* @__PURE__ */ new Date()).toISOString(), status: result.deliveryStatus, autorLocal: true });
               renderMessages();
@@ -2796,11 +2798,18 @@
               list();
             }
           } catch (error) {
-            draft.notice = friendly(error);
+            draft.notice = control.signal.aborted
+              ? "No se pudo confirmar el envío. Revisa el historial antes de intentar de nuevo."
+              : friendly(error);
+            if (error.retryAfter) pause = Math.max(pause, Date.now() / 1e3 + error.retryAfter);
             if (storageKey && ["send_rejected", "invalid_message", "invalid_subject", "unsupported_channel", "invalid_contact", "connection_unverified"].includes(error.code)) sessionStorage.removeItem(storageKey);
           } finally {
+            clearTimeout(espera);
             draft.sending = false;
-            if (active() && version === chatGeneration) show2();
+            if (active() && version === chatGeneration) {
+              show2();
+              scheduleChat(2);
+            }
           }
         };
         const toggle = $("#live-template-toggle");
@@ -2848,6 +2857,7 @@
         clearTimeout(reminderTimer);
         clearTimeout(windowHintTimer);
         chatExterno = false;
+        historialReciente = "";
         selected = c;
         chatNeedsRefresh = false;
         chatGeneration++;
@@ -3057,7 +3067,7 @@
         feedback.textContent = workspace.noAccountText("las conversaciones");
         return;
       }
-      const PULSE = 60, CHAT_FALLBACK = 120;
+      const PULSE = 10, CHAT_FALLBACK = 12;
       let disposed = false, timer3 = null, chatTimer = null, pollTimer = null, interval = 120, pause = 0, syncBusy = false, messageBusy = 0, chatNeedsRefresh = false;
       let focusWanted = false;
       try {
@@ -3069,7 +3079,7 @@
       const autoStatus = $("#live-auto-status");
       async function pulseTick() {
         if (!canRefresh()) return;
-        if (syncBusy || messageBusy || [...drafts.values()].some((d) => d.sending)) {
+        if (syncBusy || messageBusy) {
           schedulePulse(3);
           return;
         }
@@ -3099,7 +3109,7 @@
       }
       async function pollChat() {
         if (!canRefresh() || !selected) return;
-        if (syncBusy || messageBusy || drafts.get(select.value + ":" + selected.id)?.sending) {
+        if (syncBusy || messageBusy) {
           scheduleChat(3);
           return;
         }
@@ -3225,15 +3235,25 @@
               list();
             }
           }
-          for (const m of r.items) messages.set(m.id, m);
+          const historial = JSON.stringify([r.items, r.autores, r.equipo]);
+          const cambio = older || !hadMessages || historial !== historialReciente;
+          if (!older) historialReciente = historial;
+          for (const m of r.items) {
+            const anterior = messages.get(m.id);
+            if (anterior?.autorLocal) m.autorLocal = true;
+            if (["sent", "delivered", "read"].includes(anterior?.status) &&
+                (!m.status || ["pending", "queued"].includes(m.status))) m.status = anterior.status;
+            messages.set(m.id, m);
+          }
           if (r.autores && typeof r.autores === "object") for (const [k, v] of Object.entries(r.autores)) QUIEN.autores.set(k, v);
           if (r.equipo && typeof r.equipo === "object") Object.assign(QUIEN.equipo, r.equipo);
           if (!refresh || !hadMessages) cursor = r.hasMore && r.lastMessageId && r.lastMessageId !== previous ? r.lastMessageId : null;
           chatNeedsRefresh = false;
-          renderMessages();
+          if (cambio) renderMessages();
           more.hidden = !cursor;
           $("#live-chat-status").textContent = r.hasMore && !cursor ? "No se recibió una referencia válida para continuar el historial." : "";
           if (refresh) say();
+          if (!cambio) return;
           if (older) log.scrollTop = top + log.scrollHeight - height;
           else if (refresh && height - top - log.clientHeight > 60) log.scrollTop = top;
           else scrollEnd(log, refresh && hadMessages);

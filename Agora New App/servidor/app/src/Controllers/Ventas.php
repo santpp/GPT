@@ -231,7 +231,7 @@ final class Ventas {
    \Agora\Core\MotorMobile::ganarEnCuenta($this->db,$this->auth->config,$t,$opId,(float)$venta['monto'],$o,$responsable);
    $venta['tareas']=$this->tareas($venta,$ctId);
    $venta['estado']=self::estadoDe($venta);
-   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').' · '.$venta['producto'],$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']);
+   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').($venta['producto']!==''?' · '.$venta['producto']:''),$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']);
    (new \Agora\Services\Espejo($this->db,$t))->enlazarVenta($opId,$id);
    $this->auth->audit('venta.ganada','ventas',$id,['oportunidad'=>$opId,'contacto'=>$ctId,'enCuenta'=>true,'producto'=>$venta['producto'],'monto'=>$venta['monto'],'moneda'=>$venta['moneda'],'cobro'=>$venta['cobro'],'cobros'=>count($venta['plan'])]);
    return ['ok'=>true,'venta'=>$venta];
@@ -304,7 +304,7 @@ final class Ventas {
    $venta['tareas']=$this->tareas($venta,$ctId);
    // 1. Registro venta.
    $venta['estado']=self::estadoDe($venta);
-   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').' · '.$venta['producto'],$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']);
+   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').($venta['producto']!==''?' · '.$venta['producto']:''),$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']);
    // 2. Oportunidad.
    $this->actualizarOportunidad($opRow,$op,$venta,$v['vendedorId']);
    // 3. Contacto.
@@ -340,7 +340,7 @@ final class Ventas {
    elseif($opId!==''){try{$opRow=$this->records->get('opportunity',$opId,true);$this->actualizarOportunidad($opRow,$this->records->payload($opRow),$venta,(int)($v['vendedorId']??0));}catch(\Agora\Core\HttpError $e){if($e->getCode()!==404)throw $e;}}
    $ct=empty($venta['oportunidadEnCuenta'])?(string)($venta['contactoId']??''):'';
    if($ct!==''){try{$this->actualizarContacto($this->records->get('contact',$ct,true),$venta);}catch(\Agora\Core\HttpError $e){if($e->getCode()!==404)throw $e;}}
-   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').' · '.$venta['producto'],$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']??($row['owner_id']!==null?(int)$row['owner_id']:null));
+   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').($venta['producto']!==''?' · '.$venta['producto']:''),$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']??($row['owner_id']!==null?(int)$row['owner_id']:null));
    $cambios=[];foreach(['monto','moneda','cobro','frecuencia','cuotas','fechaInicio','diaCobro','productoId','vendedor','notas'] as $k)if(($antes[$k]??null)!==($venta[$k]??null))$cambios[$k]=['antes'=>$antes[$k]??null,'despues'=>$venta[$k]??null];
    if(($antes['cliente']??null)!==$venta['cliente'])$cambios['cliente']='actualizado';
    $this->auth->audit('venta.editada','ventas',$id,['cambios'=>$cambios]);
@@ -419,17 +419,14 @@ final class Ventas {
   if($cliente['documento']!==''&&!preg_match('/^[A-Za-z0-9 .\/-]{3,40}$/D',$cliente['documento']))Http::fail('Revisa el documento del cliente.');
   if($cliente['correo']!==''&&!filter_var($cliente['correo'],FILTER_VALIDATE_EMAIL))Http::fail('Revisa el correo del cliente.');
   if($cliente['telefono']!==''&&!preg_match('/^[0-9+() .-]{7,40}$/D',$cliente['telefono']))Http::fail('Revisa el teléfono del cliente.');
-  // Sin catálogo activo, una venta nueva puede guardar un producto escrito, igual que las importadas.
-  $productos=$catalogo['productos']??[];
-  $libre=$antes?empty($antes['productoId']):!array_filter($productos,static fn($p)=>($p['activo']??true)!==false);
-  $pid=Http::text($b,'productoId',40,false);
-  $prod=null;foreach($productos as $p)if($pid!==''&&($p['id']??'')===$pid)$prod=$p;
-  if($pid===''&&$libre){
+  // El catálogo es opcional: un identificador informado debe pertenecer a la subcuenta.
+  $pid=Http::text($b+['productoId'=>$antes['productoId']??''],'productoId',40,false);
+  $prod=null;foreach($catalogo['productos']??[] as $p)if($pid!==''&&($p['id']??'')===$pid)$prod=$p;
+  if($pid===''){
    $nom=Http::text(['producto'=>$b['producto']??$antes['producto']??''],'producto',190,false);
-   if(mb_strlen($nom)<2)Http::fail('Escribe el nombre del producto o servicio.');
    $prod=['nombre'=>$nom,'codigo'=>'','rubroId'=>'','cobro'=>$antes['cobro']??'unico','moneda'=>$antes['moneda']??'USD','frecuencia'=>$antes['frecuencia']??'mensual'];
   }
-  if(!$prod)Http::fail($pid===''?'Elige un producto del catálogo.':'Ese producto no está en el catálogo de esta subcuenta.');
+  if(!$prod)Http::fail('Ese producto no está en el catálogo de esta subcuenta.');
   if(($prod['activo']??true)===false&&($antes['productoId']??'')!==$pid)Http::fail('Ese producto está pausado. Actívalo en Productos y servicios.');
   $rubro='';foreach($catalogo['rubros']??[] as $r)if(($r['id']??'')===($prod['rubroId']??''))$rubro=(string)$r['nombre'];
   $cobro=(string)($b['cobro']??$prod['cobro']);if(!in_array($cobro,self::COBROS,true))Http::fail('Elige el sistema de cobro.');
@@ -526,12 +523,14 @@ final class Ventas {
    $this->records->save('task',$id,$t,$t['titulo'],'pendiente',substr($vence,0,7),$owner);
    return ['id'=>$id,'tipo'=>$tipo,'n'=>$n];
   };
-  $out=[$nueva('Dar la bienvenida a '.$cliente,'Venta de '.$venta['producto'].'. Confirma datos, accesos y fecha de inicio.',$hoy,'bienvenida',null)];
+  $producto=$venta['producto'];
+  $detalle=$producto!==''?'Venta de '.$producto.'. ':'';
+  $out=[$nueva('Dar la bienvenida a '.$cliente,$detalle.'Confirma datos, accesos y fecha de inicio.',$hoy,'bienvenida',null)];
   $total=count($venta['plan']);
   foreach($venta['plan'] as $i=>$c){
    if($i>0&&$c['fecha']>$limite)break;
    $cuota=$total>1?' (cobro '.$c['n'].($venta['sinFin']?'':' de '.$total).')':'';
-   $out[]=$nueva('Cobrar '.$venta['producto'].' a '.$cliente.$cuota,number_format((float)$c['monto'],2,',','.').' '.$venta['moneda'],max($hoy,(string)$c['fecha']),'cobro',(int)$c['n']);
+   $out[]=$nueva('Cobrar '.($producto!==''?$producto.' ':'').'a '.$cliente.$cuota,number_format((float)$c['monto'],2,',','.').' '.$venta['moneda'],max($hoy,(string)$c['fecha']),'cobro',(int)$c['n']);
   }
   return array_values(array_filter($out));
  }
@@ -549,7 +548,7 @@ final class Ventas {
   // Campos personalizados de la venta en la ficha (id 'venta.<clave>', se reemplazan si ya estaban).
   $cf=is_array($d['customFields']??null)&&array_is_list($d['customFields'])?$d['customFields']:[];
   $idx=[];foreach($cf as $i=>$x)if(is_array($x)&&isset($x['id']))$idx[(string)$x['id']]=$i;
-  $extra=array_merge([['clave'=>'producto','nombre'=>'Producto contratado','valor'=>$venta['producto']]],$c['documento']!==''?[['clave'=>'documento','nombre'=>'Cédula o RIF','valor'=>$c['documento']]]:[],$venta['customFields']);
+  $extra=array_merge($venta['producto']!==''?[['clave'=>'producto','nombre'=>'Producto contratado','valor'=>$venta['producto']]]:[],$c['documento']!==''?[['clave'=>'documento','nombre'=>'Cédula o RIF','valor'=>$c['documento']]]:[],$venta['customFields']);
   foreach($extra as $x){$fid='venta.'.$x['clave'];$item=['id'=>$fid,'name'=>$x['nombre'],'value'=>$x['valor'],'folder'=>'Venta'];if(isset($idx[$fid]))$cf[$idx[$fid]]=$item;else $cf[]=$item;}
   if(strlen(DB::json($cf))>20000)Http::fail('La ficha del contacto tiene demasiados campos.');
   $d['customFields']=$cf;$d['clienteDesde']=$d['clienteDesde']??$venta['fecha'];
