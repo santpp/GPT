@@ -689,7 +689,7 @@ function rightCluster() {
     ${ME || AGORA_ME ? `<button class="tb-search" id="b-search" type="button" title="Buscar un módulo o una acción (${MODK} F)" aria-label="Buscar">${icon('search')}<span>Buscar</span><kbd>${MODK} F</kbd></button>` : ''}
     ${internoBotones()}
     <button class="tb-ic" id="b-hist" type="button" aria-haspopup="true" aria-expanded="false" title="Historial de lo que has visto">${icon('history')}</button>
-    <span class="tb-notif-slot" id="tb-notif-right">${ME ? `<button class="tb-ic tb-notif" id="b-notif" type="button" aria-haspopup="true" aria-expanded="false" title="Notificaciones" aria-label="Notificaciones${NOTIF.n ? `, ${NOTIF.n} sin leer` : ''}">${icon('bell')}<span class="notif-n" ${NOTIF.n ? '' : 'hidden'}>${NOTIF.n > 99 ? '99+' : NOTIF.n}</span></button>` : ''}</span>
+    <span class="tb-notif-slot" id="tb-notif-right">${ME ? `<button class="tb-ic tb-notif" id="b-notif" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="notif-panel" title="Notificaciones" aria-label="${notifEtiqueta()}"><span class="tb-notif-ic" aria-hidden="true">${icon('bell')}<span class="notif-n" ${NOTIF.n ? '' : 'hidden'}>${NOTIF.n > 99 ? '99+' : NOTIF.n}</span></span><span class="tb-notif-new" ${NOTIF.n ? '' : 'hidden'}>Notificación nueva</span></button>` : ''}</span>
     <button class="tb-ath" id="b-ath" type="button" aria-expanded="false" aria-controls="athena-options" title="Atenea y ayuda" aria-label="Atenea y ayuda">${athenaAvatar()}<span>Atenea</span></button>
     ${ME ? `<a class="tb-you${bloqueada ? ' is-off' : ''}" id="b-acct" href="${href('/perfil')}"${R.view === 'perfil' ? ' aria-current="page"' : ''} title="Tu perfil y opciones">Tú</a>` : ''}`;
 }
@@ -1013,11 +1013,14 @@ function historialPop() {
    Los mensajes de clientes los prepara el cron después de cada pasada de la Bandeja; lo demás (convenio firmado, factura abierta,
    reporte, accesos sospechosos) sale al momento. */
 var NOTIF = {n: 0, items: [], ultimo: 0, listo: false, timer: 0, enCurso: false};
-/* 2.49.1 · Sin la franja de títulos junto a la campana (2.48.1): la cabecera móvil queda campana · íconos · Atenea (pedido del usuario con captura). */
+function notifEtiqueta() {
+  return NOTIF.n ? `Notificaciones, ${NOTIF.n} sin leer` : 'Notificaciones';
+}
 function notifBadge() {
   const b = document.getElementById('b-notif'); if (!b) return;
   const n = b.querySelector('.notif-n'); n.hidden = !NOTIF.n; n.textContent = NOTIF.n > 99 ? '99+' : String(NOTIF.n);
-  b.setAttribute('aria-label', `Notificaciones${NOTIF.n ? `, ${NOTIF.n} sin leer` : ''}`);
+  b.querySelector('.tb-notif-new').hidden = !NOTIF.n;
+  b.setAttribute('aria-label', notifEtiqueta());
 }
 async function notifCargar() {
   if (!ME || NOTIF.enCurso || document.visibilityState === 'hidden') return;
@@ -1086,20 +1089,75 @@ function notifAbrir(id) {
   }
   notifIr(x);
 }
+const NOTIF_ICONOS = {
+  mensaje: 'chat', chat: 'chat', lead: 'user', buzon: 'mail', agenda: 'calendar', tarea: 'check',
+  reporte: 'warn', 'factura.vista': 'invoice', 'convenio.firmado': 'receipt',
+};
+function notifFilas() {
+  if (!NOTIF.items.length) return `<div class="ntf-vacio">${icon('bell')}<b>Sin notificaciones</b></div>`;
+  const fecha = new Intl.DateTimeFormat('es-VE', {day: 'numeric', month: 'short'});
+  const hora = new Intl.DateTimeFormat('es-VE', {hour: 'numeric', minute: '2-digit'});
+  const hoy = new Date().toDateString();
+  return NOTIF.items.map(x => {
+    const t = new Date(x.fecha);
+    const momento = Number.isNaN(t.getTime()) ? '' : (t.toDateString() === hoy ? hora : fecha).format(t);
+    const glyph = Object.hasOwn(NOTIF_ICONOS, x.tipo) ? NOTIF_ICONOS[x.tipo] : 'bell';
+    return `<button type="button" class="ntf-i${x.leida ? '' : ' nueva'}" data-ntf="${x.id}">
+      <span class="ntf-i-ic" aria-hidden="true">${icon(glyph)}</span>
+      <span class="ntf-i-cuerpo"><b>${esc(x.titulo)}</b>${x.texto ? `<span class="ntf-i-texto">${esc(x.texto)}</span>` : ''}</span>
+      <span class="ntf-i-meta"><small>${esc(momento)}</small>${x.leida ? '' : '<span class="ntf-i-punto" role="img" aria-label="Sin leer"></span>'}</span>
+    </button>`;
+  }).join('');
+}
+function notifConteo() {
+  return NOTIF.n ? `${NOTIF.n} sin leer` : 'Al día';
+}
 function notifPop() {
-  const hora = iso => { const t = new Date(iso), h = new Date(); return t.toDateString() === h.toDateString() ? t.toLocaleTimeString('es-VE', {hour: 'numeric', minute: '2-digit'}) : t.toLocaleDateString('es-VE', {day: 'numeric', month: 'short'}); };
-  const el = openPop($('#b-notif'), `<div class="ntf-h"><p class="mdm-gt">Notificaciones</p>${NOTIF.n ? '<button type="button" class="ntf-todas" data-ntf-todas>Marcar todas como leídas</button>' : ''}</div>
-    ${pushPuedeGestionar() ? `<div class="ntf-equipo"><div class="ntf-equipo-acciones">
-      <button type="button" class="btn btn-sm" data-ntf-push hidden>${icon('bell')}Activar en este equipo</button>
-      <button type="button" class="btn btn-sm" data-ntf-probar hidden>Probar aviso</button>
-      <button type="button" class="btn btn-sm" data-ntf-ajustes>Avisos en este equipo</button>
-    </div><p class="ntf-equipo-estado" data-ntf-estado role="status">Comprobando avisos de este equipo…</p></div>` : ''}
-    ${NOTIF.items.length ? `<div class="ntf-l">${NOTIF.items.map(x => `<button type="button" class="ntf-i ${x.leida ? '' : 'nueva'}" data-ntf="${x.id}"><b>${esc(x.titulo)}</b>${x.texto ? `<span>${esc(x.texto)}</span>` : ''}<small>${esc(hora(x.fecha))}</small></button>`).join('')}</div>`
-      : '<p class="empty" style="padding:22px 16px"><b>Sin notificaciones</b>Aquí aparecen los mensajes y leads nuevos que te tocan, los convenios firmados y lo que pase en tu espacio.</p>'}`, 'ctx ntf', {align: cabeceraMovil.matches ? 'left' : 'right'});
+  const campana = $('#b-notif');
+  const equipo = pushPuedeGestionar();
+  const el = openPop(campana, `<div class="ntf-h">
+    <div><h2 id="notif-titulo">Notificaciones</h2><p data-ntf-conteo>${notifConteo()}</p></div>
+    <button type="button" class="ntf-cerrar" data-ntf-cerrar aria-label="Cerrar notificaciones">${icon('plus')}</button>
+    <button type="button" class="ntf-todas" data-ntf-todas ${NOTIF.n ? '' : 'hidden'}>${icon('check')}Marcar todas como leídas</button>
+  </div>
+  <div class="ntf-l" aria-label="Avisos recientes">${notifFilas()}</div>
+  ${equipo ? `<footer class="ntf-equipo"><div class="ntf-equipo-info"><span class="ntf-equipo-ic" aria-hidden="true">${icon('bell')}</span><div><b>Avisos en este equipo</b><p class="ntf-equipo-estado" data-ntf-estado role="status">Comprobando avisos…</p></div></div>
+    <div class="ntf-equipo-acciones">
+      <button type="button" class="btn btn-sm btn-tint" data-ntf-push hidden>Activar avisos</button>
+      <button type="button" class="btn btn-sm btn-tint" data-ntf-probar hidden>Probar aviso</button>
+      <button type="button" class="btn btn-sm" data-ntf-ajustes>Ajustes</button>
+    </div></footer>` : ''}`, 'ntf', {align: cabeceraMovil.matches ? 'left' : 'right'});
   if (!el) return;
-  if (pushPuedeGestionar()) pushCampana(el);
-  el.querySelector('[data-ntf-todas]')?.addEventListener('click', async () => { try { await agoraApi('notificaciones/leidas', {method: 'POST', body: {todas: true}}); NOTIF.items.forEach(x => x.leida = true); NOTIF.n = 0; notifBadge(); closePop(); } catch (x) { toast(x.message); } });
-  el.querySelectorAll('[data-ntf]').forEach(b => b.onclick = () => notifAbrir(b.dataset.ntf));
+  el.id = 'notif-panel';
+  el.setAttribute('role', 'region');
+  el.setAttribute('aria-labelledby', 'notif-titulo');
+  const cerrar = el.querySelector('[data-ntf-cerrar]');
+  const cerrarConFoco = () => { closePop(); campana.focus(); };
+  cerrar.onclick = cerrarConFoco;
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); cerrarConFoco(); }
+  });
+  cerrar.focus({preventScroll: true});
+  if (equipo) pushCampana(el);
+  const todas = el.querySelector('[data-ntf-todas]');
+  todas.onclick = async () => {
+    todas.disabled = true;
+    try {
+      await agoraApi('notificaciones/leidas', {method: 'POST', body: {todas: true}});
+      NOTIF.items.forEach(x => x.leida = true);
+      NOTIF.n = 0;
+      notifBadge();
+      el.querySelector('[data-ntf-conteo]').textContent = notifConteo();
+      el.querySelector('.ntf-l').innerHTML = notifFilas();
+      todas.hidden = true;
+      if (pop === el) cerrar.focus({preventScroll: true});
+    } catch (x) { toast(x.message); }
+    finally { todas.disabled = false; }
+  };
+  el.querySelector('.ntf-l').addEventListener('click', e => {
+    const fila = e.target.closest('[data-ntf]');
+    if (fila) notifAbrir(fila.dataset.ntf);
+  });
 }
 
 /* ---------- Estado del espacio ---------- */
@@ -2830,7 +2888,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.49.2').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.49.3').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

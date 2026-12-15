@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.49.3 · Notificaciones.** Panel adaptado a móvil y escritorio. Cuando hay avisos pendientes, aparece «Notificación nueva» junto a la campana.
+
 - **2.49.2 · Avisos desde Notificaciones.** Activa y prueba las notificaciones de este equipo desde la campana. Ágora invita a activarlas al abrir la app si faltan.
 
 - **2.49.1 · Cabecera del teléfono.** Queda como la captura del usuario: la campana a la izquierda y, a la derecha, Mensajes del equipo, el Buzón de comunicados (ahora con un megáfono, para no confundirlo con Mensajes) y la cara completa de Atenea en un círculo. Se quita la franja de títulos de avisos junto a la campana: los avisos se leen al tocarla. En el teléfono, las tarjetas de módulos de los Centros vuelven a ir de dos en dos, y en Productos los números de los rubros quedan en línea.

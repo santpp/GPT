@@ -15,7 +15,7 @@
     "fuente/app/costos.js": {"claves": ["costos"]},
     "fuente/app/comunicacion.js": {"claves": ["/comunicacion", "workspace/chat"]},
     "fuente/app/interno.js": {"claves": ["workspace/buzon", "workspace/agenda", "/buzon"]},
-    "fuente/app/nucleo-barra.js": {"grupo": "nucleo", "claves": ["#tabbar", "b-notif", "b-acct", "menu-inicio", "/modulos/"]},
+    "fuente/app/nucleo-barra.js": {"grupo": "nucleo", "pruebas": ["notificaciones-panel.py"], "claves": ["#tabbar", "b-notif", "b-acct", "menu-inicio", "/modulos/"]},
     "fuente/app/nucleo-base.js": {"grupo": "nucleo"},
     "fuente/app/nucleo-sesion.js": {"grupo": "nucleo", "claves": ["push", "biometria", "/entrar", "instalar"]},
     "fuente/app/nucleo-resumen.js": {"grupo": "nucleo", "claves": ["'/centro", "'/inicio"]},

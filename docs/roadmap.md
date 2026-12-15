@@ -1,3 +1,5 @@
+- **ERP 2.49.3 · Notificaciones.** Panel adaptado a móvil y escritorio e indicador junto a la campana.
+
 - **ERP 2.49.2 · Notificaciones.** Activación y prueba desde la campana e invitación al abrir la app si faltan los avisos.
 
 - **ERP 2.49.1 · Cabecera del teléfono como la captura del usuario.** Campana a la izquierda; Mensajes, Buzón (megáfono) y Atenea completa a la derecha; sin franja de títulos.

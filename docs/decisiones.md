@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.49.3 · Notificaciones (usuario).** Mostrar «Notificación nueva» a la derecha de la campana mientras haya avisos sin leer. Rediseñar el panel conservando activar y probar.
+
 - **2.49.2 · Campana de Notificaciones (usuario).** Activar y probar desde el encabezado. Al abrir Ágora se invita a activar los avisos si faltan en ese navegador.
 
 - **2.49.1 · Cabecera del teléfono (usuario, 15 dic, con captura: «Así debe quedar la barra del header»).** Campana a la izquierda; a la derecha Mensajes, Buzón y Atenea en círculo de 40 px. Se retira la franja de títulos de avisos de 2.48.1. El Buzón pasa a megáfono porque el usuario no distinguía los dos íconos de «buzón».

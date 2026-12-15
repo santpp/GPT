@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.49.3.** El indicador del encabezado se actualiza con el contador de avisos sin leer. El panel mantiene las acciones de lectura, activación y prueba.
+
 **2.49.2.** La campana consulta la suscripción del navegador y localiza su equipo entre los registrados. La prueba a un equipo valida que pertenezca a la persona. El aviso de prueba se muestra sin tocar el contador.
 
 **2.49.1.** `topbar()` (nucleo-barra.js) ya no pinta `.tb-notif-vistas` ni existe `notifVistas()`; el clic `[data-notif-vista]` salió de nucleo-sesion.js. `#b-buzon` usa `icon('megafono')`. En ≤760 px `.tb-ath` mide 40×40 con avatar de 32 px (bloque 2.49.1 al final de agora-new.css). Prueba: navegacion-vidrio.py.

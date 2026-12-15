@@ -1,3 +1,5 @@
+- **2.49.3 · Notificaciones.** La campana muestra «Notificación nueva» si hay sin leer. `notifPop()` monta un panel con cabecera y ajustes fijos, y lista desplazable. `tests/notificaciones-panel.py` revisa Agencia y subcuentas.
+
 - **2.49.2 · Avisos en la campana.** `notifPop()` monta `pushCampana()` para activar, probar el navegador actual y abrir los ajustes. `push/probar` admite `equipoId`. El trabajador de servicio muestra los avisos de prueba aunque la app esté enfocada.
 
 - **2.49.1 · Cabecera del teléfono.** Sin `.tb-notif-vistas` ni `notifVistas()`; `#b-buzon` con `icon('megafono')`; `.tb-ath` 40 px en ≤760 px (bloque final de agora-new.css).
