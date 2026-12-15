@@ -92,7 +92,9 @@ with sync_playwright() as pw:
             pg.goto(W+'/entrar');pg.wait_for_timeout(1500);pg.locator('#lg-mail').fill('duena@example.test');pg.locator('#lg-pw').fill('Clave-Local-2026!');pg.keyboard.press('Enter');pg.wait_for_timeout(3500)
             pg.goto(W+'/agencia');pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000);pg.wait_for_timeout(800)
             if pg.locator('#layer .scrim').count():pg.keyboard.press('Escape');pg.wait_for_timeout(400)
-            ok(pg.locator('a[href$="/agencia/accesos"]').count()>=1,f'{w}px: en Agencia está «Accesos con código»')
+            # 2.48.4 · las herramientas de la agencia pasaron de Agencia a Centro de mando
+            pg.goto(W+'/agencia/control');pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000);pg.wait_for_timeout(800)
+            ok(pg.locator('a[href$="/agencia/accesos"]').count()>=1,f'{w}px: en Centro de mando está «Accesos con código»')
             pg.goto(W+'/agencia/accesos');pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000);pg.wait_for_selector('.acc-tw tbody tr',timeout=10000)
             txt=pg.inner_text('main#app')
             ok('Accesos con código' in txt and '127.0.0.1' in txt and 'Código equivocado' in txt and 'Pidió cambiar la clave de un dueño' in txt,f'{w}px: la lista se ve con IP y lo que pasó')

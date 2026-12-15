@@ -47,7 +47,7 @@ with sync_playwright() as p:
         pg.goto(B+'/comercial');pg.wait_for_timeout(6500)
         cols=pg.evaluate("[...new Set([...document.querySelectorAll('#view .g-hero')[0].querySelectorAll('.hero,.micro')].filter(e=>e.getBoundingClientRect().width>0).map(e=>Math.round(e.getBoundingClientRect().left)))].length")
         ok(cols<=(3 if vp['width']>600 else 2),f'{q}: el Tablero comercial pone como máximo 3 por fila (2.45.0) ({cols})')
-        caja=pg.evaluate("(()=>{const g=document.querySelector('#view .g-hero');const c=getComputedStyle(g);const t=[...g.querySelectorAll('.hero,.micro')].map(e=>getComputedStyle(e));return {gap:c.rowGap,borde:c.borderTopWidth,fondoCelda:t.every(x=>x.backgroundColor==='rgba(0, 0, 0, 0)'),radioCelda:t.every(x=>x.borderTopLeftRadius==='0px')}})()")
+        caja=pg.evaluate("(()=>{const g=document.querySelector('#view .g-hero');const c=getComputedStyle(g);const t=[...g.querySelectorAll('.hero,.micro')].map(e=>getComputedStyle(e));return {gap:c.rowGap,borde:(c.borderTopWidth==='0px'&&getComputedStyle(g,'::before').display!=='none')?getComputedStyle(g,'::before').height:c.borderTopWidth /* 2.49.0 · bordes.css: franja ::before */,fondoCelda:t.every(x=>x.backgroundColor==='rgba(0, 0, 0, 0)'),radioCelda:t.every(x=>x.borderTopLeftRadius==='0px')}})()")
         ok(caja['gap'] in ('0px','normal') and caja['borde']=='4px' and caja['fondoCelda'] and caja['radioCelda'],f'{q}: 2.12.2 · el Tablero es una sola caja con líneas y la franja de 4 px (2.45.0), como los demás tableros {caja}')
         ok(not pg.evaluate('document.documentElement.scrollWidth>innerWidth+2'),f'{q}: el Tablero no se desborda')
         if vp['width']>600:
