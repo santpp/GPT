@@ -1,5 +1,7 @@
 # Motor de Ágora Mobile dentro de Agora New App
 
+- **Agora New App 2.49.5.** `agora-modulos.js` muestra el aviso de mensajes externos como texto desplegable en la ficha de Conversaciones. La detección y los avisos a administración conservan su entrega.
+
 - Agora New App 2.46.55. `GhlGateway::execute` con `$urgente` (enviar, marcar leído) ignora el tope de ráfaga y la pausa tras fallos propios; solo respeta la espera cuando el último error fue un 429 de la cuenta.
 
 - Agora New App 2.46.52. El cierre autorizado de un ejecutivo usa su identidad enlazada para asignar la oportunidad ganada antes de abrir el formulario de Ventas.

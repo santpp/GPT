@@ -1,3 +1,5 @@
+- **ERP 2.49.5 · Conversaciones y notificaciones.** Advertencia en la ficha del chat y panel de escritorio ajustado.
+
 - **ERP 2.49.4 · Ventas y notificaciones.** Registro sin catálogo activo y botón «Probar notificación» visible.
 
 - **ERP 2.49.3 · Notificaciones.** Panel adaptado a móvil y escritorio e indicador junto a la campana.

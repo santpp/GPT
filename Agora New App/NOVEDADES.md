@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.49.5.** Advertencia discreta en la ficha del chat y panel de Notificaciones más ancho en escritorio.
+
 - **2.49.4.** Registro de ventas con el nombre escrito cuando el catálogo está vacío o solo tiene productos pausados. La campana muestra «Probar notificación».
 
 - **2.49.3 · Notificaciones.** Panel adaptado a móvil y escritorio. Cuando hay avisos pendientes, aparece «Notificación nueva» junto a la campana.

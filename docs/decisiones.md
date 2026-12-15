@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.49.5 · Advertencia y panel (usuario).** Los mensajes enviados fuera de Ágora se señalan en la ficha del chat con un icono rojo y texto desplegable. Se mejora la ventana de Notificaciones en escritorio.
+
 - **2.49.4 · Venta ganada y campana (usuario).** Si no hay productos activos, se puede escribir el nombre en la venta. «Probar notificación» se muestra siempre en los controles de avisos del equipo.
 
 - **2.49.3 · Notificaciones (usuario).** Mostrar «Notificación nueva» a la derecha de la campana mientras haya avisos sin leer. Rediseñar el panel conservando activar y probar.

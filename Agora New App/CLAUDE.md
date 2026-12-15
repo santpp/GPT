@@ -1,3 +1,5 @@
+- **2.49.5 · Ficha y notificaciones.** El aviso de Atenea por mensajes externos aparece plegado en la ficha del chat. En escritorio el panel de Notificaciones usa una cabecera de una fila y una lista con desplazamiento propio.
+
 - **2.49.4 · Venta ganada.** Si el catálogo carece de productos activos, `vgFormulario()` y `Ventas::leer()` guardan el nombre escrito en la venta. «Probar notificación» se mantiene visible en la campana.
 
 - **2.49.3 · Notificaciones.** La campana muestra «Notificación nueva» si hay sin leer. `notifPop()` monta un panel con cabecera y ajustes fijos, y lista desplazable. `tests/notificaciones-panel.py` revisa Agencia y subcuentas.

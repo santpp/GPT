@@ -2025,6 +2025,7 @@
   }
   var svg = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon">${path}</svg>`;
   var UI_ICONS = {
+    warning: svg('<path d="M10.3 4.7a2 2 0 0 1 3.4 0l7.5 13A2 2 0 0 1 19.5 21h-15a2 2 0 0 1-1.7-3.3zM12 9v4m0 4h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
     send: svg('<path fill="currentColor" d="M3.3 4.3a1 1 0 0 1 1.3-.9l16 7.1a1.6 1.6 0 0 1 0 3l-16 7.1a1 1 0 0 1-1.4-1.1L5 13.4l8.4-1a.4.4 0 0 0 0-.8l-8.4-1-1.8-6.1z"/><path d="M2.8 12h4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'),
     plus: svg('<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
     tag: svg('<path d="M3 4h8l10 10-7 7L3 10V4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.5" cy="8" r="1.2" fill="currentColor"/>'),
@@ -2223,8 +2224,13 @@
     const pageSize = 8;
     let listPage = 0;
     let arrangeChat = null, pendingProfileShortcut = "";
-    let reminderTimer, windowHintTimer, externalAlertTimer;
-    let externalAlertPending = false, externalAlertShown = false;
+    let reminderTimer, windowHintTimer;
+    let chatExterno = false;
+    // Agora New App · El aviso de Atenea se consulta en la ficha del chat, sin interrumpir la conversación.
+    const avisoExternoFicha = (abierto = false) => `<details class="live-external-notice" ${chatExterno ? "" : "hidden"} ${abierto ? "open" : ""}>
+      <summary>${UI_ICONS.warning}<span>Mensajes enviados fuera de Ágora</span></summary>
+      <p>${esc7(ATENEA_EXTERNAL_NOTICE)}</p>
+    </details>`;
     const shownReminders = new Set();
     let clearVoice = () => {}, syncVoice = () => {};
     try {
@@ -2245,7 +2251,6 @@
         pulseTimer = setTimeout(pulseTick, Math.max(2, seconds) * 1e3 + Math.random()*5000);
       }, wake = function() {
         if (selected) pintarRecordatorio(selected);
-        showExternalAlert();
         updateWindowHint();
         clearTimeout(timer3);
         clearTimeout(chatTimer);
@@ -2587,14 +2592,6 @@
         };
         dialog.showModal();
         shownReminders.add(key);
-      }, showExternalAlert = function() {
-        clearTimeout(externalAlertTimer);
-        if (!externalAlertPending || externalAlertShown || !selected || !layout.classList.contains("chat-open") || document.hidden) return;
-        if (document.querySelector("dialog[open], #layer .scrim, #ag-tour") || layout.classList.contains("contact-open")) {
-          externalAlertTimer = setTimeout(showExternalAlert, 1000);
-          return;
-        }
-        externalAlertShown = showContactNotice("Atención", ATENEA_EXTERNAL_NOTICE);
       }, assignDialog = function(c, assignees, current2) {
         const dialog2 = document.querySelector("#action-dialog"), content = document.querySelector("#dialog-content");
         const connection = select.value, version = chatGeneration;
@@ -2840,9 +2837,9 @@
         const appointments = !activity.appointmentsVisible ? '<span class="muted">Tu usuario no tiene el módulo de citas activo.</span>' : activity.appointments.length ? activity.appointments.map((item) => `<div class="live-appointment"><strong>${esc7(item.title)}</strong><small>${esc7([date(item.startTime), item.statusLabel, item.assignedName, item.address].filter(Boolean).join(" · "))}</small></div>`).join("") : '<span class="muted">Sin citas para este contacto.</span>';
         const forms = activity.canEdit ? `<div class="live-quick-actions"><details><summary>+ Crear tarea</summary><form id="live-task-form"><label class="sr-only" for="live-task-title">Título de la tarea</label><input id="live-task-title" maxlength="190" placeholder="Título de la tarea" required><label class="sr-only" for="live-task-due">Vencimiento</label><input id="live-task-due" type="date" required><label class="sr-only" for="live-task-body">Detalle</label><textarea id="live-task-body" maxlength="2000" rows="2" placeholder="Detalle (opcional)"></textarea><button class="primary">Crear tarea</button></form></details><details><summary>+ Agregar observación</summary><form id="live-note-form"><label class="sr-only" for="live-note-body">Nota</label><textarea id="live-note-body" maxlength="5000" rows="3" placeholder="Escribe una observación…" required></textarea><button class="primary">Guardar observación</button></form></details></div>` : "";
         return `<div class="section-label">Tareas</div><div class="live-tasks">${tasks}</div><div class="section-label">Observaciones</div><div class="live-notes" tabindex="-1">${notes}</div><div class="section-label">Citas</div><div class="live-appointments">${appointments}</div>${status}${forms}`;
-      }, contactProfile = function(profile2, labels = {}, opportunities = null, activity = null, editor = {}) {
+      }, contactProfile = function(profile2, labels = {}, opportunities = null, activity = null, editor = {}, avisoAbierto = false) {
         const details = [["Teléfono", profile2.phone], ["Correo", profile2.email], ["Empresa", profile2.companyName], ["Sitio web", profile2.website], ["Fuente", profile2.source], ["Responsable", profile2.assignedName], ["Última actividad", date(profile2.lastActivity)], ["Alta", date(profile2.dateAdded)], ["Nacimiento", profile2.dateOfBirth], ["Zona horaria", profile2.timezone], ["Dirección", profile2.address], ["No contactar", profile2.dnd ? "Sí" : null]].filter(([, value]) => value);
-        return `<header class="live-profile-header"><div class="lp-quien">${contactAvatar(profile2)}<div><h2>${esc7(profile2.name)}</h2><p>${esc7(profile2.phone || profile2.email || "Sin datos de contacto")}</p></div></div>${contactCallLink(profile2)}${contactVideoButton()}<div class="live-profile-controls">${profile2.canEdit ? '<button id="live-edit-contact">Editar</button>' : ""}<button id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header><p id="live-profile-status" role="status"></p>${profile2.email ? `<div class="live-profile-actions"><a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">Escribir por correo</a></div>` : ""}<div class="live-profile-details">${details.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}</div><div class="section-label">Etiquetas</div><div class="live-profile-tags" tabindex="-1">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${(() => {
+        return `<header class="live-profile-header"><div class="lp-quien">${contactAvatar(profile2)}<div><h2>${esc7(profile2.name)}</h2><p>${esc7(profile2.phone || profile2.email || "Sin datos de contacto")}</p></div></div>${contactCallLink(profile2)}${contactVideoButton()}<div class="live-profile-controls">${profile2.canEdit ? '<button id="live-edit-contact">Editar</button>' : ""}<button id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header>${avisoExternoFicha(avisoAbierto)}<p id="live-profile-status" role="status"></p>${profile2.email ? `<div class="live-profile-actions"><a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">Escribir por correo</a></div>` : ""}<div class="live-profile-details">${details.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}</div><div class="section-label">Etiquetas</div><div class="live-profile-tags" tabindex="-1">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${(() => {
           const filled2 = asList6(profile2.customFields).filter((field) => field.value !== "" && field.value != null);
           return filled2.length ? groupByFolder(filled2, editor.directory ? editor.directory() : []).map((g) => `<div class="folder-title">${esc7(g.title)}</div>` + g.items.map((field) => `<div><span>${esc7(labels[field.id] || field.label)}</span><strong>${esc7(field.value)}</strong></div>`).join("")).join("") : '<span class="muted">Sin campos con valor</span>';
         })()}</div><div class="section-label">Oportunidad activa</div><div class="live-profile-opportunities">${opportunitySection(opportunities, editor)}</div><div class="live-profile-activity">${activitySection(activity, editor.activityNotice)}</div>`;
@@ -2850,8 +2847,7 @@
         clearVoice();
         clearTimeout(reminderTimer);
         clearTimeout(windowHintTimer);
-        clearTimeout(externalAlertTimer);
-        externalAlertPending = externalAlertShown = false;
+        chatExterno = false;
         selected = c;
         chatNeedsRefresh = false;
         chatGeneration++;
@@ -2931,7 +2927,6 @@
           clearTimeout(pollTimer);
           clearTimeout(reminderTimer);
           clearTimeout(windowHintTimer);
-          clearTimeout(externalAlertTimer);
           const id = selected?.id;
           selected = null;
           chatGeneration++;
@@ -3121,7 +3116,6 @@
         clearTimeout(pulseTimer);
         clearTimeout(reminderTimer);
         clearTimeout(windowHintTimer);
-        clearTimeout(externalAlertTimer);
         desktop.removeEventListener("change", changePhone);
         phone.removeEventListener("change", changePhone);
         viewport?.removeEventListener("resize", resizeChat);
@@ -3217,11 +3211,9 @@
           if (!active() || current2 !== chatGeneration) return;
           if (r.plantillas && flowWatch && flowWatch.generation === chatGeneration) flowStatus(r.plantillas);
           if (Array.isArray(r.channels)) syncChatChannels(selected, r.channels);
-          // Agora New App 2.46.59 · como el tutorial y los avisos: con un navegador automatizado el aviso de Atenea no se abre solo (tapaba el chat
-          // en las pruebas) salvo localStorage agora.atenea.auto = '1'. El aviso a la administración lo hace el servidor igual.
-          if (r.avisoChatExterno && (!navigator.webdriver || (() => { try { return localStorage.getItem("agora.atenea.auto") === "1"; } catch { return false; } })())) {
-            externalAlertPending = true;
-            showExternalAlert();
+          if (r.avisoChatExterno && !chatExterno) {
+            chatExterno = true;
+            $("#live-contact-panel .live-external-notice")?.removeAttribute("hidden");
           }
           const log = $("#live-log"), height = log.scrollHeight, top = log.scrollTop, hadMessages = messages.size > 0;
           if ("reminder" in r) {
@@ -3812,7 +3804,7 @@
       async function loadContact(c, version) {
         const panel2 = $("#live-contact-panel");
         const profilePlaceholder = (unavailable = false) => `<header class="live-profile-header"><div class="lp-quien"><h2>${esc7(name(c))}</h2></div>${contactCallLink(null, "", unavailable)}${contactVideoButton()}<div class="live-profile-controls"><button type="button" id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header>`;
-        panel2.innerHTML = profilePlaceholder() + skeleton("lines", 6);
+        panel2.innerHTML = profilePlaceholder() + avisoExternoFicha() + skeleton("lines", 6);
         panel2.querySelector("#live-profile-close").onclick = () => cerrarFichaChat();
         try {
           let bindEdit = function() {
@@ -3882,7 +3874,8 @@
               bindEdit();
               return;
             }
-            panel2.innerHTML = contactProfile(data.contact, labels, opportunities, activity, editor);
+            const avisoAbierto = panel2.querySelector(".live-external-notice")?.open;
+            panel2.innerHTML = contactProfile(data.contact, labels, opportunities, activity, editor, avisoAbierto);
             loadContactAvatars(panel2);
             saveFeedback(panel2.querySelector("#live-profile-status"), contactNotice, "success");
             bind();
@@ -4065,7 +4058,7 @@
         } catch (error) {
           if (active() && version === chatGeneration) {
             syncChatCall(null, true);
-            panel2.innerHTML = profilePlaceholder(true) + `<p class="empty">${esc7(friendly(error))}</p>`;
+            panel2.innerHTML = profilePlaceholder(true) + avisoExternoFicha() + `<p class="empty">${esc7(friendly(error))}</p>`;
             panel2.querySelector("#live-profile-close").onclick = () => cerrarFichaChat();
           }
         }

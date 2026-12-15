@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     navegador = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/usr/bin/chromium'), args=['--no-sandbox'])
     for ancho, tema, ruta in ((390, 'light', '/agencia'), (320, 'dark', '/centro'), (1280, 'light', '/centro')):
         movil = ancho != 1280
-        contexto = navegador.new_context(viewport={'width': ancho, 'height': 844}, color_scheme=tema,
+        contexto = navegador.new_context(viewport={'width': ancho, 'height': 844 if movil else 740}, color_scheme=tema,
                                          is_mobile=movil, has_touch=movil, reduced_motion='reduce', service_workers='block')
         contexto.add_init_script("localStorage.setItem('agora.instalar.no','1'); localStorage.setItem('agora_admin_tour_seen','true');")
         contexto.add_init_script("Object.defineProperty(Notification,'permission',{get:()=> 'default',configurable:true});")
@@ -77,9 +77,14 @@ with sync_playwright() as pw:
         expect(panel.locator('[data-ntf-ajustes]')).to_be_visible()
         assert panel.locator('.ntf-l').evaluate('e => e.scrollHeight > e.clientHeight')
         assert panel.evaluate('e => e.scrollHeight === e.clientHeight')
+        caja = panel.bounding_box()
         if ancho == 390:
-            caja = panel.bounding_box()
             assert caja['x'] == 12 and caja['width'] == 366
+        if not movil:
+            assert caja['width'] == 490 and caja['y'] + caja['height'] <= 728
+            titulo = panel.get_by_role('heading', name='Notificaciones').bounding_box()
+            todas = panel.get_by_role('button', name='Marcar todas como leídas').bounding_box()
+            assert todas['x'] > titulo['x'] and abs(titulo['y'] - todas['y']) < 20
         captura(pagina, f'notificaciones-{ancho}-{tema}.png')
         panel.get_by_role('button', name='Marcar todas como leídas').click()
         expect(panel.locator('.ntf-i.nueva')).to_have_count(0)

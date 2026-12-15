@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.49.5 · Conversaciones.** Los mensajes externos ya no abren una ventana que interrumpa el chat.
+
 - **2.49.4 · Producto y cobro.** El formulario ofrece un campo de producto cuando el catálogo no tiene opciones y enfoca el primer dato que falta.
 
 - **2.49.3 · Panel de avisos móvil.** El panel usa el ancho disponible y la lista se desplaza sin mover el título ni los ajustes.
