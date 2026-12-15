@@ -81,8 +81,8 @@ with sync_playwright() as pw:
                 continue
             resumen = page.locator('.tb-inicio .inicio-resumen-g')
             expect(resumen).to_have_css('background-color', 'rgb(255, 255, 255)')
-            expect(resumen).to_have_css('border-top-width', '4px')
-            expect(resumen).to_have_css('border-bottom-width', '4px')
+            # 2.49.0 · bordes.css: la caja no lleva borde; sus líneas de arriba y abajo son franjas ::before/::after de 4 px
+            assert resumen.evaluate("g => ['::before', '::after'].every(p => getComputedStyle(g, p).display !== 'none' && getComputedStyle(g, p).height === '4px')")
             expect(resumen).not_to_have_attribute('data-erp-mobile-three', '')
             filas = resumen.locator('.inicio-resumen-c:visible')
             expect(filas.first.locator('.inicio-resumen-v')).not_to_have_text('', timeout=20000)
