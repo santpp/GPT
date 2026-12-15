@@ -15,7 +15,8 @@ antes=db(f"select data from agora_settings where tenant_id={T} and setting_key='
 DUENA=('duena@example.test','Clave-Local-2026!')
 try:
     db('delete from agora_rate_limits')
-    ok(json.loads(antes or '{}').get('apagados')==[],'la migración deja a ASOCIM con todos los módulos (Contratos incluido)')
+    # 2.48.0 · Comunicación interna, Buzón y Agenda nacen apagados: son los únicos que pueden estarlo
+    ok(set(json.loads(antes or '{}').get('apagados') or [])<= {'comunicacion','buzon','agenda'},'la migración deja a ASOCIM con todos los módulos (Contratos incluido)')
     o=C(*DUENA)
     st,d=o.call(f'agency/accounts/modulos?id={OTRA}')
     ok(st==200 and set(['convenios','conConvenio','registro'])<=set(d.get('apagados',[])),f'otra subcuenta sin elección: Contratos apagado por defecto ({st} {d.get("apagados")})')
