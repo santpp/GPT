@@ -3258,3 +3258,14 @@ main#app .home-cm-v .home-hoy { display: flex; align-items: center; flex-wrap: w
    - Botones de Funciones de Agencia con 44 px para el dedo (estandar.css los bajaba a 32). */
 html main#app#app .cel .cel-ed { border-radius: 8px !important; }
 html main#app .agency-functions-list .agency-conn-acts .btn { min-height: 44px; }
+/* 2.49.0 · Mínimos para el dedo de 2.46.26 por encima de las hojas del colega (pulido.css bajaba el canal de Conversaciones a 38–42 px). */
+@media (max-width:600px){
+  main#app:is([data-erp-view="nuevo"],[data-erp-view="ag_board"]) .mod-h .btn,
+  main#app[data-erp-view="nuevo"] :is(.back,[data-cambiar],[data-pick],form[data-form="nuevo"] .btn),
+  #view.ag[data-view="board"] :is(.opp-tabs button,.won-toolbar select,.won-sale-form input,.won-pages .btn,[data-won-retry]),
+  #view.ag[data-view="inbox"] :is(.live-sidebar .tabs button,#live-channel-select,#live-phone-pages button){min-height:48px!important;min-width:48px!important}
+  main#app[data-erp-view="nuevo"] .search-row input,
+  #view.ag[data-view="inbox"] .live-sidebar .search input{min-height:48px!important}
+  main#app[data-erp-view="nuevo"] :is(.search-row,form[data-form="nuevo"]) .btn-cta,
+  #view.ag[data-view="board"] .won-sale-form .btn{min-height:52px!important}
+}
