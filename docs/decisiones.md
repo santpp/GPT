@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **ERP 2.49.7 · Consolidación autorizada.** Incorporar a `main` el comportamiento y los patrones de diseño vigentes de la rama de trabajo. `AGENTS.md` y `DESIGN.md` pasan a describir el estado actual.
+
 - **2.49.7 · Conversaciones (usuario).** Reducir la espera de la conversación abierta. El sondeo de 3–4 s mantiene el límite de la cuenta y se pausa al ocultar la app.
 
 - **2.49.6 · Conversaciones y ventas (usuario).** El chat activo trae mensajes aunque haya una respuesta en curso. Se puede dejar la venta sin producto, con o sin catálogo.

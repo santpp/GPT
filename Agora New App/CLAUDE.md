@@ -1,3 +1,11 @@
+# Contexto del ERP · Ágora Digital App
+
+## Comportamiento vigente
+
+La interfaz y la entrega del ERP 2.49.7 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+
+## Historial reciente
+
 - **2.49.7 · Conversaciones.** El chat visible consulta cada 3 s más desfase y usa un historial compartido de 2 s para estas consultas. El servidor conserva los límites de la cuenta.
 
 - **2.49.6 · Conversaciones y Ventas.** Sondeo más rápido con el chat visible, estados de envío separados y registro de ventas con el producto opcional.
