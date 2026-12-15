@@ -2,6 +2,11 @@
 
 Estado: **plan, sin código** (14 dic 2026). Nombre de trabajo: **«Soporte»**. Cada solicitud se llama **«caso»**. Los nombres los decides tú (ver al final).
 
+## Canales para una fase futura
+
+- **Primero, WhatsApp a través de GHL.** Reutilizar el canal de Conversaciones y permitir crear o enlazar un caso desde el menú «+». Usar la seguridad y las plantillas aprobadas del envío existente. Las notas internas se guardan en Ágora.
+- **Después, widget web.** Evaluar el widget de GHL incrustado en el dominio de cada subcuenta y conectar su conversación con la misma cola de casos. Ágora ya reconoce «Chat web» al leer el historial. Queda por implementar y probar el envío de respuestas por ese canal. Un widget nativo queda como alternativa si la integración no cubre el piloto.
+
 ## Qué es
 
 Un módulo para recibir, ordenar y resolver las solicitudes de los clientes de una subcuenta, con un número de seguimiento, un responsable, plazos y un historial completo. Ejemplos: un representante de ASOCIM que pide una constancia o reclama un cobro, o un abonado de StreamingNet sin servicio.

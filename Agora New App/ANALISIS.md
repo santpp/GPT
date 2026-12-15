@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.49.8.** `push/probar` admite un `pruebaId` para un equipo de la persona. El trabajador de servicio devuelve el resultado de `showNotification` al navegador. Si pasan 12 s tras la aceptación sin respuesta, la app informa que falta la confirmación. Los avisos normales conservan su entrega.
+
 **2.49.7.** El sondeo activo identifica sus lecturas con `vivo=1`. `MessageFeed` comparte su caché y el bloqueo por conversación; el resto de lecturas conserva la caché normal.
 
 **2.49.6.** El historial del chat activo se consulta cada 12 s más desfase y respeta las pausas de la cuenta. El pulso de la bandeja usa 10 s. El envío de texto conserva su identificador de reintento y separa cola de entrega. Una venta sin producto se guarda con identificador y nombre vacíos.

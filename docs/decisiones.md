@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **ERP · Soporte futuro.** El usuario pide anotar un módulo de casos con WhatsApp mediante GHL o un widget de chat en el dominio. La propuesta de fases empieza con WhatsApp y prevé el widget después.
+
 - **ERP 2.49.7 · Consolidación autorizada.** Incorporar a `main` el comportamiento y los patrones de diseño vigentes de la rama de trabajo. `AGENTS.md` y `DESIGN.md` pasan a describir el estado actual.
 
 - **2.49.7 · Conversaciones (usuario).** Reducir la espera de la conversación abierta. El sondeo de 3–4 s mantiene el límite de la cuenta y se pausa al ocultar la app.

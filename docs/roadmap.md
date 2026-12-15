@@ -1,3 +1,7 @@
+- **ERP 2.49.8 · Prueba de avisos.** Mostrar si el equipo actual confirma que el navegador presentó la prueba, si hubo un error o si el envío quedó sin confirmación.
+
+- **ERP · Futuro · Mesa de ayuda.** Planificar casos enlazados a WhatsApp mediante GHL como primera integración y un widget web por subcuenta después, con la misma cola de soporte. Ver `Agora New App/PLAN-SOPORTE.md`.
+
 - **ERP 2.49.7 · Resumen de la entrega.** Actualización del chat abierto cada 3–4 s, venta con producto opcional, avisos desde la campana y advertencia de mensajes externos en la ficha. La autorización de esta entrega incluye su incorporación a `main`.
 
 - **ERP 2.49.6 · Conversaciones y Ventas.** Actualización más frecuente del chat activo y producto opcional al guardar.

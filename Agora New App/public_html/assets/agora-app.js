@@ -1508,6 +1508,29 @@ async function pushEquipo(equipos) {
   const hash = await PUSH.hash(sub.endpoint);
   return (equipos || (await api('push')).equipos).find(e => e.hash === hash) || null;
 }
+async function pushProbarEste(equipo, informar) {
+  const pruebaId = crypto.randomUUID().replace(/-/g, '');
+  let confirmar, espera;
+  const resultado = new Promise(resolve => { confirmar = resolve; });
+  const recibir = ({data}) => {
+    if (data?.type === 'agora-prueba-resultado' && data.id === pruebaId) confirmar(data.mostrado === true);
+  };
+  navigator.serviceWorker.addEventListener('message', recibir);
+  try {
+    const r = await api('push/probar', {method: 'POST', body: {equipoId: equipo.id, pruebaId}});
+    if (!r.enviados) throw new Error(r.fallos?.[0] || 'No se pudo enviar el aviso de prueba.');
+    informar('Esperando confirmación de este equipo…');
+    const mostrado = await Promise.race([resultado, new Promise(resolve => {
+      espera = setTimeout(() => resolve(null), 12000);
+    })]);
+    if (mostrado === null) return 'El servicio aceptó la prueba, pero este equipo no confirmó la recepción.';
+    if (!mostrado) return 'La prueba llegó, pero el navegador no pudo mostrarla. Revisa los permisos de notificación.';
+    return 'El navegador mostró la prueba. Si no viste el aviso o no sonó, revisa los ajustes de notificaciones del sistema.';
+  } finally {
+    clearTimeout(espera);
+    navigator.serviceWorker.removeEventListener('message', recibir);
+  }
+}
 async function pushCampana(panel) {
   const activar = panel.querySelector('[data-ntf-push]');
   const probar = panel.querySelector('[data-ntf-probar]');
@@ -1532,12 +1555,15 @@ async function pushCampana(panel) {
     finally { busy(activar, false); }
   };
   probar.onclick = async () => {
+    if (!equipo) return;
     busy(probar, true, 'Enviando…');
+    estado.textContent = 'Enviando la prueba a este equipo…';
     try {
-      const r = await api('push/probar', {method: 'POST', body: {equipoId: equipo.id}});
-      pintar(r.enviados ? 'Aviso de prueba enviado.' : (r.fallos[0] || 'No se pudo enviar el aviso de prueba.'));
-    } catch (e) { pintar(e.message); }
-    finally { busy(probar, false); probar.disabled = !equipo; }
+      estado.textContent = await pushProbarEste(equipo, mensaje => { estado.textContent = mensaje; });
+    } catch (e) {
+      estado.textContent = e.message;
+      equipo = await pushEquipo().catch(() => equipo);
+    } finally { busy(probar, false); pintar(estado.textContent); }
   };
   try { equipo = await pushEquipo(); pintar(); }
   catch { pintar('No se pudo comprobar el estado de los avisos.'); }
@@ -1551,21 +1577,31 @@ async function pushVentana() {
       ${eqs.length ? `<ul class="bio-lista">${eqs.map(e => `<li><span>${icon('bell')}<b>${esc(e.equipo)}</b>${e.hash === mio ? ' <span class="sc sc-ok">Este equipo</span>' : ''}<small>${e.ultimo ? 'Último aviso el ' + esc(new Date(String(e.ultimo).replace(' ', 'T') + 'Z').toLocaleString('es-VE', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})) : 'Sin avisos todavía'}</small></span><button type="button" class="btn btn-sm" data-push-quitar="${e.id}">Quitar</button></li>`).join('')}</ul>` : '<p class="dialog-copy">Todavía no recibes avisos en ningún equipo.</p>'}
       ${nota ? `<p class="dialog-copy">${esc(nota)}</p>` : ''}
       <p class="fld-err" role="alert"></p>
-      <div class="form-ft"><button type="button" class="btn" data-close>Cerrar</button><span class="grow"></span>${eqs.length ? '<button type="button" class="btn" data-push-probar>Probar notificación</button>' : ''}${PUSH.soporta() && PUSH.permiso() !== 'denied' && !aqui ? `<button type="button" class="btn btn-cta" data-push-activar>${icon('bell')}Activar en este equipo</button>` : ''}</div></div>`;
+      <p class="dialog-copy" data-push-estado role="status">${!aqui && !nota ? 'Activa los avisos en este equipo para probarlos.' : ''}</p>
+      <div class="form-ft"><button type="button" class="btn" data-close>Cerrar</button><span class="grow"></span><button type="button" class="btn" data-push-probar${aqui ? '' : ' disabled'}>Probar notificación</button>${PUSH.soporta() && PUSH.permiso() !== 'denied' && !aqui ? `<button type="button" class="btn btn-cta" data-push-activar>${icon('bell')}Activar en este equipo</button>` : ''}</div></div>`;
   };
   let d; try { d = await api('push'); } catch (x) { toast(x.message); return; }
   const m = openModal(pintar(d.equipos)).querySelector('[role=dialog]');
-  const repintar = eqs => { m.innerHTML = pintar(eqs); enlazar(); };
-  const enlazar = () => {
+  const repintar = eqs => { m.innerHTML = pintar(eqs); enlazar(eqs); };
+  const enlazar = eqs => {
     const err = m.querySelector('.fld-err');
     m.querySelector('[data-push-activar]')?.addEventListener('click', async e => { const b = e.currentTarget; busy(b, true, 'Activando…'); err.textContent = '';
       try { const r = await pushActivar(true); toast('Listo: avisos activados en este equipo.'); const s2 = await PUSH.sub(); mio = s2 ? await PUSH.hash(s2.endpoint) : ''; repintar(r.equipos); } catch (x) { busy(b, false); err.textContent = x.message; } });
-    m.querySelector('[data-push-probar]')?.addEventListener('click', async e => { const b = e.currentTarget; busy(b, true, 'Enviando…'); err.textContent = '';
-      try { const r = await api('push/probar', {method: 'POST', body: {}}); busy(b, false); toast(r.enviados ? 'Aviso de prueba enviado.' : 'No se pudo enviar.'); if (!r.enviados && r.fallos?.length) err.textContent = r.fallos[0]; } catch (x) { busy(b, false); err.textContent = x.message; } });
+    m.querySelector('[data-push-probar]').onclick = async e => {
+      const b = e.currentTarget;
+      const equipo = eqs.find(item => item.hash === mio);
+      if (!equipo) return;
+      const estado = m.querySelector('[data-push-estado]');
+      busy(b, true, 'Enviando…');
+      estado.textContent = 'Enviando la prueba a este equipo…';
+      try { estado.textContent = await pushProbarEste(equipo, mensaje => { estado.textContent = mensaje; }); }
+      catch (x) { estado.textContent = x.message; }
+      finally { busy(b, false); }
+    };
     m.querySelectorAll('[data-push-quitar]').forEach(b => b.addEventListener('click', async () => { busy(b, true, 'Quitando…');
       try { const r = await api('push', {method: 'DELETE', body: {id: Number(b.dataset.pushQuitar)}}); const s2 = await PUSH.sub(); if (s2 && !(r.equipos || []).some(x => x.hash === mio)) await s2.unsubscribe().catch(() => {}); toast('Equipo quitado.'); repintar(r.equipos); } catch (x) { busy(b, false); err.textContent = x.message; } }));
   };
-  enlazar();
+  enlazar(d.equipos);
 }
 /* «Ahora no» pospone la invitación hasta la próxima vez que se abra Ágora. */
 let pushInvitacionMostrada = false;
@@ -2888,7 +2924,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.49.7').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.49.8').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.49.8 · Notificaciones.** La campana y los ajustes prueban el equipo actual y muestran el resultado en el mismo panel.
+
 - **2.49.7 · Conversaciones.** El chat abierto consulta mensajes aproximadamente cada 3–4 segundos.
 
 - **2.49.6.** Conversaciones trae mensajes nuevos con más frecuencia. Se puede completar una venta dejando el producto en blanco.

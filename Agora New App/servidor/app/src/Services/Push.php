@@ -80,14 +80,14 @@ final class Push {
   return preg_match('~^/[A-Za-z0-9/_-]{0,120}$~',$enlace)?$enlace:'/centro';
  }
  /** Envía la prueba al equipo indicado o a todos los equipos de la persona. */
- public static function probar(DB $db,array $config,array $user,?int $equipoId=null):array{
+ public static function probar(DB $db,array $config,array $user,?int $equipoId=null,?string $pruebaId=null):array{
   $uid=(int)$user['id'];
   $equipos=$equipoId===null?$db->all('SELECT * FROM agora_push_subs WHERE user_id=?',[$uid]):
    $db->all('SELECT * FROM agora_push_subs WHERE user_id=? AND id=?',[$uid,$equipoId]);
   if($equipoId!==null&&!$equipos)Http::fail('Este equipo ya no figura como activo. Vuelve a activar los avisos.',404);
   $n=0;$fallos=[];
   foreach($equipos as $s){
-   $r=self::enviar($db,$config,$s,['title'=>'Ágora','body'=>'Así se verán tus avisos en este equipo.','path'=>'/centro','tag'=>'agora-prueba','unread'=>0]);
+   $r=self::enviar($db,$config,$s,['title'=>'Ágora','body'=>'Así se verán tus avisos en este equipo.','path'=>'/centro','tag'=>'agora-prueba','unread'=>0,'pruebaId'=>$pruebaId]);
    if($r===true)$n++;else $fallos[]=$r;
   }
   return ['enviados'=>$n,'fallos'=>$fallos];
@@ -95,7 +95,9 @@ final class Push {
  /** @return true|string */
  private static function enviar(DB $db,array $config,array $s,array $aviso){
   try{
-   $payload=json_encode(['title'=>$aviso['title'],'body'=>$aviso['body'],'unread'=>(int)$aviso['unread'],'tag'=>$aviso['tag'],'data'=>['path'=>$aviso['path']]],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+   $data=['title'=>$aviso['title'],'body'=>$aviso['body'],'unread'=>(int)$aviso['unread'],'tag'=>$aviso['tag'],'data'=>['path'=>$aviso['path']]];
+   if(isset($aviso['pruebaId']))$data['pruebaId']=$aviso['pruebaId'];
+   $payload=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
    self::motor($config)->sendPayload(['token'=>$s['endpoint'],'p256dh'=>$s['p256dh'],'auth'=>$s['auth']],$payload);
    self::$ultimoMotivo='';
    $db->run('UPDATE agora_push_subs SET fallos=0,last_ok_at=UTC_TIMESTAMP() WHERE id=?',[(int)$s['id']]);return true;

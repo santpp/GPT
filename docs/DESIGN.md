@@ -10,7 +10,7 @@ Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vi
 
 **Menú móvil (2.48.5).** Más y Menú de Agencia abren una superficie opaca de borde a borde. La barra flotante permanece visible y operativa. El cuerpo del menú se desplaza y el buscador recibe el foco al tocarlo.
 
-**Campana (2.49.3).** «Notificación nueva» aparece a la derecha del icono si hay avisos sin leer. El panel aprovecha el ancho del teléfono. En escritorio mide hasta 490 px, junta las acciones en la cabecera y mantiene los ajustes al pie. Solo se desplaza la lista. Cada fila tiene icono, título, extracto y fecha. Los ajustes del equipo quedan abajo. «Probar notificación» siempre se ve y se habilita al activar los avisos en el equipo. La prueba nativa aparece también con la ventana enfocada.
+**Campana (2.49.3).** «Notificación nueva» aparece a la derecha del icono si hay avisos sin leer. El panel aprovecha el ancho del teléfono. En escritorio mide hasta 490 px, junta las acciones en la cabecera y mantiene los ajustes al pie. Solo se desplaza la lista. Cada fila tiene icono, título, extracto y fecha. Los ajustes del equipo quedan abajo. «Probar notificación» siempre se ve y se habilita al activar los avisos en el equipo. La prueba nativa aparece también con la ventana enfocada. El resultado de la prueba se lee en el mismo panel, debajo de las acciones del equipo.
 
 **Conversaciones y Venta ganada (2.49.7).** Los mensajes externos se señalan en la ficha con un icono rojo y texto desplegable. El historial del chat activo consulta cada 3–4 s en condiciones normales. La venta admite un producto del catálogo, un nombre escrito o el producto en blanco.
 

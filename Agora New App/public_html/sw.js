@@ -5,7 +5,7 @@
    Nació del de Ágora 1.10.0. Desde 2.34.0 los avisos push son los del ERP: cualquier
    notificación de la campana (mensaje, lead, convenio, tarea…), y tocarla abre lo que avisa.
    ===================================================================================== */
-const CACHE="agora-digital-app-2.49.7-20261215";
+const CACHE="agora-digital-app-2.49.8-20261215";
 const SHELL=["/", "/manifest.webmanifest", "/assets/backend-client.js", "/assets/marca.css", "/assets/diseno.css", "/assets/ecosistema.css", "/assets/agora-new.css", "/assets/criterio.css", "/assets/patrones-base.css", "/assets/patrones-capas.css", "/assets/patrones-comercio.css", "/assets/pulido.css", "/assets/estandar.css", "/assets/bordes.css", "/assets/entrada.css", "/assets/menu-inicio.css", "/assets/athena/athena-saludo.webp", "/assets/fonts/Author-Variable.woff2", "/assets/fonts/Author-VariableItalic.woff2", "/assets/sistema.css", "/assets/modulos.css", "/assets/config.js", "/assets/agora-modulos.js", "/assets/agora-app.js", "/assets/widgets.js", "/assets/menu-inicio.js", "/assets/diagnostico.js", "/assets/tutorial.js", "/assets/agora-logo.png", "/assets/agora-mark.png", "/assets/favicon.ico", "/assets/icons/icon-192.png", "/assets/icons/icon-512.png", "/assets/icons/badge-96.png", "/assets/icons/apple-touch-icon.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('message',e=>{
@@ -34,7 +34,11 @@ self.addEventListener('push',event=>{
   // 2.46.62 · Safari (iPhone, iPad y Mac) da de baja la suscripción si un aviso llega y no se muestra: ahí siempre se muestra.
   const safari=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Safari\//.test(navigator.userAgent)&&!/Chrome|Chromium|Edg|OPR|Android/.test(navigator.userAgent));
   if(!prueba&&!safari&&open.some(c=>c.focused&&c.visibilityState==='visible'))return badge;
-  return Promise.all([badge,self.registration.showNotification(title,{body,data:{path:safe},tag,renotify:true,icon:'/assets/icons/icon-192.png',badge:'/assets/icons/badge-96.png'})]);
+  const mostrar=()=>self.registration.showNotification(title,{body,data:{path:safe},tag,renotify:true,icon:'/assets/icons/icon-192.png',badge:'/assets/icons/badge-96.png'});
+  if(!prueba||typeof data.pruebaId!=='string')return Promise.all([badge,mostrar()]);
+  let mostrado=false;
+  try{await mostrar();mostrado=true}catch{}
+  open.forEach(c=>{try{c.postMessage({type:'agora-prueba-resultado',id:data.pruebaId,mostrado})}catch{}});
  })());
 });
 // 2.46.62 · Si el navegador cambia la suscripción (lo hace solo de vez en cuando), se crea la nueva al momento y Ágora la anota en el
