@@ -1,3 +1,5 @@
+- **ERP 2.49.4 · Ventas y notificaciones.** Registro sin catálogo activo y botón «Probar notificación» visible.
+
 - **ERP 2.49.3 · Notificaciones.** Panel adaptado a móvil y escritorio e indicador junto a la campana.
 
 - **ERP 2.49.2 · Notificaciones.** Activación y prueba desde la campana e invitación al abrir la app si faltan los avisos.

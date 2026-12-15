@@ -1124,7 +1124,7 @@ function notifPop() {
   ${equipo ? `<footer class="ntf-equipo"><div class="ntf-equipo-info"><span class="ntf-equipo-ic" aria-hidden="true">${icon('bell')}</span><div><b>Avisos en este equipo</b><p class="ntf-equipo-estado" data-ntf-estado role="status">Comprobando avisos…</p></div></div>
     <div class="ntf-equipo-acciones">
       <button type="button" class="btn btn-sm btn-tint" data-ntf-push hidden>Activar avisos</button>
-      <button type="button" class="btn btn-sm btn-tint" data-ntf-probar hidden>Probar aviso</button>
+      <button type="button" class="btn btn-sm btn-tint" data-ntf-probar disabled>Probar notificación</button>
       <button type="button" class="btn btn-sm" data-ntf-ajustes>Ajustes</button>
     </div></footer>` : ''}`, 'ntf', {align: cabeceraMovil.matches ? 'left' : 'right'});
   if (!el) return;
@@ -1516,8 +1516,8 @@ async function pushCampana(panel) {
   const pintar = mensaje => {
     const guia = pushGuia();
     activar.hidden = !!equipo || !!guia;
-    probar.hidden = !equipo;
-    estado.textContent = mensaje || guia || (equipo ? 'Avisos activos en este equipo.' : 'Activa los avisos para recibirlos en este equipo.');
+    probar.disabled = !equipo;
+    estado.textContent = mensaje || guia || (equipo ? 'Avisos activos en este equipo.' : 'Activa los avisos para enviar una notificación de prueba.');
   };
   panel.querySelector('[data-ntf-ajustes]').onclick = () => { closePop(); pushVentana(); };
   activar.onclick = async () => {
@@ -1537,7 +1537,7 @@ async function pushCampana(panel) {
       const r = await api('push/probar', {method: 'POST', body: {equipoId: equipo.id}});
       pintar(r.enviados ? 'Aviso de prueba enviado.' : (r.fallos[0] || 'No se pudo enviar el aviso de prueba.'));
     } catch (e) { pintar(e.message); }
-    finally { busy(probar, false); }
+    finally { busy(probar, false); probar.disabled = !equipo; }
   };
   try { equipo = await pushEquipo(); pintar(); }
   catch { pintar('No se pudo comprobar el estado de los avisos.'); }
@@ -1551,7 +1551,7 @@ async function pushVentana() {
       ${eqs.length ? `<ul class="bio-lista">${eqs.map(e => `<li><span>${icon('bell')}<b>${esc(e.equipo)}</b>${e.hash === mio ? ' <span class="sc sc-ok">Este equipo</span>' : ''}<small>${e.ultimo ? 'Último aviso el ' + esc(new Date(String(e.ultimo).replace(' ', 'T') + 'Z').toLocaleString('es-VE', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})) : 'Sin avisos todavía'}</small></span><button type="button" class="btn btn-sm" data-push-quitar="${e.id}">Quitar</button></li>`).join('')}</ul>` : '<p class="dialog-copy">Todavía no recibes avisos en ningún equipo.</p>'}
       ${nota ? `<p class="dialog-copy">${esc(nota)}</p>` : ''}
       <p class="fld-err" role="alert"></p>
-      <div class="form-ft"><button type="button" class="btn" data-close>Cerrar</button><span class="grow"></span>${eqs.length ? '<button type="button" class="btn" data-push-probar>Probar</button>' : ''}${PUSH.soporta() && PUSH.permiso() !== 'denied' && !aqui ? `<button type="button" class="btn btn-cta" data-push-activar>${icon('bell')}Activar en este equipo</button>` : ''}</div></div>`;
+      <div class="form-ft"><button type="button" class="btn" data-close>Cerrar</button><span class="grow"></span>${eqs.length ? '<button type="button" class="btn" data-push-probar>Probar notificación</button>' : ''}${PUSH.soporta() && PUSH.permiso() !== 'denied' && !aqui ? `<button type="button" class="btn btn-cta" data-push-activar>${icon('bell')}Activar en este equipo</button>` : ''}</div></div>`;
   };
   let d; try { d = await api('push'); } catch (x) { toast(x.message); return; }
   const m = openModal(pintar(d.equipos)).querySelector('[role=dialog]');
@@ -2888,7 +2888,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.49.3').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.49.4').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -3699,7 +3699,8 @@ async function vgAbrir(oportunidadId, {nueva = false, ventaId = null, desdeGanar
 function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGuardar}) {
   const op = ctx.oportunidad || {}, ct = ctx.contacto || {}, v = ctx.venta, perfil = ctx.perfil || ESPACIO?.perfil || {};
   const productos = (ctx.catalogo?.productos || []).filter(p => p.activo !== false || p.id === v?.productoId);
-  const libre = !!(v && !v.productoId); // 2.8.14: venta cargada por Excel con el producto escrito (sin catálogo)
+  const sinCatalogo = !v && !productos.length;
+  const libre = sinCatalogo || !!(v && !v.productoId);
   const sinVend = !!(v && !v.vendedorId); // 2.8.14: venta cargada por Excel con el vendedor escrito (sin usuario)
   const rubros = ctx.catalogo?.rubros || [];
   const borr = (!v && VG.borrador[op.id]) || null;
@@ -3739,10 +3740,10 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     <section class="vg-paso-c" data-paso="1" hidden>
       <div class="bx-grid">
         <fieldset class="bx"><legend>${icon('wallet')}Producto o servicio</legend>
-          ${libre ? `<label class="fld"><span class="fld-l">Producto <span class="req" aria-hidden="true">*</span></span><input name="producto" maxlength="190" value="${esc(v.producto || '')}"><small class="fld-h">Esta venta llegó por Excel con el producto escrito. Puedes dejarlo así o enlazarlo a uno del catálogo.</small><small class="vg-err" data-err="productoId"></small></label>
-          ${productos.length ? `<label class="fld"><span class="fld-l">Enlazar al catálogo (opcional)</span><select name="productoId"><option value="" selected>No enlazar · dejar «${esc(v.producto || 'el producto escrito')}»</option>${opcionesProd.replace(/ selected/g, '')}</select></label>` : ''}
-          <div class="vg-prod" data-prod-info></div>` : productos.length ? `<label class="fld"><span class="fld-l">Producto <span class="req" aria-hidden="true">*</span></span><select name="productoId" required>${opcionesProd}</select><small class="vg-err" data-err="productoId"></small></label>
-          <div class="vg-prod" data-prod-info></div>` : `<p class="empty"><b>Tu catálogo está vacío</b>Crea el producto en Productos y servicios y vuelve a abrir esta venta.${typeof esAdmin === 'function' && esAdmin() ? `<br><a class="btn btn-sm" href="${href('/productos')}">${icon('plus')}Ir a Productos</a>` : ''}</p>`}
+          ${libre ? `${fld('producto', 'Nombre del producto o servicio', v?.producto, {req: sinCatalogo || !productos.length, ph: 'Ej. Curso de inglés', ayuda: sinCatalogo ? 'No hay productos activos en el catálogo. Escribe el nombre para registrar esta venta.' : 'Puedes conservar el producto escrito o enlazarlo al catálogo.'})}
+          ${productos.length ? `<label class="fld"><span class="fld-l">Enlazar al catálogo (opcional)</span><select name="productoId"><option value="" selected>Dejar el producto escrito</option>${opcionesProd.replace(/ selected/g, '')}</select><small class="vg-err" data-err="productoId"></small></label>` : ''}
+          <div class="vg-prod" data-prod-info></div>` : `<label class="fld"><span class="fld-l">Producto <span class="req" aria-hidden="true">*</span></span><select name="productoId" required><option value="">Elige un producto…</option>${opcionesProd}</select><small class="vg-err" data-err="productoId"></small></label>
+          <div class="vg-prod" data-prod-info></div>`}
           <div class="pfl-ops pfl-1 vg-cobros" role="radiogroup" aria-label="Sistema de cobro">${cobroOp('recurrente')}${cobroOp('unico')}${cobroOp('venta')}</div>
         </fieldset>
         <fieldset class="bx"><legend>${icon('coins')}Monto y cobro</legend>
@@ -3793,7 +3794,8 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     documento: () => val('documento') && !/^[A-Za-z0-9 ./-]{3,40}$/.test(val('documento')) ? 'Usa letras, números, punto o guion. Ej.: V-12345678.' : '',
     correo: () => val('correo') && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val('correo')) ? 'Revisa el correo.' : '',
     telefono: () => val('telefono') && !/^[0-9+() .-]{7,40}$/.test(val('telefono')) ? 'Revisa el teléfono: solo números, espacios, +, guion y paréntesis.' : '',
-    productoId: () => libre ? (!prod() && val('producto').length < 2 ? 'Escribe el producto o elige uno del catálogo.' : '') : !prod() ? 'Elige un producto del catálogo.' : '',
+    producto: () => libre && !prod() && val('producto').length < 2 ? 'Escribe el nombre del producto o servicio.' : '',
+    productoId: () => !libre && !prod() ? 'Elige un producto del catálogo.' : '',
     monto: () => { const m = leerMonto(val('monto')); return !val('monto') || m === null || !(m > 0) ? 'Escribe un monto mayor que cero. Usa coma para los decimales.' : ''; },
     cuotas: () => { const c = cobro(), q = val('cuotas'); if (c === 'venta') return ''; if (c === 'unico' && q === '') return ''; return q !== '' && !(/^\d{1,3}$/.test(q) && +q >= 1 && +q <= (c === 'unico' ? 120 : 600)) ? `Debe ser un número entero entre 1 y ${c === 'unico' ? 120 : 600}.` : ''; },
     cantidad: () => { if (cobro() !== 'venta') return ''; const q = val('cantidad'); if (!/^\d{1,6}$/.test(q) || +q < 1) return 'La cantidad debe ser 1 o más.'; const p = prod(); return p && p.cobro === 'venta' && p.stock != null && +q > Number(p.stock) + (v && v.productoId === p.id ? Number(v.cantidad || 0) : 0) ? `Solo quedan ${p.stock} en existencia.` : ''; },
@@ -3802,7 +3804,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     fecha: () => !/^\d{4}-\d{2}-\d{2}$/.test(val('fecha')) ? 'Elige la fecha de la venta.' : val('fecha') > vgHoy() ? 'La fecha de la venta no puede ser futura.' : '',
   };
   for (const x of campos) if (x.requerido) REGLAS['cf__' + x.clave] = () => { const el = f.elements.namedItem('cf__' + x.clave); return el && el.type !== 'checkbox' && !String(el.value).trim() ? `Completa ${x.nombre}.` : ''; };
-  const PASO_CAMPOS = [['nombre', 'documento', 'correo', 'telefono'], ['productoId', 'monto', 'cuotas', 'cantidad', 'fechaInicio', 'diaCobro'], ['fecha', ...campos.filter(x => x.requerido).map(x => 'cf__' + x.clave)], []];
+  const PASO_CAMPOS = [['nombre', 'documento', 'correo', 'telefono'], ['producto', 'productoId', 'monto', 'cuotas', 'cantidad', 'fechaInicio', 'diaCobro'], ['fecha', ...campos.filter(x => x.requerido).map(x => 'cf__' + x.clave)], []];
   const tocados = new Set();
   const validar = (lista, mostrar = true) => { let ok = true; for (const n of lista) { const m = REGLAS[n]?.() || ''; if (m) ok = false; if (mostrar || tocados.has(n)) ponErr(n, m); } return ok; };
   const plan = () => { const m = leerMonto(val('monto')) || 0, c = cobro(); return vgPlan(c, m, c === 'venta' ? '' : val('frecuencia'), c === 'recurrente' ? (cuotasN() ?? 12) : c === 'unico' ? (cuotasN() || 1) : 1, val('fechaInicio'), val('diaCobro') ? +val('diaCobro') : null); };
@@ -3847,7 +3849,11 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
     </div>`;
   };
   const ir = n => {
-    if (n > paso && !validar(PASO_CAMPOS[paso])) { err.textContent = 'Revisa los campos marcados antes de seguir.'; return; }
+    if (n > paso && !validar(PASO_CAMPOS[paso])) {
+      err.textContent = 'Revisa los campos marcados antes de seguir.';
+      f.querySelector(`[data-paso="${paso}"] [aria-invalid="true"]`)?.focus();
+      return;
+    }
     if (n === 3) for (let i = 0; i < 3; i++) if (!validar(PASO_CAMPOS[i])) { paso = i; err.textContent = 'Falta revisar algo en este paso.'; return ir(i); }
     err.textContent = ''; paso = n;
     f.querySelectorAll('[data-paso]').forEach(x => { x.hidden = +x.dataset.paso !== n; }); cuenta(n);
@@ -3862,7 +3868,9 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, desdeGanar = false, alGua
   f.querySelector('[data-atras]').onclick = () => ir(paso - 1);
   f.querySelector('[data-usar-valor]')?.addEventListener('click', () => { f.elements.namedItem('monto').value = NF.format(valorOp); sync(); validar(['monto']); });
   f.elements.namedItem('productoId')?.addEventListener('change', () => {
-    const p = prod(); if (!p) return;
+    const p = prod();
+    if (libre && p) ponErr('producto', '');
+    if (!p) return;
     f.elements.namedItem('monto').value = NF.format(Number(p.precio) * (p.cobro === 'venta' ? (+val('cantidad') || 1) : 1));
     f.elements.namedItem('moneda').value = p.moneda || 'USD';
     f.querySelectorAll('[name=cobro]').forEach(r => { r.checked = r.value === p.cobro; });

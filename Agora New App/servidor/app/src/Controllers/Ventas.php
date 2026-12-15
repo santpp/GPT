@@ -419,14 +419,17 @@ final class Ventas {
   if($cliente['documento']!==''&&!preg_match('/^[A-Za-z0-9 .\/-]{3,40}$/D',$cliente['documento']))Http::fail('Revisa el documento del cliente.');
   if($cliente['correo']!==''&&!filter_var($cliente['correo'],FILTER_VALIDATE_EMAIL))Http::fail('Revisa el correo del cliente.');
   if($cliente['telefono']!==''&&!preg_match('/^[0-9+() .-]{7,40}$/D',$cliente['telefono']))Http::fail('Revisa el teléfono del cliente.');
-  // Producto: tiene que existir en el catálogo de ESTA subcuenta.
-  $pid=($antes&&empty($antes['productoId']))?Http::text($b,'productoId',40,false):Http::text($b,'productoId',40);$prod=null;foreach($catalogo['productos']??[] as $p)if(($p['id']??'')===$pid)$prod=$p;
-  // 2.8.14: una venta que llegó por Excel con el producto escrito (sin catálogo) se puede editar sin enlazarlo.
-  if(!$prod&&$pid===''&&$antes&&empty($antes['productoId'])){
-   $nom=trim((string)($b['producto']??$antes['producto']??''));if(mb_strlen($nom)<2)Http::fail('Escribe el producto o elige uno del catálogo.');
-   $prod=['id'=>'','nombre'=>mb_substr($nom,0,190),'codigo'=>'','rubroId'=>'','cobro'=>(string)($b['cobro']??$antes['cobro']??'unico'),'moneda'=>(string)($b['moneda']??$antes['moneda']??'USD'),'frecuencia'=>$antes['frecuencia']??'mensual'];
+  // Sin catálogo activo, una venta nueva puede guardar un producto escrito, igual que las importadas.
+  $productos=$catalogo['productos']??[];
+  $libre=$antes?empty($antes['productoId']):!array_filter($productos,static fn($p)=>($p['activo']??true)!==false);
+  $pid=Http::text($b,'productoId',40,false);
+  $prod=null;foreach($productos as $p)if($pid!==''&&($p['id']??'')===$pid)$prod=$p;
+  if($pid===''&&$libre){
+   $nom=Http::text(['producto'=>$b['producto']??$antes['producto']??''],'producto',190,false);
+   if(mb_strlen($nom)<2)Http::fail('Escribe el nombre del producto o servicio.');
+   $prod=['nombre'=>$nom,'codigo'=>'','rubroId'=>'','cobro'=>$antes['cobro']??'unico','moneda'=>$antes['moneda']??'USD','frecuencia'=>$antes['frecuencia']??'mensual'];
   }
-  if(!$prod)Http::fail('Ese producto no está en el catálogo de esta subcuenta.');
+  if(!$prod)Http::fail($pid===''?'Elige un producto del catálogo.':'Ese producto no está en el catálogo de esta subcuenta.');
   if(($prod['activo']??true)===false&&($antes['productoId']??'')!==$pid)Http::fail('Ese producto está pausado. Actívalo en Productos y servicios.');
   $rubro='';foreach($catalogo['rubros']??[] as $r)if(($r['id']??'')===($prod['rubroId']??''))$rubro=(string)$r['nombre'];
   $cobro=(string)($b['cobro']??$prod['cobro']);if(!in_array($cobro,self::COBROS,true))Http::fail('Elige el sistema de cobro.');
@@ -496,7 +499,7 @@ final class Ventas {
  }
  /** Suma $delta a la existencia del producto (negativo = descuenta). Sin control de stock no hace nada. */
  private function moverStock(array $catalogo,string $pid,int $delta,bool $soloDevolver=false):array{
-  if($delta===0)return $catalogo;
+  if($pid===''||$delta===0)return $catalogo;
   foreach($catalogo['productos'] as $i=>$p){
    if(($p['id']??'')!==$pid||($p['cobro']??'')!=='venta'||!array_key_exists('stock',$p)||$p['stock']===null)continue;
    $nuevo=(int)$p['stock']+$delta;

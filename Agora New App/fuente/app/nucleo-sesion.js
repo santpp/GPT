@@ -356,8 +356,8 @@ async function pushCampana(panel) {
   const pintar = mensaje => {
     const guia = pushGuia();
     activar.hidden = !!equipo || !!guia;
-    probar.hidden = !equipo;
-    estado.textContent = mensaje || guia || (equipo ? 'Avisos activos en este equipo.' : 'Activa los avisos para recibirlos en este equipo.');
+    probar.disabled = !equipo;
+    estado.textContent = mensaje || guia || (equipo ? 'Avisos activos en este equipo.' : 'Activa los avisos para enviar una notificación de prueba.');
   };
   panel.querySelector('[data-ntf-ajustes]').onclick = () => { closePop(); pushVentana(); };
   activar.onclick = async () => {
@@ -377,7 +377,7 @@ async function pushCampana(panel) {
       const r = await api('push/probar', {method: 'POST', body: {equipoId: equipo.id}});
       pintar(r.enviados ? 'Aviso de prueba enviado.' : (r.fallos[0] || 'No se pudo enviar el aviso de prueba.'));
     } catch (e) { pintar(e.message); }
-    finally { busy(probar, false); }
+    finally { busy(probar, false); probar.disabled = !equipo; }
   };
   try { equipo = await pushEquipo(); pintar(); }
   catch { pintar('No se pudo comprobar el estado de los avisos.'); }
@@ -391,7 +391,7 @@ async function pushVentana() {
       ${eqs.length ? `<ul class="bio-lista">${eqs.map(e => `<li><span>${icon('bell')}<b>${esc(e.equipo)}</b>${e.hash === mio ? ' <span class="sc sc-ok">Este equipo</span>' : ''}<small>${e.ultimo ? 'Último aviso el ' + esc(new Date(String(e.ultimo).replace(' ', 'T') + 'Z').toLocaleString('es-VE', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})) : 'Sin avisos todavía'}</small></span><button type="button" class="btn btn-sm" data-push-quitar="${e.id}">Quitar</button></li>`).join('')}</ul>` : '<p class="dialog-copy">Todavía no recibes avisos en ningún equipo.</p>'}
       ${nota ? `<p class="dialog-copy">${esc(nota)}</p>` : ''}
       <p class="fld-err" role="alert"></p>
-      <div class="form-ft"><button type="button" class="btn" data-close>Cerrar</button><span class="grow"></span>${eqs.length ? '<button type="button" class="btn" data-push-probar>Probar</button>' : ''}${PUSH.soporta() && PUSH.permiso() !== 'denied' && !aqui ? `<button type="button" class="btn btn-cta" data-push-activar>${icon('bell')}Activar en este equipo</button>` : ''}</div></div>`;
+      <div class="form-ft"><button type="button" class="btn" data-close>Cerrar</button><span class="grow"></span>${eqs.length ? '<button type="button" class="btn" data-push-probar>Probar notificación</button>' : ''}${PUSH.soporta() && PUSH.permiso() !== 'denied' && !aqui ? `<button type="button" class="btn btn-cta" data-push-activar>${icon('bell')}Activar en este equipo</button>` : ''}</div></div>`;
   };
   let d; try { d = await api('push'); } catch (x) { toast(x.message); return; }
   const m = openModal(pintar(d.equipos)).querySelector('[role=dialog]');

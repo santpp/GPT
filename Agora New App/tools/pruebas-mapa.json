@@ -21,7 +21,7 @@
     "fuente/app/nucleo-resumen.js": {"grupo": "nucleo", "claves": ["'/centro", "'/inicio"]},
     "fuente/app/nucleo-comercial.js": {"grupo": "nucleo", "claves": ["/comercial"]},
     "fuente/app/nucleo-puente.js": {"grupo": "nucleo", "claves": ["/bandeja", "workspace/inbox", "consumos"]},
-    "fuente/app/nucleo-venta-ganada.js": {"claves": ["ganada", "agoraGanar", "workspace/won"]},
+    "fuente/app/nucleo-venta-ganada.js": {"pruebas": ["venta-sin-catalogo.py"], "claves": ["ganada", "agoraGanar", "workspace/won"]},
     "fuente/app/nucleo-tablas.js": {"grupo": "nucleo", "claves": ["xpTabla", "TablaEd", "Columnas"]},
     "fuente/app/arranque.js": {"grupo": "nucleo"},
     "public_html/assets/agora-modulos.js": {"claves": ["/bandeja", "/contactos", "/oportunidades", "/tareas", "workspace/inbox", "contact-record"]},

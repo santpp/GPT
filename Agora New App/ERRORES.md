@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.49.4 · Producto y cobro.** El formulario ofrece un campo de producto cuando el catálogo no tiene opciones y enfoca el primer dato que falta.
+
 - **2.49.3 · Panel de avisos móvil.** El panel usa el ancho disponible y la lista se desplaza sin mover el título ni los ajustes.
 
 - **2.49.2 · Prueba de notificaciones.** El aviso de prueba aparece también con Ágora al frente. La prueba de la campana llega solo a este equipo.

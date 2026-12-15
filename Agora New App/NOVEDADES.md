@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.49.4.** Registro de ventas con el nombre escrito cuando el catálogo está vacío o solo tiene productos pausados. La campana muestra «Probar notificación».
+
 - **2.49.3 · Notificaciones.** Panel adaptado a móvil y escritorio. Cuando hay avisos pendientes, aparece «Notificación nueva» junto a la campana.
 
 - **2.49.2 · Avisos desde Notificaciones.** Activa y prueba las notificaciones de este equipo desde la campana. Ágora invita a activarlas al abrir la app si faltan.

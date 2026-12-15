@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.49.4.** El catálogo sin productos activos usa el mismo formato de venta que las importadas con producto escrito. El monto y la fecha se conservan en su plan de cobros.
+
 **2.49.3.** El indicador del encabezado se actualiza con el contador de avisos sin leer. El panel mantiene las acciones de lectura, activación y prueba.
 
 **2.49.2.** La campana consulta la suscripción del navegador y localiza su equipo entre los registrados. La prueba a un equipo valida que pertenezca a la persona. El aviso de prueba se muestra sin tocar el contador.

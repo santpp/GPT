@@ -650,7 +650,7 @@ function notifPop() {
   ${equipo ? `<footer class="ntf-equipo"><div class="ntf-equipo-info"><span class="ntf-equipo-ic" aria-hidden="true">${icon('bell')}</span><div><b>Avisos en este equipo</b><p class="ntf-equipo-estado" data-ntf-estado role="status">Comprobando avisos…</p></div></div>
     <div class="ntf-equipo-acciones">
       <button type="button" class="btn btn-sm btn-tint" data-ntf-push hidden>Activar avisos</button>
-      <button type="button" class="btn btn-sm btn-tint" data-ntf-probar hidden>Probar aviso</button>
+      <button type="button" class="btn btn-sm btn-tint" data-ntf-probar disabled>Probar notificación</button>
       <button type="button" class="btn btn-sm" data-ntf-ajustes>Ajustes</button>
     </div></footer>` : ''}`, 'ntf', {align: cabeceraMovil.matches ? 'left' : 'right'});
   if (!el) return;

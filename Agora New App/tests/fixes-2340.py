@@ -155,7 +155,7 @@ with sync_playwright() as pw:
             ok(not pg.locator('[data-ntf-push]').is_visible(),f'{w}px: la campana ofrece probar el equipo activo')
             fake('/__pushes');pg.click('[data-ntf-probar]')
             pg.get_by_role('status').filter(has_text='Aviso de prueba enviado.').wait_for()
-            ok(len(recibidos(eq))==1,f'{w}px: «Probar aviso» funciona desde la campana')
+            ok(len(recibidos(eq))==1,f'{w}px: «Probar notificación» funciona desde la campana')
             pg.keyboard.press('Escape')
             ok(pg.evaluate('document.documentElement.scrollWidth')<=w and not pg.errs,f'{w}px: sin desborde ni errores {pg.errs[:2]}')
             abrir_cuenta(pg);pg.wait_for_selector('[data-logout]');pg.click('[data-logout]');pg.wait_for_timeout(2500)
@@ -169,7 +169,7 @@ with sync_playwright() as pw:
         pg.reload();pg.get_by_role('button',name='Ahora no',exact=True).click(timeout=25000)
         ok(True,'si aún faltan los avisos, se vuelve a ofrecer activarlos al abrir Ágora')
         pg.click('#b-notif');pg.wait_for_selector('[data-ntf-push]',timeout=5000);pg.screenshot(path=os.environ.get('SHOT','/tmp')+'/push-campana.png')
-        pg.click('[data-ntf-push]');pg.wait_for_selector('[data-ntf-probar]',timeout=8000)
+        pg.click('[data-ntf-push]');pg.wait_for_selector('[data-ntf-probar]:enabled',timeout=8000)
         ok(True,'«Activar en este equipo» funciona directamente desde la campana')
         ctx.close()
     finally:
