@@ -162,19 +162,19 @@ window.AgoraHost = {
   /* 2.45.0 · Lo que necesita el menú Inicio (menu-inicio.js, adoptado del colega): dónde estás, qué puedes abrir y lo reciente.
      Usa los nombres propios de Personalizar (MODS ya los trae) y solo los módulos encendidos en la subcuenta. */
   menuDatos: () => {
-    const agencia = esSuperAdmin() && AGENCY_CONTEXT;
-    const agView = ['agencia','agencyControl','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R?.view);
+    const agView = ['agencia','agencyControl','agencyFunctions','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R?.view);
+    const agencia = esSuperAdmin() && (AGENCY_CONTEXT || agView);
     const persona = {nombre: ME?.nombre || AGORA_ME?.user?.name || 'Mi cuenta', rol: esSuperAdmin() ? (esMaster() ? 'Master · Dueño' : 'Superadmin de Agencia') : (ROLES_SISTEMA?.[ME?.rol]?.l || ROLES[ME?.rol]?.l || 'Tu cuenta'), avatar: personalAvatar(), perfil: '/perfil'};
     const actual = path();
     // Comunicación interna: la pestaña existe y dice «Próximamente» (pedido del usuario, 2.45.0).
     const interno = {id: 'interno', name: 'Comunicación interna', icon: 'msj', c: 'var(--mod-azul)', items: [], proximamente: true};
-    if (agencia || agView) {
+    if (agencia) {
       const it = (id, name, p, ico, desc) => ({id, name, path: p, icon: ico, desc, allowed: true, on: actual === p});
       const subs = (AGENCY_ACCOUNTS || []).map(a => ({id: 'sub:' + a.id, name: a.nombre || a.name || 'Subcuenta', desc: [a.rubro, a.estado || a.status].filter(Boolean).join(' · '), icon: 'users', abrirSub: String(a.id), allowed: true}));
       const rec = (store.get('agency-recent:' + String(ME?.id || ''), []) || []).map(id => subs.find(x => x.abrirSub === String(id))).filter(Boolean);
       return {contexto: 'agencia', persona, inicio: '/agencia', recientes: rec,
         categorias: [
-          {id: 'agencia', name: 'Agencia', icon: 'users', c: 'var(--brand)', items: [it('agencia', 'Subcuentas', '/agencia', 'users', 'Todas las empresas de la agencia')]},
+          {id: 'agencia', name: 'Agencia', icon: 'users', c: 'var(--brand)', items: [it('agencia', 'Subcuentas', '/agencia', 'users', 'Todas las empresas de la agencia'), it('funciones-agencia', 'Funciones de Agencia', '/agencia/funciones', 'briefcase', 'Conexión, correo y herramientas de administración')]},
           {id: 'mando', name: AG_GOB_NOMBRE, icon: 'pie', c: 'var(--mod-vino)', items: [
             it('control', 'Resumen', '/agencia/control', 'pie', 'Cómo va la agencia'), it('usuarios', 'Gestión de usuarios', '/agencia/usuarios', 'team', 'Quién administra la agencia'),
             it('actividad', 'Registro de actividad', '/agencia/actividad', 'shield', 'Todo lo que se ha hecho'), it('accesos', 'Accesos con código', '/agencia/accesos', 'lock', 'Códigos pedidos y usados'),

@@ -3215,16 +3215,9 @@ main#app .home-cm-v .home-hoy { display: flex; align-items: center; flex-wrap: w
 }
 
 
-/* Funciones de Agencia en un submenú, con filas y controles táctiles. */
-.agency-mobile-tools {
-  margin-top: 20px;
-  max-width: 720px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
-  scroll-margin-top: calc(var(--top-h) + var(--safe-t) + 10px);
-}
-.agency-mobile-tools > summary, .agency-mobile-links > a {
+/* Acceso desde Subcuentas y secciones del submódulo Funciones de Agencia. */
+.agency-functions-entry, .agency-functions-page { max-width: 720px; }
+.agency-functions-entry, .agency-mobile-links > a {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -3234,26 +3227,30 @@ main#app .home-cm-v .home-hoy { display: flex; align-items: center; flex-wrap: w
   color: var(--ink);
   text-decoration: none;
 }
-.agency-mobile-tools > summary { cursor: pointer; list-style: none; font-weight: 700; border-radius: 16px; }
-.agency-mobile-tools > summary::-webkit-details-marker { display: none; }
-.agency-mobile-tools > summary > .ic { color: var(--muted); transition: transform var(--dur-1) var(--ease-out); }
-.agency-mobile-tools[open] > summary > .ic { transform: rotate(90deg); }
-.agency-mobile-tools[open] .agency-mobile-toolset { animation: fadeIn var(--dur-1) ease both; }
-.agency-mobile-toolset .agency-conn {
+.agency-functions-entry, .agency-functions-list {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.agency-functions-entry { margin-top: 20px; font-weight: 700; }
+.agency-functions-entry:hover, .agency-mobile-links > a:hover { background: var(--fill-3); }
+.agency-functions-page > .back { margin: 0 0 16px; }
+.agency-functions-group + .agency-functions-group { margin-top: 16px; }
+.agency-functions-group > h2 { margin: 0 0 8px; font: 650 15px/1.3 var(--font-text); }
+.agency-functions-list { overflow: hidden; }
+.agency-functions-list .agency-conn {
   flex-wrap: wrap;
   gap: 8px;
   padding: 9px 12px;
   margin: 0;
   border: 0;
-  border-top: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
 }
-.agency-mobile-toolset .agency-conn[hidden] { display: none; }
-.agency-mobile-toolset .agency-conn-ic { width: 28px; height: 28px; }
-.agency-mobile-toolset .agency-conn-tx { min-width: min(185px, calc(100% - 40px)); overflow-wrap: anywhere; }
-.agency-mobile-toolset .agency-conn-acts .btn { flex: initial; min-height: 44px; }
-.agency-mobile-links > a { border-top: 1px solid var(--line); font: 650 14px/1.3 var(--font-text); }
-.agency-mobile-links > a > .ic { width: 16px; height: 16px; color: var(--muted); }
-.agency-mobile-links > a:last-child { border-radius: 0 0 16px 16px; }
-.agency-mobile-tools > summary:hover, .agency-mobile-links > a:hover { background: var(--fill-3); }
+.agency-functions-list .agency-conn + .agency-conn, .agency-mobile-links > a + a { border-top: 1px solid var(--line); }
+.agency-functions-list .agency-conn[hidden] { display: none; }
+.agency-functions-list .agency-conn-ic { width: 28px; height: 28px; }
+.agency-functions-list .agency-conn-tx { min-width: min(185px, calc(100% - 40px)); overflow-wrap: anywhere; }
+.agency-functions-list .agency-conn-acts .btn { flex: initial; min-height: 44px; }
+.agency-mobile-links > a { font: 650 14px/1.3 var(--font-text); }
+:is(.agency-functions-entry, .agency-mobile-links > a) > .ic { width: 16px; height: 16px; color: var(--muted); }

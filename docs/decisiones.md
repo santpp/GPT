@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.48.3 · Funciones de Agencia (usuario).** Funciones de Agencia se abre como submódulo desde la Vista de Agencia. La pantalla agrupa Conexiones y Herramientas, y permite volver a Subcuentas.
+
 - **2.48.2 · Tú y funciones de Agencia (usuario).** Unificar el menú de la derecha en Tú, por secciones. Poner las funciones de Agencia en un submenú compacto y conservar los permisos de sus herramientas.
 
 - **2.48.1 · Cabecera móvil y menú (usuario).** Quitar la marca de la cabecera móvil y colocar la campana a la izquierda. Los títulos sin leer se deslizan junto a ella. Más deja visible la barra, conserva el menú y espera a que se toque Buscar para mostrar el teclado. Inicio usa el SVG de casa.

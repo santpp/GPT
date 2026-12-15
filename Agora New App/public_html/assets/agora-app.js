@@ -237,6 +237,7 @@ function route() {
   const p = path();
   if (p === '/entrar') return {view: 'entrar'};
   if (p === '/agencia/control') return {view:'agencyControl'};
+  if (p === '/agencia/funciones') return {view: 'agencyFunctions'};
   if (/^\/agencia\/subcuenta\/\d+$/.test(p)) return {view:'agencyAccount', id: p.split('/').pop()};
   if (p === '/agencia/usuarios') return {view:'agencyTeam'};
   if (p === '/agencia/actividad') return {view:'agencyActivity'};
@@ -317,9 +318,13 @@ function render(focus) {
   const root = document.documentElement;
   if (!ME || !AGORA_ME) { root.classList.add('is-auth'); return V.entrar.render(); }
   if (R.view === 'entrar') { go(homePath(), {replace: true}); return; }
-  if (esSuperAdmin() && AGENCY_CONTEXT && !['agencia','perfil','agencyControl','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R.view)) { toast('Selecciona una subcuenta para abrir sus módulos.'); go('/agencia', {replace:true}); return; }
+  const query = HASH ? location.hash.split('?')[1] : location.search;
+  if (R.view === 'agencia' && esSuperAdmin() && new URLSearchParams(query || '').get('funciones') === '1') {
+    go('/agencia/funciones', {replace: true}); return;
+  }
+  if (esSuperAdmin() && AGENCY_CONTEXT && !['agencia','perfil','agencyControl','agencyFunctions','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R.view)) { toast('Selecciona una subcuenta para abrir sus módulos.'); go('/agencia', {replace:true}); return; }
   if (R.view === 'agencia' && !esSuperAdmin()) { go(homePath(), {replace:true}); return; }
-  if (R.view === 'agencia' && esSuperAdmin() && !AGENCY_CONTEXT) { resetAccountData(); AGENCY_CONTEXT = true; }
+  if (['agencia', 'agencyFunctions'].includes(R.view) && esSuperAdmin() && !AGENCY_CONTEXT) { resetAccountData(); AGENCY_CONTEXT = true; }
   root.classList.remove('is-auth'); $('#lg')?.remove();
   // Un enlace a una conversación concreta: la bandeja la abre al cargar.
   if (R.conversation && ws) {
@@ -333,7 +338,7 @@ function render(focus) {
     R = {view: MODS.contactos.view, mod: 'contactos'};
   }
   if (R.unknown) { toast('Esa dirección no existe. Te llevamos al inicio.'); go(homePath(), {replace:true}); return; }
-  if (['agencyControl','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R.view) && !esSuperAdmin()) { topbar();paint(agencyRouteDenied());return; }
+  if (['agencyControl','agencyFunctions','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R.view) && !esSuperAdmin()) { topbar();paint(agencyRouteDenied());return; }
   topbar();
   const gen = ++GEN;
   const v = V[R.view];
@@ -347,7 +352,7 @@ function render(focus) {
       .catch(err => { if (gen === GEN && !err.staleContext) { paint(failed(err.message || 'No se pudo cargar el módulo.')); } });
   }
   if (R.mod) anotarHistorial();
-  document.title = `${R.view === 'nuevo' ? 'Nuevo convenio' : MODS[R.mod]?.name || (R.view === 'perfil' ? 'Tú' : 'Inicio')} · Ágora Digital App`;
+  document.title = `${R.view === 'nuevo' ? 'Nuevo convenio' : MODS[R.mod]?.name || ({perfil: 'Tú', agencyFunctions: 'Funciones de Agencia'}[R.view] || 'Inicio')} · Ágora Digital App`;
   if (focus) $('#app').focus({preventScroll: true});
   if (focus) scrollTo({top: 0});
 }
@@ -369,7 +374,7 @@ function paint(html, enter) {
     : R.view === 'agencyControl' ? ['/agencia', 'Agencia']
     : R.view.startsWith('agency') ? ['/agencia/control', AG_GOB_NOMBRE]
     : group && group !== 'general' ? ['/modulos/' + GRUPOS[group].slug, GRUPOS[group].name] : null;
-  const mobileBack = mobileParent && !['nuevo', 'detalle', 'agencyAccount'].includes(R.view) && !html.includes('data-placeholder')
+  const mobileBack = mobileParent && !['nuevo', 'detalle', 'agencyAccount', 'agencyFunctions'].includes(R.view) && !html.includes('data-placeholder')
     ? `<nav class="erp-mobile-back" aria-label="Volver"><a href="${href(mobileParent[0])}" aria-label="Volver a ${esc(mobileParent[1])}">${icon('chevL')}Volver</a><span>${esc(mobileParent[1])}</span></nav>` : '';
   app.innerHTML = `${mobileBack}${per}<div class="${enter ? 'view-enter' : ''}">${html}</div>`;
   placeThumbs(document);
@@ -534,7 +539,7 @@ function cuentaOpcionesHtml(agencia) {
       ${fila('data-buscar', 'search', 'Buscar o ir a…', '', `${MODK} F`)}
       ${enlace(homePath(), 'home', 'Ir al inicio')}
       ${esSuperAdmin() && !AGENCY_CONTEXT ? fila('data-agency-back', 'briefcase', 'Volver a Agencia') : ''}
-      ${agencia ? enlace('/agencia?funciones=1', 'briefcase', 'Funciones de Agencia') : ''}
+      ${agencia ? enlace('/agencia/funciones', 'briefcase', 'Funciones de Agencia') : ''}
       ${!agencia && moduleAllowed('contactos') ? enlace(MODS.contactos.path, 'users', 'Contactos') : ''}
       ${!agencia && moduleAllowed('conexiones') ? enlace(MODS.conexiones.path, 'gear', 'Ajustes') : ''}`)}
     ${grupo('Soporte', `
@@ -631,7 +636,7 @@ function crumb() {
   /* En las pantallas de inicio (Inicio de la subcuenta y Subcuentas de la agencia) no se repite «/ Inicio»: ya lo dice el botón. */
   if (R.mod === 'centro' || R.view === 'agencia') return '';
   const m = R.grupo && GRUPOS[R.grupo] ? {...GRUPOS[R.grupo], n: null} : MODS[R.mod];
-  const agNombres = {perfil: 'Tú', agencyAccount: 'Subcuenta', agencyControl: AG_GOB_NOMBRE, agencia: 'Subcuentas', agencyTeam: 'Gestión de usuarios', agencyActivity: 'Registro de actividad',
+  const agNombres = {perfil: 'Tú', agencyAccount: 'Subcuenta', agencyControl: AG_GOB_NOMBRE, agencyFunctions: 'Funciones de Agencia', agencia: 'Subcuentas', agencyTeam: 'Gestión de usuarios', agencyActivity: 'Registro de actividad',
     agencyConsumos: 'Consumos', agencyConsolidado: 'Consolidado', agencyAccesos: 'Accesos con código', agencyErrores: 'Errores y reportes', agencyTexts: 'Textos del panel', agencyStudio: 'Estudio IA'};
   if (!m) { const t = agNombres[R.view]; if (!t) return ''; const sup = R.view !== 'agencia' && R.view !== 'perfil' ? `<a class="crumb crumb-g" href="${href('/agencia')}">Agencia</a><span class="crumb-sep" aria-hidden="true">/</span>` : '';
     return `${sup}<span class="crumb crumb-here" aria-current="location"><span>${esc(t)}</span></span>`; }
@@ -723,7 +728,7 @@ function topbar() {
   /* 2.48.0 · Orden del usuario en la subcuenta: Conversaciones y Ventas a la izquierda, Inicio en el centro, Tú y Más a la derecha.
      Si falta un módulo por permisos, su hueco queda vacío para que Inicio siga en el centro. */
   const tabs = agency ? [
-    `<a href="${href('/agencia')}"${['agencia', 'agencyAccount'].includes(R.view) ? ' aria-current="page"' : ''}>${icon('users')}<span class="tab-label">Subcuentas</span></a>`,
+    `<a href="${href('/agencia')}"${['agencia', 'agencyAccount', 'agencyFunctions'].includes(R.view) ? ' aria-current="page"' : ''}>${icon('users')}<span class="tab-label">Subcuentas</span></a>`,
     `<a href="${href('/agencia/actividad')}"${R.view === 'agencyActivity' ? ' aria-current="page"' : ''}>${icon('shield')}<span class="tab-label">Actividad</span></a>`,
     more, tu,
   ] : [...['bandeja', 'ventas'].map(k => MODS[k] && moduleAllowed(k) ? modTab(k) : '<span class="tab-hueco" aria-hidden="true"></span>'),
@@ -820,7 +825,7 @@ const AGENCY_LINKS = [
   ['consumos', 'agencyConsumos', 'wallet', 'oro', 'Consumos'],
   ['consolidado', 'agencyConsolidado', 'stocks', 'azul', 'Consolidado'],
 ];
-function agencyMobileLinksHtml() {
+function agenciaHerramientasHtml() {
   return AGENCY_LINKS.map(([route, view, ic, color, label]) => `<a href="${href('/agencia/' + route)}" ${R.view === view ? 'aria-current="page"' : ''}><span class="mdm-ic" style="--c:var(--mod-${color})">${icon(ic)}</span><span>${label}</span>${icon('chevR')}</a>`).join('');
 }
 function launcherFrame(mode, content) {
@@ -2792,7 +2797,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.48.2').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.48.3').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -4100,19 +4105,19 @@ window.AgoraHost = {
   /* 2.45.0 · Lo que necesita el menú Inicio (menu-inicio.js, adoptado del colega): dónde estás, qué puedes abrir y lo reciente.
      Usa los nombres propios de Personalizar (MODS ya los trae) y solo los módulos encendidos en la subcuenta. */
   menuDatos: () => {
-    const agencia = esSuperAdmin() && AGENCY_CONTEXT;
-    const agView = ['agencia','agencyControl','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R?.view);
+    const agView = ['agencia','agencyControl','agencyFunctions','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R?.view);
+    const agencia = esSuperAdmin() && (AGENCY_CONTEXT || agView);
     const persona = {nombre: ME?.nombre || AGORA_ME?.user?.name || 'Mi cuenta', rol: esSuperAdmin() ? (esMaster() ? 'Master · Dueño' : 'Superadmin de Agencia') : (ROLES_SISTEMA?.[ME?.rol]?.l || ROLES[ME?.rol]?.l || 'Tu cuenta'), avatar: personalAvatar(), perfil: '/perfil'};
     const actual = path();
     // Comunicación interna: la pestaña existe y dice «Próximamente» (pedido del usuario, 2.45.0).
     const interno = {id: 'interno', name: 'Comunicación interna', icon: 'msj', c: 'var(--mod-azul)', items: [], proximamente: true};
-    if (agencia || agView) {
+    if (agencia) {
       const it = (id, name, p, ico, desc) => ({id, name, path: p, icon: ico, desc, allowed: true, on: actual === p});
       const subs = (AGENCY_ACCOUNTS || []).map(a => ({id: 'sub:' + a.id, name: a.nombre || a.name || 'Subcuenta', desc: [a.rubro, a.estado || a.status].filter(Boolean).join(' · '), icon: 'users', abrirSub: String(a.id), allowed: true}));
       const rec = (store.get('agency-recent:' + String(ME?.id || ''), []) || []).map(id => subs.find(x => x.abrirSub === String(id))).filter(Boolean);
       return {contexto: 'agencia', persona, inicio: '/agencia', recientes: rec,
         categorias: [
-          {id: 'agencia', name: 'Agencia', icon: 'users', c: 'var(--brand)', items: [it('agencia', 'Subcuentas', '/agencia', 'users', 'Todas las empresas de la agencia')]},
+          {id: 'agencia', name: 'Agencia', icon: 'users', c: 'var(--brand)', items: [it('agencia', 'Subcuentas', '/agencia', 'users', 'Todas las empresas de la agencia'), it('funciones-agencia', 'Funciones de Agencia', '/agencia/funciones', 'briefcase', 'Conexión, correo y herramientas de administración')]},
           {id: 'mando', name: AG_GOB_NOMBRE, icon: 'pie', c: 'var(--mod-vino)', items: [
             it('control', 'Resumen', '/agencia/control', 'pie', 'Cómo va la agencia'), it('usuarios', 'Gestión de usuarios', '/agencia/usuarios', 'team', 'Quién administra la agencia'),
             it('actividad', 'Registro de actividad', '/agencia/actividad', 'shield', 'Todo lo que se ha hecho'), it('accesos', 'Accesos con código', '/agencia/accesos', 'lock', 'Códigos pedidos y usados'),
@@ -11668,10 +11673,6 @@ function agenciaConexionesMounted(root) {
   agenciaConexionPintar(root.querySelector('#agency-conn'));
   agenciaCorreoPintar(root.querySelector('#agency-correo'));
 }
-function agenciaFuncionesPedidas() {
-  const query = HASH ? location.hash.split('?')[1] : location.search;
-  return new URLSearchParams(query || '').get('funciones') === '1';
-}
 V.agencia = {
   need: () => Promise.all([cargarAgencia(), cargarActividadAgencia()]),
   render() {
@@ -11719,13 +11720,9 @@ V.agencia = {
         <div class="agency-carousel-pager" data-agency-pager><button class="btn" type="button" data-agency-prev aria-label="Subcuenta anterior" aria-controls="agency-cards-grid">${icon('chevL')}</button><span data-agency-position role="status"></span><button class="btn" type="button" data-agency-next aria-label="Subcuenta siguiente" aria-controls="agency-cards-grid">${icon('chevR')}</button></div>
         <button class="btn" type="button" data-agency-mode aria-controls="agency-cards-grid">Ver lista</button>
       </div>` : ''}</section>
-      <details class="agency-mobile-tools"${agenciaFuncionesPedidas() ? ' open' : ''}>
-        <summary><span class="mdm-ic" style="--c:var(--mod-vino)">${icon('briefcase')}</span><span>Funciones de Agencia</span>${icon('chevR')}</summary>
-        <div class="agency-mobile-toolset">
-          ${agenciaConexionesHtml()}
-          <nav class="agency-mobile-links" aria-label="Herramientas de Agencia">${agencyMobileLinksHtml()}</nav>
-        </div>
-      </details>${accounts?.length ? agenciaPanelFiltrosHtml(accounts) : ''}</div>`);
+      <a class="agency-functions-entry" href="${href('/agencia/funciones')}">
+        <span class="mdm-ic" style="--c:var(--mod-vino)">${icon('briefcase')}</span><span>Funciones de Agencia</span>${icon('chevR')}
+      </a>${accounts?.length ? agenciaPanelFiltrosHtml(accounts) : ''}</div>`);
   },
   mounted(root) {
     root.querySelector('#agency-start-tour')?.addEventListener('click', () => agenciaIniciarTour(1));
@@ -11736,29 +11733,31 @@ V.agencia = {
       const a = AGENCY_ACCOUNTS?.find(x => String(x.id) === String(el.dataset.agencyManage));
       if (a) agenciaDetalle(a);
     });
-    const tools = root.querySelector('.agency-mobile-tools');
-    if (!tools) return;
     if (AGENCY_ACCOUNTS?.length) agenciaFiltrosMounted(root, AGENCY_ACCOUNTS, agenciaCarruselMounted(root));
-    const montarHerramientas = () => {
-      if (!tools.open) return;
-      tools.removeEventListener('toggle', montarHerramientas);
-      agenciaConexionesMounted(tools);
-    };
-    if (AGENCY_ACCOUNTS) {
-      tools.addEventListener('toggle', montarHerramientas);
-      montarHerramientas();
-    }
-    if (tools.open && AGENCY_ACCOUNTS) requestAnimationFrame(() => {
-      if (!tools.isConnected) return;
-      tools.querySelector('summary')?.focus({preventScroll: true});
-      tools.scrollIntoView({block: 'start'});
-    });
     if (!store.get('admin_tour_seen') && (esMaster() || esSuperAdmin() || esAdmin())) {
       setTimeout(() => {
         if (R.view === 'agencia' && root.isConnected && !store.get('admin_tour_seen') && !modal) agenciaIniciarTour(1);
       }, 500);
     }
   },
+};
+V.agencyFunctions = {
+  render() {
+    if (!esSuperAdmin()) return agencyRouteDenied();
+    return launcherFrame('agencia', `<div class="agency-functions-page">
+      <a class="back" href="${href('/agencia')}">${icon('chevL')}Volver a Agencia</a>
+      ${head('Agencia', 'Funciones de Agencia')}
+      <section class="agency-functions-group" aria-labelledby="agency-functions-connections">
+        <h2 id="agency-functions-connections">Conexiones</h2>
+        <div class="agency-functions-list">${agenciaConexionesHtml()}</div>
+      </section>
+      <section class="agency-functions-group" aria-labelledby="agency-functions-tools">
+        <h2 id="agency-functions-tools">Herramientas</h2>
+        <nav class="agency-functions-list agency-mobile-links" aria-labelledby="agency-functions-tools">${agenciaHerramientasHtml()}</nav>
+      </section>
+    </div>`);
+  },
+  mounted: agenciaConexionesMounted,
 };
 /* Centro de mando (antes "Gobierno de agencia", 2.1.7): resumen, subcuentas recientes, seguridad y herramientas del equipo.
    Las tarjetas del resumen llevan al Inicio de agencia con el filtro ya aplicado. */

@@ -237,6 +237,7 @@ function route() {
   const p = path();
   if (p === '/entrar') return {view: 'entrar'};
   if (p === '/agencia/control') return {view:'agencyControl'};
+  if (p === '/agencia/funciones') return {view: 'agencyFunctions'};
   if (/^\/agencia\/subcuenta\/\d+$/.test(p)) return {view:'agencyAccount', id: p.split('/').pop()};
   if (p === '/agencia/usuarios') return {view:'agencyTeam'};
   if (p === '/agencia/actividad') return {view:'agencyActivity'};
@@ -317,9 +318,13 @@ function render(focus) {
   const root = document.documentElement;
   if (!ME || !AGORA_ME) { root.classList.add('is-auth'); return V.entrar.render(); }
   if (R.view === 'entrar') { go(homePath(), {replace: true}); return; }
-  if (esSuperAdmin() && AGENCY_CONTEXT && !['agencia','perfil','agencyControl','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R.view)) { toast('Selecciona una subcuenta para abrir sus módulos.'); go('/agencia', {replace:true}); return; }
+  const query = HASH ? location.hash.split('?')[1] : location.search;
+  if (R.view === 'agencia' && esSuperAdmin() && new URLSearchParams(query || '').get('funciones') === '1') {
+    go('/agencia/funciones', {replace: true}); return;
+  }
+  if (esSuperAdmin() && AGENCY_CONTEXT && !['agencia','perfil','agencyControl','agencyFunctions','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R.view)) { toast('Selecciona una subcuenta para abrir sus módulos.'); go('/agencia', {replace:true}); return; }
   if (R.view === 'agencia' && !esSuperAdmin()) { go(homePath(), {replace:true}); return; }
-  if (R.view === 'agencia' && esSuperAdmin() && !AGENCY_CONTEXT) { resetAccountData(); AGENCY_CONTEXT = true; }
+  if (['agencia', 'agencyFunctions'].includes(R.view) && esSuperAdmin() && !AGENCY_CONTEXT) { resetAccountData(); AGENCY_CONTEXT = true; }
   root.classList.remove('is-auth'); $('#lg')?.remove();
   // Un enlace a una conversación concreta: la bandeja la abre al cargar.
   if (R.conversation && ws) {
@@ -333,7 +338,7 @@ function render(focus) {
     R = {view: MODS.contactos.view, mod: 'contactos'};
   }
   if (R.unknown) { toast('Esa dirección no existe. Te llevamos al inicio.'); go(homePath(), {replace:true}); return; }
-  if (['agencyControl','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R.view) && !esSuperAdmin()) { topbar();paint(agencyRouteDenied());return; }
+  if (['agencyControl','agencyFunctions','agencyAccount','agencyTeam','agencyTexts','agencyStudio','agencyActivity','agencyConsumos','agencyConsolidado','agencyAccesos','agencyErrores'].includes(R.view) && !esSuperAdmin()) { topbar();paint(agencyRouteDenied());return; }
   topbar();
   const gen = ++GEN;
   const v = V[R.view];
@@ -347,7 +352,7 @@ function render(focus) {
       .catch(err => { if (gen === GEN && !err.staleContext) { paint(failed(err.message || 'No se pudo cargar el módulo.')); } });
   }
   if (R.mod) anotarHistorial();
-  document.title = `${R.view === 'nuevo' ? 'Nuevo convenio' : MODS[R.mod]?.name || (R.view === 'perfil' ? 'Tú' : 'Inicio')} · Ágora Digital App`;
+  document.title = `${R.view === 'nuevo' ? 'Nuevo convenio' : MODS[R.mod]?.name || ({perfil: 'Tú', agencyFunctions: 'Funciones de Agencia'}[R.view] || 'Inicio')} · Ágora Digital App`;
   if (focus) $('#app').focus({preventScroll: true});
   if (focus) scrollTo({top: 0});
 }
@@ -369,7 +374,7 @@ function paint(html, enter) {
     : R.view === 'agencyControl' ? ['/agencia', 'Agencia']
     : R.view.startsWith('agency') ? ['/agencia/control', AG_GOB_NOMBRE]
     : group && group !== 'general' ? ['/modulos/' + GRUPOS[group].slug, GRUPOS[group].name] : null;
-  const mobileBack = mobileParent && !['nuevo', 'detalle', 'agencyAccount'].includes(R.view) && !html.includes('data-placeholder')
+  const mobileBack = mobileParent && !['nuevo', 'detalle', 'agencyAccount', 'agencyFunctions'].includes(R.view) && !html.includes('data-placeholder')
     ? `<nav class="erp-mobile-back" aria-label="Volver"><a href="${href(mobileParent[0])}" aria-label="Volver a ${esc(mobileParent[1])}">${icon('chevL')}Volver</a><span>${esc(mobileParent[1])}</span></nav>` : '';
   app.innerHTML = `${mobileBack}${per}<div class="${enter ? 'view-enter' : ''}">${html}</div>`;
   placeThumbs(document);

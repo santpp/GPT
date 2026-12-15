@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.48.3 · Funciones de Agencia.** La Vista de Agencia abre el correo, la conexión y las herramientas administrativas en una pantalla propia.
+
 - **2.48.2 · Tú y funciones de Agencia.** Las opciones de cuenta viven en la página Tú. Agencia muestra una fila desplegable para sus herramientas, el correo y la conexión.
 
 - **2.48.1 · Navegación móvil.** La campana va a la izquierda y muestra títulos de avisos pendientes que se pueden deslizar. Más abre el menú por encima de la barra, con el buscador listo para tocar. Inicio usa una casa.

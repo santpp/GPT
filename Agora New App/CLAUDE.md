@@ -1,3 +1,5 @@
+- **2.48.3 · Funciones de Agencia.** Submódulo en `/agencia/funciones`, enlazado desde Subcuentas, desde el menú de Agencia y desde Tú en contexto de agencia. El enlace anterior con `?funciones=1` redirige.
+
 - **2.48.2 · Tú y Agencia.** `/perfil` es la entrada única a Cuenta, Preferencias, Accesos, Soporte y Estado del espacio. El botón de escritorio abre la misma página. Funciones de Agencia queda en un submenú que carga la configuración de correo y token al abrirlo.
 
 - **2.48.1 · Cabecera móvil y Más.** Una sola campana compartida entre pantallas, arriba a la izquierda en móvil, con hasta cuatro títulos pendientes en carrusel manual. El menú de la barra inferior recibe el foco en el panel para que Buscar se active solo a petición. Deja libre la barra y su contenido se desplaza por dentro. Inicio usa el SVG `home`.

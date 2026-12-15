@@ -954,10 +954,6 @@ function agenciaConexionesMounted(root) {
   agenciaConexionPintar(root.querySelector('#agency-conn'));
   agenciaCorreoPintar(root.querySelector('#agency-correo'));
 }
-function agenciaFuncionesPedidas() {
-  const query = HASH ? location.hash.split('?')[1] : location.search;
-  return new URLSearchParams(query || '').get('funciones') === '1';
-}
 V.agencia = {
   need: () => Promise.all([cargarAgencia(), cargarActividadAgencia()]),
   render() {
@@ -1005,13 +1001,9 @@ V.agencia = {
         <div class="agency-carousel-pager" data-agency-pager><button class="btn" type="button" data-agency-prev aria-label="Subcuenta anterior" aria-controls="agency-cards-grid">${icon('chevL')}</button><span data-agency-position role="status"></span><button class="btn" type="button" data-agency-next aria-label="Subcuenta siguiente" aria-controls="agency-cards-grid">${icon('chevR')}</button></div>
         <button class="btn" type="button" data-agency-mode aria-controls="agency-cards-grid">Ver lista</button>
       </div>` : ''}</section>
-      <details class="agency-mobile-tools"${agenciaFuncionesPedidas() ? ' open' : ''}>
-        <summary><span class="mdm-ic" style="--c:var(--mod-vino)">${icon('briefcase')}</span><span>Funciones de Agencia</span>${icon('chevR')}</summary>
-        <div class="agency-mobile-toolset">
-          ${agenciaConexionesHtml()}
-          <nav class="agency-mobile-links" aria-label="Herramientas de Agencia">${agencyMobileLinksHtml()}</nav>
-        </div>
-      </details>${accounts?.length ? agenciaPanelFiltrosHtml(accounts) : ''}</div>`);
+      <a class="agency-functions-entry" href="${href('/agencia/funciones')}">
+        <span class="mdm-ic" style="--c:var(--mod-vino)">${icon('briefcase')}</span><span>Funciones de Agencia</span>${icon('chevR')}
+      </a>${accounts?.length ? agenciaPanelFiltrosHtml(accounts) : ''}</div>`);
   },
   mounted(root) {
     root.querySelector('#agency-start-tour')?.addEventListener('click', () => agenciaIniciarTour(1));
@@ -1022,29 +1014,31 @@ V.agencia = {
       const a = AGENCY_ACCOUNTS?.find(x => String(x.id) === String(el.dataset.agencyManage));
       if (a) agenciaDetalle(a);
     });
-    const tools = root.querySelector('.agency-mobile-tools');
-    if (!tools) return;
     if (AGENCY_ACCOUNTS?.length) agenciaFiltrosMounted(root, AGENCY_ACCOUNTS, agenciaCarruselMounted(root));
-    const montarHerramientas = () => {
-      if (!tools.open) return;
-      tools.removeEventListener('toggle', montarHerramientas);
-      agenciaConexionesMounted(tools);
-    };
-    if (AGENCY_ACCOUNTS) {
-      tools.addEventListener('toggle', montarHerramientas);
-      montarHerramientas();
-    }
-    if (tools.open && AGENCY_ACCOUNTS) requestAnimationFrame(() => {
-      if (!tools.isConnected) return;
-      tools.querySelector('summary')?.focus({preventScroll: true});
-      tools.scrollIntoView({block: 'start'});
-    });
     if (!store.get('admin_tour_seen') && (esMaster() || esSuperAdmin() || esAdmin())) {
       setTimeout(() => {
         if (R.view === 'agencia' && root.isConnected && !store.get('admin_tour_seen') && !modal) agenciaIniciarTour(1);
       }, 500);
     }
   },
+};
+V.agencyFunctions = {
+  render() {
+    if (!esSuperAdmin()) return agencyRouteDenied();
+    return launcherFrame('agencia', `<div class="agency-functions-page">
+      <a class="back" href="${href('/agencia')}">${icon('chevL')}Volver a Agencia</a>
+      ${head('Agencia', 'Funciones de Agencia')}
+      <section class="agency-functions-group" aria-labelledby="agency-functions-connections">
+        <h2 id="agency-functions-connections">Conexiones</h2>
+        <div class="agency-functions-list">${agenciaConexionesHtml()}</div>
+      </section>
+      <section class="agency-functions-group" aria-labelledby="agency-functions-tools">
+        <h2 id="agency-functions-tools">Herramientas</h2>
+        <nav class="agency-functions-list agency-mobile-links" aria-labelledby="agency-functions-tools">${agenciaHerramientasHtml()}</nav>
+      </section>
+    </div>`);
+  },
+  mounted: agenciaConexionesMounted,
 };
 /* Centro de mando (antes "Gobierno de agencia", 2.1.7): resumen, subcuentas recientes, seguridad y herramientas del equipo.
    Las tarjetas del resumen llevan al Inicio de agencia con el filtro ya aplicado. */

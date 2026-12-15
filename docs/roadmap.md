@@ -1,3 +1,5 @@
+- **ERP 2.48.3 · Funciones de Agencia.** Submódulo con ruta propia para el correo, la conexión y las herramientas administrativas.
+
 - **ERP 2.48.2 · Tú y Agencia.** Perfil integrado y herramientas de Agencia agrupadas en un submenú.
 
 - **ERP 2.48.1 · Cabecera móvil y Más.** Campana a la izquierda con carrusel manual, menú completo por encima de la barra e icono de casa para Inicio.

@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.48.3.** Funciones de Agencia tiene ruta propia, protegida como el resto de las vistas de Agencia. Los formularios de correo y conexión reutilizan sus controladores.
+
 **2.48.2.** Tú conserva los controles de sesión y monta en la vista los eventos del antiguo menú de cuenta. El submenú de Agencia reutiliza las rutas y los formularios existentes.
 
 **2.48.1.** La campana se coloca según el ancho y los accesos del carrusel comparten la acción de la lista de notificaciones. El panel del menú usa la altura libre entre el encabezado, la barra inferior y el teclado al usar Buscar.
