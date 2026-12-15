@@ -26,7 +26,7 @@ Lo esencial, por si solo lees esto:
 
 **La decisión.** El usuario la tomó el 14 dic 2026, en el punto 9 de la revisión de la versión 2.51.0 del colega: «copiar sus hojas de estilo». Está anotada en `docs/decisiones.md` («ERP 2.47.0 · Lo del colega, parte 1»).
 
-**Estado: preparado, sin aplicar.** Todo está en `Agora New App/tools/estilos-colega/`:
+**Estado: aplicado en 2.49.0.** La carpeta de preparación (`tools/estilos-colega/`) se borró: las hojas viven en `Agora New App/public_html/assets/`. Lo que sigue describe cómo eran:
 
 | Archivo | Qué es |
 |---|---|
