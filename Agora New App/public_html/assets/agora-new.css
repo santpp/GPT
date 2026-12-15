@@ -3244,3 +3244,10 @@ html main#app .agency-functions-list .agency-conn-acts .btn { min-height: 44px; 
   #tb .tb-ath { width: 40px; height: 40px; padding: 3px; justify-content: center; border: 1px solid var(--line-2); flex: none; }
   #tb .tb-ath .ath-av { width: 32px; height: 32px; }
 }
+
+/* 2.49.1 · Las tarjetas de módulos de los Centros siguen de dos en dos en el teléfono (2.46.10); pulido.css las ponía en una columna. */
+@media (max-width:600px){
+  html main#app .operations-home .mod-tiles, html main#app .grupo-v .operations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+/* 2.49.1 · Rubros: el hueco de la fila sin lápiz mide lo mismo que el lápiz (32 px), así los números quedan en línea. pulido.css suponía 48 px. */
+html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32px; }

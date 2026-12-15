@@ -113,7 +113,7 @@ try:
                 pg.fill('#layer input[name=nombre]','Pantalla Invitada');pg.fill('#layer input[name=correo]',f'pantalla{w}.inv8@agora.test')
                 pg.click('#layer [type=submit]');pg.wait_for_selector('.inv-res',timeout=15000)
                 t=pg.inner_text('#layer');ok('Invitación enviada' in t and 'Creada en la cuenta' in t,f'{w}px: el resultado dice que salió la invitación y que se creó en la cuenta')
-                if w==1280:pg.locator('#layer .modal, #layer [role=dialog]').first.screenshot(path=SHOT+'/invitada.png')
+                if w==1280:pg.wait_for_timeout(600);pg.locator('#layer .modal, #layer [role=dialog]').first.screenshot(path=SHOT+'/invitada.png')  # la ventana se vuelve a dibujar con el resultado
                 pg.click('#layer [data-close]');pg.wait_for_timeout(500)
                 txt=pg.inner_text('main#app');ok(not re.search(r'GoHighLevel|HighLevel|LeadConnector|GHL',txt),f'{w}px: sin nombres del proveedor')
                 ok(pg.evaluate('document.documentElement.scrollWidth')<=w and not pg.errs,f'{w}px: sin desborde ni errores {pg.errs[:2]}')
