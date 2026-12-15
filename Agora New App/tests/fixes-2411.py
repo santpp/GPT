@@ -50,7 +50,8 @@ try:
         for _ in range(20):
             if not pg.locator('#ag-tour').count():break
             titulos.append(pg.locator('#ag-tour h3').inner_text());pg.locator('#ag-tour .tour-sig').click();pg.wait_for_timeout(900)
-        ok(titulos[0]=='Personalizar' and 'El nombre de cada grupo' in titulos and 'El nombre de cada módulo' in titulos and 'Módulos apagados' in titulos and 'Fijar menú lateral' in titulos,f'el tutorial abre Módulos y recorre nombres, apagados y el menú lateral {titulos}')
+        # 2.48.2 · «Fijar menú lateral» pasó a la página Tú: su paso sale en ese tutorial; este termina en «Tu cuenta»
+        ok(titulos[0]=='Personalizar' and 'El nombre de cada grupo' in titulos and 'El nombre de cada módulo' in titulos and 'Módulos apagados' in titulos and titulos[-1]=='Tu cuenta',f'el tutorial abre Módulos y recorre nombres, apagados y el menú lateral {titulos}')
         ok('Encender y apagar (solo los dueños)' not in titulos,'a Administración no le muestra el paso de los interruptores')
         if pg.locator('#layer .scrim, .pop').count():pg.keyboard.press('Escape')
         # ---- «Fijar menú lateral» en el menú de Usuario
