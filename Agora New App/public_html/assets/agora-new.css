@@ -3173,45 +3173,14 @@ main#app .home-cm-v .home-hoy { display: flex; align-items: center; flex-wrap: w
   .tabbar::before, :root[data-theme="dark"] .tabbar::before { background-image: none; }
 }
 
-/* Cabecera móvil: una misma campana y hasta cuatro títulos que se pueden deslizar. */
+/* Cabecera móvil: la campana a la izquierda; a la derecha los íconos de Comunicación interna y Atenea (2.49.1: sin la franja de títulos). */
 #tb .tb-notif-slot { display: flex; flex: none; }
-#tb .tb-notif-slot:empty, #tb .tb-notif-vistas { display: none; }
+#tb .tb-notif-slot:empty { display: none; }
 @media (max-width: 760px) {
   #tb.tb { padding-inline: max(10px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px)); }
   #tb.tb .brand { display: none !important; }
   #tb .tb-notif { width: 44px; height: 44px; }
   #tb .crumb-here[aria-current="location"] { display: inline-flex !important; }
-  #tb:has(.tb-notif-vistas:not([hidden])) .crumb-here[aria-current="location"] { display: none !important; }
-  #tb .tb-notif-vistas:not([hidden]) {
-    display: flex;
-    gap: 6px;
-    flex: 1 1 0;
-    min-width: 0;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: inline mandatory;
-    scrollbar-width: none;
-  }
-  #tb .tb-notif-vistas.varias .tb-notif-vista { flex-basis: calc(100% - 16px); }
-  #tb .tb-notif-vistas::-webkit-scrollbar { display: none; }
-  .tb-notif-vista {
-    display: grid;
-    align-items: center;
-    flex: 0 0 100%;
-    min-width: 0;
-    min-height: 36px;
-    padding: 0 10px;
-    scroll-snap-align: start;
-    border: 1px solid var(--line);
-    border-radius: var(--r-pill);
-    background: var(--fill-3);
-    color: var(--ink);
-    font: 600 12.5px/1.2 var(--font-text);
-    text-align: start;
-    cursor: pointer;
-  }
-  .tb-notif-vista span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tb-notif-vista:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 }
 
 
@@ -3268,4 +3237,10 @@ html main#app .agency-functions-list .agency-conn-acts .btn { min-height: 44px; 
   #view.ag[data-view="inbox"] .live-sidebar .search input{min-height:48px!important}
   main#app[data-erp-view="nuevo"] :is(.search-row,form[data-form="nuevo"]) .btn-cta,
   #view.ag[data-view="board"] .won-sale-form .btn{min-height:52px!important}
+}
+/* 2.49.1 · Cabecera del teléfono como la captura del usuario: campana a la izquierda; Mensajes, Buzón y la cara de Atenea a la derecha. */
+@media (max-width:760px){
+  #tb .tb-r { gap: 6px; }
+  #tb .tb-ath { width: 40px; height: 40px; padding: 3px; justify-content: center; border: 1px solid var(--line-2); flex: none; }
+  #tb .tb-ath .ath-av { width: 32px; height: 32px; }
 }

@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.49.1.** `topbar()` (nucleo-barra.js) ya no pinta `.tb-notif-vistas` ni existe `notifVistas()`; el clic `[data-notif-vista]` salió de nucleo-sesion.js. `#b-buzon` usa `icon('megafono')`. En ≤760 px `.tb-ath` mide 40×40 con avatar de 32 px (bloque 2.49.1 al final de agora-new.css). Prueba: navegacion-vidrio.py.
+
 **2.49.0.** Se cargan después de `agora-new.css`, en este orden: `criterio.css`, `patrones-base.css`, `patrones-capas.css`, `patrones-comercio.css`, `pulido.css`, `estandar.css` y `bordes.css`. No traen desenfoque y respetan la barra móvil, Tú, la campana y Funciones de Agencia. Las del colega que dependen de sus archivos JS, el video, Oportunidades, la paleta ⌘K y Aprobaciones no entran.
 
 **2.48.5.** El menú móvil cubre la cabecera y el contenido de fondo, reserva el espacio de la barra y ajusta su altura al área visible cuando aparece el teclado.

@@ -677,8 +677,8 @@ function internoBotones() {
   if (!ME || esSuperAdmin() && !ESPACIO) return '';
   const n = CHAT_SIN_LEER, b = BUZON_SIN_LEER;
   return (moduleAllowed('comunicacion') ? `<a class="tb-ic tb-int" id="b-msj" href="${href('/comunicacion')}" ${R?.view === 'comunicacion' ? 'aria-current="page"' : ''} title="Mensajes del equipo" aria-label="Mensajes del equipo${n ? `, ${n} sin leer` : ''}">${icon('msj')}<span class="notif-n" ${n ? '' : 'hidden'}>${n > 99 ? '99+' : n || ''}</span></a>` : '')
-    // 2.48.0 · Buzón de comunicados con su contador (comunicados sin leer, de la campana).
-    + (moduleAllowed('buzon') ? `<a class="tb-ic tb-int" id="b-buzon" href="${href('/buzon')}" ${R?.view === 'buzon' ? 'aria-current="page"' : ''} title="Buzón de comunicados" aria-label="Buzón de comunicados${b ? `, ${b} sin leer` : ''}">${icon('buzon')}<span class="notif-n" data-buzon-n ${b ? '' : 'hidden'}>${b > 99 ? '99+' : b || ''}</span></a>` : '');
+    // 2.48.0 · Buzón de comunicados con su contador (comunicados sin leer, de la campana). 2.49.1: megáfono, para no confundirlo con los mensajes.
+    + (moduleAllowed('buzon') ? `<a class="tb-ic tb-int" id="b-buzon" href="${href('/buzon')}" ${R?.view === 'buzon' ? 'aria-current="page"' : ''} title="Buzón de comunicados" aria-label="Buzón de comunicados${b ? `, ${b} sin leer` : ''}">${icon('megafono')}<span class="notif-n" data-buzon-n ${b ? '' : 'hidden'}>${b > 99 ? '99+' : b || ''}</span></a>` : '');
 }
 /* 2.48.0 · El grupo «Comunicación interna» deja de ser «Próximamente» en cuanto la subcuenta tiene uno de sus módulos. */
 const internoActivo = () => ['comunicacion', 'buzon', 'agenda'].some(k => MODS[k] && moduleAllowed(k));
@@ -708,7 +708,6 @@ function topbar() {
   try { aplicarNombres(); } catch { /* aún no hay módulos */ }
   /* 2.45.0 · Botón Inicio (menú del colega, como el de Windows 11) y la ubicación en texto plano. */
   $('#tb').innerHTML = `<span class="tb-notif-slot" id="tb-notif-left"></span>
-    <div class="tb-notif-vistas" role="group" aria-label="Notificaciones pendientes" hidden></div>
     <a class="brand" href="${href(homePath())}" title="Ir al inicio" aria-label="Ágora Digital App, ir al inicio">${LOGO}<small>Digital App</small></a>
     ${ME || AGORA_ME ? `<button class="tb-start" id="b-start" type="button" aria-haspopup="dialog" aria-expanded="${!!window.AgoraMenuInicio?.abiertoDesde('#b-start')}" aria-controls="mi-panel" title="Abrir el menú Inicio">${icon('home')}<span>Inicio</span></button>` : ''}
     ${(() => { const c = crumb(); return c ? `<span class="crumb-sep" aria-hidden="true">/</span>${c}` : ''; })()}
@@ -716,7 +715,6 @@ function topbar() {
     <div class="tb-mid">${periodBar()}</div>
     <div class="tb-r">${rightCluster()}</div>`;
   notifUbicar();
-  notifVistas();
   // La barra móvil muestra los accesos habilitados y conserva el menú de módulos en «Más».
   const cur = k => R?.mod === k ? ' aria-current="page"' : '';
   const nombreTab = {bandeja: 'Conversaciones', ventas: 'Ventas'};
@@ -1015,25 +1013,11 @@ function historialPop() {
    Los mensajes de clientes los prepara el cron después de cada pasada de la Bandeja; lo demás (convenio firmado, factura abierta,
    reporte, accesos sospechosos) sale al momento. */
 var NOTIF = {n: 0, items: [], ultimo: 0, listo: false, timer: 0, enCurso: false};
-function notifVistas() {
-  const carrusel = $('#tb .tb-notif-vistas');
-  if (!carrusel) return;
-  const pendientes = NOTIF.n ? NOTIF.items.filter(x => !x.leida && x.titulo).slice(0, 4) : [];
-  const clave = pendientes.map(x => x.id).join(',');
-  if (carrusel.dataset.ids === clave) return;
-  carrusel.dataset.ids = clave;
-  carrusel.hidden = !pendientes.length;
-  carrusel.classList.toggle('varias', pendientes.length > 1);
-  carrusel.innerHTML = pendientes.map(x =>
-    `<button type="button" class="tb-notif-vista" data-notif-vista="${esc(x.id)}"><span>${esc(x.titulo)}</span></button>`
-  ).join('');
-}
-
+/* 2.49.1 · Sin la franja de títulos junto a la campana (2.48.1): la cabecera móvil queda campana · íconos · Atenea (pedido del usuario con captura). */
 function notifBadge() {
   const b = document.getElementById('b-notif'); if (!b) return;
   const n = b.querySelector('.notif-n'); n.hidden = !NOTIF.n; n.textContent = NOTIF.n > 99 ? '99+' : String(NOTIF.n);
   b.setAttribute('aria-label', `Notificaciones${NOTIF.n ? `, ${NOTIF.n} sin leer` : ''}`);
-  notifVistas();
 }
 async function notifCargar() {
   if (!ME || NOTIF.enCurso || document.visibilityState === 'hidden') return;
@@ -1267,8 +1251,6 @@ document.addEventListener('click', e => {
   if (t?.closest?.('[data-agora-login]')) { closeAll(); toast('Usa el acceso unificado de Ágora.'); return; }
   if (t?.closest?.('#b-hist')) { historialPop(); return; }
   if (t?.closest?.('#b-notif')) { notifPop(); return; } // 2.20.0
-  const vistaNotif = t?.closest?.('[data-notif-vista]');
-  if (vistaNotif) { notifAbrir(vistaNotif.dataset.notifVista); return; }
   if (t?.closest?.('#b-ath')) { ayudaPop(); return; }
   if (t?.closest?.('[data-ath-go]')) { cerrarAthena(); return; }
   const mes = t?.closest?.('[data-mes]');

@@ -119,10 +119,11 @@ with sync_playwright() as pw:
         abrir(page, route)
         expect(page.locator('#tb .brand')).to_be_hidden()
         expect(page.locator('#tb-notif-left #b-notif')).to_be_visible()
-        expect(page.locator('#tb .tb-notif-vistas button')).to_have_count(2)
-        expect(page.locator('#tb .tb-notif-vistas')).to_be_visible()
-        medidas = page.locator('#tb .tb-notif-vistas').evaluate('e => [e.scrollWidth, e.clientWidth]')
-        assert medidas[0] > medidas[1], medidas
+        # 2.49.1 · sin franja de títulos junto a la campana; Atenea se ve completa a la derecha
+        expect(page.locator('#tb .tb-notif-vistas')).to_have_count(0)
+        expect(page.locator('#b-notif .notif-n')).to_have_text('2')
+        if width <= 760:
+            assert page.locator('#b-ath').bounding_box()['width'] >= 40, page.locator('#b-ath').bounding_box()
         assert page.locator('#tabbar .tab-inicio svg path').first.get_attribute('d') == 'M3 11l9-7 9 7'
         if route == '/bandeja':
             expect(page.locator('[data-live-id]').first).to_be_visible(timeout=15000)
@@ -142,11 +143,7 @@ with sync_playwright() as pw:
             expect(page.locator('.pop.ntf')).to_be_visible()
             expect(page.locator('.pop.ntf')).to_contain_text('Detalle interno del comunicado')
             page.locator('#b-notif').tap()
-            ticker = page.locator('.tb-notif-vistas')
-            expect(ticker).not_to_contain_text('Detalle interno')
-            ticker.locator('button').nth(1).tap()
-            expect(page).to_have_url(BASE + '/ventas')
-            expect(ticker.locator('button')).to_have_count(1)
+            expect(page.locator('.pop.ntf')).to_be_hidden()
             page.locator('#tabbar [href="/bandeja"]').tap()
             page.locator('[data-live-id]').first.click()
             expect(page.locator('#live-bubbles .bubble').first).to_be_visible()
