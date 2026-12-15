@@ -1089,10 +1089,15 @@ function notifAbrir(id) {
 function notifPop() {
   const hora = iso => { const t = new Date(iso), h = new Date(); return t.toDateString() === h.toDateString() ? t.toLocaleTimeString('es-VE', {hour: 'numeric', minute: '2-digit'}) : t.toLocaleDateString('es-VE', {day: 'numeric', month: 'short'}); };
   const el = openPop($('#b-notif'), `<div class="ntf-h"><p class="mdm-gt">Notificaciones</p>${NOTIF.n ? '<button type="button" class="ntf-todas" data-ntf-todas>Marcar todas como leídas</button>' : ''}</div>
+    ${pushPuedeGestionar() ? `<div class="ntf-equipo"><div class="ntf-equipo-acciones">
+      <button type="button" class="btn btn-sm" data-ntf-push hidden>${icon('bell')}Activar en este equipo</button>
+      <button type="button" class="btn btn-sm" data-ntf-probar hidden>Probar aviso</button>
+      <button type="button" class="btn btn-sm" data-ntf-ajustes>Avisos en este equipo</button>
+    </div><p class="ntf-equipo-estado" data-ntf-estado role="status">Comprobando avisos de este equipo…</p></div>` : ''}
     ${NOTIF.items.length ? `<div class="ntf-l">${NOTIF.items.map(x => `<button type="button" class="ntf-i ${x.leida ? '' : 'nueva'}" data-ntf="${x.id}"><b>${esc(x.titulo)}</b>${x.texto ? `<span>${esc(x.texto)}</span>` : ''}<small>${esc(hora(x.fecha))}</small></button>`).join('')}</div>`
-      : '<p class="empty" style="padding:22px 16px"><b>Sin notificaciones</b>Aquí aparecen los mensajes y leads nuevos que te tocan, los convenios firmados y lo que pase en tu espacio.</p>'}${PUSH.soporta() && PUSH.permiso() !== 'granted' && PUSH.permiso() !== 'denied' ? '<button type="button" class="ntf-push" data-ntf-push>' + icon('bell') + '<span>Recibir estos avisos en este equipo</span></button>' : ''}`, 'ctx ntf', {align: cabeceraMovil.matches ? 'left' : 'right'});
+      : '<p class="empty" style="padding:22px 16px"><b>Sin notificaciones</b>Aquí aparecen los mensajes y leads nuevos que te tocan, los convenios firmados y lo que pase en tu espacio.</p>'}`, 'ctx ntf', {align: cabeceraMovil.matches ? 'left' : 'right'});
   if (!el) return;
-  el.querySelector('[data-ntf-push]')?.addEventListener('click', () => { closePop(); pushVentana(); }); // 2.34.0
+  if (pushPuedeGestionar()) pushCampana(el);
   el.querySelector('[data-ntf-todas]')?.addEventListener('click', async () => { try { await agoraApi('notificaciones/leidas', {method: 'POST', body: {todas: true}}); NOTIF.items.forEach(x => x.leida = true); NOTIF.n = 0; notifBadge(); closePop(); } catch (x) { toast(x.message); } });
   el.querySelectorAll('[data-ntf]').forEach(b => b.onclick = () => notifAbrir(b.dataset.ntf));
 }
@@ -1379,8 +1384,11 @@ async function bioAviso() {
   return true;
 }
 /* Un aviso a la vez: en el teléfono primero el acceso biométrico, luego los avisos push y, si no aplica, instalar (ventana). Espera a que termine un tutorial abierto. */
-async function avisosTelefono() {
+async function esperarAvisos() {
   for (let i = 0; i < 40 && (window.AgoraTutorial?.activo() || modal); i++) await new Promise(r => setTimeout(r, 1500));
+}
+async function avisosTelefono() {
+  await esperarAvisos();
   // 2.34.0 · y los avisos push (teléfono y escritorio). En el ordenador solo se pregunta por los avisos.
   // 2.44.0 · Si no se preguntó nada, la ventana para instalar (ordenador y teléfono); la franja de abajo queda de respaldo en el teléfono.
   try {
@@ -1389,7 +1397,7 @@ async function avisosTelefono() {
     let auto = !navigator.webdriver; if (!auto) { try { auto = localStorage.getItem('agora.avisos.auto') === '1'; } catch { /* modo privado */ } }
     if (!matchMedia('(max-width: 760px)').matches) { if (!auto || !await pushAviso()) instVentana(); return; }
     if (!auto) { if (!instVentana()) instAviso(); return; }
-    if (await bioAviso()) return;
+    if (await bioAviso()) { await esperarAvisos(); await pushAviso(); return; }
     if (await pushAviso()) return;
     if (!instVentana()) instAviso();
   } finally { AVISOS_LISTOS = true; }
@@ -1425,12 +1433,62 @@ async function pushQuitarEste() {
   try { await api('push', {method: 'DELETE', body: {endpoint: sub.endpoint}}); } catch {}
   await sub.unsubscribe().catch(() => {});
 }
+function pushPuedeGestionar() {
+  return !!ME && !AGORA_ME?.viendoComo && !ME.viendoComo;
+}
+function pushGuia() {
+  if (!PUSH.soporta()) return PUSH.iosSinInstalar()
+    ? 'Instala Ágora desde Compartir → Agregar a inicio y ábrela desde su ícono para activar los avisos.'
+    : 'Este navegador no acepta avisos.';
+  if (PUSH.permiso() === 'denied') return 'Permite las notificaciones de Ágora en los ajustes del sitio junto a la dirección y vuelve a intentarlo.';
+  return '';
+}
+async function pushEquipo(equipos) {
+  if (pushGuia() || PUSH.permiso() !== 'granted') return null;
+  const sub = await PUSH.sub();
+  if (!sub) return null;
+  const hash = await PUSH.hash(sub.endpoint);
+  return (equipos || (await api('push')).equipos).find(e => e.hash === hash) || null;
+}
+async function pushCampana(panel) {
+  const activar = panel.querySelector('[data-ntf-push]');
+  const probar = panel.querySelector('[data-ntf-probar]');
+  const estado = panel.querySelector('[data-ntf-estado]');
+  let equipo = null;
+  const pintar = mensaje => {
+    const guia = pushGuia();
+    activar.hidden = !!equipo || !!guia;
+    probar.hidden = !equipo;
+    estado.textContent = mensaje || guia || (equipo ? 'Avisos activos en este equipo.' : 'Activa los avisos para recibirlos en este equipo.');
+  };
+  panel.querySelector('[data-ntf-ajustes]').onclick = () => { closePop(); pushVentana(); };
+  activar.onclick = async () => {
+    busy(activar, true, 'Activando…');
+    try {
+      const {equipos} = await pushActivar();
+      equipo = await pushEquipo(equipos);
+      if (!equipo) throw new Error('No se pudo confirmar la activación en este equipo.');
+      pintar();
+      if (panel.isConnected) probar.focus();
+    } catch (e) { pintar(e.message); }
+    finally { busy(activar, false); }
+  };
+  probar.onclick = async () => {
+    busy(probar, true, 'Enviando…');
+    try {
+      const r = await api('push/probar', {method: 'POST', body: {equipoId: equipo.id}});
+      pintar(r.enviados ? 'Aviso de prueba enviado.' : (r.fallos[0] || 'No se pudo enviar el aviso de prueba.'));
+    } catch (e) { pintar(e.message); }
+    finally { busy(probar, false); }
+  };
+  try { equipo = await pushEquipo(); pintar(); }
+  catch { pintar('No se pudo comprobar el estado de los avisos.'); }
+}
 async function pushVentana() {
   const sub = await PUSH.sub(); let mio = sub ? await PUSH.hash(sub.endpoint) : '';
   const pintar = eqs => {
     const aqui = !!mio && eqs.some(e => e.hash === mio) && PUSH.permiso() === 'granted';
-    const nota = !PUSH.soporta() ? (PUSH.iosSinInstalar() ? 'En iPhone los avisos llegan solo con Ágora instalada: Compartir → Agregar a inicio, y ábrela desde ese ícono.' : 'Este navegador no acepta avisos.')
-      : PUSH.permiso() === 'denied' ? 'Los avisos están bloqueados para Ágora en este navegador. Actívalos en los permisos del sitio (el ícono junto a la dirección).' : '';
+    const nota = pushGuia();
     return modalHead('Avisos en este equipo', 'Los mensajes y leads nuevos que te tocan, y lo demás de la campana, llegan a este teléfono o computadora aunque Ágora esté cerrada.') + `<div class="form" data-pm-no>
       ${eqs.length ? `<ul class="bio-lista">${eqs.map(e => `<li><span>${icon('bell')}<b>${esc(e.equipo)}</b>${e.hash === mio ? ' <span class="sc sc-ok">Este equipo</span>' : ''}<small>${e.ultimo ? 'Último aviso el ' + esc(new Date(String(e.ultimo).replace(' ', 'T') + 'Z').toLocaleString('es-VE', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})) : 'Sin avisos todavía'}</small></span><button type="button" class="btn btn-sm" data-push-quitar="${e.id}">Quitar</button></li>`).join('')}</ul>` : '<p class="dialog-copy">Todavía no recibes avisos en ningún equipo.</p>'}
       ${nota ? `<p class="dialog-copy">${esc(nota)}</p>` : ''}
@@ -1451,17 +1509,22 @@ async function pushVentana() {
   };
   enlazar();
 }
-/* Al entrar: si el permiso ya está dado, el equipo queda anotado sin preguntar. Si no se ha preguntado, una ventana con «Activar»
-   (el permiso del navegador solo se puede pedir con un toque). «Ahora no» vale hasta la próxima vez que se entre. */
+/* «Ahora no» pospone la invitación hasta la próxima vez que se abra Ágora. */
+let pushInvitacionMostrada = false;
 async function pushAviso() {
-  try { if (!ME || AGORA_ME?.viendoComo || ME.viendoComo || !PUSH.soporta()) return false; } catch { return false; }
-  if (PUSH.permiso() === 'granted') { pushActivar(false).catch(() => {}); return false; }
-  if (PUSH.permiso() === 'denied' || modal || document.getElementById('vc-bar')) return false;
-  try { if (sessionStorage.getItem('agora.push.preguntado')) return false; sessionStorage.setItem('agora.push.preguntado', '1'); } catch { return false; }
+  if (!pushPuedeGestionar() || !PUSH.soporta() || pushInvitacionMostrada || modal || window.AgoraTutorial?.activo()) return false;
+  if (navigator.webdriver) {
+    try { if (sessionStorage.getItem('agora.push.preguntado')) return false; } catch { /* modo privado */ }
+  }
+  if (PUSH.permiso() === 'granted' && (await pushRenovar() || await pushEquipo().catch(() => null))) return false;
+  if (!pushPuedeGestionar() || modal || window.AgoraTutorial?.activo()) return false;
+  pushInvitacionMostrada = true;
+  const guia = pushGuia();
   const m = openModal(modalHead('Activa los avisos', 'Entérate al momento de los mensajes y leads nuevos que te tocan, aunque Ágora esté cerrada.') + `<div class="form" data-pm-no>
-    <p class="dialog-copy">Solo lo que tienes asignado. Se quitan desde el menú de tu cuenta.</p>
+    <p class="dialog-copy">${guia || 'También puedes activarlos y probarlos desde la campana de Notificaciones.'}</p>
     <p class="fld-err" role="alert"></p>
-    <div class="form-ft"><button type="button" class="btn" data-close>Ahora no</button><span class="grow"></span><button type="button" class="btn btn-cta" data-push-si autofocus>${icon('bell')}Activar</button></div></div>`, {cls: 'modal bio-prompt push-prompt'});
+    <div class="form-ft"><button type="button" class="btn" data-close>${guia ? 'Entendido' : 'Ahora no'}</button>${guia ? '' : `<span class="grow"></span><button type="button" class="btn btn-cta" data-push-si autofocus>${icon('bell')}Activar</button>`}</div></div>`, {cls: 'modal bio-prompt push-prompt'});
+  if (guia) return true;
   const err = m.querySelector('.fld-err');
   m.querySelector('[data-push-si]').onclick = async e => { const bt = e.currentTarget; busy(bt, true, 'Activando…'); err.textContent = '';
     try { await pushActivar(true); closeModal(); toast('Listo: avisos activados en este equipo.'); } catch (x) { busy(bt, false); err.textContent = x.message; } };
@@ -1472,7 +1535,7 @@ async function pushAviso() {
    servidor dio de baja, o cuya suscripción cambió, vuelve a recibir avisos sin que la persona tenga que activarlos de nuevo. */
 async function pushRenovar(forzar = false) {
   try {
-    if (!ME || AGORA_ME?.viendoComo || ME.viendoComo || !PUSH.soporta() || PUSH.permiso() !== 'granted') return false;
+    if (!pushPuedeGestionar() || !PUSH.soporta() || PUSH.permiso() !== 'granted') return false;
     const k = 'agora.push.renovado.' + ME.id; let antes = 0;
     try { antes = Number(localStorage.getItem(k)) || 0; } catch { /* modo privado */ }
     if (!forzar && Date.now() - antes < 6 * 3600e3) return false;
@@ -2767,7 +2830,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.49.1').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.49.2').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */

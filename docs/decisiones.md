@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **2.49.2 · Campana de Notificaciones (usuario).** Activar y probar desde el encabezado. Al abrir Ágora se invita a activar los avisos si faltan en ese navegador.
+
 - **2.49.1 · Cabecera del teléfono (usuario, 15 dic, con captura: «Así debe quedar la barra del header»).** Campana a la izquierda; a la derecha Mensajes, Buzón y Atenea en círculo de 40 px. Se retira la franja de títulos de avisos de 2.48.1. El Buzón pasa a megáfono porque el usuario no distinguía los dos íconos de «buzón».
 - **2.49.0 · Hojas de estilo del colega (usuario, punto 9 del 14 dic: «copiarlas»).** Entran las siete que no dependen de JS del colega ni contradicen decisiones (sin video, Oportunidades igual, sin ⌘K, sin Aprobaciones). Se cargan después de `agora-new.css`. Las hojas dan el estilo, no deciden qué partes existen: se desactivan las tres líneas de `criterio.css` que escondían el menú lateral (2.41.1), «Acceso reciente» del Inicio y la línea de cada cifra (2.13.1). El «Editar» de las cifras conserva su forma 2.12.8 y los botones del teléfono sus 44 px.
 - **2.48.5 · Menú móvil (usuario).** Más y Menú de Agencia cubren la pantalla desde el borde superior; la barra flotante queda visible y operativa.

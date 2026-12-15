@@ -2,6 +2,8 @@
 
 Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada versión están en **`docs/decisiones.md`**: antes de tocar un módulo, busca allí su nombre. Si algo choca con lo que pide el usuario, manda el usuario.
 
+La versión 2.49.2 del ERP permite activar y probar los avisos del equipo desde la campana.
+
 ## Quién y cómo
 
 - **Ágora** (Ágora Digital): espacio de trabajo comercial en español sobre subcuentas de GoHighLevel (GHL). Lo usan agencias y sus clientes (ej.: ASOCIM, educación).
@@ -38,7 +40,7 @@ Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada ver
 |---|---|---|
 | Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android. **Soporte terminado el 2 dic 2026** | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia). **El producto activo** |
 | Dónde | Ya no sirve: nueva.agoradigital.app abre el ERP (`nueva.sh`; Mobile guardado en `public_html-mobile`) | Producción: mi.agoradigital.app y nueva.agoradigital.app (copia automática). Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
-| Versión | **1.10.39** | **2.49.1** |
+| Versión | **1.10.39** | **2.49.2** |
 | Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `fuente/app/*.js` (un archivo por módulo desde 2.46.56; núcleo en ocho desde 2.46.60) unidos en `public_html/assets/agora-app.js` con `tools/unir-app.py`, `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |

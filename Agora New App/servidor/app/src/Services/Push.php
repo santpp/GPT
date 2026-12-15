@@ -79,10 +79,14 @@ final class Push {
   if(preg_match('~^/contactos\?c=([A-Za-z0-9_-]{1,80})$~',$enlace,$m))return '/contactos/'.$m[1];
   return preg_match('~^/[A-Za-z0-9/_-]{0,120}$~',$enlace)?$enlace:'/centro';
  }
- /** Una prueba a los equipos de la persona (botón «Probar»). */
- public static function probar(DB $db,array $config,array $user):array{
+ /** Envía la prueba al equipo indicado o a todos los equipos de la persona. */
+ public static function probar(DB $db,array $config,array $user,?int $equipoId=null):array{
+  $uid=(int)$user['id'];
+  $equipos=$equipoId===null?$db->all('SELECT * FROM agora_push_subs WHERE user_id=?',[$uid]):
+   $db->all('SELECT * FROM agora_push_subs WHERE user_id=? AND id=?',[$uid,$equipoId]);
+  if($equipoId!==null&&!$equipos)Http::fail('Este equipo ya no figura como activo. Vuelve a activar los avisos.',404);
   $n=0;$fallos=[];
-  foreach($db->all('SELECT * FROM agora_push_subs WHERE user_id=?',[(int)$user['id']]) as $s){
+  foreach($equipos as $s){
    $r=self::enviar($db,$config,$s,['title'=>'Ágora','body'=>'Así se verán tus avisos en este equipo.','path'=>'/centro','tag'=>'agora-prueba','unread'=>0]);
    if($r===true)$n++;else $fallos[]=$r;
   }

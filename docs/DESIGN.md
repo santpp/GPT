@@ -2,13 +2,15 @@
 
 Punto de partida para cualquier persona o IA que vaya a tocar la interfaz. Explica **dónde está cada cosa**, **qué reglas hay que respetar** y **cómo comprobar** que un cambio no rompe nada. Si algo de aquí choca con el código, manda el código; actualiza esta guía en el mismo cambio.
 
-Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.49.1 (15 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
+Estado: Ágora Mobile 1.10.39 (soporte terminado el 2 dic 2026; su sistema lo vigila `tests/design-tokens.py`). Agora New App (ERP) 2.49.2 (15 dic 2026). Ver las secciones 4 bis, 4 ter y 4 quater.
 
 **Cabecera del teléfono (2.49.1).** Campana a la izquierda (44 px); a la derecha Mensajes (`#b-msj`), Buzón con megáfono (`#b-buzon`) y Atenea (`#b-ath`, círculo de 40 px con avatar de 32). Sin franja de títulos.
 
 **Hojas de estilo (2.49.0).** Orden de carga en `index.html`: `sistema`, `modulos`, `marca`, `diseno`, `ecosistema`, `agora-new`, luego las del colega `criterio`, `patrones-base`, `patrones-capas`, `patrones-comercio`, `pulido`, `estandar` y `bordes` (la última manda: una sola línea por lado), y al final `entrada` y `menu-inicio`. Un estilo nuevo va en `agora-new.css`; si una hoja del colega lo pisa, se sube la especificidad en el bloque de `agora-new.css`, no se edita su hoja. Excepción conocida: el «Editar» de las cifras conserva su forma 2.12.8.
 
 **Menú móvil (2.48.5).** Más y Menú de Agencia abren una superficie opaca de borde a borde. La barra flotante permanece visible y operativa. El cuerpo del menú se desplaza y el buscador recibe el foco al tocarlo.
+
+**Campana (2.49.2).** El panel muestra el estado de los avisos del equipo y permite activarlos o probarlos antes de la lista. La prueba nativa se muestra también con la ventana enfocada.
 
 ---
 

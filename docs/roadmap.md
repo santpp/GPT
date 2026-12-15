@@ -1,3 +1,5 @@
+- **ERP 2.49.2 · Notificaciones.** Activación y prueba desde la campana e invitación al abrir la app si faltan los avisos.
+
 - **ERP 2.49.1 · Cabecera del teléfono como la captura del usuario.** Campana a la izquierda; Mensajes, Buzón (megáfono) y Atenea completa a la derecha; sin franja de títulos.
 - **ERP 2.49.0 · Hojas de estilo del colega.** Siete hojas nuevas (criterio, patrones base, capas y comercio, pulido, estándar y bordes) y ajustes chicos en las bases.
 - **ERP 2.48.5 · Menú móvil a pantalla completa.** La barra flotante conserva sus accesos al abrir Más o Menú de Agencia.

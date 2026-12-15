@@ -615,10 +615,15 @@ function notifAbrir(id) {
 function notifPop() {
   const hora = iso => { const t = new Date(iso), h = new Date(); return t.toDateString() === h.toDateString() ? t.toLocaleTimeString('es-VE', {hour: 'numeric', minute: '2-digit'}) : t.toLocaleDateString('es-VE', {day: 'numeric', month: 'short'}); };
   const el = openPop($('#b-notif'), `<div class="ntf-h"><p class="mdm-gt">Notificaciones</p>${NOTIF.n ? '<button type="button" class="ntf-todas" data-ntf-todas>Marcar todas como leídas</button>' : ''}</div>
+    ${pushPuedeGestionar() ? `<div class="ntf-equipo"><div class="ntf-equipo-acciones">
+      <button type="button" class="btn btn-sm" data-ntf-push hidden>${icon('bell')}Activar en este equipo</button>
+      <button type="button" class="btn btn-sm" data-ntf-probar hidden>Probar aviso</button>
+      <button type="button" class="btn btn-sm" data-ntf-ajustes>Avisos en este equipo</button>
+    </div><p class="ntf-equipo-estado" data-ntf-estado role="status">Comprobando avisos de este equipo…</p></div>` : ''}
     ${NOTIF.items.length ? `<div class="ntf-l">${NOTIF.items.map(x => `<button type="button" class="ntf-i ${x.leida ? '' : 'nueva'}" data-ntf="${x.id}"><b>${esc(x.titulo)}</b>${x.texto ? `<span>${esc(x.texto)}</span>` : ''}<small>${esc(hora(x.fecha))}</small></button>`).join('')}</div>`
-      : '<p class="empty" style="padding:22px 16px"><b>Sin notificaciones</b>Aquí aparecen los mensajes y leads nuevos que te tocan, los convenios firmados y lo que pase en tu espacio.</p>'}${PUSH.soporta() && PUSH.permiso() !== 'granted' && PUSH.permiso() !== 'denied' ? '<button type="button" class="ntf-push" data-ntf-push>' + icon('bell') + '<span>Recibir estos avisos en este equipo</span></button>' : ''}`, 'ctx ntf', {align: cabeceraMovil.matches ? 'left' : 'right'});
+      : '<p class="empty" style="padding:22px 16px"><b>Sin notificaciones</b>Aquí aparecen los mensajes y leads nuevos que te tocan, los convenios firmados y lo que pase en tu espacio.</p>'}`, 'ctx ntf', {align: cabeceraMovil.matches ? 'left' : 'right'});
   if (!el) return;
-  el.querySelector('[data-ntf-push]')?.addEventListener('click', () => { closePop(); pushVentana(); }); // 2.34.0
+  if (pushPuedeGestionar()) pushCampana(el);
   el.querySelector('[data-ntf-todas]')?.addEventListener('click', async () => { try { await agoraApi('notificaciones/leidas', {method: 'POST', body: {todas: true}}); NOTIF.items.forEach(x => x.leida = true); NOTIF.n = 0; notifBadge(); closePop(); } catch (x) { toast(x.message); } });
   el.querySelectorAll('[data-ntf]').forEach(b => b.onclick = () => notifAbrir(b.dataset.ntf));
 }

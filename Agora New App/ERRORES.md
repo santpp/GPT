@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.49.2 · Prueba de notificaciones.** El aviso de prueba aparece también con Ágora al frente. La prueba de la campana llega solo a este equipo.
+
 - **2.49.1 · Cabecera del teléfono.** La cara de Atenea se veía recortada (26 px) porque la franja de títulos ocupaba casi todo el ancho; ahora mide 40 px. El Buzón usaba un ícono de bandeja parecido al de Mensajes; ahora es un megáfono. Con las hojas de 2.49.0, las tarjetas de módulos de los Centros salían de una en una en el teléfono (pulido.css) y el número del primer rubro en Productos se corría 16 px; ambas cosas quedan como antes.
 - **2.49.0 · Hojas del colega.** Con ellas, el botón «Editar» de las cifras del Inicio quedaba como un círculo en el teléfono; conserva su forma rectangular de siempre.
 

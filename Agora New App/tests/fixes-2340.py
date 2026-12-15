@@ -7,7 +7,7 @@ un equipo borrado por el servicio (410) se quita y lo viejo no se manda.
 Pantalla (ordenador y teléfono): ventana «Activa los avisos», menú «Avisos en este equipo» con «Probar», línea en la campana,
 el trabajador de servicio muestra el aviso (o no, si Ágora está a la vista), /contactos/<id> abre la ficha y salir quita el equipo.
 Requiere la API local con AGORA_PUSH_FAKE y la cuenta simulada (con /__push). Uso: python3 tests/fixes-2340.py"""
-import os,re,time,json,base64,subprocess,urllib.request
+import os,re,time,json,base64,subprocess,urllib.request,shlex
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from menu_cuenta import abrir_cuenta
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -16,12 +16,16 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 RAIZ=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');SRV=os.path.join(RAIZ,'servidor')
-def db(sql):return subprocess.run(['mysql','--default-character-set=utf8mb4','--socket=/tmp/mdb/run/mysql.sock','agora_erp','-N','-e',sql],capture_output=True,text=True).stdout.strip()
+B=os.environ.get('TEST_BASE_URL',B)
+FAKE=os.environ.get('TEST_FAKE_URL','http://127.0.0.1:8099')
+DB=shlex.split(os.environ.get('TEST_DB_CMD','mysql --default-character-set=utf8mb4 --socket=/tmp/mdb/run/mysql.sock agora_erp -N'))
+def db(sql):return subprocess.run(DB+['-e',sql],capture_output=True,text=True,check=True).stdout.strip()
+def limpiar():db('delete from agora_rate_limits')
 def cron():
     db("update ghl_sync_state set pulse_next_at=0,request_not_before=0,failures=0");db("update agora_settings set data=json_set(data,'$.prox',0) where setting_key='notif.leads'")
-    return subprocess.run(['php',os.path.join(SRV,'bin/cron.php'),'--once'],capture_output=True,text=True,env=dict(os.environ,AGORA_GHL_FAKE='http://127.0.0.1:8099',AGORA_PUSH_FAKE='http://127.0.0.1:8099',APP_ENV='development'),timeout=120).stdout
+    return subprocess.run(['php',os.path.join(SRV,'bin/cron.php'),'--once'],capture_output=True,text=True,env=dict(os.environ,AGORA_GHL_FAKE=FAKE,AGORA_PUSH_FAKE=FAKE,APP_ENV='development'),timeout=120).stdout
 def fake(path,body=None,method='POST'):
-    r=urllib.request.Request('http://127.0.0.1:8099'+path,data=json.dumps(body or {}).encode() if method=='POST' else None,method=method,headers={'Authorization':'Bearer pit-prueba','Content-Type':'application/json'})
+    r=urllib.request.Request(FAKE+path,data=json.dumps(body or {}).encode() if method=='POST' else None,method=method,headers={'Authorization':'Bearer pit-prueba','Content-Type':'application/json'})
     return json.loads(urllib.request.urlopen(r).read())
 def b64u(b):return base64.urlsafe_b64encode(b).rstrip(b'=').decode()
 def d64u(s):return base64.urlsafe_b64decode(s+'='*(-len(s)%4))
@@ -70,6 +74,12 @@ st,p=e1.call('push/probar','POST',{});ok(st==200 and p['enviados']==1,'«Probar�
 rx=recibidos(A);ok(len(rx)==1 and rx[0][1]['title']=='Ágora' and rx[0][1]['data']['path']=='/centro','el aviso llega cifrado y se descifra con las claves del equipo (RFC 8291)')
 h=rx[0][0]['h'];ok(vapid_ok(h,clave),'con la firma del servidor válida para el servicio de avisos (VAPID, RFC 8292)')
 ok(h.get('Content-Encoding')=='aes128gcm' and h.get('TTL')=='86400' and h.get('Urgency')=='high','con cifrado aes128gcm, vida de un día y urgencia alta')
+ok(ad.call('push/probar','POST',{'equipoId':eid})[0]==404,'la prueba no puede apuntar a un equipo ajeno')
+extra=Equipo('https://push.ejemplo.test/send/extra-2340')
+extra_id=next(x['id'] for x in e1.call('push','POST',extra.sub())[1]['equipos'] if x['id']!=eid)
+fake('/__pushes')
+ok(e1.call('push/probar','POST',{'equipoId':eid})[1]['enviados']==1 and len(recibidos(A))==1 and not recibidos(extra),'la campana prueba solo el equipo indicado')
+e1.call('push','DELETE',{'id':extra_id})
 # ---- notificaciones → push
 fake('/__pushes');cron()
 fake('/__entrante',{'conversationId':'c0','body':'Hola, ¿siguen las inscripciones?'})
@@ -103,7 +113,7 @@ PushManager.prototype.subscribe=async function(o){subs.x=mk('%E',o.applicationSe
 PushManager.prototype.getSubscription=async function(){return subs.x||null};
 window.__perm=v=>perm=v;})();'''
 with sync_playwright() as pw:
-    br=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
+    br=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/opt/pw-browsers/chromium'),args=['--no-sandbox'])
     try:
         for w,h in ((1280,800),(390,844)):
             eq=Equipo(f'https://push.ejemplo.test/send/ui-{w}')
@@ -129,6 +139,9 @@ with sync_playwright() as pw:
             cdp.send('ServiceWorker.deliverPushMessage',{'origin':B,'registrationId':rid,'data':dato});pg.wait_for_timeout(1200)
             vis=pg.evaluate("navigator.serviceWorker.ready.then(r=>r.getNotifications()).then(l=>l.map(n=>n.title))")
             ok('Nuevo lead: Visible' not in vis,f'{w}px: con Ágora a la vista no se repite el aviso del sistema (lo muestra la campana)')
+            cdp.send('ServiceWorker.deliverPushMessage',{'origin':B,'registrationId':rid,'data':json.dumps({'title':'Aviso de prueba','tag':'agora-prueba'})})
+            pg.wait_for_function("navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:'agora-prueba'})).then(l=>l.length===1)")
+            ok(True,f'{w}px: la prueba sí muestra la notificación nativa con Ágora al frente')
             p2=ctx.new_page();p2.goto('about:blank');pg.goto('about:blank');p2.wait_for_timeout(300)
             cdp.send('ServiceWorker.deliverPushMessage',{'origin':B,'registrationId':rid,'data':json.dumps({'title':'Nuevo lead: Cerrada','body':'Anuncio de Meta','tag':'ncer','data':{'path':'/contactos/'+lead}})});p2.wait_for_timeout(1500)
             pg.goto(B+'/centro');pg.wait_for_timeout(1500)
@@ -138,20 +151,26 @@ with sync_playwright() as pw:
             pg.goto(B+'/contactos/'+lead);pg.wait_for_timeout(4500)
             ok('Rosa Avisos' in pg.inner_text('main') and pg.url.endswith('/contactos'),f'{w}px: el enlace del aviso abre la ficha del lead')
             pg.click('#b-notif');pg.wait_for_selector('.pop.ntf',timeout=5000)
-            ok(pg.locator('[data-ntf-push]').count()==0,f'{w}px: con los avisos activos la campana no ofrece activarlos')
+            pg.wait_for_selector('[data-ntf-probar]')
+            ok(not pg.locator('[data-ntf-push]').is_visible(),f'{w}px: la campana ofrece probar el equipo activo')
+            fake('/__pushes');pg.click('[data-ntf-probar]')
+            pg.get_by_role('status').filter(has_text='Aviso de prueba enviado.').wait_for()
+            ok(len(recibidos(eq))==1,f'{w}px: «Probar aviso» funciona desde la campana')
             pg.keyboard.press('Escape')
             ok(pg.evaluate('document.documentElement.scrollWidth')<=w and not pg.errs,f'{w}px: sin desborde ni errores {pg.errs[:2]}')
             abrir_cuenta(pg);pg.wait_for_selector('[data-logout]');pg.click('[data-logout]');pg.wait_for_timeout(2500)
             ok(e1.call('push')[1]['equipos']==[] ,f'{w}px: al cerrar sesión este equipo deja de recibir avisos')
             ctx.close()
-        # campana sin permiso: ofrece activarlos
+        # Cerrar la invitación permite seguir trabajando y volver a activarlos desde la campana.
         limpiar();ctx=br.new_context(viewport={'width':1280,'height':800});eq=Equipo('https://push.ejemplo.test/send/campana');ctx.add_init_script("try{localStorage.setItem('agora.avisos.auto','1')}catch(e){}");ctx.add_init_script(STUB.replace('%P',b64u(eq.pub)).replace('%A',b64u(eq.auth)).replace('%E',eq.ep))
-        pg=ctx.new_page();pg.goto(B+'/entrar');pg.wait_for_timeout(1200);pg.evaluate("sessionStorage.setItem('agora.push.preguntado','1')")
-        pg.locator('input').first.fill('ejecutivo1.asocim@agora.test');pg.locator('input[type=password]').fill(P);pg.keyboard.press('Enter');pg.wait_for_selector('#b-notif',timeout=20000);pg.wait_for_timeout(5500)
-        ok(pg.locator('.push-prompt').count()==0,'«Ahora no» (o ya preguntado) no vuelve a preguntar en la misma sesión')
+        pg=ctx.new_page();pg.goto(B+'/entrar');pg.wait_for_timeout(1200)
+        pg.locator('input').first.fill('ejecutivo1.asocim@agora.test');pg.locator('input[type=password]').fill(P);pg.keyboard.press('Enter')
+        pg.get_by_role('button',name='Ahora no',exact=True).click(timeout=25000)
+        pg.reload();pg.get_by_role('button',name='Ahora no',exact=True).click(timeout=25000)
+        ok(True,'si aún faltan los avisos, se vuelve a ofrecer activarlos al abrir Ágora')
         pg.click('#b-notif');pg.wait_for_selector('[data-ntf-push]',timeout=5000);pg.screenshot(path=os.environ.get('SHOT','/tmp')+'/push-campana.png')
-        pg.click('[data-ntf-push]');pg.wait_for_selector('[data-push-activar]',timeout=8000)
-        ok(True,'la campana ofrece «Recibir estos avisos en este equipo» y abre la ventana para activarlos')
+        pg.click('[data-ntf-push]');pg.wait_for_selector('[data-ntf-probar]',timeout=8000)
+        ok(True,'«Activar en este equipo» funciona directamente desde la campana')
         ctx.close()
     finally:
         br.close()

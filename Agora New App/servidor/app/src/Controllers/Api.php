@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.49.1'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.49.2'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -37,7 +37,7 @@ final class Api {
    if($m==='GET')return ['equipos'=>\Agora\Services\Push::lista($this->db,(int)$this->a->user['id'])];
    if($m==='POST')return \Agora\Services\Push::suscribir($this->db,$this->a->user,$b);
    if($m==='DELETE')return \Agora\Services\Push::quitar($this->db,$this->a->user,$b);}
-  if($p==='push/probar'&&$m==='POST'){$this->a->requireUser();$this->a->rate('push-probar:'.$this->a->user['id'],5,600);return \Agora\Services\Push::probar($this->db,$this->config,$this->a->user);}
+  if($p==='push/probar'&&$m==='POST'){$this->a->requireUser();$this->a->rate('push-probar:'.$this->a->user['id'],5,600);return \Agora\Services\Push::probar($this->db,$this->config,$this->a->user,isset($b['equipoId'])?Http::integer($b['equipoId'],1,PHP_INT_MAX):null);}
   // 2.31.0 · «Entrar como» (solo dueños)
   if($p==='agency/entrar-como'&&$m==='GET')return $this->a->entrarComo('lista',[]);
   if($p==='agency/entrar-como'&&$m==='POST')return $this->a->entrarComo('iniciar',$b);
