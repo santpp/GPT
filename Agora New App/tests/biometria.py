@@ -63,7 +63,7 @@ try:
         ok(pg.locator('.bio-prompt').count()==0,'la ventana se cierra al activarlo')
         # Salir y entrar con la huella
         ctx.clear_cookies();pantalla(pg)
-        ok(pg.locator('.lg-bio').is_visible() and 'Entrar con acceso biométrico' in pg.inner_text('.lg-bio'),'en la entrada aparece «Entrar con acceso biométrico»')
+        ok(pg.locator('.lg-bio').is_visible() and 'Acceso biométrico' in pg.inner_text('.lg-bio'),'en la entrada aparece «Acceso biométrico»')
         pg.screenshot(path=SHOT+'/bio-entrada.png')
         cuerpos=[]
         pg.on('request',lambda r:cuerpos.append(r.post_data) if r.url.endswith('/api/biometria/entrar') else None)
