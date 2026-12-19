@@ -363,6 +363,48 @@ Los enlaces viejos de Mobile siguen valiendo (`/bandeja`, `/contactos`, `/oportu
 
 No hay nada que configurar: la clave de los avisos sale de la `app_key` del `config.php` (la misma en mi y en nueva). Hace falta lo que ya hay: el sitio con **https** y el **cron** del paso 10 corriendo (los avisos salen desde ahí, en segundos). El servidor tiene que poder salir a internet por https para entregar los avisos a Google, Apple y Mozilla.
 
+## Entrar con Google (2.47.0)
+
+El botón «Continuar con Google» aparece cuando `config.php` tiene el ID de cliente. Solo entran las personas que ya tienen usuario en Ágora con el **mismo correo** de su cuenta de Google. Google no crea usuarios nuevos.
+
+**1. Crear el ID en Google Cloud** (una sola vez, con la cuenta de Google de la agencia)
+
+1. Entra a console.cloud.google.com y crea un proyecto llamado «Ágora».
+2. Menú → **Google Auth Platform** (o «APIs y servicios → Pantalla de consentimiento de OAuth»):
+   - Tipo de usuario: **Externo**.
+   - Nombre de la app: **Ágora Digital**. Correo de asistencia: el de la agencia.
+   - Dominio autorizado: `agoradigital.app`.
+   - Permisos: no agregues ninguno. Ágora solo usa los básicos (`openid`, `email`, `profile`), que no requieren revisión de Google.
+   - En **Público**, pulsa **Publicar app**. Si la dejas «En prueba», solo entran los correos que agregues como usuarios de prueba.
+3. Menú → **Clientes** (o «Credenciales → Crear credenciales → ID de cliente de OAuth»):
+   - Tipo de aplicación: **Aplicación web**. Nombre: «Ágora web».
+   - **Orígenes de JavaScript autorizados:** `https://mi.agoradigital.app`, `https://nueva.agoradigital.app` y `https://tests.agoradigital.app`.
+   - **URI de redireccionamiento:** déjalo vacío. Ágora no lo usa.
+4. Copia el **ID de cliente**, que termina en `.apps.googleusercontent.com`. No es un secreto. Ágora no usa el «secreto del cliente»: no lo copies a ningún lado.
+
+**2. Ponerlo en el servidor** (en cada instalación: mi, nueva y tests)
+
+```bash
+nano /home/mi.agoradigital.app/servidor/config/config.php   # cambia el dominio en nueva y tests
+```
+
+Dentro del arreglo, junto a `'app_key'`, agrega o completa esta línea:
+
+```php
+ 'google_client_id'=>'123456789-abc.apps.googleusercontent.com',
+```
+
+No hace falta reiniciar nada: la pantalla de entrada lo lee al abrirse.
+
+**3. Comprobar**
+
+- Abre la pantalla de entrada en una ventana privada: debe aparecer «Continuar con Google».
+- Entra con una cuenta de Google cuyo correo exista en Ágora. Con otro correo, Ágora responde «Ese correo no tiene acceso a Ágora».
+- Cada intento queda en el registro de accesos de Agencia.
+- El servidor descarga las llaves públicas de Google desde `www.googleapis.com` y las guarda en `servidor/storage/cache-vivo/`. Si el VPS bloquea salidas a internet, permite ese sitio.
+
+**Si no aparece el botón:** revisa que la línea quedó dentro del arreglo, con coma al final, y que el ID no tiene espacios. Si aparece pero Google dice «origin_mismatch», falta el dominio exacto (con `https://`) en los orígenes autorizados del paso 1.3.
+
 ## Actualizar a una versión nueva
 
 1. Haz un **respaldo**: CyberPanel → Backup (sitio y base de datos).
