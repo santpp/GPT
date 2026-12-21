@@ -3227,3 +3227,17 @@ html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32p
   #view.ag .live-chat-header{flex-wrap:wrap;justify-content:flex-end;row-gap:6px;column-gap:6px;padding-inline:12px}
   #view.ag .live-chat-header .live-chat-identity{flex:1 1 calc(100% - 72px);min-width:0}
 }
+
+/* 2.50.3 · Inicio del colega (inicio-2512.css) en el teléfono: con dos columnas de tarjetas, el ícono al lado del nombre dejaba
+   63 px para el texto y cortaba las palabras («Facturació-n»). Se mantiene el orden del teléfono de 2.46.10: ícono y flecha arriba,
+   nombre debajo a todo el ancho. */
+@media (max-width: 600px) {
+  main#app#app .home-2512 .mod-tile { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; padding: 16px !important; row-gap: 12px !important; }
+  main#app#app .home-2512 .mod-tile .mod-tile-ic { grid-column: 1; grid-row: 1; }
+  main#app#app .home-2512 .mod-tile .mod-tile-end { grid-column: 2; grid-row: 1; }
+  main#app#app .home-2512 .mod-tile .mod-tile-tx { grid-column: 1 / -1; grid-row: 2; }
+  /* «Acceso reciente» baja a su propia línea: junto a «Módulos» cortaba «Bandeja de conversaciones». */
+  main#app#app .home-2512 .home-mod-h .launch-recent:not(:has(.launch-empty)) { flex: 1 1 100%; flex-wrap: wrap; }
+  main#app#app .home-2512 .home-mod-h .launch-chips { flex-wrap: wrap; overflow: visible; }
+  main#app#app .operations-home.home-2512 .home-mod-h .launch-chip { height: auto; min-height: 64px; } /* 2.46.26: accesos recientes de 64 px en el teléfono */
+}

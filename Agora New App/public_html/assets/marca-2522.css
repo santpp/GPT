@@ -1,0 +1,69 @@
+/* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
+/* 2.52.2 · Solo los colores del manual de marca de Ágora Digital y espacios parejos (pedido del usuario).
+   Manual: Vino #AD103C · Azul profundo #282E49 · Oro #FABD4B · Blanco #EFEFEF · Negro #000000.
+   marca-2522.js reparte Vino, Azul profundo y Oro por posición para que ningún vecino (al lado, arriba o abajo) repita color;
+   en el tema oscuro el Blanco de marca toma el lugar del Azul profundo, que no se ve sobre el fondo oscuro. */
+
+/* ---------- 1 · Categorías con colores del manual (antes había dorado oscuro, pizarra, rosa, vino oscuro y verde) ---------- */
+:root{--marca-vino:#AD103C;--marca-azul:#282E49;--marca-oro:#FABD4B;--marca-blanco:#EFEFEF;--marca-negro:#000000;
+  --cat-general:#AD103C;--cat-ventas:#AD103C;--cat-clientes:#282E49;--cat-facturacion:#282E49;--cat-finanzas:#AD103C;--cat-gestion:#282E49;--cat-contratos:#AD103C;--cat-admin:#AD103C}
+:root[data-theme="dark"]{--cat-clientes:#EFEFEF;--cat-gestion:#EFEFEF}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--cat-clientes:#EFEFEF;--cat-gestion:#EFEFEF}}
+.fx-num{color:var(--ink)}
+
+/* Sobre Oro o Blanco el dibujo va en Azul profundo (sobre Vino y Azul, en blanco): siempre se lee. */
+[data-marca]{--marca-tinta:#fff}
+[data-marca="oro"],[data-marca="blanco"]{--marca-tinta:#282E49}
+
+/* ---------- 2 · Tarjetas de Módulos del Inicio ---------- */
+main#app#app .mod-tile[data-marca]::before{background:var(--module-color);opacity:1}
+main#app#app .mod-tile[data-marca] .mod-tile-ic{background:var(--module-color);color:var(--marca-tinta);box-shadow:0 8px 20px -10px color-mix(in srgb,var(--module-color) 70%,transparent)}
+main#app#app .mod-tile[data-marca] .mod-tile-ic :is(svg,.ic){color:var(--marca-tinta)}
+main#app#app .mod-tile[data-marca]:hover{border-color:color-mix(in srgb,var(--module-color) 45%,var(--line))}
+
+/* ---------- 3 · Acceso reciente: el icono va en su pastilla de color ---------- */
+main#app#app .launch-chip[data-marca]>.ic:last-child{color:var(--muted)}
+main#app#app .launch-chip[data-marca]>.ic:first-child{box-sizing:content-box;width:13px;height:13px;padding:4px;border-radius:7px;background:var(--module-color);color:var(--marca-tinta)}
+
+/* ---------- 4 · Menú Inicio y menús de módulos ---------- */
+.mi-ic[data-marca]{background:var(--c);color:var(--marca-tinta)}
+.mi-cat[data-marca]{border-top-color:var(--c)}
+.mi-cat[data-marca] .mi-cat-go{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--ink)}
+.mdm-ic[data-marca]{background:var(--c);color:var(--marca-tinta)}
+.mdm-ic[data-marca] :is(svg,.ic){color:var(--marca-tinta)}
+
+/* ---------- 5 · Espacios del Inicio (escala de 8 px: 8 · 16 · 24 · 32) ---------- */
+/* Entre las cifras y «Módulos», 24 px; entre «Módulos / Acceso reciente» y las tarjetas, 16 px; entre tarjetas, 16 px. */
+main#app#app .home-2512 .operations-group{margin-top:24px!important}
+main#app#app .home-2512 .home-mod-h{margin:0 0 16px!important;align-items:center;gap:8px 16px}
+main#app#app .home-2512 .mod-tiles{gap:16px!important}
+main#app#app .home-2512 .home-mod-h .launch-chip{height:32px;min-height:32px}
+/* Cifras: el título y la descripción nunca pasan por debajo del botón «Editar». */
+main#app#app .inicio-resumen-c.cel:has(.cel-ed) :is(.ag-resumen-t,.ag-resumen-s,.inicio-resumen-t){padding-right:72px}
+@media (max-width:900px){
+  main#app#app .inicio-resumen-c.cel:has(.cel-ed) :is(.ag-resumen-t,.ag-resumen-s,.inicio-resumen-t){padding-right:40px}
+}
+
+/* ---------- 6 · Franjas y portada con el color exacto del manual, también en el tema oscuro ---------- */
+main#app#app .home-portada .hp-banda{background:#AD103C}
+:root main#app#app :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.g-hero,.grid:has(> .micro),.grid:has(> .cel)):not(.wg-ggrid)::before,:root main#app#app :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.g-hero,.grid:has(> .micro),.grid:has(> .cel)):not(.wg-ggrid)::after{background:#282E49!important}
+:root[data-theme="dark"] main#app#app :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.g-hero,.grid:has(> .micro),.grid:has(> .cel)):not(.wg-ggrid)::before,:root[data-theme="dark"] main#app#app :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.g-hero,.grid:has(> .micro),.grid:has(> .cel)):not(.wg-ggrid)::after{background:#EFEFEF!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) main#app#app :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.g-hero,.grid:has(> .micro),.grid:has(> .cel)):not(.wg-ggrid)::before,:root:not([data-theme="light"]) main#app#app :is(.ag-resumen-grid,.gc-caja-g,.inicio-resumen-g,.g-hero,.grid:has(> .micro),.grid:has(> .cel)):not(.wg-ggrid)::after{background:#EFEFEF!important}}
+
+/* ---------- 2.52.3 · Pedido del usuario: «está todo pegado». Más aire entre tarjetas, dentro de cada tarjeta y entre submódulos ---------- */
+main#app#app .home-2512 .mod-tiles, main#app#app .mod-tiles{gap:24px!important}
+main#app#app .mod-tile{padding:22px 20px 20px!important;row-gap:16px!important;column-gap:12px!important}
+main#app#app .mod-tile .mod-tile-subs{gap:10px 8px!important}
+main#app#app .home-2512 .home-mod-h{margin:0 0 20px!important}
+main#app#app .launch-chips{gap:12px!important}
+@media (max-width:640px){
+  main#app#app .home-2512 .mod-tiles, main#app#app .mod-tiles{gap:16px!important}
+  main#app#app .mod-tile{padding:18px 16px 16px!important;row-gap:12px!important}
+}
+
+/* ---------- 2.52.4 · Pedido del usuario: la píldora de Acceso reciente que se toca o se señala se cortaba arriba y abajo
+   (la fila recorta lo que sobra a lo ancho y la píldora sube 2 px al pasar el puntero). Ahora la fila tiene aire arriba y abajo,
+   la píldora no sube y el foco es un anillo vino que cabe completo. ---------- */
+main#app#app .home-2512 .home-mod-h .launch-chips{padding:6px 4px!important;margin:-6px -4px!important}
+main#app#app .home-2512 .home-mod-h .launch-chip:is(:hover,:focus-visible,:active){transform:none!important;translate:none!important}
+main#app#app .home-2512 .home-mod-h .launch-chip:focus-visible{outline:2px solid var(--brand,#AD103C)!important;outline-offset:2px!important}

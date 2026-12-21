@@ -74,6 +74,7 @@ with sync_playwright() as pw:
         expect(p.locator('#live-send')).to_have_text('Enviar')
         assert p.locator('.live-chat-more').count() == 0
         if movil:
+            p.wait_for_function("() => { const h = document.querySelector('.live-chat-header'); return h && !document.getAnimations().some(a => a.playState === 'running' && a.effect?.target?.nodeType === 1 && (a.effect.target.contains(h) || h.contains(a.effect.target))); }", timeout=5000)  # se mide con la entrada del chat ya terminada
             assert cabecera.locator('h2').bounding_box()['width'] > 80  # el nombre se lee con botones de 44 px
             for b in cabecera.locator('button:visible, a:visible').all():
                 assert b.bounding_box()['height'] >= 44, b.get_attribute('id')

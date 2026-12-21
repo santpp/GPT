@@ -2,9 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.2 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.3 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
+
+- **2.50.3 · Inicio y marca del colega.** Ver `ANALISIS.md` 2.50.3. Tasa del día en `nucleo-barra.js` (`tasaChip()` en `.tb-mid`, `tasaPop`, `tasaCalc`; datos de `workspace/fiscal/tasas`; `tasaDe` la usa también Finanzas). Hojas del colega `inicio-249.css`, `inicio-2512.css`, `marca-2522.css` + `marca-2522.js` (no se editan; lo nuestro gana en el bloque 2.50.3 al final de `agora-new.css`). Inicio con `.home-mod-h`; Agencia con `.agency-head-2512`. Prueba `tests/fixes-2503.py`.
 
 - **2.50.2 · Entrada del colega.** Ver `ANALISIS.md` 2.50.2. `#ag-entrada.agb` en `index.html` y `assets/bienvenida.js` (`AgoraEntrada.mostrar('login'|'subcuenta')`, video solo tras un toque reciente en «Continuar» o «Ir a subcuenta», con sonido o nada; sin video con `navigator.webdriver` salvo `agora.intro.forzar = 1`). Estilos `login-2514.css`, `login-2522.css`, `bienvenida.css` (del colega, no se editan). `personas.js`: escena v2 de Atenea, `ATHENA_AREAS`, `lgPie()` del colega, `window.AgoraNombre`. «Recuérdame» 30 días (`Auth::recordarSegundos`). Pruebas `tests/fixes-2188.py`, `tests/fixes-2502.py`.
 
@@ -217,7 +219,7 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 - **«Editar Dashboard» en todo módulo con cifras:** con catálogo (`tarjEditar`) donde lo hay; si no (Tablero, vistas del reporte), el genérico `tgAplicar`/`tgEditar` lee las cifras en pantalla y guarda orden y ocultas (vista `g_<módulo>`).
 - **Tableros: 4 cifras por fila** en el ordenador (2 en pantallas medianas). Una tarjeta grande ocupa una columna más, no media pantalla.
 - **Colores (2.12.3):** dos familias del manual, vino y azul profundo, con sus tonos (`--ag-1`, `--ag-2`, `--ag-4` a `--ag-8`; módulos `--mod-*`). El oro solo para detalles pequeños y para la categoría Facturación; verde y ámbar solo para estados. Nada de selectores de color.
-- **Menú (2.12.8):** un color distinto por categoría (`--cat-*` en `agora-new.css`; los módulos heredan el de su sección justo antes del arranque, para todos los caminos, también el del dueño): Ventas vino, Facturación oro, Clientes azul profundo, Gestión azul medio, Contratos rosa, Administración vino oscuro. **Botones secundarios de las ventanas** («Cancelar», «Cerrar», «Restaurar», la X): al pasar, enfocar o tocar, fondo vino y letra blanca.
+- **Menú (2.12.8; desde 2.50.3 los colores salen de `marca-2522.*`: solo vino, azul profundo y oro del manual, repartidos sin vecinos iguales):** un color distinto por categoría (`--cat-*` en `agora-new.css`; los módulos heredan el de su sección justo antes del arranque, para todos los caminos, también el del dueño): Ventas vino, Facturación oro, Clientes azul profundo, Gestión azul medio, Contratos rosa, Administración vino oscuro. **Botones secundarios de las ventanas** («Cancelar», «Cerrar», «Restaurar», la X): al pasar, enfocar o tocar, fondo vino y letra blanca.
 - **Selectores de período:** la barra `.per` del Inicio (opción en blanco, punto verde `pt-curso`, casita para volver).
 - **Menús:** el de la agencia y el de las subcuentas hablan igual: fondo claro, ícono en recuadro de color (`.mdm-ic`), activo con fondo suave de marca y rótulos en tipo oración. Nada de mayúsculas espaciadas, franjas de color ni avisos «Próximamente» en el menú.
 - **Cifras de la cuenta = cifras de Mobile.** Todo lo que dependa de «hoy» se pide con la zona del dispositivo (`dashZona()`), igual que Mobile.

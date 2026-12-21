@@ -47,7 +47,7 @@ with sync_playwright() as p:
                 ok(f'{w} px · no es un enlace',t.first.evaluate("e=>e.tagName!=='A'&&!e.closest('a')&&!e.querySelector('a,button')"))
                 ok(f'{w} px · está junto a las demás tarjetas de módulos',t.first.evaluate("e=>e.parentElement.classList.contains('mod-tiles')&&e.parentElement.querySelectorAll('.mod-tile').length>1"))
                 ic=pg.evaluate("[...document.querySelectorAll('.mod-tiles .mod-tile-ic')].map(e=>{const s=getComputedStyle(e),g=e.querySelector('svg,.ic').getBoundingClientRect();return [Math.round(e.getBoundingClientRect().width),s.boxShadow,Math.round(g.width)]})")
-                ok(f'{w} px · íconos de las tarjetas como los del colega (32 px, 30 en el teléfono desde 2.46.10; sin sombra, ícono de 16)',ic and all(a==(32 if w>600 else 30) and b=="none" and c==16 for a,b,c in ic),ic[:3])
+                ok(f'{w} px · íconos de las tarjetas como los del colega (2.50.3: 28 px con la sombra de su color de marca; ícono de 16)',ic and all(a==28 and c==16 for a,b,c in ic),ic[:3])
                 ok(f'{w} px · Inicio sin desborde',pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
         ok(f'{w} px · sin errores de la pantalla',not pg.errs,pg.errs[:2])
         pg.context.close()

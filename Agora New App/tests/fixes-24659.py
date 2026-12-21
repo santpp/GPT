@@ -43,9 +43,9 @@ with sync_playwright() as pw:
         pg=entrar(br,'ejecutivo1.asocim@agora.test',390,844);pg.goto(B+'/centro');pg.wait_for_timeout(5000)
         v=pg.evaluate("[...document.querySelectorAll('.push-prompt,.bio-prompt,.inst-ventana,.tour')].filter(e=>e.getClientRects().length).length")
         ok(v==0,f'teléfono automatizado: no se abren solas las ventanas de avisos, biometría, instalar ni tutorial ({v})')
-        # 4 · íconos de 30 px
+        # 4 · íconos de 28 px (2.50.3)
         tam=pg.evaluate("[...new Set([...document.querySelectorAll('.mod-tiles .mod-tile-ic')].map(e=>Math.round(e.getBoundingClientRect().width)))]")
-        ok(tam==[30],f'teléfono: todas las tarjetas de módulos del Inicio llevan el ícono de 30 px, también «Próximamente» ({tam})')
+        ok(tam==[28],f'teléfono: todas las tarjetas de módulos del Inicio llevan el ícono de 28 px (2.50.3, del colega), también «Próximamente» ({tam})')
         ok(not pg.errs,f'teléfono: sin errores de la página {pg.errs[:2]}');pg.context.close()
         # 2 · una sola consulta del Dashboard
         pg=entrar(br,'admin.asocim@agora.test');pedidos=[]

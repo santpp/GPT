@@ -106,6 +106,7 @@ const ATHENA_CONSEJOS = [
   '<b>¿Olvidaste tu clave?</b> Quien administra tu empresa la restablece desde Usuarios y roles.',
   '<b>Con Google</b> entras más rápido si tu correo ya está creado en Ágora.',
   '<b>Finanzas al día:</b> gastos, caja y cuentas por pagar en el mismo lugar que tus ventas.',
+  '<b>Tasa del día:</b> toca la tasa de la barra de arriba y usa la calculadora de dólares a bolívares.',
   '<b>Generando valores, creando cambios.</b> Ese es el espíritu de Ágora, y el mío.',
 ];
 const athenaSaludo = () => { const h = new Date().getHours(); return `<b>${h < 12 ? '¡Buenos días!' : h < 19 ? '¡Buenas tardes!' : '¡Buenas noches!'} Soy Atenea.</b> Tus datos están protegidos: clave cifrada, sesión segura y auditoría.`; };

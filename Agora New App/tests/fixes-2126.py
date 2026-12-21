@@ -24,6 +24,11 @@ def entrar(br,u,pw,vp,ws=None):
     pg.locator('input').first.fill(u);pg.locator('input[type=password]').fill(pw);pg.keyboard.press('Enter');pg.wait_for_timeout(3000)
     if ws:pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})});localStorage.setItem('agora-connection',String(id))}",ws)
     return pg,errs
+def vecinos_distintos(cel):
+    # 2.50.3 · marca-2522.js: colores del manual repartidos por fila y columna, sin vecinos (al lado o arriba) iguales
+    f=sorted({c[0] for c in cel});k=sorted({c[1] for c in cel});g={(f.index(c[0]),k.index(c[1])):c[2] for c in cel}
+    return all(g[(i,j)]!=g.get((i,j+1)) and g[(i,j)]!=g.get((i+1,j)) for (i,j) in g)
+
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
     for u,pw,ws,quien in [('admin.asocim@agora.test','Agora-Pruebas-2026!',None,'con reporte'),('duena@example.test','Clave-Local-2026!',SR,'sin reporte')]:
@@ -72,7 +77,8 @@ with sync_playwright() as p:
         ok(not dentro,f'{quien}: 2.12.11 · «Editar Dashboard» y «Dashboard» van fuera de las tarjetas en todos los módulos {dentro}')
         pg.goto(B+'/centro');pg.wait_for_timeout(4000);pg.click('#b-start');pg.wait_for_timeout(1000)  # 2.45.0: menú Inicio, sin la tecla M
         col,ncat=pg.evaluate("(()=>{const cs=[...document.querySelectorAll('#mi-panel .mi-cat:not(.mi-prox)')].filter(e=>e.offsetParent&&e.querySelector('.mi-cat-t b')?.textContent.trim()!=='General');return [[...new Set(cs.map(e=>getComputedStyle(e).borderTopColor))],cs.length]})()")
-        ok(ncat>=5 and len(col)==ncat,f'{quien}: 2.12.10 · el menú de módulos usa un color por categoría (también el dueño con subcuenta abierta) {col}')
+        cel=pg.evaluate("""[...document.querySelectorAll('#mi-panel .mi-cat:not(.mi-prox)')].filter(e=>e.offsetParent&&e.querySelector('.mi-cat-t b')?.textContent.trim()!=='General').map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.top),Math.round(r.left),getComputedStyle(e).borderTopColor]})""")
+        ok(ncat>=5 and all(c in ['rgb(173, 16, 60)','rgb(40, 46, 73)','rgb(250, 189, 75)','rgb(239, 239, 239)'] for c in col) and vecinos_distintos(cel),f'{quien}: 2.50.3 · el menú de módulos usa los colores del manual sin vecinos iguales (también el dueño con subcuenta abierta) {col}')
         pg.keyboard.press('Escape')
         ok(not errs,f'{quien}: sin errores {errs}');pg.context.close()
     pg,errs=entrar(br,'admin.asocim@agora.test','Agora-Pruebas-2026!',{'width':390,'height':844})

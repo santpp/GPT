@@ -36,6 +36,11 @@ def entrar(br,u,pw,vp,ws=None):
     pg.locator('input').first.fill(u);pg.locator('input[type=password]').fill(pw);pg.keyboard.press('Enter');pg.wait_for_timeout(3000)
     if ws:pg.evaluate("async id=>{await fetch('/api/workspace/active',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({connectionId:id})});localStorage.setItem('agora-connection',String(id))}",ws)
     return pg,errs
+def vecinos_distintos(cel):
+    # 2.50.3 · marca-2522.js: colores del manual repartidos por fila y columna, sin vecinos (al lado o arriba) iguales
+    f=sorted({c[0] for c in cel});k=sorted({c[1] for c in cel});g={(f.index(c[0]),k.index(c[1])):c[2] for c in cel}
+    return all(g[(i,j)]!=g.get((i,j+1)) and g[(i,j)]!=g.get((i+1,j)) for (i,j) in g)
+
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
     for u,pw,ws,quien in [('admin.asocim@agora.test','Agora-Pruebas-2026!',None,'con reporte'),('duena@example.test','Clave-Local-2026!',SR,'sin reporte')]:
@@ -60,8 +65,9 @@ with sync_playwright() as p:
         if not pg.locator('.side .mdm-ic').count():pg.click('#b-start');pg.wait_for_selector('#mi-panel .mi-cat');pg.wait_for_timeout(400)
         cats=pg.evaluate("[...document.querySelectorAll('.side .acc-g:not(.acc-prox) .mdm-ic, #mi-panel .mi-cat:not(.mi-prox)')].filter(e=>e.offsetParent&&!(e.matches('.mi-cat')&&e.querySelector('.mi-cat-t b')?.textContent.trim()==='General')).length")  # «General» (2.45.0, del colega) lleva el color de marca; la regla es para las categorías de módulos
         colores=pg.evaluate("[...new Set([...document.querySelectorAll('.side .acc-g:not(.acc-prox) .mdm-ic, #mi-panel .mi-cat:not(.mi-prox)')].filter(e=>e.offsetParent&&!(e.matches('.mi-cat')&&e.querySelector('.mi-cat-t b')?.textContent.trim()==='General')).map(e=>e.matches('.mi-cat')?getComputedStyle(e).borderTopColor:getComputedStyle(e).backgroundColor))]")
+        cel=pg.evaluate("""[...document.querySelectorAll('#mi-panel .mi-cat:not(.mi-prox)')].filter(e=>e.offsetParent&&e.querySelector('.mi-cat-t b')?.textContent.trim()!=='General').map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.top),Math.round(r.left),getComputedStyle(e).borderTopColor]})""") if pg.locator('#mi-panel').count() else []
+        ok(cats>=5 and all(c in ['rgb(173, 16, 60)','rgb(40, 46, 73)','rgb(250, 189, 75)','rgb(239, 239, 239)'] for c in colores) and (not cel or vecinos_distintos(cel)),f'{quien}: 2.50.3 · las categorías del menú usan solo los colores del manual (vino, azul profundo, oro), sin vecinos iguales {colores}')
         pg.keyboard.press('Escape')
-        ok(not any(c in colores for c in ['rgb(52, 199, 89)']) and cats>=5 and len(colores)==cats,f'{quien}: 2.12.8 · cada categoría del menú con su color de la marca (oro incluido), sin verde {colores}')
         # 2.12.6 · estilo de las cifras: a la izquierda, ícono de trazado arriba a la derecha y sin huecos en la última fila
         est=[]
         for r in ['/comercial','/ventas','/costos','/centro']:

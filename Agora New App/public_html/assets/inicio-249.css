@@ -1,0 +1,130 @@
+/* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
+/* 2.49.0 · Inicio de subcuenta con portada vino tinto, «Centro de mando» + Resumen del día,
+   y tasa del día en el cintillo. Una sola línea por caja (regla 2.48.0): nada de bordes dobles.
+   2.50.0 · Vuelve la portada de 2.49.0, «CENTRO DE MANDO» como título dominante, tasa del mismo alto que la barra e iconos iguales. */
+
+/* ---------- Portada: franja vino sólida + sello blanco con el isotipo; debajo, Ágora + «Digital App» ---------- */
+.home-249 .home-portada-h { margin: 0 0 8px; }
+.home-portada { position: relative; display: flex; flex-direction: column; align-items: center; margin: 0 0 28px; }
+.home-portada .hp-banda { align-self: stretch; height: 92px; border-radius: 16px; background: var(--brand, #AD103C); }
+.home-portada .hp-sello { width: 104px; height: 104px; margin-top: -56px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+  box-shadow: 0 0 0 5px #fff, 0 6px 18px rgba(29, 29, 31, .16); }
+.home-portada .hp-sello svg { width: 54px; height: auto; overflow: hidden; --iso: var(--brand, #AD103C); }
+.home-portada .hp-marca { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; }
+.home-portada .hp-palabra { display: inline-flex; color: var(--ink); }
+.home-portada .hp-palabra svg { height: 30px; width: auto; overflow: hidden; }
+.home-portada .hp-palabra svg path, .home-portada .hp-palabra svg polygon:not([fill]) { fill: currentColor; }
+.home-portada .hp-app { font: 600 14px/1 var(--font-text); color: var(--muted); white-space: nowrap; align-self: flex-end; padding-bottom: 3px; }
+.home-portada .hp-sep { width: 1px; height: 26px; background: var(--line); }
+.home-portada .hp-cliente img { display: block; max-height: 34px; max-width: 160px; width: auto; object-fit: contain; }
+
+/* ---------- «CENTRO DE MANDO» (título dominante) + «Resumen del día:» y la hora (secundarios) ---------- */
+main#app .home-249 .operations-eyebrow.home-cm, .home-249 .home-cm { display: flex; align-items: center; gap: 16px; margin: 0 0 10px; font: 800 22px/1.2 var(--font-display, var(--font-text)); letter-spacing: .06em;
+  text-transform: uppercase; color: var(--brand); }
+.home-249 .home-cm span { width: 46px; height: 4px; border-radius: 9px; background: var(--brand); flex: none; }
+.home-249 .home-hoy { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 0; }
+.home-249 .home-hoy strong { font: 700 16px/1.3 var(--font-text); color: var(--ink); }
+.home-249 .home-hoy-f { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; color: var(--ink-2, var(--ink)); }
+.home-249 .home-hoy-f svg { width: 18px; height: 18px; color: currentColor; flex: none; }
+.home-249 .home-hoy time { font-variant-numeric: tabular-nums; }
+/* El encabezado del tablero ya no repite «Resumen del día»: quedan sus botones a la derecha. */
+.home-249 .inicio-resumen-h { justify-content: flex-end; }
+
+@media (max-width: 600px) {
+  .home-portada .hp-banda { height: 68px; border-radius: 14px; }
+  .home-portada .hp-sello { width: 84px; height: 84px; margin-top: -44px; box-shadow: 0 0 0 4px #fff, 0 4px 14px rgba(29, 29, 31, .16); }
+  .home-portada .hp-sello svg { width: 44px; }
+  .home-portada .hp-palabra svg { height: 24px; }
+  .home-portada .hp-cliente img { max-height: 28px; }
+  main#app .home-249 .operations-eyebrow.home-cm, .home-249 .home-cm { font-size: 18px; gap: 12px; }
+  .home-249 .home-hoy strong, .home-249 .home-hoy-f { font-size: 14px; }
+}
+
+/* ---------- Tasa del día al centro del cintillo: mismo alto (36 px) y presencia que Buscar e Inicio ---------- */
+#tb .tb-mid { gap: 12px; align-items: center; }
+.tb-tasa { display: inline-flex; align-items: center; }
+.tb-tasa[hidden] { display: none; }
+.tb-tasa-b { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px 0 14px; border: 0; border-radius: 9999px;
+  background: var(--surface); color: var(--ink); font-family: var(--font-text); cursor: pointer; white-space: nowrap;
+  box-shadow: 0 0 0 1px var(--line), var(--shadow, 0 1px 2px rgba(0,0,0,.06)); }
+.tb-tasa-b:hover { box-shadow: 0 0 0 1px var(--line-2, var(--line)), 0 4px 12px rgba(29, 29, 31, .08); }
+.tb-tasa-b:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--brand); }
+.tb-tasa-k { font: 600 12.5px/1 var(--font-text); color: var(--muted); }
+.tb-tasa-v { font: 750 14px/1 var(--font-text); font-variant-numeric: tabular-nums; color: var(--ink); }
+.tb-tasa-v small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.tb-tasa-b > svg { width: 14px; height: 14px; color: var(--muted); }
+.tb-tasa-b.is-vieja .tb-tasa-v { color: var(--muted); }
+@media (max-width: 1000px) {
+  #tb .tb-mid { display: flex; flex: 0 1 auto; padding: 0 4px; }
+  #tb .tb-mid > :not(.tb-tasa) { display: none; }
+}
+/* Celular: la tasa baja a una segunda línea fina, centrada, en la misma barra. */
+@media (max-width: 600px) {
+  #tb.tb, .tb#tb { flex-wrap: wrap; row-gap: 0; }
+  #tb .tb-mid { order: 9; flex: 1 0 100%; justify-content: center; padding: 0 0 8px; }
+  .tb-tasa-b { height: 32px; }
+}
+@media (max-width: 380px) { .tb-tasa-k { display: none; } }
+
+/* Los iconos de la barra (Mensajes, Buzón, Aprobaciones, Avisos, Ayuda): mismo tamaño, mismo grosor de línea y misma caja. */
+#tb .tb-r :is(.tb-int, .tb-notif, .tb-ayuda) > :is(svg, .ic) { width: 21px; height: 21px; stroke-width: 2; }
+#tb .tb-r :is(.tb-int, .tb-notif, .tb-ayuda) { min-width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- Ayuda: Atenea arriba y grupos plegables ---------- */
+.ay2 { min-width: 320px; max-width: min(360px, calc(100vw - 16px)); }
+.ay2 .ay2-f { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent;
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer; list-style: none; }
+.ay2 summary.ay2-f::-webkit-details-marker { display: none; }
+.ay2 .ay2-f:hover { background: var(--fill-3, rgba(0,0,0,.04)); }
+.ay2 .ay2-f:focus-visible, .ay2 .ay2-op:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--brand, #AD103C); }
+.ay2 .ay2-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--fill-3, rgba(0,0,0,.05)); color: var(--brand, #AD103C); flex: none; }
+.ay2 .ay2-ic svg { width: 19px; height: 19px; }
+.ay2 .ay2-av { width: 36px; height: 36px; border-radius: 50%; flex: none; }
+.ay2 .ay2-tx { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.ay2 .ay2-tx b { font-size: 14.5px; font-weight: 700; }
+.ay2 .ay2-tx small { font-size: 12.5px; color: var(--muted); }
+.ay2 .ay2-chev svg { width: 16px; height: 16px; color: var(--muted); transition: transform .2s ease; }
+.ay2 details[open] > summary .ay2-chev svg { transform: rotate(180deg); }
+.ay2 .ay2-ath { margin-bottom: 4px; background: color-mix(in srgb, var(--brand, #AD103C) 7%, transparent); }
+.ay2 .ay2-sub { display: grid; gap: 2px; padding: 2px 0 8px 48px; }
+.ay2 .ay2-op { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--ink); font: 500 14px/1.3 var(--font-text); text-align: left; text-decoration: none; cursor: pointer; }
+.ay2 .ay2-op:hover { background: var(--fill-3, rgba(0,0,0,.04)); }
+.ay2 .ay2-op svg { width: 17px; height: 17px; color: var(--muted); flex: none; }
+.ay2 .ay2-nota { margin: 4px 10px 6px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+@media (pointer: coarse) { .ay2 .ay2-op { min-height: 48px; } }
+
+.tasa-pop { position: fixed; z-index: 1200; padding: 14px; border-radius: 16px; background: var(--surface, #fff); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgba(29, 29, 31, .18); }
+.tasa-pop .tasa-t { margin: 0 0 8px; font: 700 13px/1.3 var(--font-text); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.tasa-pop [role="radiogroup"] { display: grid; gap: 4px; }
+.tasa-op { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 12px;
+  background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tasa-op:hover { background: var(--fill-3, rgba(0,0,0,.04)); }
+.tasa-op:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--brand, #AD103C); }
+.tasa-op[aria-checked="true"] { background: color-mix(in srgb, var(--brand, #AD103C) 9%, transparent); }
+.tasa-op-n { display: grid; gap: 2px; font-weight: 600; font-size: 14px; }
+.tasa-op-v { display: grid; gap: 2px; text-align: right; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tasa-op small { font-weight: 400; font-size: 12px; color: var(--muted); }
+.tasa-op[aria-checked="true"] .tasa-op-n { color: var(--brand, #AD103C); }
+.tasa-pop .tasa-aviso { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, #B7791F 12%, transparent); font-size: 12.5px; }
+.tasa-pop .tasa-pie { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.tasa-pop .tasa-pie a { color: var(--brand, #AD103C); }
+[data-theme="dark"] .tasa-op[aria-checked="true"] .tasa-op-n, [data-theme="dark"] .tb-tasa-f, [data-theme="dark"] .tasa-pop .tasa-pie a { color: #F0627F; }
+/* Táctil: 48 px de alto como todo control del cintillo (estándar 2.46.0) */
+@media (pointer: coarse) { :is(html, #pb) .tb-tasa-b { min-height: 48px; height: auto; } }
+/* 2.49.1 · Pedido del usuario: «Acceso reciente» se mantiene debajo de las tarjetas del Resumen del día (estaba oculto desde 2.40.0). */
+.home-249 .launch-recent:not(:has(.launch-empty)) { display: block !important; margin: 28px 0 8px; }
+/* El grupo plegable de Ayuda usa su propia flecha: sin el «+/−» del estándar de acordeones. */
+.ay2 .e-mas { display: none !important; }
+.home-249 .home-portada-h { margin-bottom: 8px; }
+
+/* 2.52.4 · Calculadora debajo de las tasas: moneda elegida ⇄ bolívares, en los dos sentidos */
+.tasa-pop .tasa-calc { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); }
+.tasa-pop .tasa-c-g { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 8px; }
+.tasa-pop .tasa-c-f { display: grid; gap: 4px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+.tasa-pop .tasa-c-f input { box-sizing: border-box; width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--line-2, var(--line)); border-radius: 10px;
+  background: var(--surface-2, var(--surface)); color: var(--ink); font: 700 15px/1 var(--font-text); font-variant-numeric: tabular-nums; text-align: right; }
+.tasa-pop .tasa-c-f input:focus { outline: 0; border-color: var(--brand, #AD103C); box-shadow: 0 0 0 1px var(--brand, #AD103C); }
+.tasa-pop .tasa-c-eq { height: 40px; display: grid; place-items: center; font-weight: 700; color: var(--muted); }
+.tasa-pop .tasa-c-nota { margin: 8px 0 0; font-size: 12px; color: var(--muted); }

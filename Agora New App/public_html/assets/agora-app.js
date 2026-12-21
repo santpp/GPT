@@ -673,6 +673,99 @@ const athenaAvatar = (cls = '') => `<img class="ath-av ${cls}" src="${ATHENA_IMG
 
 /* 2.47.0 · Íconos del colega en la barra: Mensajes del equipo (con su contador) cuando la subcuenta tiene Comunicación interna.
    2.48.0: también el Buzón de comunicados. */
+/* 2.50.3 · Del colega (2.49.0–2.52.4). Tasa del día en el cintillo (pedido del usuario, como la referencia SAE Plus). Por defecto el dólar oficial del BCV;
+   la persona puede cambiar a USDT Binance o a euro BCV y la elección queda guardada en este navegador.
+   Los datos salen de las tasas que ya trae el servidor (workspace/fiscal/tasas: BCV vía ve.dolarapi.com con la página del BCV de respaldo,
+   USDT de Binance P2P). Sin conexión se muestra el último dato guardado, con su fecha. Sin subcuenta abierta no se muestra. */
+const TASA = {datos: null, t: 0, cargando: false, error: '', guardada: 0};
+const TASA_F = {
+  BCV: {corto: 'BCV', nombre: 'Dólar BCV', simb: '$', origen: 'Banco Central de Venezuela'},
+  BCV_EUR: {corto: 'Euro BCV', nombre: 'Euro BCV', simb: '€', origen: 'Banco Central de Venezuela'},
+  USDT: {corto: 'Binance', nombre: 'USDT Binance', simb: '$', origen: 'Binance P2P (USDT/VES)'}};
+function tasaFuente() { try { const f = localStorage.getItem('agora.tasa.fuente'); return TASA_F[f] ? f : 'BCV'; } catch { return 'BCV'; } }
+const tasaDe = f => (TASA.datos?.fuentes || []).find(x => x.fuente === f)?.vigente || null;
+const tasaNum = n => Number(n).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const tasaFecha = f => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(f || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+function tasaCargar(forzar = false) {
+  const clave = String(ESPACIO?.id ?? ESPACIO?.nombre ?? '');
+  if (clave !== TASA.clave) { TASA.clave = clave; TASA.t = 0; if (TASA.error) TASA.datos = null; }
+  if (TASA.cargando || (!forzar && TASA.t && Date.now() - TASA.t < (TASA.datos && !TASA.guardada ? 30 * 60e3 : 15e3))) return;
+  TASA.cargando = true;
+  agoraApi('workspace/fiscal/tasas').then(d => {
+    TASA.datos = d; TASA.error = ''; TASA.guardada = 0;
+    try { localStorage.setItem('agora.tasa.ultima', JSON.stringify({fuentes: d.fuentes || [], t: Date.now()})); } catch { /* modo privado */ }
+  }).catch(e => {
+    TASA.error = String(e?.message || 'sin conexión');
+    if (e?.status) { TASA.datos = null; return; } /* sin subcuenta abierta o sin permiso: no se muestra */
+    if (!TASA.datos) { try { const u = JSON.parse(localStorage.getItem('agora.tasa.ultima') || 'null'); if (u?.fuentes) { TASA.datos = {fuentes: u.fuentes}; TASA.guardada = u.t || 0; } } catch { /* nada guardado */ } }
+  }).finally(() => { TASA.t = Date.now(); TASA.cargando = false; tasaPintar(); });
+}
+function tasaBoton() {
+  if (!TASA.datos) return '';
+  const f = tasaFuente(), F = TASA_F[f], v = tasaDe(f);
+  const valor = v ? `1 ${F.simb} = ${tasaNum(v.tasa)} Bs` : 'Sin tasa de hoy';
+  /* 2.49.1 · Jerarquía: arriba, pequeño, qué tasa es y de qué día; abajo, grande, la cifra en bolívares. */
+  return `<button type="button" class="tb-tasa-b${TASA.guardada ? ' is-vieja' : ''}" data-tasa-abrir aria-haspopup="dialog" aria-expanded="false" title="Tasa del día: ${esc(F.nombre)}${v ? ` del ${tasaFecha(v.fecha)}` : ''}. Toca para cambiar de tasa." aria-label="Tasa del día, ${esc(F.nombre)}: ${esc(valor)}. Cambiar de tasa">
+    <span class="tb-tasa-k">${esc(F.nombre)}</span><span class="tb-tasa-v">${v ? `${tasaNum(v.tasa)} <small>Bs</small>` : 'Sin tasa de hoy'}</span>${icon('chev')}</button>`; /* 2.50.0 · del mismo alto que el resto de la barra */
+}
+function tasaChip() { if (esSuperAdmin() && AGENCY_CONTEXT) return '<div class="tb-tasa" id="tb-tasa" hidden></div>'; /* en la Agencia no hay subcuenta abierta */
+  setTimeout(() => tasaCargar(), 0); return `<div class="tb-tasa" id="tb-tasa"${TASA.datos ? '' : ' hidden'}>${tasaBoton()}</div>`; }
+function tasaPintar() { const c = document.getElementById('tb-tasa'); if (!c) return; c.innerHTML = tasaBoton(); c.hidden = !TASA.datos; const p = document.getElementById('tasa-pop'); if (p) tasaPop(); }
+function tasaCerrar(volver = true) { const p = document.getElementById('tasa-pop'); if (!p) return; p.remove(); const b = document.querySelector('[data-tasa-abrir]'); if (b) { b.setAttribute('aria-expanded', 'false'); if (volver) b.focus(); } }
+/* 2.52.4 · Pedido del usuario: al tocar la tasa, debajo sale una calculadora para pasar de dólares (o euros, si eligió Euro BCV)
+   a bolívares con la tasa marcada. Funciona en los dos sentidos: escribe en cualquiera de los dos campos y el otro se calcula.
+   El monto se recuerda mientras la ventana está abierta, aunque cambie de tasa. */
+const tasaLeer = t => { let x = String(t || '').replace(/[^\d.,-]/g, ''); if (x.includes(',')) x = x.replace(/\./g, '').replace(',', '.'); const n = parseFloat(x); return Number.isFinite(n) ? n : null; };
+function tasaCalc() {
+  const f = tasaFuente(), F = TASA_F[f], v = tasaDe(f);
+  if (!v || !(+v.tasa > 0)) return `<div class="tasa-calc"><p class="tasa-t">Calculadora</p><p class="tasa-c-nota">Sin tasa de hoy para ${esc(F.nombre)}: elige otra para calcular.</p></div>`;
+  const c = TASA.calc ??= {lado: 'm', monto: 1}, t = +v.tasa;
+  const m = c.lado === 'm' ? c.monto : (c.monto == null ? null : c.monto / t), bs = c.lado === 'b' ? c.monto : (c.monto == null ? null : c.monto * t);
+  const val = n => n == null ? '' : tasaNum(n), mon = F.simb === '€' ? 'Euros' : 'Dólares';
+  return `<div class="tasa-calc" data-tasa-calc><p class="tasa-t">Calculadora</p>
+    <div class="tasa-c-g">
+      <label class="tasa-c-f"><span>${mon} (${F.simb})</span><input id="tasa-c-m" type="text" inputmode="decimal" autocomplete="off" data-tasa-c="m" value="${val(m)}" placeholder="0,00"></label>
+      <span class="tasa-c-eq" aria-hidden="true">=</span>
+      <label class="tasa-c-f"><span>Bolívares (Bs)</span><input id="tasa-c-b" type="text" inputmode="decimal" autocomplete="off" data-tasa-c="b" value="${val(bs)}" placeholder="0,00"></label>
+    </div>
+    <p class="tasa-c-nota" aria-live="polite">Con ${esc(F.nombre)}: 1 ${F.simb} = ${tasaNum(t)} Bs</p></div>`;
+}
+document.addEventListener('input', e => {
+  const i = e.target.closest?.('#tasa-pop [data-tasa-c]'); if (!i) return;
+  const v = tasaDe(tasaFuente()); if (!v || !(+v.tasa > 0)) return;
+  const n = tasaLeer(i.value); TASA.calc = {lado: i.dataset.tasaC, monto: n};
+  const otro = document.querySelector(`#tasa-pop [data-tasa-c="${i.dataset.tasaC === 'm' ? 'b' : 'm'}"]`);
+  if (otro) otro.value = n == null ? '' : tasaNum(i.dataset.tasaC === 'm' ? n * v.tasa : n / v.tasa);
+});
+document.addEventListener('focusout', e => { const i = e.target.closest?.('#tasa-pop [data-tasa-c]'); if (i) { const n = tasaLeer(i.value); if (n != null) i.value = tasaNum(n); } });
+function tasaPop() {
+  const b = document.querySelector('[data-tasa-abrir]'); if (!b) return;
+  let p = document.getElementById('tasa-pop');
+  if (!p) { p = document.createElement('div'); p.id = 'tasa-pop'; p.className = 'tasa-pop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Tasa del día'); document.body.appendChild(p); }
+  const act = tasaFuente();
+  const fila = f => { const F = TASA_F[f], v = tasaDe(f);
+    return `<button type="button" role="radio" class="tasa-op" data-tasa-f="${f}" aria-checked="${f === act}"><span class="tasa-op-n">${esc(F.nombre)}<small>${esc(F.origen)}</small></span><span class="tasa-op-v">${v ? `${tasaNum(v.tasa)} Bs<small>al ${tasaFecha(v.fecha)}${v.origen === 'a mano' ? ' · escrita a mano' : ''}</small>` : '<small>Sin dato reciente</small>'}</span></button>`; };
+  const aviso = TASA.guardada ? `<p class="tasa-aviso">Sin conexión con el servidor. Se muestra el último dato guardado el ${new Date(TASA.guardada).toLocaleString('es-VE', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})}.</p>` : '';
+  p.innerHTML = `<p class="tasa-t">Tasa del día</p><div role="radiogroup" aria-label="Elige qué tasa ver">${['BCV', 'BCV_EUR', 'USDT'].map(fila).join('')}</div>${aviso}${tasaCalc()}
+    <p class="tasa-pie">El servidor la actualiza solo cada día. Si una tasa no llega, quien tenga permiso puede escribirla en <a href="${href(MODS.tasasBcv?.path || '/tasas')}">Tasas del día</a>.</p>`;
+  const r = b.getBoundingClientRect(), w = Math.min(340, innerWidth - 16);
+  p.style.width = w + 'px'; p.style.top = Math.round(r.bottom + 8) + 'px';
+  p.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px';
+  b.setAttribute('aria-expanded', 'true');
+}
+document.addEventListener('click', e => {
+  const ab = e.target.closest('[data-tasa-abrir]');
+  if (ab) { if (document.getElementById('tasa-pop')) tasaCerrar(false); else { TASA.calc = null; tasaPop(); document.querySelector('#tasa-pop .tasa-op[aria-checked="true"]')?.focus(); tasaCargar(); } return; }
+  const op = e.target.closest('#tasa-pop [data-tasa-f]');
+  if (op) { try { localStorage.setItem('agora.tasa.fuente', op.dataset.tasaF); } catch { /* modo privado */ } tasaPintar(); document.querySelector(`#tasa-pop [data-tasa-f="${op.dataset.tasaF}"]`)?.focus(); return; } /* 2.52.4 · queda abierta para usar la calculadora */
+  if (document.getElementById('tasa-pop') && !e.target.closest('#tasa-pop')) tasaCerrar(false);
+});
+document.addEventListener('keydown', e => {
+  const p = document.getElementById('tasa-pop'); if (!p) return;
+  if (e.key === 'Escape') { e.preventDefault(); tasaCerrar(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const ops = [...p.querySelectorAll('.tasa-op')], i = ops.indexOf(document.activeElement); if (i < 0) return; e.preventDefault(); ops[(i + (e.key === 'ArrowDown' ? 1 : ops.length - 1)) % ops.length].focus(); }
+});
+addEventListener('resize', () => { if (document.activeElement?.closest?.('#tasa-pop')) return; tasaCerrar(false); }); /* 2.52.4 · en teléfono el teclado de la calculadora cambia el alto: no cerrar */
 function internoBotones() {
   if (!ME || esSuperAdmin() && !ESPACIO) return '';
   const n = CHAT_SIN_LEER, b = BUZON_SIN_LEER;
@@ -712,7 +805,7 @@ function topbar() {
     ${ME || AGORA_ME ? `<button class="tb-start" id="b-start" type="button" aria-haspopup="dialog" aria-expanded="${!!window.AgoraMenuInicio?.abiertoDesde('#b-start')}" aria-controls="mi-panel" title="Abrir el menú Inicio">${icon('home')}<span>Inicio</span></button>` : ''}
     ${(() => { const c = crumb(); return c ? `<span class="crumb-sep" aria-hidden="true">/</span>${c}` : ''; })()}
     ${''/* 2.1.11: la barra superior solo lleva la marca Ágora; el logo del cliente vive en su Inicio. */}
-    <div class="tb-mid">${periodBar()}</div>
+    <div class="tb-mid">${ME ? tasaChip() : ''}${periodBar()}</div>
     <div class="tb-r">${rightCluster()}</div>`;
   notifUbicar();
   // La barra móvil muestra los accesos habilitados y conserva el menú de módulos en «Más».
@@ -887,10 +980,11 @@ V.centro = {
     const name = String(AGORA_ME?.user?.name || ME?.nombre || 'equipo').split(' ')[0];
     const account = ws?.name() || ESPACIO?.nombre || 'Tu subcuenta';
     try { localStorage.removeItem('agora_ultima_cuenta'); } catch { /* modo privado */ }
+    /* 2.50.3 · Del colega (2.51.2–2.52.4): «Acceso reciente» en la línea de «Módulos», sin el contador; medidas en inicio-2512.css y colores en marca-2522.*. */
     /* 2.47.0 · Centro de mando del colega (pedido del usuario: «todo de esta sección»): portada vino con el isotipo, «CENTRO DE MANDO»
        y «Resumen del día» con la fecha y la hora (cada segundo). Sin el saludo ni «N módulos · N herramientas». */
-    const content = `<div class="operations-home home-v2 home-cm-v"><header class="operations-heading home-portada-h">${portadaInicio(account)}<h2 class="operations-eyebrow home-cm"><span></span>Centro de mando</h2><p class="operations-lede home-hoy"><strong>Resumen del día:</strong><span class="home-hoy-f">${icon('clock')}<time data-reloj-hoy datetime="${new Date().toISOString()}">${relojHoyTexto()}</time></span></p></header>${tableroInicioHtml()}${launcherRecent()}
-      <section class="operations-group" aria-labelledby="group-modulos"><h2 id="group-modulos">Módulos<span>${grupos.length}</span></h2><div class="mod-tiles">${grupos.map(([g, x], i) => moduloTile(g, x, i)).join('')}${internoActivo() ? '' : moduloProximo(grupos.length)}</div></section></div>`;
+    const content = `<div class="operations-home home-v2 home-cm-v home-249 home-2512"><header class="operations-heading home-portada-h">${portadaInicio(account)}<h2 class="operations-eyebrow home-cm"><span></span>Centro de mando</h2><p class="operations-lede home-hoy"><strong>Resumen del día:</strong><span class="home-hoy-f">${icon('clock')}<time data-reloj-hoy datetime="${new Date().toISOString()}">${relojHoyTexto()}</time></span></p></header>${tableroInicioHtml()}
+      <section class="operations-group" aria-labelledby="group-modulos"><div class="home-mod-h"><h2 id="group-modulos">Módulos</h2>${launcherRecent()}</div><div class="mod-tiles">${grupos.map(([g, x], i) => moduloTile(g, x, i)).join('')}${internoActivo() ? '' : moduloProximo(grupos.length)}</div></section></div>`;
     return launcherFrame('centro', content);
   }
 };
@@ -2924,7 +3018,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.2').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.3').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -6646,6 +6740,7 @@ const ATHENA_CONSEJOS = [
   '<b>¿Olvidaste tu clave?</b> Quien administra tu empresa la restablece desde Usuarios y roles.',
   '<b>Con Google</b> entras más rápido si tu correo ya está creado en Ágora.',
   '<b>Finanzas al día:</b> gastos, caja y cuentas por pagar en el mismo lugar que tus ventas.',
+  '<b>Tasa del día:</b> toca la tasa de la barra de arriba y usa la calculadora de dólares a bolívares.',
   '<b>Generando valores, creando cambios.</b> Ese es el espíritu de Ágora, y el mío.',
 ];
 const athenaSaludo = () => { const h = new Date().getHours(); return `<b>${h < 12 ? '¡Buenos días!' : h < 19 ? '¡Buenas tardes!' : '¡Buenas noches!'} Soy Atenea.</b> Tus datos están protegidos: clave cifrada, sesión segura y auditoría.`; };
@@ -11894,7 +11989,7 @@ V.agencia = {
       </div>
       <div class="agency-active-chips-bar" data-adv-chips hidden></div>
       <p class="agency-filter-empty" id="agency-filter-empty" hidden>No hay subcuentas que coincidan con los filtros.<br><button type="button" class="btn btn-sm" id="agency-filter-reset">Restablecer filtros</button></p>` : '';
-    return launcherFrame('agencia', `<div class="agency-shell"><header class="operations-heading"><p class="operations-eyebrow"><span></span>Administración de Agencia</p><h1 class="sr-only">Subcuentas</h1><p class="operations-lede">Elige una empresa y entra a su espacio de trabajo.</p><p class="launch-summary"><strong>${accounts ? accounts.length : '—'} subcuentas</strong> · Cada empresa con sus usuarios, módulos y datos aparte.</p></header><section aria-labelledby="launch-accounts"><div class="launch-section-heading"><h2 id="launch-accounts">Todas las subcuentas</h2><div class="acts"><button type="button" class="btn" id="agency-export" ${accounts?.length ? '' : 'disabled'} aria-label="Descargar informe" title="Descargar informe">${icon('download')}<span>Descargar informe</span></button><button type="button" class="btn btn-cta" data-agency-create ${esMaster() ? '' : 'disabled title="Solo el Master puede crear subcuentas"'}>${icon('plus')}Nueva subcuenta</button>${accounts?.length ? `<button type="button" class="btn agency-search-toggle" data-agency-search aria-label="Buscar subcuentas" title="Buscar subcuentas" aria-controls="agency-search-panel" aria-expanded="false">${icon('search')}</button>${advButton(true)}` : ''}</div></div>${filterBar}<div class="agency-grid" id="agency-cards-grid">${cards}</div>
+    return launcherFrame('agencia', `<div class="agency-shell"><h1 class="sr-only">Administración de agencia</h1><section aria-labelledby="launch-accounts"><div class="launch-section-heading agency-head-2512"><h2 id="launch-accounts" class="operations-eyebrow home-cm"><span></span>Administración de agencia</h2><div class="acts"><button type="button" class="btn" id="agency-export" ${accounts?.length ? '' : 'disabled'} aria-label="Descargar informe" title="Descargar informe">${icon('download')}<span>Descargar informe</span></button><button type="button" class="btn btn-cta" data-agency-create ${esMaster() ? '' : 'disabled title="Solo el Master puede crear subcuentas"'}>${icon('plus')}Nueva subcuenta</button>${accounts?.length ? `<button type="button" class="btn agency-search-toggle" data-agency-search aria-label="Buscar subcuentas" title="Buscar subcuentas" aria-controls="agency-search-panel" aria-expanded="false">${icon('search')}</button>${advButton(true)}` : ''}</div></div>${filterBar}<div class="agency-grid" id="agency-cards-grid">${cards}</div>
       ${accounts?.length ? `<div class="agency-carousel-controls" data-agency-carousel hidden>
         <div class="agency-carousel-pager" data-agency-pager><button class="btn" type="button" data-agency-prev aria-label="Subcuenta anterior" aria-controls="agency-cards-grid">${icon('chevL')}</button><span data-agency-position role="status"></span><button class="btn" type="button" data-agency-next aria-label="Subcuenta siguiente" aria-controls="agency-cards-grid">${icon('chevR')}</button></div>
         <button class="btn" type="button" data-agency-mode aria-controls="agency-cards-grid">Ver lista</button>
