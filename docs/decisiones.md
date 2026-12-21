@@ -1,5 +1,7 @@
 # Decisiones y detalle técnico · Proyecto Ágora
 
+- **ERP 2.50.4 · Motor de avisos y pruebas.** La marca de mensajes revisados se guarda al terminar cada pasada. Las ventanas de acceso biométrico, avisos e instalar comparten la clase `.bio-prompt`: las pruebas distinguen cada una por su clase propia. Los 44 px del chat (2.50.1) son la medida mínima de sus botones.
+
 - **ERP · Soporte futuro.** El usuario pide anotar un módulo de casos con WhatsApp mediante GHL o un widget de chat en el dominio. La propuesta de fases empieza con WhatsApp y prevé el widget después.
 
 - **ERP 2.49.7 · Consolidación autorizada.** Incorporar a `main` el comportamiento y los patrones de diseño vigentes de la rama de trabajo. `AGENTS.md` y `DESIGN.md` pasan a describir el estado actual.

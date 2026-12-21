@@ -14,14 +14,12 @@ se arregló en la 2.9.6. Lo de abajo sigue abierto.
 PRIORIDAD MEDIA
 ---------------
 
-P-2500a · Dos pruebas rojas desde 2.49.x (vistas al cerrar 2.50.0)
-  Qué pasa: tests/whatsapp-audio.py espera «Enviando…» y el audio queda «En cola del canal» y luego «No enviado».
-  tests/biometria.py: tras «Ahora no» la ventana del acceso biométrico vuelve a salir en la misma entrada.
-  Por qué importa: o la prueba quedó vieja con los estados de envío de 2.49.6 y la invitación a avisos de 2.49.2,
-  o el audio de WhatsApp dejó de confirmarse en la cuenta simulada. Hay que saber cuál.
-  Cómo verlo: python3 tools/pruebas.py whatsapp-audio.py biometria.py (registro en /tmp/agora-pruebas/).
-  Idea: revisar los estados de envío de 2.49.6 con AGORA_TEST_WHATSAPP_AUDIO=1 y el orden de avisosTelefono()
-  con la invitación de 2.49.2; ajustar la prueba o el código según lo que salga.
+P-2504 · Más de 50 leads en un minuto: solo avisan los 50 más nuevos (visto en la revisión del motor, 2.50.4)
+  Qué pasa: Notificaciones::leads pide a la cuenta una sola página de 50 contactos nuevos por subcuenta y minuto
+  y adelanta la marca al más nuevo; si entran más (importación masiva), los demás no avisan.
+  Por qué importa: en una importación quizá es mejor no avisar de cada uno; con muchos leads reales por anuncio, se perderían.
+  Cómo verlo: con la cuenta simulada, crear 60 leads con POST /__lead y correr el cron una vez.
+  Idea: decidir con el usuario si una importación avisa con un solo resumen («Entraron 60 leads») o pedir más páginas.
 
 (Ninguno: [9], [10], [11] y [13] se resolvieron en 2.12.15.)
 

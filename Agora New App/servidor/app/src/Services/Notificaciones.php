@@ -25,7 +25,7 @@ final class Notificaciones {
    $u=$tenant===null?$db->all("SELECT id FROM agora_users WHERE active=1 AND role IN ($ph)",$roles)
     :$db->all("SELECT id FROM agora_users WHERE active=1 AND role IN ($ph) AND local_tenant_id=?",array_merge($roles,[$tenant]));
    foreach($u as $r)self::crear($db,(int)$r['id'],$tenant,$tipo,$titulo,$texto,$enlace,$clave);
-  }catch(\Throwable){}
+  }catch(\Throwable $e){error_log('Agora notificacion a roles no guardada: '.get_class($e));} // 2.50.4 · antes se perdía en silencio
  }
  public static function aDuenos(DB $db,string $tipo,string $titulo,string $texto='',string $enlace='',string $clave=''):void{self::aRoles($db,null,['MASTER','SUPERADMIN'],$tipo,$titulo,$texto,$enlace,$clave);}
 
@@ -77,8 +77,9 @@ final class Notificaciones {
   $revisado=(int)($st['revisado']??0);if($revisado<=0)$revisado=time()-300;
   // Lo que la pasada de la Bandeja cambió desde la última revisión (con 2 min de margen); lo más reciente primero.
   try{$rows=$db->all('SELECT conversation_id,payload FROM conversation_index WHERE connection_id=? AND content_changed_at>=FROM_UNIXTIME(?) ORDER BY content_changed_at DESC LIMIT 500',[$t,$revisado-120]);}catch(\PDOException){return 0;}
-  $db->saveSetting($t,'notif.mensajes',['ms'=>$inicio,'revisado'=>time()]);
-  if(!$rows)return 0;
+  // 2.50.4 · La marca se guarda al terminar: si la pasada fallaba a mitad, lo que faltaba por revisar ya no se avisaba (la clave evita repetir).
+  $marca=time();
+  if(!$rows){$db->saveSetting($t,'notif.mensajes',['ms'=>$inicio,'revisado'=>$marca]);return 0;}
   $ids=array_column($rows,'conversation_id');$ph=implode(',',array_fill(0,count($ids),'?'));
   $antes=[];foreach($db->all("SELECT conversation_id,unread,ultimo_ms FROM agora_notif_conversaciones WHERE tenant_id=? AND conversation_id IN ($ph)",array_merge([$t],$ids)) as $r)$antes[$r['conversation_id']]=$r;
   $n=0;$cache=null;$lecturas=5; // lecturas de ficha a la cuenta por pasada (cuidan la cuota)
@@ -100,6 +101,7 @@ final class Notificaciones {
    $texto=$entrante?mb_substr(trim((string)($p['lastMessageBody']??'')),0,140):'Escribió un mensaje nuevo.';
    foreach($para as $uid)if(self::crear($db,$uid,$t,'mensaje',($sinResp?'Sin responsable · ':'').'Nuevo mensaje de '.$quien,$texto,'/bandeja?c='.rawurlencode($cid),'msg:'.$cid.':'.$ms))$n++;
   }
+  $db->saveSetting($t,'notif.mensajes',['ms'=>$inicio,'revisado'=>$marca]);
   return $n;
  }
 

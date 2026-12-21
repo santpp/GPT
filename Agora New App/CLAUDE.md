@@ -2,9 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.3 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.4 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
+
+- **2.50.4 · Avisos y pruebas.** `Notificaciones::mensajes` guarda la marca `revisado` al terminar (no al empezar); `aRoles` registra el error. Las ventanas de acceso biométrico, avisos e instalar comparten `.bio-prompt`: una prueba de una de ellas usa `.bio-prompt:not(.push-prompt):not(.inst-prompt)` (o la clase propia). Prueba `tests/fixes-2504.py`.
 
 - **2.50.3 · Inicio y marca del colega.** Ver `ANALISIS.md` 2.50.3. Tasa del día en `nucleo-barra.js` (`tasaChip()` en `.tb-mid`, `tasaPop`, `tasaCalc`; datos de `workspace/fiscal/tasas`; `tasaDe` la usa también Finanzas). Hojas del colega `inicio-249.css`, `inicio-2512.css`, `marca-2522.css` + `marca-2522.js` (no se editan; lo nuestro gana en el bloque 2.50.3 al final de `agora-new.css`). Inicio con `.home-mod-h`; Agencia con `.agency-head-2512`. Prueba `tests/fixes-2503.py`.
 

@@ -15,6 +15,8 @@ B='http://localhost:8090';SHOT=os.environ.get('SHOT','/tmp')
 CFG=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','servidor','config','config.php')
 def sql(q):return subprocess.run(['mysql','--socket=/tmp/mdb/run/mysql.sock','-N','-r','agora_erp','-e',q],capture_output=True,text=True).stdout.strip()
 U='ejecutivo1.asocim@agora.test'
+# 2.49.2: la invitación a los avisos («Activa los avisos») y la de instalar usan la misma clase .bio-prompt; aquí se mira solo la del acceso biométrico
+BIOP='.bio-prompt:not(.push-prompt):not(.inst-prompt)'
 original=open(CFG,encoding='utf-8').read()
 open(CFG,'w',encoding='utf-8').write(original.replace("'app_url'=>'http://127.0.0.1:8090'","'app_url'=>'http://localhost:8090','dominios'=>['https://nueva.agoradigital.app']"))
 uid=sql(f"select id from agora_users where email='{U}'")
@@ -40,7 +42,8 @@ try:
         try:return urllib.request.urlopen(r).status
         except urllib.error.HTTPError as e:return e.code
     limpiar()
-    ok(con_origen('https://nueva.agoradigital.app')==200 and con_origen('https://otro-sitio.example')==403,'una dirección extra configurada abre el mismo Ágora; otra cualquiera no')
+    _o=(con_origen('https://nueva.agoradigital.app'),con_origen('https://otro-sitio.example'))
+    ok(_o==(200,403),f'una dirección extra configurada abre el mismo Ágora; otra cualquiera no {_o}')
     with sync_playwright() as pw:
         br=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
         ctx=br.new_context(viewport={'width':390,'height':844},service_workers='block');ctx.add_init_script("try{localStorage.setItem('agora.avisos.auto','1')}catch(e){}");pg=ctx.new_page()
@@ -48,19 +51,19 @@ try:
         cdp,aid=lector(pg)
         pantalla(pg,U)
         ok(pg.locator('.lg-bio').is_hidden(),'en la entrada no aparece el botón de huella si no se activó en este equipo') if '/entrar' in pg.url else None
-        pg.wait_for_selector('.bio-prompt',timeout=15000)
-        t=pg.inner_text('.bio-prompt')
+        pg.wait_for_selector(BIOP,timeout=15000)
+        t=pg.inner_text(BIOP)
         ok('Activa el acceso biométrico' in t and 'huella' not in t.lower() and 'rostro' not in t.lower(),'al entrar se pregunta por el acceso biométrico (sin hablar de huella ni rostro)')
-        pg.click('.bio-prompt [data-close]');pg.wait_for_timeout(800)
+        pg.click(BIOP+' [data-close]');pg.wait_for_timeout(800)
         pg.reload();pg.wait_for_timeout(6500)
-        ok(pg.locator('.bio-prompt').count()==0,'«Ahora no» no vuelve a preguntar mientras sigue la misma entrada')
-        ctx.clear_cookies();pantalla(pg,U);pg.wait_for_selector('.bio-prompt',timeout=15000)
+        ok(pg.locator(BIOP).count()==0,'«Ahora no» no vuelve a preguntar mientras sigue la misma entrada')
+        ctx.clear_cookies();pantalla(pg,U);pg.wait_for_selector(BIOP,timeout=15000)
         ok(True,'al entrar otra vez se vuelve a preguntar')
         pg.screenshot(path=SHOT+'/bio-aviso.png')
         pg.click('.bio-prompt [data-bio-si]');pg.wait_for_timeout(2500)
         fila=sql(f"select alg,length(public_key),nombre,auth_version from agora_passkeys where user_id={uid}").split('\t')
         ok(len(fila)==4 and fila[0]=='-7' and 'BEGIN PUBLIC KEY' in sql(f"select public_key from agora_passkeys where user_id={uid}"),f'se guarda solo la llave pública del equipo ({fila[:3]})')
-        ok(pg.locator('.bio-prompt').count()==0,'la ventana se cierra al activarlo')
+        ok(pg.locator(BIOP).count()==0,'la ventana se cierra al activarlo')
         # Salir y entrar con la huella
         ctx.clear_cookies();pantalla(pg)
         ok(pg.locator('.lg-bio').is_visible() and 'Acceso biométrico' in pg.inner_text('.lg-bio'),'en la entrada aparece «Acceso biométrico»')
@@ -69,7 +72,7 @@ try:
         pg.on('request',lambda r:cuerpos.append(r.post_data) if r.url.endswith('/api/biometria/entrar') else None)
         pg.click('.lg-bio');pg.wait_for_timeout(4500)
         ok('/entrar' not in pg.url and pg.evaluate("!!document.querySelector('#tabbar, main#app')"),f'se entra con la huella, sin clave ni código ({pg.url})')
-        pg.wait_for_timeout(5000);ok(pg.locator('.bio-prompt').count()==0,'con el acceso biométrico activo en este equipo no se pregunta')
+        pg.wait_for_timeout(5000);ok(pg.locator(BIOP).count()==0,'con el acceso biométrico activo en este equipo no se pregunta')
         ok(sql(f"select count(*) from agora_passkeys where user_id={uid} and last_used_at is not null")=='1','queda anotado cuándo se usó')
         ok(sql(f"select count(*) from agora_access_log where user_id={uid} and uso='huella' and evento='correcto'")!='0','el ingreso queda en el registro de accesos')
         # Repetir la misma respuesta (reto ya usado) y alterar la firma

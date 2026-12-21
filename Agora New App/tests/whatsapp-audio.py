@@ -2,6 +2,7 @@
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
 """Micrófono de Chromium y envío multipart a la cuenta ficticia."""
 import os
+import re
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -46,7 +47,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     expect(page.locator('#live-messages h2')).to_have_text('Lucía Fernández', timeout=20000)
     mic = page.get_by_role('button', name='Mensaje de Voz del Ejecutivo')
     expect(mic).to_be_visible(timeout=20000)
-    assert mic.bounding_box()['height'] >= 48
+    assert mic.bounding_box()['height'] >= 44  # 2.50.1: botones del chat de 44 px (vista del colega)
     for action in ['Descartar', 'Enviar audio']:
         mic.click()
         stop = page.get_by_role('button', name='Detener')
@@ -87,7 +88,8 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         expect(mic).to_be_visible(timeout=20000)
     expect(page.locator('#live-send-status')).to_be_empty()
     bubble = page.locator('#live-bubbles .bubble.out', has=page.locator('audio'))
-    expect(bubble.locator('.msg-state')).to_have_text('Enviando…')
+    # 2.49.6: estados de envío separados; al aceptarlo la cuenta, el audio pasa de «Enviando…» a «En cola del canal»
+    expect(bubble.locator('.msg-state')).to_have_text(re.compile('Enviando…|En cola del canal'))
     expect(page.locator('#live-voice-confirmation')).to_contain_text('Esperando confirmación')
     expect(bubble.locator('.msg-state')).to_have_text('No enviado', timeout=20000)
     expect(page.locator('#live-voice-confirmation')).to_contain_text('WhatsApp rechazó el audio')
