@@ -3241,3 +3241,17 @@ html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32p
   main#app#app .home-2512 .home-mod-h .launch-chips { flex-wrap: wrap; overflow: visible; }
   main#app#app .operations-home.home-2512 .home-mod-h .launch-chip { height: auto; min-height: 64px; } /* 2.46.26: accesos recientes de 64 px en el teléfono */
 }
+
+/* 2.50.4 · Barra de arriba en escritorio mediano: la tasa del día y el selector de mes no cabían juntos y se montaban sobre la
+   ubicación («Finanzas y operaciones / Gastos»). Con el selector de mes a la vista, hasta 1360 px la tasa muestra solo la cifra
+   (el nombre sigue en su ventana y en el lector de pantalla); hasta 1200 px se queda en el Inicio y en las pantallas sin mes.
+   Nunca se sale por la izquierda. */
+#tb#tb .tb-mid { justify-content: safe center; }
+@media (min-width: 1001px) and (max-width: 1360px) {
+  #tb#tb .tb-mid:has(.per) .tb-tasa-k { display: none; }
+  #tb#tb .tb-mid:has(.per) { gap: 6px; padding: 0 4px; }
+  #tb#tb .tb-mid:has(.per) .tb-tasa-b { padding: 0 8px 0 10px; gap: 6px; }
+}
+@media (min-width: 1001px) and (max-width: 1200px) {
+  #tb#tb .tb-mid:has(.per) .tb-tasa { display: none; }
+}

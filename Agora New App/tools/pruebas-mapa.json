@@ -2,7 +2,7 @@
   "_que_es": "Qué pruebas corre tools/pruebas.py según los archivos que cambiaron. «claves»: una prueba entra si su texto contiene alguna. «pruebas»: entran siempre que cambie ese archivo. Lo que no aparece aquí corre el grupo «nucleo».",
   "siempre": ["ui-estados.py", "fixes-2190.py", "fixes-24656.py", "errores-cobertura.py"],
   "nucleo": ["menu-principal.py", "permisos-plantilla.py", "fixes-2320.py", "fixes-2450.py", "fixes-2451.py", "fixes-2343.py", "navegacion-vidrio.py", "navegacion-chat.py", "entrar-como.py", "fixes-24659.py", "atajos.py", "tipografia.py"],
-  "estilos": ["tipografia.py", "fixes-2123.py", "fixes-2126.py", "botones-movil.py", "agencia-movil.py", "navegacion-vidrio.py", "fixes-24610.py", "fixes-2466.py", "fixes-2501.py", "fixes-2502.py", "fixes-2503.py", "comunicacion-ui.py", "buzon-agenda-ui.py"],
+  "estilos": ["tipografia.py", "fixes-2123.py", "fixes-2126.py", "botones-movil.py", "agencia-movil.py", "navegacion-vidrio.py", "fixes-24610.py", "fixes-2466.py", "fixes-2501.py", "fixes-2502.py", "fixes-2503.py", "fixes-2504.py", "comunicacion-ui.py", "buzon-agenda-ui.py"],
   "archivos": {
     "fuente/app/agencia.js": {"claves": ["agency/", "'/agencia"]},
     "fuente/app/contratos.js": {"claves": ["contratos", "convenio"]},

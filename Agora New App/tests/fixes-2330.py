@@ -70,6 +70,8 @@ try:
 finally:
     db("delete from agora_settings where tenant_id=0 and setting_key in ('notif.tareas','notif.tareas.prox')")
     db("delete from agora_records where kind='task' and label like '%2330%'")
+    # 2.50.4: con las tareas que acumula la base local salían ~30 avisos de tareas y la campana (30 más recientes) dejaba fuera el lead
+    db("delete from agora_notifications where tipo='tarea'")
 # ---- pantalla
 with sync_playwright() as pw:
     br=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
