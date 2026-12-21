@@ -1,0 +1,104 @@
+/* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
+/* 2.51.4 · Pantalla de entrada sin repeticiones y completa en una pantalla de escritorio.
+   - Un solo logo: el de arriba a la izquierda. La tarjeta ya no repite «Ágora Digital App» (en teléfono sí, porque allá no está el de arriba).
+   - Idioma en la misma línea que «Hola de nuevo». «¿No eres tú?» va dentro del campo de correo. «¿No puedes entrar?» pasa a «¿Olvidaste tu clave?».
+   - Atenea y la tarjeta miden lo mismo: arriba empiezan a la misma altura y abajo terminan a la misma altura, con márgenes iguales.
+   El pie de la landing sigue debajo, con scroll (como en 2.50.0). */
+
+/* ---------- Escritorio: dos columnas del mismo alto, centradas, con el mismo margen arriba y abajo ---------- */
+@media (min-width: 981px) {
+  .lg-wrap.lg-v2:has(.lg-250) {
+    --lg-m: clamp(14px, 3.4vh, 40px);
+    width: min(1180px, 100%); height: 100vh; height: 100dvh; min-height: 0;
+    padding: var(--lg-m) clamp(24px, 4vw, 64px);
+    grid-template-columns: minmax(0, 1fr) clamp(380px, 32vw, 440px); grid-template-rows: auto;
+    align-content: center; align-items: stretch; gap: clamp(32px, 5vw, 88px);
+  }
+  /* El escenario toma exactamente el alto de la tarjeta */
+  .lg-wrap.lg-v2:has(.lg-250) .lg-stage { height: auto; align-self: stretch; gap: clamp(8px, 1.6vh, 16px); }
+  .lg-wrap.lg-v2:has(.lg-250) .lg-stage > .lg-brand { margin: 0; }
+  .lg-wrap.lg-v2:has(.lg-250) .lg-bubble { margin-left: 0; max-width: min(440px, 100%); }
+  .lg-wrap.lg-v2:has(.lg-250) .lg-athena-wrap { min-height: 120px; }
+  .lg-panel.lg-card.lg-250 { align-self: center; max-height: calc(100dvh - 2 * var(--lg-m)); overflow-y: auto; }
+  /* Un solo logo en pantalla */
+  .lg-250 .lg-logo.lg-logo-250, .lg-250 .lg-paso > .lg-logo { display: none !important; }
+}
+
+/* ---------- Cabecera de la tarjeta: «Hola de nuevo» + idioma en la misma línea ---------- */
+.lg-250 .lg-cab-2514 { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lg-250 .lg-cab-2514 h1, .lg-panel .lg-cab-2514 h1 { min-width: 0; margin: 0 !important; }
+.lg-250 .lg-cab-2514 .lg-idioma { flex: none; margin: 0; gap: 4px; font-size: 13px; max-width: 46%; }
+.lg-250 .lg-cab-2514 .lg-idioma select { max-width: 100%; text-overflow: ellipsis; padding: 6px 2px; font-size: 13px; }
+
+/* ---------- «¿No eres tú?» dentro del campo de correo, a la derecha ---------- */
+.lg-250 .lg-f-ic .lg-notu { position: absolute; right: 12px; top: 50%; translate: 0 -50%; z-index: 2; margin: 0; padding: 4px 6px; border: 0; border-radius: 8px;
+  background: transparent; font: 500 12.5px/1 var(--font-text); color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.lg-250 .lg-f-ic .lg-notu:hover { color: var(--ink); }
+.lg-250 .lg-f-ic .lg-notu:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--brand); }
+.lg-250 .lg-f-ic .lg-notu[hidden] { display: none; }
+.lg-250 .lg-f-ic:has(.lg-notu:not([hidden])) input { padding-right: 108px; }
+
+/* ---------- Google, Apple y llave: icono y nombre en una línea, más bajos ---------- */
+.lg-250 .lg-prov { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.lg-250 .lg-pv { flex-direction: row; gap: 7px; min-height: 46px; padding: 6px 8px; font-size: 13px; white-space: nowrap; }
+.lg-250 .lg-pv .lg-pv-i, .lg-250 .lg-pv > svg { width: 19px; height: 19px; }
+.lg-250 .lg-pv .lg-ultimo { top: -8px; right: 8px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+
+/* ---------- Aviso de la cuenta de prueba en una línea ---------- */
+.lg-250 .lg-demo { margin-top: 12px; padding: 7px 12px; font-size: 12px; line-height: 1.4; text-align: center; }
+.lg-250 .lg-step-acts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; }
+
+/* ---------- Pantallas bajas de escritorio: todo se compacta para no bajar ---------- */
+@media (min-width: 981px) and (max-height: 760px) {
+  .lg-panel.lg-card.lg-250 { padding: 20px clamp(22px, 2.2vw, 30px); border-radius: 24px; }
+  .lg-250 h1 { font-size: 24px; }
+  .lg-250 .lg-sub-250 { margin: 4px 0 12px; font-size: 14px; }
+  .lg-250 form { gap: 8px; }
+  .lg-250 .lg-fields { gap: 8px; }
+  .lg-250 .lg-f-ic input, .lg-250 .lg-go { min-height: 44px; }
+  .lg-250 .lg-humano-sim { padding: 8px 12px; font-size: 13px; }
+  .lg-250 .lg-o { margin: 10px 0 8px; font-size: 12.5px; }
+  .lg-250 .lg-pv { min-height: 42px; }
+  .lg-250 .lg-legal { margin-top: 10px; font-size: 12px; line-height: 1.45; }
+  .lg-250 .lg-demo { margin-top: 8px; padding: 5px 10px; }
+  .lg-wrap.lg-v2:has(.lg-250) .lg-bubble { padding: 10px 14px; font-size: 13.5px; }
+  .lg-brand .home-brand-logo svg { width: clamp(100px, 8vw, 128px); }
+}
+@media (min-width: 981px) and (max-height: 620px) {
+  .lg-panel.lg-card.lg-250 { padding-block: 16px; }
+  .lg-250 .lg-sub-250 { margin: 2px 0 10px; font-size: 13.5px; }
+  .lg-250 .lg-f-ic input, .lg-250 .lg-go { min-height: 42px; }
+  .lg-250 .lg-o { margin: 8px 0 6px; }
+  .lg-250 .lg-legal { margin-top: 8px; }
+  .lg-wrap.lg-v2:has(.lg-250) .lg-bubble { font-size: 13px; line-height: 1.4; }
+}
+
+/* ---------- Tableta y teléfono: el idioma sube a la línea del logo; los proveedores vuelven a icono arriba ---------- */
+@media (max-width: 980px) {
+  .lg-panel.lg-card.lg-250 { position: relative; }
+  .lg-250 .lg-cab-2514 .lg-idioma { position: absolute; top: clamp(14px, 2.4vh, 22px); right: clamp(14px, 3vw, 28px); max-width: 52%; }
+}
+@media (max-width: 520px) {
+  .lg-250 .lg-pv { flex-direction: column; gap: 4px; min-height: 56px; white-space: normal; }
+}
+
+/* ---------- 2.51.5 · Pedido del usuario: idioma debajo de Google/Apple/Llave, sin texto legal en la tarjeta (está en el pie)
+   y «Recuérdame» y «Soy humano» en dos cajas iguales: mismo alto, mismo fondo, misma casilla y el texto empieza en la misma línea ---------- */
+.lg-250 .lg-fila, .lg-250 .lg-humano-sim {
+  box-sizing: border-box; width: 100%; min-height: 48px; margin: 0; padding: 6px 14px; gap: 12px;
+  display: flex; align-items: center; border-radius: 12px; background: var(--fill-3, rgba(0,0,0,.04)); font-size: 14px; line-height: 1.3;
+}
+.lg-250 .lg-fila { justify-content: space-between; flex-wrap: nowrap; }
+.lg-250 .lg-fila .lg-remember, .lg-250 .lg-humano-sim { gap: 12px; }
+.lg-250 .lg-fila .lg-remember { display: flex; align-items: center; min-width: 0; font-size: 14px; }
+.lg-250 .lg-fila .lg-forgot { flex: none; font-size: 13.5px; white-space: nowrap; }
+.lg-250 .lg-humano { display: block; }
+.lg-250 .lg-humano[hidden] { display: none; }
+.lg-250 .lg-humano-sim span { min-width: 0; }
+.lg-250 .lg-casilla input[type="checkbox"] { flex: none; margin: 0; }
+.lg-250 .lg-idioma.lg-idioma-2515 { justify-content: center; margin: clamp(10px, 1.6vh, 14px) 0 0; gap: 6px; font-size: 13px; }
+.lg-250 .lg-idioma.lg-idioma-2515 select { font-size: 13px; padding: 4px 2px; }
+@media (min-width: 981px) and (max-height: 760px) {
+  .lg-250 .lg-fila, .lg-250 .lg-humano-sim { min-height: 44px; font-size: 13.5px; }
+  .lg-250 .lg-idioma.lg-idioma-2515 { margin-top: 8px; }
+}

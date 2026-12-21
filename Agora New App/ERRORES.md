@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.50.2 · Entrada.** Sin errores corregidos: cambio de diseño. La sesión con «Recuérdame» pasa de 14 a 30 días; una instalación con 7 o 14 días guardados en `remember_seconds` toma los 30 sin tocar la configuración.
+
 - **2.50.1 · Bandeja.** Sin errores corregidos: cambio de diseño. En teléfonos de 360 px el nombre del contacto quedaba sin espacio con los botones de 44 px: la cabecera pasa a dos líneas en el teléfono (arriba Volver y el contacto; abajo Llamar y las acciones).
 
 - **2.50.0 · Finanzas.** Sin errores corregidos: versión de funciones nuevas. El servidor revisa que el archivo adjunto sea lo que dice ser, rechaza pagos con fecha anterior al registro y no paga dos veces lo mismo.

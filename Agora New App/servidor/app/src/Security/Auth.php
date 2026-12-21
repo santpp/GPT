@@ -167,8 +167,8 @@ final class Auth {
   $this->audit('codigo.enviado','sesion',(string)$u['id']);
   return ['codigo'=>true,'desafio'=>$desafio,'destino'=>self::ocultarCorreo($u['email']),'recordar'=>$remember];
  }
- /** Crea la sesión (14 días si «Recuérdame»; si no, la duración normal) y, si se pide, marca el equipo como de confianza. */
- private function recordarSegundos():int{$v=(int)($this->config['remember_seconds']??0);return $v>0&&$v!==604800?$v:1209600;} // 2.13.0: 14 días (el antiguo valor por defecto de 7 días se toma como 14)
+ /** Crea la sesión (30 días si «Recuérdame»; si no, la duración normal) y, si se pide, marca el equipo como de confianza. */
+ private function recordarSegundos():int{$v=(int)($this->config['remember_seconds']??0);return $v>0&&!in_array($v,[604800,1209600],true)?$v:2592000;} // 2.50.2 · como el colega: 30 días (7 y 14 días, los valores por omisión de antes, pasan a 30). 2.13.0: 14 días
  public function abrirSesion(array $u,bool $remember,bool $confiar):array{
   $token=bin2hex(random_bytes(32));$expiry=time()+($remember?$this->recordarSegundos():(int)$this->config['session_seconds']);
   $this->db->transaction(function()use($u,$token,$expiry){if($this->session)$this->db->run('DELETE FROM agora_sessions WHERE token_hash=?',[$this->session['token_hash']]);$this->db->run('INSERT INTO agora_sessions(token_hash,user_id,auth_version,active_tenant_id,expires_at) VALUES(?,?,?,?,?)',[hash('sha256',$token),$u['id'],$u['auth_version'],$u['local_tenant_id'],gmdate('Y-m-d H:i:s',$expiry)]);$this->db->run('UPDATE agora_users SET last_login_at=UTC_TIMESTAMP() WHERE id=?',[$u['id']]);});

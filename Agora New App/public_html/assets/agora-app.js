@@ -2924,7 +2924,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.1').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.2').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -6637,12 +6637,25 @@ V.registro = {
 /* ---------- Acceso ---------- */
 /* Escena de Atenea en la entrada: se mueve con el puntero (paralaje), saluda al pasar
    por encima y, al tocarla, cambia el consejo de la burbuja. Todo es decorativo. */
+/* 2.50.2 · Escena de Atenea del colega (2.52.5–2.52.6), sin los consejos de Ctrl K ni Aprobaciones (no los tenemos). 2.52.6 del colega: variar el mensaje de arriba. La burbuja rota sola cada 7 s entre estos consejos
+   (frases cortas, de largo parecido, para que la burbuja no cambie de alto). El primero saluda según la hora. */
 const ATHENA_CONSEJOS = [
-  '<b>Hola, soy Atenea.</b> Tus datos están protegidos en el servidor: clave cifrada, sesión segura y registro de auditoría.',
-  '<b>¿Equipo compartido?</b> Deja apagado "Recuérdame" y tu sesión se cierra al salir del navegador.',
-  '<b>Dentro de la app</b> abre los módulos desde Inicio o tocando el nombre del módulo arriba; cada uno agrupa sus herramientas.',
+  '<b>Hola, soy Atenea.</b> Tus datos están protegidos: clave cifrada, sesión segura y registro de auditoría.',
+  '<b>¿Equipo compartido?</b> Deja sin marcar «Recuérdame» y tu sesión se cierra al salir del navegador.',
+  '<b>Dentro de la app</b> abre los módulos desde el botón Inicio de arriba (Menú en el teléfono); cada uno agrupa sus herramientas.',
   '<b>¿Olvidaste tu clave?</b> Quien administra tu empresa la restablece desde Usuarios y roles.',
+  '<b>Con Google</b> entras más rápido si tu correo ya está creado en Ágora.',
+  '<b>Finanzas al día:</b> gastos, caja y cuentas por pagar en el mismo lugar que tus ventas.',
+  '<b>Generando valores, creando cambios.</b> Ese es el espíritu de Ágora, y el mío.',
 ];
+const athenaSaludo = () => { const h = new Date().getHours(); return `<b>${h < 12 ? '¡Buenos días!' : h < 19 ? '¡Buenas tardes!' : '¡Buenas noches!'} Soy Atenea.</b> Tus datos están protegidos: clave cifrada, sesión segura y auditoría.`; };
+/* 2.52.5 · Pedido del usuario: Atenea interactiva y debajo de ella Ventas, Finanzas, Operaciones y Marketing.
+   Al tocar un área, Atenea da un salto corto, mira hacia allá y cuenta en la burbuja qué hace la app en esa área. */
+const ATHENA_AREAS = [
+  ['ventas', 'Ventas', 'trend', '<b>Ventas.</b> ventas registradas, oportunidades, productos y la bandeja de conversaciones en un solo lugar.'],
+  ['finanzas', 'Finanzas', 'wallet', '<b>Finanzas.</b> Facturación, gastos, caja, cuentas por pagar y rentabilidad, con la tasa del día.'],
+  ['operaciones', 'Operaciones', 'gear', '<b>Operaciones.</b> Tareas, equipo, contratos y plan de acción con fecha y responsable, para que nada se quede pendiente.'],
+  ['marketing', 'Marketing', 'rocket', '<b>Marketing.</b> Embudo y publicidad, redes y anuncios: mira de dónde llegan tus clientes y cuánto cuesta cada uno.']];
 function athenaEscena(stage) {
   if (!stage) return;
   const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -6659,25 +6672,61 @@ function athenaEscena(stage) {
   // Al pasar el puntero, el saludo se acelera con suavidad (sin reiniciar la animación, para que no salte).
   wrap?.addEventListener('pointerenter', () => wrap.classList.add('is-hi'));
   wrap?.addEventListener('pointerleave', () => wrap.classList.remove('is-hi'));
-  const siguiente = () => { i = (i + 1) % ATHENA_CONSEJOS.length; msg.innerHTML = ATHENA_CONSEJOS[i]; bubble.classList.remove('is-new'); void bubble.offsetWidth; bubble.classList.add('is-new'); };
-  wrap?.addEventListener('click', siguiente); bubble?.addEventListener('click', siguiente);
+  /* 2.52.6 · Antes de cada mensaje, tres puntitos «escribiendo»; al tocar, un estallido de destellos de marca. */
+  let tEsc = 0;
+  const poner = (html, anunciar) => {
+    if (!msg || !bubble) return; clearTimeout(tEsc);
+    bubble.setAttribute('aria-live', anunciar ? 'polite' : 'off');
+    if (reducir) { msg.innerHTML = html; return; }
+    bubble.classList.add('is-escribe'); bubble.classList.remove('is-new');
+    tEsc = setTimeout(() => { msg.innerHTML = html; bubble.classList.remove('is-escribe'); void bubble.offsetWidth; bubble.classList.add('is-new'); }, 520);
+  };
+  const siguiente = (anunciar = true) => { i = (i + 1) % ATHENA_CONSEJOS.length; poner(ATHENA_CONSEJOS[i], anunciar); };
+  if (msg) msg.innerHTML = athenaSaludo();
+  const destellos = () => {
+    if (reducir || !wrap) return; const sc = stage.querySelector('.lg-scene'); if (!sc) return;
+    const r = wrap.getBoundingClientRect(), s0 = sc.getBoundingClientRect();
+    const x = r.left - s0.left + r.width / 2, y = r.top - s0.top + r.height * .38;
+    for (let k = 0; k < 10; k++) { const d = document.createElement('span'), ang = (k / 10) * Math.PI * 2 + Math.random() * .5, dist = 60 + Math.random() * 60;
+      d.className = 'lg-chispa' + (k % 3 === 2 ? ' is-oro' : k % 3 === 1 ? ' is-azul' : ''); d.setAttribute('aria-hidden', 'true');
+      d.style.cssText = `left:${x}px;top:${y}px;--dx:${(Math.cos(ang) * dist).toFixed(1)}px;--dy:${(Math.sin(ang) * dist).toFixed(1)}px`;
+      sc.appendChild(d); setTimeout(() => d.remove(), 900); }
+  };
+  /* Rotación sola cada 7 s; se detiene mientras el puntero está sobre Atenea o la burbuja, y 14 s después de que la persona toca algo. */
+  let quieto = 0;
+  const rotar = setInterval(() => { if (!stage.isConnected) { clearInterval(rotar); return; } if (Date.now() < quieto || document.hidden || stage.matches(':hover') || stage.contains(document.activeElement)) return; siguiente(false); }, 7000);
+  const pausa = () => { quieto = Date.now() + 14000; };
+  const salta = () => { if (reducir || !wrap) return; wrap.classList.remove('is-salta'); void wrap.offsetWidth; wrap.classList.add('is-salta'); destellos(); };
+  wrap?.addEventListener('animationend', e => { if (e.animationName === 'athHop') wrap.classList.remove('is-salta'); });
+  const areas = [...stage.querySelectorAll('.lg-area')];
+  const decir = html => poner(html, true);
+  const consejo = () => { pausa(); areas.forEach(a => a.setAttribute('aria-pressed', 'false')); siguiente(true); salta(); };
+  wrap?.addEventListener('click', consejo); bubble?.addEventListener('click', consejo);
+  wrap?.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); consejo(); } });
+  areas.forEach(b => b.addEventListener('click', () => {
+    const a = ATHENA_AREAS.find(x => x[0] === b.dataset.area); if (!a) return;
+    areas.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    const r = b.getBoundingClientRect(), w = wrap?.getBoundingClientRect();
+    if (w) stage.style.setProperty('--mira', Math.max(-1, Math.min(1, ((r.left + r.width / 2) - (w.left + w.width / 2)) / (w.width / 2 || 1))).toFixed(2));
+    pausa(); decir(a[3]); salta();
+  }));
 }
 /* 2.47.0 · Entrada tomada de la versión 2.51.0 del colega (sin video, Apple, llave de acceso ni idioma: decisión del usuario). */
 const LG_GOOGLE = '<svg class="lg-pv-i" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 const lgScript = (() => { const hechos = {}; return src => (hechos[src] ??= new Promise((ok, mal) => { const sc = document.createElement('script'); sc.src = src; sc.async = true; sc.onload = ok; sc.onerror = () => { delete hechos[src]; mal(new Error('No se pudo cargar el acceso con Google. Revisa tu conexión.')); }; document.head.append(sc); })); })();
+/* 2.50.2 · Pie del colega (2.52.2–2.52.5): una franja con derechos, los 4 enlaces legales y las redes. */
 function lgPie() {
-  const W = 'https://agoradigital.app/', L = (h, t, ext = true) => `<a href="${h}"${ext ? ' target="_blank" rel="noopener"' : ''}>${esc(t)}</a>`;
-  return `<footer class="lg-pie" aria-label="Ágora Digital">
-    <div class="lg-pie-in">
-      <div class="lg-pie-marca"><a class="lg-pie-logo" href="${W}" target="_blank" rel="noopener" aria-label="Ágora">${LOGO}</a><p>Cada conversación, una oportunidad.<br>Ventas, facturación y atención en un solo lugar.</p>
-        <div class="lg-pie-redes"><a href="https://instagram.com/agoradigital.app" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7h.01"/></svg></a><a href="/contacto-legal.html" target="_blank" rel="noopener" aria-label="Contacto">${icon('mail')}</a></div></div>
-      <nav class="lg-pie-col" aria-label="Producto"><h2>Producto</h2>${L(W, 'Ágora Digital')}${L(W + '#modulos', 'Módulos')}${L(W + '#atenea', 'Atenea')}${L(W + '#precios', 'Precios')}</nav>
-      <nav class="lg-pie-col" aria-label="Ágora"><h2>Ágora</h2>${L(W, 'agoradigital.app')}${L('https://instagram.com/agoradigital.app', 'Instagram @agoradigital.app')}${L('/contacto-legal.html', 'Contacto')}</nav>
-      <nav class="lg-pie-col" aria-label="Legal"><h2>Legal</h2>${L('/terminos.html', 'Términos y condiciones')}${L('/privacidad.html', 'Política de privacidad')}${L('/reembolsos.html', 'Reembolsos')}</nav>
+  const W = 'https://agoradigital.app/';
+  /* 2.52.5 · Pedido del usuario: sin logo en el pie (ya está arriba). Orden: derechos a la izquierda, enlaces legales al centro, redes a la derecha. */
+  return `<footer class="lg-pie lg-pie-2522 lg-pie-2525" aria-label="Agora Digital">
+    <div class="lg-pie-fin">
+      <span class="lg-pie-der">© ${new Date().getFullYear()} Agora Digital. Todos los derechos reservados.</span><span class="lg-pie-leg e-legal"><a href="/terminos.html" data-e-legal="terminos" data-e-legal-doc="terminos" target="_blank" rel="noopener">Términos y condiciones</a><a href="/privacidad.html" data-e-legal="privacidad" data-e-legal-doc="privacidad" target="_blank" rel="noopener">Política de privacidad</a><a href="/reembolsos.html" data-e-legal-doc="reembolsos" target="_blank" rel="noopener">Reembolsos</a><a href="/contacto-legal.html" data-e-legal-doc="contacto-legal" target="_blank" rel="noopener">Contacto</a></span>
+      <div class="lg-pie-redes" aria-label="Redes de Agora Digital"><a href="https://instagram.com/agoradigital.app" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.3 6.7h.01"/></svg></a><a href="${W}" target="_blank" rel="noopener" aria-label="WhatsApp"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8.2 19z"/><path d="M9.2 8.6c.2-.5.4-.5.7-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .5-.1.6l-.5.6c.6 1.2 1.6 2.1 2.8 2.7l.6-.6c.2-.2.4-.2.6-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3 0 .5-.5.8-.5.3-1.6.5-3.2-.3a9 9 0 0 1-3.8-3.7c-.8-1.6-.6-2.7-.3-3.2z"/></svg></a><a href="/contacto-legal.html" target="_blank" rel="noopener" aria-label="Contacto"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></a></div>
     </div>
-    <div class="lg-pie-fin"><span>© ${new Date().getFullYear()} Ágora Digital. Todos los derechos reservados.</span></div>
   </footer>`;
 }
+/* 2.50.2 · El saludo del video de bienvenida (bienvenida.js) usa el primer nombre de quien entró. */
+window.AgoraNombre = () => { try { return String(AGORA_ME?.user?.name || ME?.nombre || '').trim().split(/\s+/)[0] || ''; } catch { return ''; } };
 V.entrar = {
   render() {
     document.documentElement.classList.add('is-auth');
@@ -6685,15 +6734,16 @@ V.entrar = {
     let s = $('#lg');
     if (!s) { s = document.createElement('div'); s.id = 'lg'; s.className = 'lg'; document.body.append(s); }
     s.innerHTML = `<div class="lg-wrap lg-v2" role="main">
-      <div class="lg-stage" aria-hidden="true">
-        <div class="home-brand lg-brand"><span class="home-brand-logo">${LOGO}</span><span class="home-brand-sep"></span><span class="home-brand-tx"><b>Digital App</b><small>Cada conversación, una oportunidad</small></span></div>
+      <div class="lg-stage">
+        <div class="home-brand lg-brand" aria-hidden="true"><span class="home-brand-logo">${LOGO}</span><span class="home-brand-sep"></span><span class="home-brand-tx"><b>Digital App</b><small class="lema-2526"><span>Generando valores,</span> creando cambios</small></span></div>
         <div class="lg-scene">
-          <div class="lg-glow"></div>
-          <svg class="lg-orbits" viewBox="0 0 600 600"><circle cx="300" cy="300" r="210"/><circle cx="300" cy="300" r="280"/><circle class="lg-orb-dot" cx="300" cy="20" r="7"/><circle class="lg-orb-dot is-gold" cx="300" cy="510" r="5"/></svg>
-          <span class="lg-spark" style="--x:8%;--y:62%;--d:0s"></span><span class="lg-spark is-gold" style="--x:90%;--y:40%;--d:1.2s"></span><span class="lg-spark" style="--x:84%;--y:78%;--d:2.1s"></span><span class="lg-spark is-gold" style="--x:14%;--y:86%;--d:.6s"></span><span class="lg-spark" style="--x:94%;--y:14%;--d:1.7s"></span>
-          <div class="lg-bubble"><p class="lg-bubble-h">Atenea</p><p data-athena-msg><b>Soy Atenea.</b> Tus datos están protegidos en el servidor: clave cifrada, sesión segura y registro de auditoría.</p><small class="lg-bubble-tip">Tócame para otro consejo</small></div>
-          <div class="lg-athena-wrap"><div class="lg-athena-fig"><img class="lg-athena" src="/assets/athena/athena-saludo.webp" alt="" width="1100" height="1160" decoding="async" onerror="this.closest('.lg-stage').classList.add('no-img')"><img class="lg-athena-arm" alt="" width="1100" height="1160" decoding="async"></div><span class="lg-floor"></span></div>
+          <div class="lg-glow" aria-hidden="true"></div>
+          <svg class="lg-orbits" aria-hidden="true" viewBox="0 0 600 600"><circle cx="300" cy="300" r="210"/><circle cx="300" cy="300" r="280"/><circle class="lg-orb-dot" cx="300" cy="20" r="7"/><circle class="lg-orb-dot is-gold" cx="300" cy="510" r="5"/></svg>
+          <span class="lg-sparks" aria-hidden="true"><span class="lg-spark" style="--x:8%;--y:62%;--d:0s"></span><span class="lg-spark is-gold" style="--x:90%;--y:40%;--d:1.2s"></span><span class="lg-spark" style="--x:84%;--y:78%;--d:2.1s"></span><span class="lg-spark is-gold" style="--x:14%;--y:86%;--d:.6s"></span><span class="lg-spark" style="--x:94%;--y:14%;--d:1.7s"></span></span>
+          <div class="lg-bubble" aria-live="polite"><p class="lg-bubble-h">Atenea</p><p data-athena-msg><b>¡Hola! Soy Atenea.</b> Tus datos están protegidos en el servidor: clave cifrada, sesión segura y registro de auditoría.</p><small class="lg-bubble-tip">Tócame para otro consejo</small></div>
+          <div class="lg-athena-wrap" role="button" tabindex="0" aria-label="Atenea. Tócala para otro consejo"><div class="lg-athena-fig"><img class="lg-athena" src="/assets/athena/athena-saludo.webp" alt="" width="1100" height="1160" decoding="async" onerror="this.closest('.lg-stage').classList.add('no-img')"><img class="lg-athena-arm" alt="" width="1100" height="1160" decoding="async"></div><span class="lg-floor"></span></div>
         </div>
+        <div class="lg-areas" role="group" aria-label="Lo que Atenea te ayuda a llevar">${ATHENA_AREAS.map(([k, n, ic]) => `<button type="button" class="lg-area" data-area="${k}" aria-pressed="false"><span class="lg-area-i" aria-hidden="true">${icon(ic)}</span>${n}</button>`).join('')}</div>
       </div>
       <section class="lg-card lg-panel lg-250" aria-labelledby="lg-title">
         <div class="lg-logo lg-logo-250">${LOGO}<small>Digital App</small></div>
@@ -6704,8 +6754,7 @@ V.entrar = {
             <label class="lg-f lg-f-ic"><span class="lg-f-i" aria-hidden="true">${icon('mail')}</span><span class="sr-only">Usuario o correo</span><input id="lg-mail" type="text" inputmode="email" placeholder="Usuario o correo" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
             <label class="lg-f lg-f-ic"><span class="lg-f-i" aria-hidden="true">${icon('lock')}</span><span class="sr-only">Clave</span><input id="lg-pw" type="password" placeholder="Clave" autocomplete="current-password" required><button class="lg-eye lg-eye-ic" type="button" aria-pressed="false" aria-label="Mostrar clave">${icon('eye')}</button></label>
           </div>
-          <div class="lg-fila"><label class="lg-remember lg-casilla"><input type="checkbox" id="lg-rec"><span>Recuérdame (14 días)</span></label><button class="lg-link lg-forgot" type="button">¿Olvidaste tu clave?</button></div>
-          <p class="lg-aux"><a class="lg-link lg-soporte" href="/contacto-legal.html" target="_blank" rel="noopener">¿No puedes entrar? Contacta a soporte</a></p>
+          <div class="lg-fila"><label class="lg-remember lg-casilla"><input type="checkbox" id="lg-rec"><span>Recuérdame (30 días)</span></label><button class="lg-link lg-forgot" type="button">¿Olvidaste tu clave?</button></div>
           <p class="fld-err" role="alert"></p>
           <button class="btn btn-cta lg-go" type="submit"><span>Continuar</span><span class="lg-go-ic" aria-hidden="true">${icon('arrowR')}</span></button>
         </form>
@@ -6721,7 +6770,7 @@ V.entrar = {
         ${window.__DEMO__ ? '<p class="lg-help lg-demo"><b>Cuenta de prueba:</b> usuario <b>admin</b> · clave <b>123456789</b><br><small>Solo funciona en prueba.html; no es una cuenta real.</small></p>' : ''}
       </section>
     </div>${lgPie()}`;
-    const entrado = async () => { try { window.AgoraEntrada?.mostrar(); } catch {} /* 2.18.8: entrada al iniciar sesión */ await Promise.all([bootContratos(), bootAgora()]); if (!esSuperAdmin()) await bootEspacio(); await loadUiTexts(); const back = store.get('volver', ''); store.set('volver', ''); go(esSuperAdmin() ? '/agencia' : (back && back !== '/entrar' ? back : homePath()), {replace: true}); };
+    const entrado = async () => { try { window.AgoraEntrada?.mostrar('login'); } catch {} /* 2.18.8: entrada al iniciar sesión (2.50.2: video y saludo del colega) */ await Promise.all([bootContratos(), bootAgora()]); if (!esSuperAdmin()) await bootEspacio(); await loadUiTexts(); const back = store.get('volver', ''); store.set('volver', ''); go(esSuperAdmin() ? '/agencia' : (back && back !== '/entrar' ? back : homePath()), {replace: true}); };
     const card = s.querySelector('.lg-card');
     athenaEscena(s.querySelector('.lg-stage'));
     const eye = s.querySelector('.lg-eye'), pw = s.querySelector('#lg-pw');
@@ -11793,7 +11842,7 @@ async function abrirCuentaAgencia(id) {
   if (!AGORA_CONN.some(x => String(x.id) === String(id))) {
     toast(esMaster() ? 'No se pudo abrir la subcuenta. Recarga la página e inténtalo de nuevo.' : 'Esta subcuenta no está asignada a tu usuario. Pídele a la Master que te la asigne en Gestión de usuarios.'); return false;
   }
-  try { window.AgoraEntrada?.mostrar(); } catch {} // 2.18.10: la entrada tapa el esqueleto mientras cargan los números de la subcuenta
+  try { window.AgoraEntrada?.mostrar('subcuenta'); } catch {} // 2.18.10: la entrada tapa el esqueleto mientras cargan los números de la subcuenta
   return cambiarSubcuenta(id);
 }
 function agenciaConexionesHtml() {

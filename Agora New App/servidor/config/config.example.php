@@ -11,7 +11,7 @@ return [
  'vault_key' => 'REEMPLAZAR_POR_OTROS_64_CARACTERES_HEXADECIMALES', // cifra los tokens de las cuentas. No la cambies después.
  'db' => ['host'=>'localhost','port'=>3306,'name'=>'u123_agora','user'=>'u123_agora','password'=>'CAMBIAR','persistent'=>true],
  'session_seconds'=>28800,     // sesión normal: 8 horas
- 'remember_seconds'=>1209600,  // «Recuérdame en este equipo»: 14 días (sesión y equipo de confianza)
+ 'remember_seconds'=>2592000,  // «Recuérdame en este equipo»: 30 días (sesión y equipo de confianza; 7 o 14 días se toman como 30)
  'google_client_id'=>'',  // 2.47.0 · «Continuar con Google»: ID de cliente OAuth (tipo «Aplicación web») de Google Cloud. Vacío = botón oculto. Ver INSTALAR-CYBERPANEL.md
  'cookie_secure'=>true,
  'page_size'=>100,

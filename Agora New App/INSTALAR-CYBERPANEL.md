@@ -495,8 +495,8 @@ No hace falta SMTP. Después de instalar:
 
 1. Entra como dueño → **Agencia** → **Correo de Ágora** → «Elegir subcuenta». Elige la subcuenta de la agencia (debe estar conectada y su cuenta debe tener el canal de correo activo).
 2. Pulsa **Probar envío**: te llega un correo a tu dirección de dueño.
-3. Desde ese momento, entrar pide un código por correo. Con «Recuérdame en este equipo (14 días)», ese navegador no lo vuelve a pedir en 14 días.
+3. Desde ese momento, entrar pide un código por correo. Con «Recuérdame (30 días)», ese navegador no lo vuelve a pedir en 30 días (14 días hasta la 2.50.1).
 4. La migración `009_acceso.sql` se aplica sola al primer pedido a la API. Si quieres hacerlo a mano: `php servidor/bin/migrate.php`.
-5. En `servidor/config/config.php`, `remember_seconds` puede quedar como estaba: el valor antiguo (604800) se toma como 14 días. Para otro valor, ponlo en segundos.
+5. En `servidor/config/config.php`, `remember_seconds` puede quedar como estaba: los valores antiguos (604800 y 1209600) se toman como 30 días. Para otro valor, ponlo en segundos.
 
 Permisos que necesita la cuenta de la subcuenta elegida (guía para la agencia): contactos (leer y escribir, para el contacto interno del destinatario) y conversaciones/mensajes (escribir, para enviar el correo).

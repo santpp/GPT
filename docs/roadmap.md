@@ -1,3 +1,4 @@
+- **ERP 2.50.2 · Entrada del colega.** Pantalla para entrar con lema, áreas de Atenea y pie legal; video de bienvenida con saludo al entrar; «Recuérdame» de 30 días.
 - **ERP 2.50.1 · Conversaciones con la vista del colega.** Cabecera con ganada, perdida, Recordar y Ficha; pie solo con el redactor; filtros, orden y «Mostrar de» del colega; lista entera en el teléfono. Se conservan Llamar, el micrófono, el filtro por asesor y los separadores de fecha.
 - **ERP 2.50.0 · Finanzas y operaciones.** Traído de la 2.52.7 del colega: 9 módulos de dinero, Pausas de clientes y Plan de acción, con adjuntos, pagos y anulaciones con motivo. Migración 032.
 - **ERP 2.49.8 · Prueba de avisos.** Mostrar si el equipo actual confirma que el navegador presentó la prueba, si hubo un error o si el envío quedó sin confirmación.

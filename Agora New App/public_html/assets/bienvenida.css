@@ -1,0 +1,58 @@
+/* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
+/* =====================================================================================
+   2.48.0 · Entrada con el video de presentación y bienvenida escrita a mano.
+   Reemplaza la entrada del logo (2.18.8–2.20.0). Pedido del usuario: al abrir el sistema, al iniciar sesión,
+   al recargar y al entrar a una subcuenta se ve el video de Ágora (vertical en pantallas altas, horizontal
+   en las anchas) con su sonido; después, «Hola, <nombre>» se escribe a mano. Lo maneja bienvenida.js.
+   El video termina en blanco: el fondo es blanco en los dos temas para que no se note el borde del video.
+   ===================================================================================== */
+#ag-entrada { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #fff; color: #1D1D1F;
+  overflow: hidden; -webkit-user-select: none; user-select: none; }
+#ag-entrada .agb-escena { position: absolute; inset: 0; }
+#ag-entrada .agb-video { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; border: 0; }
+/* 2.48.1 · Saludo con la letra de la marca (Author, la misma de Ágora) y tamaño proporcional a la pantalla:
+   la altura de la letra es fija según la pantalla (no depende del largo del nombre) y un nombre largo se achica para caber. */
+#ag-entrada .agb-hola { position: relative; z-index: 1; display: flex; justify-content: center; width: 100%; padding: 0 5vw; }
+#ag-entrada .agb-hola[hidden] { display: none; }
+#ag-entrada .agb-hola svg { display: block; height: clamp(56px, 11vmin, 132px); width: auto; max-width: 90vw; overflow: visible; }
+#ag-entrada .agb-hola text { font-family: Author, var(--font-text, system-ui), sans-serif; font-weight: 600; letter-spacing: -.01em; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; paint-order: stroke; }
+#ag-entrada .agb-t1 { fill: #AD103C; stroke: #AD103C; }
+#ag-entrada .agb-t2 { fill: #1D1D1F; stroke: #1D1D1F; }
+/* Botón «Saltar», abajo a la derecha (2.48.1: ya no hay «Activar sonido»: el video siempre va con sonido) */
+#ag-entrada .agb-acc { position: absolute; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; pointer-events: none; z-index: 2; }
+#ag-entrada .agb-b { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; margin: 0;
+  border: 0; border-radius: 9999px; background: rgba(29, 29, 31, .06); color: #1D1D1F; font: 600 14px/1 var(--font-text, system-ui, sans-serif);
+  cursor: pointer; opacity: 0; animation: agb-in .3s ease .5s forwards; box-shadow: none; }
+#ag-entrada .agb-b[hidden] { display: none; }
+#ag-entrada .agb-b:hover { background: rgba(29, 29, 31, .1); }
+#ag-entrada .agb-b:focus-visible { outline: 3px solid #AD103C; outline-offset: 2px; }
+#ag-entrada .agb-b svg { width: 18px; height: 18px; flex: none; }
+#ag-entrada .agb-saltar { margin-left: auto; }
+/* 2.48.1 · «Toca para entrar»: solo cuando el navegador exige un toque para dejar sonar el video (al abrir o recargar).
+   Toda la pantalla es el botón; el toque arranca el video desde el inicio con su sonido. */
+#ag-entrada .agb-toque { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  width: 100%; height: 100%; margin: 0; padding: 24px; border: 0; background: #fff; color: #1D1D1F; cursor: pointer; font: inherit; animation: agb-in .35s ease forwards; opacity: 0; }
+#ag-entrada .agb-toque[hidden] { display: none; }
+#ag-entrada .agb-iso { width: auto; height: clamp(64px, 11vw, 96px); fill: #AD103C; }
+#ag-entrada .agb-toque-b { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 26px; border-radius: 9999px; background: #AD103C; color: #fff;
+  font: 700 17px/1 var(--font-text, system-ui, sans-serif); box-shadow: 0 10px 24px -12px rgba(173, 16, 60, .7); transition: transform .15s ease, background .15s ease; }
+#ag-entrada .agb-toque-b svg { width: 22px; height: 22px; }
+#ag-entrada .agb-toque:hover .agb-toque-b { background: #8E0D31; }
+#ag-entrada .agb-toque:active .agb-toque-b { transform: scale(.97); }
+#ag-entrada .agb-toque:focus-visible { outline: none; }
+#ag-entrada .agb-toque:focus-visible .agb-toque-b { outline: 3px solid #AD103C; outline-offset: 4px; }
+#ag-entrada .agb-toque small { color: #6E6E73; font: 500 14px/1.3 var(--font-text, system-ui, sans-serif); }
+@media (prefers-reduced-motion: reduce) { #ag-entrada .agb-toque { animation: none; opacity: 1; } }
+/* Mientras termina de cargar la pantalla (después del video), una línea fina que corre */
+#ag-entrada .agb-linea { position: absolute; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 76px); width: 160px; height: 2px; margin-left: -80px;
+  border-radius: 2px; background: rgba(29, 29, 31, .08); overflow: hidden; }
+#ag-entrada .agb-linea[hidden] { display: none; }
+#ag-entrada .agb-linea::after { content: ""; position: absolute; inset: 0; width: 34%; border-radius: 2px; background: #AD103C; animation: agb-va 1.1s cubic-bezier(.65, 0, .35, 1) infinite; }
+@keyframes agb-in { to { opacity: 1; } }
+@keyframes agb-va { from { transform: translateX(-110%); } to { transform: translateX(310%); } }
+@media (prefers-reduced-motion: reduce) {
+  #ag-entrada .agb-b { animation: none; opacity: 1; }
+  #ag-entrada .agb-linea::after { animation: none; width: 100%; opacity: .4; }
+}
+@media print { #ag-entrada { display: none !important; } }

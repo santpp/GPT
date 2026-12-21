@@ -1,0 +1,151 @@
+/* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
+/* 2.52.2 · Pedido del usuario: toda la entrada (lobby) en UNA sola pantalla, sin scroll,
+   bien repartida y sin amontonar. Del pie de la landing queda lo importante: logo con las redes, la línea de propiedad y
+   derechos, y los 4 enlaces legales, en una franja baja. La pantalla = escenario + tarjeta (lo que sobra) + franja (alto fijo). */
+:root.is-auth:has(.lg-pie-2522), :root.is-auth:has(.lg-pie-2522) body { height: 100%; min-height: 0; overflow: hidden; }
+#lg.lg:has(.lg-pie-2522) {
+  --lg-pie-h: 56px;
+  box-sizing: border-box; height: 100vh; height: 100dvh; min-height: 0; padding: 0; gap: 0; overflow: hidden;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
+}
+#lg.lg:has(.lg-pie-2522) > .lg-wrap.lg-v2 { flex: 1 1 auto; height: auto; min-height: 0; }
+
+/* ---------- Franja del pie: [logo + redes] · © derechos · enlaces legales ---------- */
+#lg .lg-pie.lg-pie-2522 { flex: none; background: var(--bg); border-top: 1px solid var(--line); }
+#lg .lg-pie-2522 .lg-pie-fin {
+  box-sizing: border-box; width: min(1180px, 100%); min-height: var(--lg-pie-h); margin: 0 auto; border: 0;
+  padding: 8px clamp(24px, 4vw, 64px) calc(8px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 8px 24px;
+  font: 400 12.5px/1.35 var(--font-text); color: var(--muted);
+}
+#lg .lg-pie-2522 .lg-pie-marca { display: flex; align-items: center; gap: 16px; flex: none; }
+#lg .lg-pie-2522 .lg-pie-logo { display: inline-flex; align-items: center; }
+#lg .lg-pie-2522 .lg-pie-logo svg { height: 24px; width: auto; }
+#lg .lg-pie-2522 .lg-pie-redes { display: flex; gap: 8px; }
+#lg .lg-pie-2522 .lg-pie-redes a { width: 32px; height: 32px; border-radius: 10px; }
+#lg .lg-pie-2522 .lg-pie-redes svg { width: 16px; height: 16px; }
+#lg .lg-pie-2522 .lg-pie-der { flex: 0 1 auto; min-width: 0; text-align: center; }
+#lg .lg-pie-2522 .lg-pie-leg { flex: none; flex-wrap: nowrap; gap: 4px 16px; margin: 0; padding: 0; line-height: 1.35; }
+#lg .lg-pie-2522 .lg-pie-der { margin: 0; }
+#lg .lg-pie-2522 .lg-pie-leg a { white-space: nowrap; font-size: 12.5px; }
+
+/* ---------- Escritorio: la tarjeta y Atenea usan el alto que deja la franja ---------- */
+@media (min-width: 981px) {
+  #lg.lg:has(.lg-pie-2522) .lg-panel.lg-card.lg-250 { max-height: calc(100dvh - 2 * var(--lg-m, 24px) - var(--lg-pie-h)); }
+}
+/* Escritorio angosto: el © baja junto a los enlaces para no apretar la franja */
+@media (min-width: 981px) and (max-width: 1240px) {
+  #lg .lg-pie-2522 .lg-pie-fin { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 24px; row-gap: 2px; }
+  #lg .lg-pie-2522 .lg-pie-marca { grid-row: 1 / 3; }
+  #lg .lg-pie-2522 .lg-pie-der, #lg .lg-pie-2522 .lg-pie-leg { justify-self: end; text-align: right; }
+  #lg .lg-pie-2522 .lg-pie-der { font-size: 12px; }
+}
+
+/* ---------- Tableta y teléfono: franja centrada en dos líneas cortas ---------- */
+@media (max-width: 980px) {
+  #lg.lg:has(.lg-pie-2522) > .lg-wrap.lg-v2 { height: auto; min-height: 0; }
+  #lg .lg-pie-2522 .lg-pie-fin { flex-direction: column; justify-content: center; gap: 6px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
+  #lg .lg-pie-2522 .lg-pie-marca { gap: 12px; }
+  #lg .lg-pie-2522 .lg-pie-logo svg { height: 20px; }
+  #lg .lg-pie-2522 .lg-pie-redes a { width: 28px; height: 28px; border-radius: 8px; }
+  #lg .lg-pie-2522 .lg-pie-leg { flex-wrap: wrap; justify-content: center; gap: 2px 12px; }
+  #lg .lg-pie-2522 .lg-pie-leg a, #lg .lg-pie-2522 .lg-pie-der { font-size: 11.5px; }
+}
+
+/* =====================================================================================
+   2.52.5 · Pedido del usuario: solo usuario y Google (sin Apple); pie sin logo y reordenado
+   (derechos · enlaces legales · redes); Atenea interactiva con Ventas, Finanzas, Operaciones y Marketing debajo.
+   ===================================================================================== */
+#lg .lg-pie-2525 .lg-pie-der { flex: 0 1 auto; text-align: left; }
+#lg .lg-pie-2525 .lg-pie-leg { flex: 0 1 auto; justify-content: center; }
+#lg .lg-pie-2525 .lg-pie-redes { flex: none; }
+@media (min-width: 981px) and (max-width: 1240px) {
+  #lg .lg-pie-2525 .lg-pie-fin { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 24px; row-gap: 2px; }
+  #lg .lg-pie-2525 .lg-pie-der { grid-column: 1; grid-row: 1; justify-self: start; text-align: left; }
+  #lg .lg-pie-2525 .lg-pie-leg { grid-column: 1; grid-row: 2; justify-self: start; }
+  #lg .lg-pie-2525 .lg-pie-redes { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+}
+@media (max-width: 980px) {
+  #lg .lg-pie-2525 .lg-pie-der { order: 2; text-align: center; }
+  #lg .lg-pie-2525 .lg-pie-leg { order: 3; }
+  #lg .lg-pie-2525 .lg-pie-redes { order: 1; }
+}
+
+/* Google solo: a todo el ancho de la tarjeta */
+.lg-250 .lg-prov:not(:has(.lg-pv:not([hidden]) ~ .lg-pv:not([hidden]))) { grid-template-columns: minmax(0, 1fr); }
+
+/* Destellos en una capa propia (aria-hidden), del mismo tamaño que la escena */
+.lg-scene > .lg-sparks { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+
+/* Atenea: se inclina hacia el puntero y hacia el área elegida; al tocarla da un salto corto */
+.lg-athena-wrap:focus-visible { outline: 2px solid var(--brand, #AD103C); outline-offset: 4px; border-radius: 24px; }
+.lg-athena-fig { rotate: calc(var(--px, 0) * 5deg + var(--mira, 0) * 4deg); transition: scale 500ms var(--ease-out), rotate 400ms var(--ease-out); }
+.lg-athena-wrap.is-salta { animation: athHop .7s var(--ease-out); }
+@keyframes athHop { 0%, 100% { translate: 0 0; } 30% { translate: 0 -5%; } 55% { translate: 0 0; } 72% { translate: 0 -1.6%; } }
+
+/* Áreas debajo de Atenea: cuatro píldoras; el icono alterna Vino y Azul profundo (Blanco en oscuro) */
+.lg-areas { position: relative; z-index: 3; flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
+.lg-area { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 6px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--ink); font: 650 13px/1 var(--font-text); cursor: pointer; white-space: nowrap;
+  transition: border-color 160ms ease, background-color 160ms ease, translate 300ms var(--ease-out); translate: calc(var(--px, 0) * 8px) 0; }
+.lg-area-i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: #AD103C; color: #fff; }
+.lg-area:nth-child(even) .lg-area-i { background: #282E49; }
+.lg-area-i svg { width: 14px; height: 14px; }
+.lg-area:hover { border-color: color-mix(in srgb, var(--brand, #AD103C) 45%, var(--line)); }
+.lg-area[aria-pressed="true"] { border-color: var(--brand, #AD103C); background: var(--brand-soft, #F6E7EB); color: var(--brand, #AD103C); }
+.lg-area:focus-visible { outline: 2px solid var(--brand, #AD103C); outline-offset: 2px; }
+:root[data-theme="dark"] .lg-area:nth-child(even) .lg-area-i { background: #EFEFEF; color: #282E49; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lg-area:nth-child(even) .lg-area-i { background: #EFEFEF; color: #282E49; } }
+@media (min-width: 981px) and (max-height: 640px) { .lg-area { height: 32px; font-size: 12.5px; } .lg-area-i { width: 22px; height: 22px; } }
+@media (max-width: 980px) { .lg-stage .lg-areas { gap: 6px; } .lg-area { height: 30px; padding: 0 10px 0 4px; gap: 6px; font-size: 12px; } .lg-area-i { width: 22px; height: 22px; } .lg-area-i svg { width: 12px; height: 12px; } }
+@media (max-width: 380px) { .lg-area { padding: 0 8px 0 4px; font-size: 11.5px; } }
+@media (prefers-reduced-motion: reduce) { .lg-athena-fig, .lg-area { rotate: none !important; translate: none !important; transition: none !important; } .lg-athena-wrap.is-salta { animation: none; } }
+@media (max-width: 520px) {
+  .lg-stage .lg-areas { flex-wrap: nowrap; gap: 4px; }
+  .lg-area { height: 28px; padding: 0 8px 0 3px; gap: 4px; font-size: 11px; }
+  .lg-area-i { width: 20px; height: 20px; }
+  .lg-area-i svg { width: 11px; height: 11px; }
+}
+/* Teléfono bajo: no cabe Atenea con las áreas; queda solo la tarjeta (como antes) */
+@media (max-width: 980px) and (max-height: 780px) { .lg-stage .lg-areas { display: none; } }
+
+/* =====================================================================================
+   2.52.6 · Pedido del usuario: más animaciones en Atenea, mensaje que varía y el eslogan del video.
+   ===================================================================================== */
+/* Eslogan igual al del video: «Generando valores,» en vino y «creando cambios» en tinta */
+.lema-2526 span { color: var(--brand, #AD103C); }
+
+/* Atenea se balancea suave cuando está quieta (además de flotar y saludar) */
+.lg-athena-wrap { animation: athMece 9s ease-in-out 1.2s infinite; transform-origin: 50% 100%; }
+@keyframes athMece { 0%, 100% { rotate: 0deg; } 25% { rotate: -1.2deg; } 75% { rotate: 1.2deg; } }
+.lg-athena-wrap.is-salta { animation: athHop .7s var(--ease-out); }
+/* Aura que late detrás de Atenea mientras «escribe» */
+.lg-scene:has(.lg-bubble.is-escribe) .lg-glow { animation: glowPulse 1s ease-in-out infinite; }
+
+/* «Escribiendo…»: tres puntos en la burbuja mientras cambia el mensaje */
+.lg-bubble [data-athena-msg] { transition: opacity 200ms ease; }
+.lg-bubble.is-escribe [data-athena-msg] { opacity: .25; }
+.lg-bubble .lg-bubble-h::after { content: ""; display: inline-block; width: 22px; height: 6px; margin-left: 6px; opacity: 0;
+  background: radial-gradient(circle, currentColor 2.2px, transparent 2.6px) 0 50% / 8px 6px repeat-x; transition: opacity 150ms ease; }
+.lg-bubble.is-escribe .lg-bubble-h::after { opacity: 1; animation: lgPuntos .9s steps(3, end) infinite; }
+@keyframes lgPuntos { from { width: 0; } to { width: 24px; } }
+
+/* Destellos de marca al tocar a Atenea o un área */
+.lg-chispa { position: absolute; z-index: 4; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #AD103C; pointer-events: none;
+  animation: lgChispa .85s cubic-bezier(.2, .7, .3, 1) forwards; }
+.lg-chispa.is-azul { background: #282E49; }
+.lg-chispa.is-oro { background: #FABD4B; width: 6px; height: 6px; }
+:root[data-theme="dark"] .lg-chispa.is-azul { background: #EFEFEF; }
+@keyframes lgChispa { 0% { transform: translate(0, 0) scale(.4); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
+
+/* Áreas: entran una tras otra y su icono gira un poco al señalarlas */
+.lg-area { animation: lgPop .5s var(--ease-spring, cubic-bezier(.34, 1.56, .64, 1)) both; }
+.lg-area:nth-child(1) { animation-delay: .5s; } .lg-area:nth-child(2) { animation-delay: .6s; }
+.lg-area:nth-child(3) { animation-delay: .7s; } .lg-area:nth-child(4) { animation-delay: .8s; }
+.lg-area-i { transition: rotate 300ms var(--ease-out), scale 300ms var(--ease-out); }
+.lg-area:hover .lg-area-i, .lg-area[aria-pressed="true"] .lg-area-i { rotate: -12deg; scale: 1.1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-athena-wrap, .lg-area, .lg-chispa, .lg-bubble.is-escribe .lg-bubble-h::after, .lg-scene .lg-glow { animation: none !important; }
+  .lg-area-i { transition: none; rotate: none !important; scale: none !important; }
+}

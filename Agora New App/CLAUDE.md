@@ -2,9 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.1 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.2 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
+
+- **2.50.2 · Entrada del colega.** Ver `ANALISIS.md` 2.50.2. `#ag-entrada.agb` en `index.html` y `assets/bienvenida.js` (`AgoraEntrada.mostrar('login'|'subcuenta')`, video solo tras un toque reciente en «Continuar» o «Ir a subcuenta», con sonido o nada; sin video con `navigator.webdriver` salvo `agora.intro.forzar = 1`). Estilos `login-2514.css`, `login-2522.css`, `bienvenida.css` (del colega, no se editan). `personas.js`: escena v2 de Atenea, `ATHENA_AREAS`, `lgPie()` del colega, `window.AgoraNombre`. «Recuérdame» 30 días (`Auth::recordarSegundos`). Pruebas `tests/fixes-2188.py`, `tests/fixes-2502.py`.
 
 - **2.50.1 · Bandeja del colega.** Ver `ANALISIS.md` 2.50.1. Cabecera y pie nuevos en `agora-modulos.js` (sin `.live-chat-more`), filtros `rec`/orden/`#live-limit` al pie, `workspace.filtroBandeja`; el teléfono muestra la lista completa (deroga el paginador de ocho de 2.46.6). Llamar se mantiene en el chat en el teléfono (decisión 2.46.46). Prueba `tests/fixes-2501.py`.
 
@@ -252,7 +254,7 @@ Es el criterio que se usa en todos los módulos. Un módulo nuevo o modificado t
 ## Acceso y correo (2.13.0)
 
 - **Correo de Ágora:** sin SMTP. `MotorMobile::correo()` → `AccessChannel::sendMail()` envía por la subcuenta guardada en `agora_settings(0,'correo.canal')` (`connectionId`, `codigoAlEntrar`). La elige el dueño en Agencia (`agency/correo`, `agency/correo/probar`, solo Master). Cada destinatario queda como contacto interno con la etiqueta `agora-acceso-interno`.
-- **Entrar:** clave → si hay canal conectado y el navegador no es de confianza, código de 6 dígitos (`login/codigo`, `login/reenviar`). Códigos en `agora_access_codes` (solo HMAC con `app_key`, 10 min, 5 intentos, un uso). «Recuérdame» = sesión de 14 días + equipo de confianza (`agora_trusted_devices`, cookie `agora_device`, ligada a `auth_version`). Nunca por IP.
+- **Entrar:** clave → si hay canal conectado y el navegador no es de confianza, código de 6 dígitos (`login/codigo`, `login/reenviar`). Códigos en `agora_access_codes` (solo HMAC con `app_key`, 10 min, 5 intentos, un uso). «Recuérdame» = sesión de 30 días (14 hasta 2.50.1) + equipo de confianza (`agora_trusted_devices`, cookie `agora_device`, ligada a `auth_version`). Nunca por IP.
 - **¿Olvidaste tu clave?:** `clave/olvido` (respuesta igual exista o no el correo) y `clave/restablecer` (código de 15 min; sube `auth_version`, borra sesiones y equipos de confianza).
 - **Plantilla (2.18.14):** `AccessChannel::template()` con logo PNG (`assets/correo/agora-logo-correo.png`, solo con `app_url` https), texto oculto de vista previa y asunto que empiezan con el código, y el código en un bloque `user-select:all`. Nada de scripts ni botón propio de copiar (los programas de correo no los ejecutan). Prueba: `tests/fixes-21814.py`.
 - **Accesos con código (2.18.15):** `Auth::registroAcceso()` anota en `agora_access_log` (migración 013, 6 meses) cada código enviado, reenviado, correcto, equivocado, vencido, sin pedido válido, no enviado, olvido de un correo sin cuenta y de un dueño, con IP (`REMOTE_ADDR`), navegador y subcuenta. Nunca el código. Pantalla: `/agencia/accesos` (`V.agencyAccesos`, ruta `agency/accesos`, solo dueños). **Las rutas de acceso (`login`, `login/codigo`, `login/reenviar`, `clave/olvido`, `clave/restablecer`) van fuera de la transacción de `api/index.php`**: si no, el error deshace intentos y límites. Prueba: `tests/fixes-21815.py`.

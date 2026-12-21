@@ -944,7 +944,7 @@ async function abrirCuentaAgencia(id) {
   if (!AGORA_CONN.some(x => String(x.id) === String(id))) {
     toast(esMaster() ? 'No se pudo abrir la subcuenta. Recarga la página e inténtalo de nuevo.' : 'Esta subcuenta no está asignada a tu usuario. Pídele a la Master que te la asigne en Gestión de usuarios.'); return false;
   }
-  try { window.AgoraEntrada?.mostrar(); } catch {} // 2.18.10: la entrada tapa el esqueleto mientras cargan los números de la subcuenta
+  try { window.AgoraEntrada?.mostrar('subcuenta'); } catch {} // 2.18.10: la entrada tapa el esqueleto mientras cargan los números de la subcuenta
   return cambiarSubcuenta(id);
 }
 function agenciaConexionesHtml() {

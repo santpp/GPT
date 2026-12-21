@@ -3,7 +3,7 @@
 """Agora New App 2.13.0 · Correo de Ágora, código al entrar, equipo de confianza y «¿Olvidaste tu clave?».
 - Solo el dueño elige por qué subcuenta salen los correos (Agencia → Correo de Ágora) y puede probar el envío.
 - Con el canal elegido, entrar pide un código de 6 dígitos que llega por correo; sin «Recuérdame» la sesión es normal.
-- Con «Recuérdame», la sesión dura 14 días y el navegador queda de confianza: no vuelve a pedir el código (cookie, no IP).
+- Con «Recuérdame», la sesión dura 30 días (2.50.2) y el navegador queda de confianza: no vuelve a pedir el código (cookie, no IP).
 - «¿Olvidaste tu clave?» manda un código y permite elegir una clave nueva; cierra las sesiones y los equipos de confianza.
 - Respuestas iguales exista o no el correo. Los códigos caducan, se usan una vez y tienen intentos limitados.
 Requiere la API local en :8090 y la cuenta simulada (lee el «buzón» de la cuenta simulada). Deja el canal apagado al terminar.
@@ -59,7 +59,7 @@ try:
     st,d2=e.call('login/codigo','POST',{'desafio':d['desafio'],'codigo':cod,'recordar':True})
     ses,dev=e.cookie('agora_session'),e.cookie('agora_device')
     dias=(ses.expires-time.time())/86400 if ses and ses.expires else 0
-    ok(st==200 and d2.get('usuario') and ses and dev and 13.5<dias<14.5,f'el código correcto abre la sesión de 14 días y marca el equipo de confianza ({dias:.1f} días)')
+    ok(st==200 and d2.get('usuario') and ses and dev and 29.5<dias<30.5,f'el código correcto abre la sesión de 30 días y marca el equipo de confianza ({dias:.1f} días)')
     ok(e.call('login/codigo','POST',{'desafio':d['desafio'],'codigo':cod})[0]==401,'el código no se puede usar dos veces')
     e.call('logout','POST',{});limpiar();st,d3=e.entrar('ejecutivo1.asocim@agora.test',P,recordar=True)
     ok(st==200 and d3.get('usuario') and not d3.get('codigo'),'en el equipo de confianza no vuelve a pedir el código')
