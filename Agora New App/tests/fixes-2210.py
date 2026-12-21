@@ -23,10 +23,10 @@ with sync_playwright() as pw:
             # ---------- 1. Bandeja ----------
             pg=entrar(br,'admin.asocim@agora.test',w,h);pg.goto(B+'/bandeja');pg.wait_for_selector('[data-live-id="c3"]',timeout=20000)
             pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000)
-            pg.locator('[data-live-id="c3"]').first.click();pg.wait_for_selector('.live-chat-more summary',state='visible',timeout=15000)
-            mas=lambda:(pg.locator('.live-chat-more summary').first.click(),pg.wait_for_timeout(300)) if not pg.locator('#live-lost').is_visible() else None  # 2.46.41 · ganada y perdida en el menú «+»
+            pg.locator('[data-live-id="c3"]').first.click();pg.wait_for_selector('.live-chat-header #live-contact-toggle',state='visible',timeout=15000)
+            mas=lambda:None  # 2.50.1 · ganada y perdida en la cabecera
             ok(pg.locator('.live-chat-header #live-assign').count()==0,f'{w}px: la cabecera de la conversación ya no tiene «Asignar»')
-            mas();ok(pg.locator('#live-won').is_visible() and pg.locator('#live-lost').is_visible(),f'{w}px: «¿Venta ganada?» y «Lead perdido» están en el menú «+» (2.46.41)');pg.keyboard.press('Escape');pg.wait_for_timeout(300)
+            mas();ok(pg.locator('#live-won').is_visible() and pg.locator('#live-lost').is_visible(),f'{w}px: «¿Venta ganada?» y «Lead perdido» están en la cabecera (2.50.1)')
             # Asignar vive en la ficha
             if not pg.locator('.live-profile-controls').first.is_visible():pg.locator('#live-contact-toggle').click();pg.wait_for_timeout(600)
             asig=pg.locator('.live-profile-controls button',has_text='Asignar')
@@ -37,7 +37,7 @@ with sync_playwright() as pw:
             if pg.locator('#layer [data-close]').count():pg.locator('#layer [data-close]').first.click();pg.wait_for_timeout(300)
             if pg.locator('#live-profile-close').first.is_visible():pg.locator('#live-profile-close').first.click();pg.wait_for_timeout(500)
             if w==1280:pg.locator('.live-chat-header').screenshot(path=SHOT+'/cabecera.png')
-            nb=pg.evaluate("(()=>{const h=document.querySelector('.live-chat-header h2').getBoundingClientRect(),b=document.querySelector('#live-call').getBoundingClientRect();return h.right<=b.left+1})()")
+            nb=pg.evaluate("(()=>{const h=document.querySelector('.live-chat-header h2').getBoundingClientRect();return [...document.querySelectorAll('.live-chat-header :is(button,a)')].filter(b=>b.offsetParent).every(e=>{const b=e.getBoundingClientRect();return h.right<=b.left+1||h.left>=b.right-1||h.bottom<=b.top+1||h.top>=b.bottom-1})})()")  # 2.50.1 · en el teléfono los botones van debajo
             ok(nb,f'{w}px: el nombre no se monta sobre los botones')
             # Lead perdido: cancelar no cambia nada
             mas();pg.locator('#live-lost').click();pg.wait_for_selector('.lost-form',timeout=15000)

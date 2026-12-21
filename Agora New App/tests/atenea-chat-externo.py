@@ -20,7 +20,7 @@ def login(context, email, password='Agora-Pruebas-2026!'):
                                   data={'correo': email, 'clave': password})
     assert result.ok, result.text()
     me = context.request.get(BASE + '/api/me').json()
-    keys = ['bandeja', 'bandeja.chat.2.46.42', 'contactos', 'contactos.directorio.2.46.45']
+    keys = ['bandeja', 'bandeja.chat.2.50.1', 'contactos', 'contactos.directorio.2.46.45']
     for key in keys:
         stored = json.dumps(f'agora.tutorial.{me["user"]["id"]}.{key}')
         context.add_init_script(f"localStorage.setItem({stored}, '1');")
@@ -78,10 +78,7 @@ with sync_playwright() as pw:
     capture(page, 'llamada-sin-numero.png')
     dialog.get_by_role('button', name='Entendido').click()
 
-    page.locator('.live-chat-header').get_by_role('button', name='Videollamada').click()
-    expect(dialog.get_by_text('Próximamente con integración Google Meet', exact=True)).to_be_visible()
-    capture(page, 'videollamada-google-meet.png')
-    dialog.get_by_role('button', name='Entendido').click()
+    # 2.50.1 · Videollamada sale de la cabecera del chat; sigue en la ficha.
     page.locator('#live-contact-toggle').click()
     profile = page.locator('.live-contact-panel')
     expect(profile.get_by_role('button', name='Videollamada')).to_be_visible(timeout=20000)

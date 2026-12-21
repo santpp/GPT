@@ -2,9 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.0 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.1 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
+
+- **2.50.1 · Bandeja del colega.** Ver `ANALISIS.md` 2.50.1. Cabecera y pie nuevos en `agora-modulos.js` (sin `.live-chat-more`), filtros `rec`/orden/`#live-limit` al pie, `workspace.filtroBandeja`; el teléfono muestra la lista completa (deroga el paginador de ocho de 2.46.6). Llamar se mantiene en el chat en el teléfono (decisión 2.46.46). Prueba `tests/fixes-2501.py`.
 
 - **2.50.0 · Finanzas y operaciones (del colega 2.52.7).** `fuente/app/finanzas.js` (antes de `arranque.js`): `GRUPOS.finanzas` tras facturación, `MODS` `finGastos`, `finInversion`, `finCaja`, `finDeudas`, `finMatriz`, `finRentabilidad`, `finInversionistas`, `finUtilidades`, `finComisiones` (grupo finanzas), `finPausas` (clientes) y `finPlan` (gestión); rutas `/gastos`, `/inversion`, `/caja`, `/cuentas-por-pagar`, `/matriz`, `/rentabilidad`, `/inversionistas`, `/utilidades`, `/comisiones`, `/pausas`, `/plan-de-accion` (`.htaccess` y `dev-router.php`); estilos `assets/finanzas.css`. Servidor `Controllers/Finanzas.php` (`workspace/finanzas` y subrutas; tipos egreso, entrada, inversionista, aporte, recibo, socio, persona, comision, pausa, accion), migración 032 (`agora_fin`, `agora_fin_adjuntos`; en sqlite `008_finanzas.sql`). Adjuntos en `storage/finanzas/<t>/` (firma del archivo según el tipo, 6 MB, 10 por registro); `Http::cuerpoMax()` da 8,5 MB solo a esa ruta. Pagar: 409 si ya está pagado o anulado; anular pide motivo y no borra. Permisos en `Modulos.php` (dinero: administración y supervisión; Pausas y Plan: también Ventas). Sin la calculadora `tasaDe` del colega (va en 2.50.2; el código la consulta con `typeof`). Prueba `tests/finanzas.py`.
 

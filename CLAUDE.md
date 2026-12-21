@@ -2,7 +2,7 @@
 
 Resumen de cómo trabajamos. El detalle por módulo y las decisiones de cada versión están en **`docs/decisiones.md`**: antes de tocar un módulo, busca allí su nombre. Si algo choca con lo que pide el usuario, manda el usuario.
 
-La versión 2.50.0 del ERP trae Finanzas y operaciones (gastos, caja, cuentas por pagar, inversionistas, utilidades, comisiones, pausas y plan de acción) desde la 2.52.7 del colega.
+La versión 2.50.0 del ERP trae Finanzas y operaciones (gastos, caja, cuentas por pagar, inversionistas, utilidades, comisiones, pausas y plan de acción) desde la 2.52.7 del colega. La 2.50.1 copia su vista de Conversaciones (escritorio y teléfono).
 
 ## Quién y cómo
 
@@ -30,7 +30,7 @@ La versión 2.50.0 del ERP trae Finanzas y operaciones (gastos, caja, cuentas po
 ## Git y entregas
 
 - Rama de trabajo `ccr-78b82221-4a0crl`. Sube los cambios probados con `git push -u origin ccr-78b82221-4a0crl`. Espera la autorización explícita del usuario antes de actualizar `main`.
-- **Entrega ERP 2.50.0.** La rama de trabajo contiene esta entrega. `main` conserva la entrega autorizada 2.49.7. El paquete instalable está en `Agora New App/`. El estado de Git y el de cada instalación se comprueban por separado. El historial completo está en `docs/roadmap.md`.
+- **Entrega ERP 2.50.1.** La rama de trabajo contiene esta entrega. `main` conserva la entrega autorizada 2.49.7. El paquete instalable está en `Agora New App/`. El estado de Git y el de cada instalación se comprueban por separado. El historial completo está en `docs/roadmap.md`.
 - Los commits terminan con las líneas de atribución que indique el sistema. No pongas el nombre del modelo en código ni documentos.
 - Cada versión se entrega como **ZIP + `.sha256`**, se borra del repo el ZIP anterior (`git rm`) y se envía con SendUserFile. El manual PDF va aparte.
 
@@ -40,7 +40,7 @@ La versión 2.50.0 del ERP trae Finanzas y operaciones (gastos, caja, cuentas po
 |---|---|---|
 | Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android. **Soporte terminado el 2 dic 2026** | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia). **El producto activo** |
 | Dónde | Ya no sirve: nueva.agoradigital.app abre el ERP (`nueva.sh`; Mobile guardado en `public_html-mobile`) | Producción: mi.agoradigital.app y nueva.agoradigital.app (copia automática). Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
-| Versión | **1.10.39** | **2.50.0** |
+| Versión | **1.10.39** | **2.50.1** |
 | Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `fuente/app/*.js` (un archivo por módulo desde 2.46.56; núcleo en ocho desde 2.46.60) unidos en `public_html/assets/agora-app.js` con `tools/unir-app.py`, `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |
@@ -76,6 +76,7 @@ Cuando el usuario pide «prueba todo / no arregles nada»:
 - **Ventas y Conversaciones (2.46.48).** Ventas decide el alta manual y Migración conserva la carga masiva. El globo del chat mantiene el total del usuario al filtrar. Llamar sigue visible en la ficha y en el chat mientras se consultan los datos.
 - **Navegación y chat (2.46.47).** La barra móvil abre Ganadas y Tú. Atenea agrupa el agente, el manual y los tutoriales. En Conversaciones, administración y dueños pueden filtrar por asesor. Las burbujas muestran el remitente y el avatar del contacto abre la ficha.
 - **Conversaciones (2.46.46).** Chat y ficha tienen Llamar y Videollamada. La llamada consulta el número de la ficha y explica si falta. Atenea avisa cuando el historial identifica envíos externos y notifica una vez por conversación a los administradores de esa subcuenta.
+- **Conversaciones (2.50.1, vista del colega).** Cabecera: Volver, contacto, Llamar, ganada, perdida, Recordar, Ampliar (escritorio) y Ficha; en el teléfono va en dos líneas para que el nombre se lea con botones de 44 px. Sin menú «+»: etiquetas y notas desde Ficha. Abre en «Sin respuesta», recuerda el filtro y suma «Con recordatorio», orden y «Mostrar de» al pie.
 - **Conversaciones (hasta 2.46.44).** Cabecera con Volver, Llamar, Etiquetas y Ficha. «Usar plantilla» va a la izquierda y «+» a la derecha. El tutorial de Bandeja señala ambos accesos. «Ampliar» va en escritorio y los seguimientos vencidos abren un modal en el chat. Se conserva el historial SMS y se retira el envío por ese canal. Bandeja, chat y Contactos comparten el avatar y usan la foto cuando la integración la entrega.
 - **Agencia móvil.** Subcuentas alterna entre carrusel y lista. La lupa abre el buscador y conserva la consulta. Cada tarjeta muestra el monto del plan, el pago recurrente y la fecha de corte. El token y el correo se administran desde `/agencia/funciones`. Los accesos administrativos se abren desde el menú de Agencia. Ver la [guía de Agencia móvil](docs/DESIGN.md#agencia-móvil).
 - **Venta ganada desde 2.46.11.** Al crear una oportunidad, se distinguen los rechazos por duplicado en un embudo y por acceso del responsable. Si se puede recuperar una única oportunidad abierta del mismo embudo, la pantalla permite seleccionarla para continuar.

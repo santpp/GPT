@@ -102,9 +102,10 @@ with sync_playwright() as pw:
             page.get_by_role('button', name='No leídas').click()
             expect(page.get_by_role('button', name='No leídas')).to_have_attribute('aria-pressed', 'true')
             filtros = page.locator('[data-live-filter]:visible')
-            assert filtros.evaluate_all('botones => botones.every(b => getComputedStyle(b).backgroundColor === "rgb(255, 255, 255)")')
             activo = filtros.locator('xpath=self::*[@aria-pressed="true"]')
-            assert activo.evaluate('(b) => getComputedStyle(b).borderColor !== getComputedStyle(b.parentElement.querySelector("[aria-pressed=false]")).borderColor')
+            page.wait_for_timeout(400)  # termina la transición del color
+            # 2.50.1 · vista del colega: el filtro activo va relleno, los demás en blanco.
+            assert activo.evaluate('(b) => getComputedStyle(b).backgroundColor !== getComputedStyle(b.parentElement.querySelector("[aria-pressed=false]")).backgroundColor')
             expect(page.locator('#live-list [data-live-id]').first).to_be_visible(timeout=20000)
             captura(page, 'bandeja.png', ancho)
 

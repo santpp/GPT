@@ -130,10 +130,7 @@ with sync_playwright() as pw:
     pending_profile.pop().continue_()
     expect(call).to_have_attribute('href', 'tel:+584140000000', timeout=20000)
     page.unroute(re.compile(r'/api/workspace/contact\?'))
-    page.locator('.live-chat-more summary').click()
-    assert page.locator('.live-chat-more-actions').evaluate('(node) => getComputedStyle(node).animationName') == 'mdmIn'
     capture(page, 'menu-conversacion.png')
-    page.locator('.live-chat-more summary').click()
     page.get_by_role('button', name='Volver a conversaciones').click()
     expect(badge).to_have_text(str(marked.value.json()['unreadBadge']))
     page.get_by_role('button', name='Atenea y ayuda').click()

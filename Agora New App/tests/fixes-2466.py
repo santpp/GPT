@@ -50,12 +50,11 @@ with sync_playwright() as pw:
         rows.first.wait_for()
         p.evaluate("document.getElementById('layer')?.replaceChildren()")
         p.locator('#ag-entrada').wait_for(state='hidden')
-        assert rows.count() == 8
-        primera = rows.first.get_attribute('data-live-id')
-        p.get_by_role('button', name='Siguiente').click()
-        assert rows.count() == 4 and rows.first.get_attribute('data-live-id') != primera
-        p.get_by_role('button', name='Anterior').click()
-        assert rows.first.get_attribute('data-live-id') == primera
+        p.get_by_role('button', name='Todas', exact=True).click()  # 2.50.1 · la Bandeja abre en «Sin respuesta»
+        p.wait_for_timeout(300)
+        # 2.50.1 · vista del colega: el teléfono muestra la lista completa, sin páginas de ocho.
+        assert rows.count() == 12
+        assert p.get_by_role('button', name='Siguiente').count() == 0 or not p.get_by_role('button', name='Siguiente').is_visible()
         if OUT and width == 390:
             p.screenshot(path=Path(OUT) / 'bandeja-erp-movil.png')
         with p.expect_response(lambda r: '/api/workspace/contact?' in r.url) as perfil:
@@ -67,7 +66,7 @@ with sync_playwright() as pw:
         expect(llamada).to_be_visible()
         p.locator('#live-bubbles .bubble').first.wait_for()
         p.wait_for_timeout(600)  # la entrada animada del chat termina antes de medir
-        # 2.46.41–2.46.47 · cabecera: Volver, Llamar, Videollamada, Etiquetas y Ficha; ganada, perdida y recordatorio van en «+»
+        # 2.50.1 · cabecera del colega: Volver, Llamar, ganada, perdida, Recordar y Ficha
         m = p.evaluate('''() => {
           const h = document.querySelector('.live-chat-header');
           const vis = [...h.querySelectorAll('button, a')].filter(b => b.offsetParent);
@@ -76,21 +75,16 @@ with sync_playwright() as pw:
             messages: document.querySelector('#live-log').getBoundingClientRect().height, scrollWidth: document.documentElement.scrollWidth,
             scale: visualViewport.scale, font: getComputedStyle(document.querySelector('#live-reply')).fontSize };
         }''')
-        assert m['ids'][:2] == ['live-back', 'live-call'] and m['ids'][-2:] == ['live-tags-shortcut', 'live-contact-toggle'], m
+        assert m['ids'] == ['live-back', 'live-call', 'live-won', 'live-lost', 'live-recordar', 'live-contact-toggle'], m
         assert m['alto'] >= 44, m
         assert m['composer'] <= m['viewport'] + 1 and m['messages'] > height / 3, m
         assert m['scrollWidth'] == width and m['scale'] == 1 and m['font'] == '16px', m
         assert p.locator('#tabbar').is_hidden()
         assert p.locator('#live-focus').is_hidden()
-        mas = p.locator('.live-chat-more summary')
-        assert mas.is_visible() and mas.bounding_box()['height'] >= 44
         if OUT:
             p.screenshot(path=Path(OUT) / f'chat-erp-{width}.png', animations='disabled')
         if width == 390:
             for sel, form in (('#live-won', '.vgw-form'), ('#live-lost', '.lost-form')):
-                if not p.locator(sel).is_visible():
-                    mas.click()
-                    p.wait_for_timeout(400)
                 boton = p.locator(sel)
                 assert boton.is_visible() and boton.bounding_box()['height'] >= 44, sel
                 boton.click()

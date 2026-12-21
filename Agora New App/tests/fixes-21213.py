@@ -36,7 +36,7 @@ with sync_playwright() as p:
     pg.locator('main :text-is("Camila Reyes"):visible').first.click();pg.wait_for_timeout(3000)
     try:pg.wait_for_selector('#action-dialog[open]',timeout=8000);pg.click('[data-contact-notice-close]');pg.wait_for_timeout(400)  # 2.46.46 · aviso de Atenea al abrir un chat con envíos externos: llega con el historial y taparía el flujo
     except Exception:pass
-    pg.locator('.live-chat-more summary').first.click();pg.wait_for_timeout(300)  # 2.46.41 · «Venta ganada» vive en el menú «+»
+    pg.wait_for_timeout(300)  # 2.50.1 · «Venta ganada» vuelve a la cabecera
     pg.locator('#live-won').click();ganar(pg,'conversación')
     pg.goto(B+'/contactos');pg.wait_for_timeout(4500)
     pg.locator('main .record-row').nth(2).click();pg.wait_for_timeout(3000)

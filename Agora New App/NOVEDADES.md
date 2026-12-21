@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.50.1 · Conversaciones con la vista del colega.** Escritorio y teléfono. Arriba del chat: Volver, el contacto, «¿Venta ganada?», «Lead perdido», «Recordar», «Ampliar» (escritorio) y «Ficha»; Llamar sigue en el chat. Al pie, solo el cuadro de respuesta con el canal escrito, «Usar plantilla» y «Enviar». En la lista, filtro «Con recordatorio», orden (recientes, antiguas, no leídas), «Mostrar de» al pie y la Bandeja abre en «Sin respuesta» y recuerda el filtro. En escritorio, sin chat abierto, dice cuántas esperan y abre la más antigua. En el teléfono la lista va entera, sin páginas de ocho. Etiquetas y notas se abren desde «Ficha».
+
 - **2.50.0 · Finanzas y operaciones (del colega).** Nueva categoría Finanzas con Gastos, Inversión, Caja, Cuentas por pagar, Matriz de costos, Rentabilidad, Inversionistas, Utilidades y Comisiones. En Clientes, Pausas de clientes; en Gestión, Plan de acción. Cada egreso dice quién lo pagó, si ya está pagado o cuándo vence, y admite la factura y el comprobante adjuntos (PDF o imagen, hasta 6 MB). Lo anulado queda con su motivo.
 
 - **2.49.8 · Notificaciones.** La campana y los ajustes prueban el equipo actual y muestran el resultado en el mismo panel.

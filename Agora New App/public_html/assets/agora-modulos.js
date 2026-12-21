@@ -2268,24 +2268,37 @@
           return Number.isFinite(n) && n > 0 ? n : Date.parse(c.lastMessageDate) || 0;
         };
         const conRec = (c) => Date.parse(recordatorioDe(c.id)?.at) <= Date.now() ? 0 : 1;
-        const base2 = filter === "waiting" ? conversations.filter((c) => c.lastMessageDirection !== "outbound").sort((a, b) => stamp(a) - stamp(b)) : conversations;
+        /* Agora New App 2.50.1 · vista del colega: «Con recordatorio» y orden (más recientes, más antiguas o no leídas primero). */
+        const orden = container.querySelector("#live-orden")?.value || "recientes";
+        let base2 = filter === "waiting" ? conversations.filter((c) => c.lastMessageDirection !== "outbound").sort((a, b) => stamp(a) - stamp(b)) : filter === "rec" ? conversations.filter((c) => recordatorios.has(c.id)) : conversations;
+        if (orden === "antiguas") base2 = [...base2].sort((a, b) => stamp(a) - stamp(b));
+        else if (orden === "noleidas") base2 = [...base2].sort((a, b) => (b.unreadCount > 0) - (a.unreadCount > 0) || stamp(b) - stamp(a));
+        else if (filter !== "waiting") base2 = [...base2].sort((a, b) => stamp(b) - stamp(a));
         const visible = searchTerm ? conversations : [...base2].sort((a, b) => conRec(a) - conRec(b));
         const waited = (c) => {
           const m = Math.max(0, Math.round((Date.now() - stamp(c)) / 6e4));
           return m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} d`;
         };
         $("#live-count").textContent = visible.length;
+        /* 2.50.1 · Panel vacío: cuántas están sin responder y botón para abrir la más antigua (solo al tocar). */
+        const vacioEl = !selected && container.querySelector("#live-messages [data-vacio]");
+        if (vacioEl) {
+          const sinR = conversations.filter((c) => c.lastMessageDirection !== "outbound").sort((a, b) => stamp(a) - stamp(b));
+          vacioEl.innerHTML = "Selecciona una conversación para consultar su historial." + (sinR.length ? `<br><strong>${sinR.length} sin responder</strong><br><button type="button" class="btn btn-sm live-abrir-antigua" id="live-abrir-antigua">Abrir la más antigua</button>` : "");
+          const bt = vacioEl.querySelector("#live-abrir-antigua");
+          if (bt) bt.onclick = () => open(sinR[0]);
+        }
         const listEl = $("#live-list");
         if (visible.length && !listEl.dataset.painted) setTimeout(() => {
           listEl.dataset.painted = "1";
         }, 1200);
         const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
         listPage = Math.min(listPage, pageCount - 1);
-        const shown = phone.matches ? visible.slice(listPage * pageSize, (listPage + 1) * pageSize) : visible;
-        $("#live-list").innerHTML = shown.map((c) => `<button class="conversation-item live-conversation ${selected?.id === c.id ? "selected" : ""}${recordatorios.has(c.id) ? " con-rec" : ""}" data-live-id="${esc7(c.id)}" data-unread="${Number(c.unreadCount) > 0}" aria-label="Abrir conversación de ${esc7(name(c))}" aria-pressed="${selected?.id === c.id}">${contactAvatar(c, "", true)}<span class="conversation-info"><header><strong>${esc7(name(c))}</strong><time title="${esc7(date(c.lastMessageDate))}">${esc7(when(c.lastMessageDate))}</time></header><p>${esc7(c.lastMessageBody || "Sin vista previa")}</p><footer><span class="channel">${channelChip(c.lastMessageType)}</span>${recordatorioDe(c.id) ? `<span class="rec-chip" title="Recordatorio de seguimiento">${esc7(cuandoTexto(recordatorioDe(c.id).at))}</span>` : ""}${filter === "waiting" && stamp(c) ? `<span class="waiting${Date.now() - stamp(c) > 36e5 ? " late" : ""}">Espera ${waited(c)}</span>` : c.lastMessageDirection === "inbound" ? '<span class="waiting live-phone-state">Por responder</span>' : ""}${Number(c.unreadCount) > 0 ? `<b class="unread">${Number(c.unreadCount)}<span class="sr-only"> pendientes</span></b>` : ""}</footer>${team ? `<small class="live-assignee${c.assignedTo ? "" : " none"}">${c.assignedTo ? `Responsable: ${esc7(team[c.assignedTo] || "otra persona del equipo")}` : "Sin asignar"}</small>` : ""}</span></button>`).join("") || (listLoading ? skeleton("list", 7) : listFailed ? "" : '<p class="empty">No hay conversaciones con este filtro.</p>');
+        const shown = visible; /* 2.50.1 · vista del colega: el teléfono muestra la lista completa, como el escritorio */
+        $("#live-list").innerHTML = shown.map((c) => `<button class="conversation-item live-conversation ${selected?.id === c.id ? "selected" : ""}${recordatorios.has(c.id) ? " con-rec" : ""}" data-live-id="${esc7(c.id)}" data-unread="${Number(c.unreadCount) > 0}" aria-label="Abrir conversación de ${esc7(name(c))}" aria-pressed="${selected?.id === c.id}">${contactAvatar(c, "", true)}<span class="conversation-info"><header><strong>${esc7(name(c))}</strong><time title="${esc7(date(c.lastMessageDate))}">${esc7(when(c.lastMessageDate))}</time></header><p>${esc7(c.lastMessageBody || "Sin vista previa")}</p><footer><span class="channel">${channelChip(c.lastMessageType)}</span>${recordatorioDe(c.id) ? `<span class="rec-chip" title="Recordatorio de seguimiento">${esc7(cuandoTexto(recordatorioDe(c.id).at))}</span>` : ""}${filter === "waiting" && stamp(c) ? `<span class="waiting${Date.now() - stamp(c) > 36e5 ? " late" : ""}">Espera ${waited(c)}</span>`  : ""}${Number(c.unreadCount) > 0 ? `<b class="unread">${Number(c.unreadCount)}<span class="sr-only"> pendientes</span></b>` : ""}</footer>${team ? `<small class="live-assignee${c.assignedTo ? "" : " none"}">${c.assignedTo ? `Responsable: ${esc7(team[c.assignedTo] || "otra persona del equipo")}` : "Sin asignar"}</small>` : ""}</span></button>`).join("") || (listLoading ? skeleton("list", 7) : listFailed ? "" : '<p class="empty">No hay conversaciones con este filtro.</p>');
         loadContactAvatars(listEl);
         const pager = $("#live-phone-pages");
-        pager.hidden = !phone.matches || (pageCount === 1 && !hasMore);
+        pager.hidden = true;
         if (!pager.hidden) {
           const begin = listPage * pageSize + 1;
           pager.innerHTML = `<button type="button" data-prev ${listPage === 0 ? "disabled" : ""}>Anterior</button><span>${visible.length ? `${begin}–${begin + shown.length - 1}` : ""}</span><button type="button" data-next ${loadingMore || (listPage + 1 >= pageCount && !hasMore) ? "disabled" : ""}>${loadingMore ? "Cargando…" : "Siguiente"}</button>`;
@@ -2295,7 +2308,7 @@
             else page_more(true);
           };
         }
-        if (!phone.matches && hasMore) $("#live-list").insertAdjacentHTML("beforeend", `<button id="live-more" class="live-more"${loadingMore ? " disabled" : ""}>${loadingMore ? "Cargando…" : "Cargar más conversaciones"}</button>`);
+        if (hasMore) $("#live-list").insertAdjacentHTML("beforeend", `<button id="live-more" class="live-more"${loadingMore ? " disabled" : ""}>${loadingMore ? "Cargando…" : "Cargar más conversaciones"}</button>`);
         container.querySelectorAll("[data-live-id]").forEach((b) => b.onclick = async () => {
           const c = conversations.find((item) => item.id === b.dataset.liveId);
           if (!c || b.disabled) return;
@@ -2399,7 +2412,7 @@
         if (!usable.length || !c.contactId || me?.user?.capabilities?.sendMessages === false) return '<p class="live-readonly">Este canal todavía no admite respuestas desde aquí.</p>';
         const chosen = usable.find((o) => o.type === chatChannel) || usable[0];
         chatChannel = chosen.type;
-        return `<form id="live-composer" class="live-composer"><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" role="status" hidden></p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><div class="live-voice-heading"><span id="live-voice-state" role="status"></span><time id="live-voice-time" hidden>0:00</time></div><canvas id="live-voice-wave" width="300" height="32" aria-hidden="true" hidden></canvas><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" enterkeyhint="send" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary" type="submit" aria-label="Enviar mensaje" title="Enviar mensaje">${UI_ICONS.send}</button></div><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p></form>`;
+        return `<form id="live-composer" class="live-composer"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío" hidden></div><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" role="status" hidden></p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><div class="live-voice-heading"><span id="live-voice-state" role="status"></span><time id="live-voice-time" hidden>0:00</time></div><canvas id="live-voice-wave" width="300" height="32" aria-hidden="true" hidden></canvas><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" enterkeyhint="send" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><span id="live-channel-name"></span><button type="button" id="live-template-toggle" class="link-button" hidden>Usar plantilla</button><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary" type="submit">Enviar</button></div><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p></form>`;
       }, applyChannels = function(c, offered, draft) {
         offered = replyChannels(offered);
         const row = $("#live-channel-row");
@@ -2411,6 +2424,8 @@
         row.hidden = false;
         row.innerHTML = pickerMarkup(offered);
         row.classList.toggle("live-channels-single", asList6(offered).length < 2);
+        const name2 = $("#live-channel-name");
+        if (name2) name2.textContent = chosen.label;
         syncTemplates(c);
         const slot = $("#live-subject-slot");
         if (slot) {
@@ -2873,29 +2888,17 @@
         pendingProfileShortcut = "";
         $("#live-messages").innerHTML = `
           <header class="live-chat-header live-chat-enter">
-            <button type="button" id="live-back" aria-label="Volver a conversaciones" title="Volver a conversaciones">${UI_ICONS.back}<span class="live-back-text">Volver</span></button>
+            <button type="button" id="live-back" class="con-tx" aria-label="Volver a conversaciones">Volver</button>
             <div class="live-chat-identity">${contactAvatar(c, "live-chat-avatar")}<div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div></div>
             ${contactCallLink(null, "live-call")}
-            ${contactVideoButton()}
-            <button type="button" id="live-tags-shortcut" aria-label="Etiquetas del contacto" title="Etiquetas del contacto" aria-controls="live-contact-panel">${UI_ICONS.tag}</button>
-            <button type="button" id="live-focus" aria-label="Ampliar la conversación" title="Ampliar la conversación">${UI_ICONS.expand}</button>
-            <button type="button" id="live-contact-toggle" aria-expanded="false" aria-controls="live-contact-panel" aria-label="Ficha del contacto" title="Ficha del contacto">${UI_ICONS.contact}<span class="assign-text">Ficha</span></button>
+            ${canWin() ? `<button type="button" id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span></button><button type="button" id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>` : ""}
+            <button type="button" id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true">${window.AgoraHost?.icon("clock") || ""}</span><span class="rec-text">Recordar</span></button>
+            <button type="button" id="live-focus" class="con-tx" aria-label="Ampliar la conversación">Ampliar</button>
+            <button type="button" id="live-contact-toggle" class="assign-button" aria-expanded="false" aria-controls="live-contact-panel" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button>
           </header>
           <div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div>
           <div id="live-log" class="messages live-message-log live-chat-enter" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>
           <div class="live-chat-footer live-chat-enter">
-            <div class="live-chat-tools">
-              <button type="button" id="live-template-toggle" class="link-button" hidden>Usar plantilla</button>
-              <div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío" hidden></div>
-              <details class="live-chat-more">
-                <summary aria-label="Más acciones" title="Más acciones">${UI_ICONS.plus}</summary>
-                <div class="live-chat-more-actions">
-                  <button type="button" id="live-notes-shortcut">${window.AgoraHost?.icon("receipt") || ""}Notas del contacto</button>
-                  ${canWin() ? `<button type="button" id="live-won" class="won-button">${window.AgoraHost?.icon("check") || ""}¿Venta ganada?</button><button type="button" id="live-lost" class="lost-button">${svg('<path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>')}Lead perdido</button>` : ""}
-                  <button type="button" id="live-recordar">${window.AgoraHost?.icon("clock") || ""}Recordatorio de seguimiento</button>
-                </div>
-              </details>
-            </div>
             ${composer(c)}
           </div>`;
         const historyActions = $(".live-history-actions");
@@ -2908,18 +2911,7 @@
         };
         arrangeChat();
         loadContactAvatars(header);
-        const moreActions = $(".live-chat-more"), moreToggle = moreActions.querySelector("summary");
-        moreActions.addEventListener("keydown", e => {
-          if (e.key !== "Escape" || !moreActions.open) return;
-          e.preventDefault();
-          moreActions.open = false;
-          moreToggle.focus();
-        });
-        moreActions.querySelector(".live-chat-more-actions").addEventListener("click", e => {
-          if (!e.target.closest("button")) return;
-          moreActions.open = false;
-          if (header.isConnected && !document.querySelector("dialog[open]") && !layout.classList.contains("contact-open")) moreToggle.focus();
-        }, {capture: true});
+        /* 2.50.1 · vista del colega: sin el menú «+»; ganada, perdido y recordar van a la vista en la cabecera. */
         {
           let stick = true, lastHeight = log.clientHeight;
           // Si el cuadro cambia de alto (un aviso, el teclado), el navegador mueve el desplazamiento solo: eso no es la persona subiendo.
@@ -2945,7 +2937,7 @@
           document.body.classList.remove("agora-focus");
           layout.classList.remove("chat-open", "contact-open");
           $("#live-contact-panel").replaceChildren();
-          $("#live-messages").innerHTML = '<p class="empty">Selecciona una conversación para consultar su historial.</p>';
+          $("#live-messages").innerHTML = '<p class="empty" data-vacio="1">Selecciona una conversación para consultar su historial.</p>';
           resizeChat();
           say();
           list();
@@ -2969,8 +2961,7 @@
           focusProfileShortcut();
         };
         $("#live-contact-toggle").onclick = () => openProfile();
-        $("#live-tags-shortcut").onclick = () => openProfile("tags");
-        $("#live-notes-shortcut").onclick = () => openProfile("notes");
+        /* 2.50.1 · Etiquetas y Notas se abren desde la Ficha (vista del colega). */
         const recordar = $("#live-recordar");
         if (recordar) recordar.onclick = () => recordatorioDialog(c);
         // Agora New App 2.21.0: «Lead perdido» junto a «¿Venta ganada?» (asignar pasó a la ficha del contacto).
@@ -2996,7 +2987,7 @@
           const on = desktop.matches && focusWanted;
           const label = on ? "Reducir la conversación" : "Ampliar la conversación";
           document.body.classList.toggle("agora-focus", on);
-          focus.innerHTML = on ? UI_ICONS.shrink : UI_ICONS.expand;
+          focus.textContent = on ? "Reducir" : "Ampliar"; /* 2.50.1 · vista del colega: texto */
           focus.setAttribute("aria-label", label);
           focus.setAttribute("aria-pressed", String(on));
           focus.title = label;
@@ -3041,7 +3032,7 @@
       const me = await request2("me");
       const { items } = await request2("workspace/connections");
       if (!active()) return;
-      container.innerHTML = `<div class="live-toolbar"><p id="live-feedback" class="live-feedback" role="status"></p><label>Mostrar<select id="live-limit" aria-label="Cantidad de conversaciones"><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></label></div><p id="live-auto-status" class="live-auto-status" role="status" hidden></p><div class="live-inbox-layout"><section class="live-sidebar" aria-label="Lista de conversaciones"><label class="search"><span aria-hidden="true">⌕</span><input id="live-search" type="search" placeholder="Buscar nombre, teléfono, correo o mensaje" aria-label="Buscar conversaciones en la cuenta"></label><div class="tabs"><button data-live-filter="all" class="active" aria-pressed="true">Todas</button><button data-live-filter="unread" aria-pressed="false">No leídas</button><button data-live-filter="waiting" aria-pressed="false" title="Conversaciones donde lo último lo escribió el cliente">Sin respuesta</button><button data-live-filter="mine" aria-pressed="false" id="live-filter-mine" hidden>Mías</button><span class="live-channel-filters" id="live-channel-filters"></span><label class="live-advisor-filter" hidden><span class="sr-only">Filtrar por asesor</span><select id="live-advisor" aria-label="Filtrar por asesor"><option value="">Todos los asesores</option></select></label><span id="live-count"></span></div><div id="live-list"></div><nav id="live-phone-pages" aria-label="Páginas de conversaciones" hidden></nav></section><section id="live-messages" aria-label="Conversación"><p class="empty">Selecciona una conversación para consultar su historial.</p></section><aside id="live-contact-panel" class="live-contact-panel" aria-label="Ficha del contacto"></aside></div>`;
+      container.innerHTML = `<div class="live-toolbar"><p id="live-feedback" class="live-feedback" role="status"></p></div><p id="live-auto-status" class="live-auto-status" role="status" hidden></p><div class="live-inbox-layout"><section class="live-sidebar" aria-label="Lista de conversaciones"><label class="search"><span aria-hidden="true">⌕</span><input id="live-search" type="search" placeholder="Buscar nombre, teléfono, correo o mensaje" aria-label="Buscar conversaciones en la cuenta"></label><div class="tabs"><button data-live-filter="all" class="active" aria-pressed="true">Todas</button><button data-live-filter="unread" aria-pressed="false">No leídas</button><button data-live-filter="waiting" aria-pressed="false" title="Conversaciones donde lo último lo escribió el cliente">Sin respuesta</button><button data-live-filter="mine" aria-pressed="false" id="live-filter-mine" hidden>Mías</button><button data-live-filter="rec" aria-pressed="false" title="Conversaciones con un recordatorio de seguimiento">Con recordatorio</button><span class="live-channel-filters" id="live-channel-filters"></span><label class="live-advisor-filter" hidden><span class="sr-only">Filtrar por asesor</span><select id="live-advisor" aria-label="Filtrar por asesor"><option value="">Todos los asesores</option></select></label><select id="live-orden" aria-label="Orden de la lista"><option value="recientes">Más recientes</option><option value="antiguas">Más antiguas</option><option value="noleidas">No leídas primero</option></select><span id="live-count"></span></div><div id="live-list"></div><nav id="live-phone-pages" aria-label="Páginas de conversaciones" hidden></nav><div class="live-limit-foot"><label>Mostrar de<select id="live-limit" aria-label="Cuántas conversaciones mostrar cada vez"><option value="25">25 en 25</option><option value="50">50 en 50</option><option value="100">100 en 100</option></select></label></div></section><section id="live-messages" aria-label="Conversación"><p class="empty" data-vacio="1">Selecciona una conversación para consultar su historial.</p></section><aside id="live-contact-panel" class="live-contact-panel" aria-label="Ficha del contacto"></aside></div>`;
       const $ = (s) => container.querySelector(s), limit = $("#live-limit"), feedback = $("#live-feedback"), layout = $(".live-inbox-layout");
       const resizeChat = () => {
         if (viewport && phone.matches && layout.classList.contains("chat-open") && Math.abs(viewport.scale - 1) < .02) {
@@ -3155,10 +3146,13 @@
         await sync(true);
       }
       let advisorChoices = "";
-      let hiloUltimo = null, team = null, advisor = "", generation = 0, chatGeneration = 0, conversations = [], selected = null, filter = "all", nextCursor = null, hasMore = false, loadingMore = false, pulseToken = null, pulseTimer = null, messages = /* @__PURE__ */ new Map(), cursor = null, chatChannel = null, chatChannels = null, channelFilter = "", searchTerm = "", searchTimer = null, channelNames = {}, templates = { open: false, items: null, configured: true, error: "", chosen: "", values: {}, sending: false, notice: "", generation: -1 };
+      let hiloUltimo = null, team = null, advisor = "", generation = 0, chatGeneration = 0, conversations = [], selected = null, filter = workspace.filtroBandeja || "waiting", nextCursor = null, hasMore = false, loadingMore = false, pulseToken = null, pulseTimer = null, messages = /* @__PURE__ */ new Map(), cursor = null, chatChannel = null, chatChannels = null, channelFilter = "", searchTerm = "", searchTimer = null, channelNames = {}, templates = { open: false, items: null, configured: true, error: "", chosen: "", values: {}, sending: false, notice: "", generation: -1 };
       if (["waiting", "unread", "mine"].includes(workspace.pendingFilter)) {
         filter = workspace.pendingFilter;
         workspace.pendingFilter = null;
+      }
+      /* Agora New App 2.50.1 · vista del colega (2.51.0): la Bandeja abre en «Sin respuesta» o en el filtro elegido en la sesión. */
+      {
         container.querySelectorAll("[data-live-filter]").forEach((n) => {
           const on = n.dataset.liveFilter === filter;
           n.classList.toggle("active", on);
@@ -3166,7 +3160,7 @@
         });
       }
       const inboxQuery = () => {
-        const parts = [`connectionId=${encodeURIComponent(select.value)}`, `limit=${encodeURIComponent(limit.value || "20")}`];
+        const parts = [`connectionId=${encodeURIComponent(select.value)}`, `limit=${encodeURIComponent(limit.value || "25")}`];
         if (filter === "unread") parts.push("status=unread");
         if (filter === "mine") parts.push("mine=1");
         if (advisor) parts.push("advisor=" + encodeURIComponent(advisor));
@@ -4117,7 +4111,7 @@
           list();
           layout.classList.remove("chat-open", "contact-open");
           resizeChat();
-          $("#live-messages").innerHTML = '<p class="empty">Selecciona una conversación para consultar su historial.</p>';
+          $("#live-messages").innerHTML = '<p class="empty" data-vacio="1">Selecciona una conversación para consultar su historial.</p>';
           feedback.textContent = "";
         }
         try {
@@ -4238,12 +4232,14 @@
       container.querySelectorAll("[data-live-filter]").forEach((b) => b.onclick = () => {
         if (filter === b.dataset.liveFilter) return;
         filter = b.dataset.liveFilter;
+        workspace.filtroBandeja = filter; /* 2.50.1 · se recuerda en la sesión */
         container.querySelectorAll("[data-live-filter]").forEach((n) => {
           n.classList.toggle("active", n === b);
           n.setAttribute("aria-pressed", String(n === b));
         });
         load();
       });
+      { const ordenSel = container.querySelector("#live-orden"); if (ordenSel) ordenSel.onchange = () => list(); }
       async function sync(automatic = false) {
         if (window.AGORA_NATIVE_BACKEND && !window.__DEMO__) { await load(true); if (!automatic) feedback.textContent="Datos locales actualizados. La sincronización externa no está habilitada."; schedule2(120); return; }
         if (syncBusy) return;

@@ -82,16 +82,9 @@ with sync_playwright() as pw:
     page.locator('[data-live-id="c0"]').click()
     incoming = page.get_by_role('button', name='Abrir ficha de Lucía Fernández').first
     expect(incoming).to_be_visible(timeout=25000)
-    page.wait_for_function("""
-        () => {
-            const row = document.querySelector('.live-message-row.is-outbound');
-            const bubble = row?.querySelector('.bubble');
-            const author = row?.querySelector('.msg-who');
-            return bubble && author && author.getBoundingClientRect().left > bubble.getBoundingClientRect().left;
-        }
-    """)
-    send = page.get_by_role('button', name='Enviar mensaje', exact=True)
-    expect(send.locator('svg')).to_be_visible()
+    # 2.50.1 · vista del colega: el remitente va como rótulo sobre la burbuja y «Enviar» en texto.
+    expect(page.locator('.live-message-row.is-outbound .bubble').first).to_be_visible()
+    expect(page.locator('#live-send')).to_have_text('Enviar')
     captura(page, 'burbujas-movil.png')
     incoming.click()
     expect(page.locator('#live-contact-toggle')).to_have_attribute('aria-expanded', 'true')

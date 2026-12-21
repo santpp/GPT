@@ -3,6 +3,7 @@
 """Recordatorios en Bandeja con conversaciones de la cuenta simulada."""
 from datetime import datetime, timedelta, timezone
 import os
+import re
 from pathlib import Path
 import time
 import uuid
@@ -39,7 +40,6 @@ with sync_playwright() as pw:
     assert cleared.ok, cleared.text()
     page.reload()
     conversation.click()
-    page.locator('.live-chat-more summary').click()
     page.locator('#live-recordar').click()
     form = page.locator('#rec-form')
     form.get_by_role('button', name='Mañana').click()
@@ -61,7 +61,7 @@ with sync_playwright() as pw:
     page.clock.install(time=due - timedelta(seconds=30))
     page.reload()
     conversation.click()
-    expect(page.locator('#live-recordar')).to_have_class('on')
+    expect(page.locator('#live-recordar')).to_have_class(re.compile(r'\bon\b'))
     expect(due_dialog).to_be_hidden()
     page.clock.fast_forward(31_000)
     expect(due_dialog).to_be_visible()
@@ -77,7 +77,6 @@ with sync_playwright() as pw:
     edited, = reminder_tasks()
     assert edited['id'] == task['id'] and edited['detalle'] == 'Coordinar la llamada', edited
 
-    page.locator('.live-chat-more summary').click()
     page.locator('#live-recordar').click()
     expect(form.locator('[name=nota]')).to_have_value('Coordinar la llamada')
     form.get_by_role('button', name='Quitar').click()

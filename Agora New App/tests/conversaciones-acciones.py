@@ -41,20 +41,15 @@ with sync_playwright() as pw:
             page.screenshot(path=str(Path(OUT) / 'lista-conversaciones.png'))
         page.locator('[data-live-id="c0"]').click()
         tour = page.get_by_role('dialog', name='Tutorial', exact=True)
-        expect(tour.get_by_role('heading', name='Más acciones en el chat')).to_be_visible(timeout=15000)
+        expect(tour.get_by_role('heading', name='Cabecera del chat')).to_be_visible(timeout=15000)
         expect(page.locator('#live-bubbles .bubble').first).to_be_visible(timeout=15000)
-        page.wait_for_function("""() => {
-            const highlight = document.querySelector('#ag-tour .tour-hueco').getBoundingClientRect();
-            const button = document.querySelector('.live-chat-more summary').getBoundingClientRect();
-            return Math.abs(highlight.top + 6 - button.top) < 1;
-        }""")
         if OUT and width == 390:
             Path(OUT).mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(Path(OUT) / 'tutorial.png'))
         tour.get_by_role('button', name='Siguiente').click()
-        expect(tour.get_by_role('heading', name='Plantillas de WhatsApp')).to_be_visible()
+        expect(tour.get_by_role('heading', name='Recordatorio')).to_be_visible()
         tour.get_by_role('button', name='Siguiente').click()
-        expect(tour.get_by_role('heading', name='Atajos del contacto')).to_be_visible()
+        expect(tour.get_by_role('heading', name='Plantillas de WhatsApp')).to_be_visible()
         tour.get_by_role('button', name='Terminar').click()
         expect(tour).to_be_hidden()
         header = page.locator('.live-chat-header')
@@ -62,9 +57,12 @@ with sync_playwright() as pw:
         expect(header.locator('.live-chat-avatar img')).to_have_attribute('src', PHOTO, timeout=15000)
         expect(header.locator('.live-chat-avatar img')).to_have_attribute('referrerpolicy', 'no-referrer')
         expect(header.locator('#live-call')).to_have_attribute('href', 'tel:+584140000000')
-        expect(header.get_by_role('button', name='Videollamada')).to_be_visible()
+        expect(header.locator('#live-call')).to_be_visible()  # Llamar sigue en el chat también en el teléfono (2.46.46)
+        # 2.50.1 · cabecera del colega: Volver, contacto, ganada, perdida, Recordar, Ampliar y Ficha.
         assert header.locator('button[id]').evaluate_all('(buttons) => buttons.map(button => button.id)') == [
-            'live-back', 'live-tags-shortcut', 'live-focus', 'live-contact-toggle']
+            'live-back', 'live-won', 'live-lost', 'live-recordar', 'live-focus', 'live-contact-toggle']
+        for boton in ['¿Venta ganada?', 'Lead perdido', 'Recordatorio de seguimiento', 'Ficha del contacto: editar y agregar observaciones']:
+            expect(header.get_by_role('button', name=boton)).to_be_visible()
         focus = header.locator('#live-focus')
         if width == 390:
             expect(focus).to_be_hidden()
@@ -72,16 +70,21 @@ with sync_playwright() as pw:
             expect(focus).to_be_visible()
             focus.click()
             expect(focus).to_have_attribute('aria-pressed', 'true')
+            expect(focus).to_have_text('Reducir')
             focus.click()
             expect(focus).to_have_attribute('aria-pressed', 'false')
+            expect(focus).to_have_text('Ampliar')
+        assert page.locator('.live-chat-header').bounding_box()['width'] <= page.viewport_size['width']
         channel = page.locator('.channel-current')
         template = page.locator('#live-template-toggle')
-        more = page.locator('.live-chat-more summary')
+        send = page.locator('#live-send')
         expect(channel).to_be_visible()
+        expect(send).to_have_text('Enviar')
+        expect(page.locator('#live-channel-name')).to_have_text('WhatsApp')
         hint = page.locator('#live-window-hint')
         expect(hint).to_contain_text('plantilla aprobada')
         expect(hint).to_contain_text('cuando la persona te responda por WhatsApp')
-        assert template.bounding_box()['x'] < channel.bounding_box()['x'] < more.bounding_box()['x']
+        assert template.bounding_box()['x'] < send.bounding_box()['x']
         template.click()
         expect(page.locator('#tpl-close')).to_be_visible()
         page.locator('#tpl-close').click()
@@ -106,31 +109,25 @@ with sync_playwright() as pw:
         channel.click()
         page.locator('.channel-list [data-channel="WhatsApp"]').click()
         expect(template).to_be_visible()
-
-        more.click()
-        actions = page.locator('.live-chat-more-actions')
-        expect(actions.get_by_role('button', name='¿Venta ganada?', exact=False)).to_be_visible()
-        expect(actions.get_by_role('button', name='Lead perdido', exact=False)).to_be_visible()
-        expect(actions.get_by_role('button', name='Recordatorio de seguimiento')).to_be_visible()
         if OUT:
             Path(OUT).mkdir(parents=True, exist_ok=True)
             expect(page.locator('#toast.on')).to_have_count(0)
             page.screenshot(path=str(Path(OUT) / f'conversaciones-{"movil" if width == 390 else "web"}.png'))
-        actions.get_by_role('button', name='Notas del contacto').click()
-        expect(page.locator('#live-note-body')).to_be_focused(timeout=15000)
+        header.locator('#live-contact-toggle').click()
+        expect(page.locator('#live-contact-toggle')).to_have_attribute('aria-expanded', 'true')
         page.locator('#live-profile-close').click()
         expect(page.locator('#live-contact-toggle')).to_have_attribute('aria-expanded', 'false')
-        header.get_by_role('button', name='Etiquetas del contacto').click()
-        expect(page.locator('#live-new-tag')).to_be_focused(timeout=15000)
-        page.locator('#live-edit-cancel').click()
-        page.locator('#live-profile-close').click()
 
         sms = context.request.post(BASE + f'/api/workspace/send?connectionId={workspace}&conversationId=c0',
                                    headers={'X-CSRF-Token': me.get('csrf', csrf), 'X-Workspace-ID': str(workspace)},
                                    data={'channel': 'SMS', 'message': 'Mensaje de prueba', 'requestId': 'sms-no-disponible'})
         assert sms.status == 422 and sms.json().get('code') == 'unsupported_channel', sms.text()
 
-        header.get_by_role('button', name='Volver a conversaciones').click()
+        volver = header.get_by_role('button', name='Volver a conversaciones')
+        if width == 390:
+            volver.click()
+        else:
+            expect(volver).to_be_hidden()  # 2.50.1 · en escritorio la lista sigue a la vista
         page.locator('[data-live-id="c1"]').click()
         expect(tour).to_be_hidden()
         expect(header.locator('.live-chat-avatar > span').first).to_have_text('MO')
@@ -147,4 +144,4 @@ with sync_playwright() as pw:
         search.fill('Marcos Ortega')
         expect(page.locator('[data-contact="k1"] .contact-avatar > span')).to_have_text('MO', timeout=20000)
 
-print('Conversaciones móvil y escritorio: foto e iniciales, cabecera, etiquetas, notas, menú y SMS desactivado.')
+print('Conversaciones móvil y escritorio: foto e iniciales, cabecera del colega, ficha y SMS desactivado.')

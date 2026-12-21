@@ -11,7 +11,7 @@
   'use strict';
   if (window.AgoraTutorial) return;
   const boton = t => ({texto: t});
-  const claveCambiosChat = 'bandeja.chat.2.46.42';
+  const claveCambiosChat = 'bandeja.chat.2.50.1';
   const claveCambiosContactos = 'contactos.directorio.2.46.45';
   const cambiosContactos = [
     {sel: '.contact-follow-filters', t: 'Seguimiento en escritorio', x: 'Filtra la lista por responsable o por seguimiento pendiente. Si tu usuario solo ve sus asignaciones, encuentras aquí tus propios contactos.'},
@@ -19,9 +19,9 @@
     {sel: '.contact-extra-toggle', t: 'Ver más datos en móvil', x: 'Activa el interruptor para ver empresa, responsable y etiquetas en la lista. Toca una fila para abrir la ficha.'},
   ];
   const cambiosChat = [
-    {abrir: '#live-list .live-conversation', sel: '.live-chat-more summary', t: 'Más acciones en el chat', x: 'Toca «+» a la derecha para abrir las notas, marcar una venta ganada o un lead perdido, programar un recordatorio. Las acciones dependen de tus permisos.'},
-    {sel: '#live-template-toggle', dep: true, t: 'Plantillas de WhatsApp', x: '«Usar plantilla» está a la izquierda, junto al selector de canal. Aparece cuando eliges WhatsApp.'},
-    {sel: '.live-chat-header', dep: true, t: 'Atajos del contacto', x: 'Arriba tienes Volver, la identidad del contacto y los accesos para llamar, gestionar etiquetas o abrir la ficha. En escritorio también puedes ampliar el chat.'},
+    {abrir: '#live-list .live-conversation', sel: '.live-chat-header', t: 'Cabecera del chat', x: 'Arriba tienes Volver, el contacto, «Venta ganada», «Lead perdido», «Recordar» y «Ficha». En escritorio también Llamar y «Ampliar». Las acciones dependen de tus permisos.'},
+    {sel: '#live-recordar', dep: true, t: 'Recordatorio', x: 'Toca el reloj para programar cuándo volver a escribirle. El filtro «Con recordatorio» reúne esas conversaciones.'},
+    {sel: '#live-template-toggle', dep: true, t: 'Plantillas de WhatsApp', x: '«Usar plantilla» está junto al canal, al pie del chat. Aparece cuando eliges WhatsApp.'},
   ];
   const PASOS = {
     navegacion: [
@@ -42,8 +42,8 @@
       {sel: '#live-channel-filters', t: 'Canales', x: 'Filtra por canal para ver solo los mensajes de WhatsApp, correo o redes. El historial de SMS se consulta desde «Todas».'},
       {sel: '#live-list', t: 'Tus conversaciones', x: 'Toca una para abrirla. Las que tienen mensajes sin leer llevan un número.'},
       ...cambiosChat,
-      {sel: '#live-contact-toggle', dep: true, t: 'Ficha del contacto', x: 'Toca el círculo junto a un mensaje del contacto o el botón de la cabecera para abrir su ficha y consultar sus datos, etiquetas y oportunidades.'},
-      {sel: '#live-reply', dep: true, t: 'Responder', x: 'Escribe tu respuesta, elige el canal y toca el icono de envío. El círculo a la derecha del mensaje identifica a quien lo envió.'},
+      {sel: '#live-contact-toggle', dep: true, t: 'Ficha del contacto', x: 'Toca «Ficha» en la cabecera para consultar sus datos, etiquetas, notas y oportunidades.'},
+      {sel: '#live-reply', dep: true, t: 'Responder', x: 'Escribe tu respuesta, elige el canal y toca «Enviar». Enter también envía.'},
       {abrir: '#live-contact-toggle', sel: '.live-profile-opportunities [data-op-etapa]', dep: true, t: 'Cambiar la etapa', x: 'En la oportunidad de la ficha, toca la etapa y elige la nueva: se guarda al momento en la cuenta. Para el valor, el responsable o el estado, usa «Editar oportunidad».'},
     ],
     contactos: [
