@@ -1,0 +1,127 @@
+/* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
+/* 2.52.0 · Finanzas y operaciones (módulos anexados de la v12.3 con el diseño de la ARM).
+   Solo lo propio de estas pantallas: lo demás (Cifras de, paneles, tablas, filtros, formularios .bx) es el estándar. */
+
+.fin-v .mt{margin-top:16px}
+.txt-ok{color:var(--ok,#1E7B4F)}
+.txt-bad{color:var(--bad,#C0392B)}
+.fin-v th small,.fin-v td small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+
+/* filtros con etiqueta arriba, como Ventas */
+.fin-tools{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin:0 0 12px}
+.fin-tools .fld{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:160px}
+.fin-tools .fld.grow{flex:1 1 240px}
+
+/* tablas */
+.fin-t{width:100%;border-collapse:collapse}
+.fin-t th,.fin-t td{padding:10px 12px;text-align:left;vertical-align:top}
+.fin-t .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fin-t thead th{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.fin-t tbody tr+tr td,.fin-t tbody tr+tr th{border-top:1px solid var(--line)}
+.fin-t tfoot td{font-weight:600;border-top:1px solid var(--line-2,var(--line))}
+.fin-t tr.is-off td{opacity:.55}
+.fin-t tr.is-off td:last-child{opacity:1}
+.fin-t tbody th{font-weight:500}
+.fin-grp th,.fin-grp td{background:var(--fill,rgba(0,0,0,.03));font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-2,var(--ink))}
+.fin-grp td small{display:inline;margin-left:8px;text-transform:none;letter-spacing:0}
+.fin-sub th,.fin-sub td{font-weight:600}
+.fin-res th,.fin-res td{font-weight:700;color:var(--ink)}
+.fin-abre td{background:var(--fill,rgba(0,0,0,.03))}
+.fin-acts{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px}
+.fin-acts svg{width:16px;height:16px}
+
+/* matriz */
+.fin-mx-w{overflow-x:auto}
+.fin-mx th:first-child{position:sticky;left:0;z-index:1;background:var(--surface,var(--bg,#fff));min-width:220px}
+.fin-mx .fin-grp th:first-child{background:var(--fill-3,var(--surface))}
+.fin-mx td,.fin-mx th{padding:8px 10px}
+.fin-mx thead .is-hoy{color:var(--brand)}
+.fin-mx-in{width:92px;height:32px;padding:0 8px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:var(--ink)}
+.fin-mx-in:focus{outline:2px solid var(--brand);outline-offset:0;border-color:transparent}
+.fin-mx-in.is-mod{background:var(--brand-soft)}
+.fin-mx-in.is-err{border-color:var(--bad,#C0392B);background:var(--bad-bg,rgba(192,57,43,.06))}
+.fin-mx-save{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
+.fin-seg{display:inline-flex;padding:3px;gap:2px;border-radius:9999px;background:var(--fill-3,var(--fill))}
+.fin-seg button{min-height:32px;padding:0 14px;border:0;border-radius:9999px;background:transparent;color:var(--ink-2,var(--ink));font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.fin-seg button[aria-pressed="true"]{background:var(--surface,#fff);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+/* gráficos propios (SVG) */
+.fin-graf{margin:0}
+.fin-graf svg{width:100%;height:auto;display:block}
+.fin-g-l{stroke:var(--line);stroke-width:1}
+.fin-g-t{fill:var(--muted);font-size:11px}
+.fin-ley{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:12px;color:var(--muted)}
+.fin-ley span{display:inline-flex;align-items:center;gap:6px}
+.fin-ley i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* barras y listas con barra */
+.fin-barra{display:block;height:6px;border-radius:9999px;background:var(--fill-3,var(--fill));overflow:hidden;min-width:60px;margin-top:4px}
+.fin-barra i{display:block;height:100%;border-radius:inherit}
+.fin-met{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.fin-met li{display:grid;grid-template-columns:minmax(120px,1fr) 2fr auto auto;align-items:center;gap:12px;font-size:14px}
+.fin-met li .fin-barra{margin:0}
+.fin-met b{font-variant-numeric:tabular-nums;text-align:right}
+.fin-met small{color:var(--muted);min-width:3ch;text-align:right}
+
+/* dos paneles lado a lado */
+.fin-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fin-2>.panel{margin:0}
+
+/* formularios: una sola columna cuando hace falta */
+.bx-grid.fin-1{grid-template-columns:1fr}
+.fld-a{display:block;margin-top:4px;color:var(--muted);font-size:12px;font-weight:400}
+.fin-eq{margin:4px 0 0;min-height:1.2em}
+
+/* adjuntos */
+.fin-adj{margin:0 0 12px}
+.fin-adj-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fin-adj-l li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--fill,rgba(0,0,0,.03))}
+.fin-adj-l li>svg{width:20px;height:20px;flex:none;color:var(--ink-2,var(--ink))}
+.fin-adj-l li>span{flex:1;min-width:0}
+.fin-adj-l small{display:block;color:var(--muted);font-size:12px}
+
+/* recibo */
+.fin-recibo{padding:8px 0 16px}
+.fin-recibo header{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:12px;margin-bottom:16px;border-bottom:2px solid var(--brand)}
+.fin-recibo h2{margin:0;color:var(--brand)}
+.fin-recibo small{display:block;color:var(--muted)}
+.fin-recibo dl{display:grid;grid-template-columns:140px 1fr;gap:8px 16px;margin:0}
+.fin-recibo dt{color:var(--muted)}
+.fin-recibo dd{margin:0}
+.fin-recibo footer{display:flex;justify-content:space-between;gap:24px;margin-top:40px}
+.fin-recibo footer span{flex:1;padding-top:8px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12px}
+.fin-rc-f{text-align:right}
+.fin-rc-anul{margin:16px 0 0;color:var(--bad,#C0392B);font-weight:700}
+
+/* estado de cuenta */
+.fin-ec-r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.fin-ec-r div{padding:12px 16px;border-radius:12px;background:var(--fill,rgba(0,0,0,.03))}
+.fin-ec-r dt{font-size:12px;color:var(--muted)}
+.fin-ec-r dd{margin:4px 0 0;font-size:18px;font-variant-numeric:tabular-nums}
+
+/* plan de acción: 4 plazos en 2 por fila */
+.fin-plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fin-plan-p{margin:0;border-top:4px solid var(--fin-hz)}
+.fin-plan-h{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.fin-plan-h h3{margin:0;font-size:16px}
+.fin-plan-h .btn{margin-left:auto}
+.fin-plan-l{list-style:none;margin:0;padding:0}
+.fin-plan-l li{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:12px;padding:10px 0}
+.fin-plan-l li+li{border-top:1px solid var(--line)}
+.fin-plan-l input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand)}
+.fin-plan-l select{height:32px;font-size:13px}
+.fin-plan-l small{display:block;color:var(--muted);font-size:12px}
+.fin-plan-l li.is-hecha b{text-decoration:line-through;color:var(--muted)}
+
+.fin-vacio .btn{margin-top:8px}
+
+@media (max-width:900px){
+  .fin-2,.fin-plan{grid-template-columns:1fr}
+  .fin-ec-r{grid-template-columns:1fr}
+  .fin-met li{grid-template-columns:1fr auto;gap:4px 12px}
+  .fin-met li .fin-barra{grid-column:1/-1;order:3}
+  .fin-mx-save{margin-left:0}
+  .fin-plan-l li{grid-template-columns:auto 1fr;}
+  .fin-plan-l li>select,.fin-plan-l li>.icon-btn{grid-column:2}
+}
+@media print{.fin-acts,.fin-tools{display:none}}

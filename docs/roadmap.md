@@ -1,3 +1,4 @@
+- **ERP 2.50.0 · Finanzas y operaciones.** Traído de la 2.52.7 del colega: 9 módulos de dinero, Pausas de clientes y Plan de acción, con adjuntos, pagos y anulaciones con motivo. Migración 032.
 - **ERP 2.49.8 · Prueba de avisos.** Mostrar si el equipo actual confirma que el navegador presentó la prueba, si hubo un error o si el envío quedó sin confirmación.
 
 - **ERP · Futuro · Mesa de ayuda.** Planificar casos enlazados a WhatsApp mediante GHL como primera integración y un widget web por subcuenta después, con la misma cola de soporte. Ver `Agora New App/PLAN-SOPORTE.md`.

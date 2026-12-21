@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.49.8'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.0'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -128,6 +128,7 @@ final class Api {
   // Every tenant endpoint must carry a per-tab workspace identifier, including reads.
   if(preg_match('~^contratos/[a-f0-9]{24}/pdf/(previa|enviado|firmado|administrativo)$~D',$p)&&$m==='GET'&&!isset($_SERVER['HTTP_X_WORKSPACE_ID']))$_SERVER['HTTP_X_WORKSPACE_ID']=(string)($_GET['workspace']??'');
   $this->a->workspace(in_array($p,['workspace/branding','admin/maintenance'],true));
+  if($p==='workspace/finanzas'||str_starts_with($p,'workspace/finanzas/'))return (new Finanzas($this->db,$this->a))->route($p,$m,$b); // 2.50.0 · Finanzas y operaciones (del colega)
   if($p==='workspace/buzon'||$p==='workspace/buzon/leido')return (new Buzon($this->db,$this->a))->route($p,$m,$b); // 2.48.0 · Buzón de comunicados
   if($p==='workspace/agenda'||$p==='workspace/agenda/respuesta')return (new Agenda($this->db,$this->a))->route($p,$m,$b); // 2.48.0 · Agenda del equipo
   if(str_starts_with($p,'workspace/chat/'))return (new Comunicacion($this->db,$this->a))->route($p,$m,$b); // 2.46.63 · Comunicación interna (permisos: Modulos::exigir)
@@ -135,6 +136,7 @@ final class Api {
   if($p==='workspace/preferencias')$permission='datos.consultar';
   elseif(str_starts_with($p,'workspace/usuarios')||$p==='usuarios'||str_starts_with($p,'usuarios/')||$p==='workspace/permisos')$permission='usuarios.administrar';
   elseif(str_starts_with($p,'admin/')||in_array($p,['workspace/import','workspace/config-mensual','workspace/sync']))$permission='ajustes.editar';
+  elseif(str_starts_with($p,'workspace/finanzas'))$permission='datos.consultar'; // 2.50.0 · Finanzas revisa el permiso de cada módulo adentro (Controllers/Finanzas.php)
   elseif($p==='workspace/branding'&&$m!=='GET')$permission='ajustes.editar';
   elseif(in_array($p,['workspace/productos','workspace/personalizar','workspace/etiquetas'],true)&&$m!=='GET')$permission='ajustes.editar';
   // 2.14.0 · [11]: registrar una descarga lo puede cualquiera que consulta datos; ver la auditoría sigue siendo de quien tiene «auditoria.ver».

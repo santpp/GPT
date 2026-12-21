@@ -24,6 +24,11 @@ final class Modulos {
   'configuracion'=>['editar'],'usuarios'=>['crear','editar','eliminar'],'conexiones'=>['editar'],'personalizar'=>['editar'],'migracion'=>['crear','descargar'],
   'comunicacion'=>['crear','editar','eliminar'],
   'buzon'=>['crear','eliminar'],'agenda'=>['crear','editar','eliminar'], // 2.48.0
+  // 2.50.0 · Finanzas y operaciones (del colega). «eliminar» = anular un movimiento con motivo (nunca se borra).
+  'finGastos'=>['crear','editar','eliminar','descargar'],'finInversion'=>['crear','editar','eliminar','descargar'],'finCaja'=>['crear','editar','eliminar','descargar'],
+  'finDeudas'=>['editar','descargar'],'finMatriz'=>['editar','descargar'],'finRentabilidad'=>['descargar'],
+  'finInversionistas'=>['crear','editar','eliminar','descargar'],'finUtilidades'=>['crear','editar','eliminar','descargar'],'finComisiones'=>['crear','editar','eliminar','descargar'],
+  'finPausas'=>['crear','editar','eliminar','descargar'],'finPlan'=>['crear','editar','eliminar'],
  ];
  /**
   * Ruta => [módulos, acción]. Acción null = según el método (GET ver, POST crear, PUT/PATCH editar, DELETE eliminar).
@@ -97,6 +102,17 @@ final class Modulos {
   // 2.48.0 · Buzón: todos leen; publica Admin y Supervisor; retirar lo ajeno, Admin. Agenda: todos ven las suyas; crean todos menos Consulta y Visor; cambiar o cancelar lo ajeno, Admin y Supervisor / Admin.
   'buzon'=>['ver'=>self::TODOS,'crear'=>self::AS,'eliminar'=>self::A],
   'agenda'=>['ver'=>self::TODOS,'crear'=>['ADMIN','SUPERVISOR','EJECUTIVO','REMITENTE','USUARIO'],'editar'=>self::AS,'eliminar'=>self::A],
+  // 2.50.0 · Finanzas y operaciones: el dinero lo ven administración y supervisión (Ventas no ve gastos, caja ni inversionistas).
+  'finGastos'=>['ver'=>self::AS,'crear'=>self::AS,'editar'=>self::AS,'eliminar'=>self::A,'descargar'=>self::AS],
+  'finInversion'=>['ver'=>self::AS,'crear'=>self::AS,'editar'=>self::AS,'eliminar'=>self::A,'descargar'=>self::AS],
+  'finCaja'=>['ver'=>self::AS,'crear'=>self::AS,'editar'=>self::A,'eliminar'=>self::A,'descargar'=>self::AS],
+  'finDeudas'=>['ver'=>self::AS,'editar'=>self::AS,'descargar'=>self::AS],'finMatriz'=>['ver'=>self::AS,'editar'=>self::A,'descargar'=>self::AS],
+  'finRentabilidad'=>['ver'=>self::AS,'descargar'=>self::AS],
+  'finInversionistas'=>['ver'=>self::AS,'crear'=>self::A,'editar'=>self::A,'eliminar'=>self::A,'descargar'=>self::AS],
+  'finUtilidades'=>['ver'=>self::AS,'crear'=>self::A,'editar'=>self::A,'eliminar'=>self::A,'descargar'=>self::AS],
+  'finComisiones'=>['ver'=>self::AS,'crear'=>self::AS,'editar'=>self::AS,'eliminar'=>self::A,'descargar'=>self::AS],
+  'finPausas'=>['ver'=>self::LEC,'crear'=>self::ASE,'editar'=>self::ASE,'eliminar'=>self::AS,'descargar'=>self::LEC],
+  'finPlan'=>['ver'=>self::LEC,'crear'=>self::AS,'editar'=>self::ASE,'eliminar'=>self::AS],
  ];
  /** Permisos de función de antes (Auth::POLICY) → de qué módulo y acción salen ahora. */
  public const CLAVES=[

@@ -1,5 +1,7 @@
 # Agora New App · novedades por versión
 
+- **2.50.0 · Finanzas y operaciones (del colega).** Nueva categoría Finanzas con Gastos, Inversión, Caja, Cuentas por pagar, Matriz de costos, Rentabilidad, Inversionistas, Utilidades y Comisiones. En Clientes, Pausas de clientes; en Gestión, Plan de acción. Cada egreso dice quién lo pagó, si ya está pagado o cuándo vence, y admite la factura y el comprobante adjuntos (PDF o imagen, hasta 6 MB). Lo anulado queda con su motivo.
+
 - **2.49.8 · Notificaciones.** La campana y los ajustes prueban el equipo actual y muestran el resultado en el mismo panel.
 
 - **2.49.7 · Conversaciones.** El chat abierto consulta mensajes aproximadamente cada 3–4 segundos.

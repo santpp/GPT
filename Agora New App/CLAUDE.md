@@ -2,9 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.49.8 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.0 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
+
+- **2.50.0 · Finanzas y operaciones (del colega 2.52.7).** `fuente/app/finanzas.js` (antes de `arranque.js`): `GRUPOS.finanzas` tras facturación, `MODS` `finGastos`, `finInversion`, `finCaja`, `finDeudas`, `finMatriz`, `finRentabilidad`, `finInversionistas`, `finUtilidades`, `finComisiones` (grupo finanzas), `finPausas` (clientes) y `finPlan` (gestión); rutas `/gastos`, `/inversion`, `/caja`, `/cuentas-por-pagar`, `/matriz`, `/rentabilidad`, `/inversionistas`, `/utilidades`, `/comisiones`, `/pausas`, `/plan-de-accion` (`.htaccess` y `dev-router.php`); estilos `assets/finanzas.css`. Servidor `Controllers/Finanzas.php` (`workspace/finanzas` y subrutas; tipos egreso, entrada, inversionista, aporte, recibo, socio, persona, comision, pausa, accion), migración 032 (`agora_fin`, `agora_fin_adjuntos`; en sqlite `008_finanzas.sql`). Adjuntos en `storage/finanzas/<t>/` (firma del archivo según el tipo, 6 MB, 10 por registro); `Http::cuerpoMax()` da 8,5 MB solo a esa ruta. Pagar: 409 si ya está pagado o anulado; anular pide motivo y no borra. Permisos en `Modulos.php` (dinero: administración y supervisión; Pausas y Plan: también Ventas). Sin la calculadora `tasaDe` del colega (va en 2.50.2; el código la consulta con `typeof`). Prueba `tests/finanzas.py`.
 
 - **2.49.8 · Prueba de avisos.** `pushProbarEste` comparte el diagnóstico entre la campana y los ajustes. El identificador de cada intento vincula la respuesta del trabajador de servicio al botón que la solicitó. La confirmación del navegador no mide los ajustes de sonido del sistema.
 - **2.49.7 · Conversaciones.** El chat visible consulta cada 3 s más desfase y usa un historial compartido de 2 s para estas consultas. El servidor conserva los límites de la cuenta.

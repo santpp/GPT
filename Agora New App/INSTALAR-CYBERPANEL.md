@@ -405,6 +405,12 @@ No hace falta reiniciar nada: la pantalla de entrada lo lee al abrirse.
 
 **Si no aparece el botón:** revisa que la línea quedó dentro del arreglo, con coma al final, y que el ID no tiene espacios. Si aparece pero Google dice «origin_mismatch», falta el dominio exacto (con `https://`) en los orígenes autorizados del paso 1.3.
 
+## Finanzas y operaciones (2.50.0)
+
+- La migración 032 crea las tablas de Finanzas al arrancar; no hay que correr nada.
+- Las facturas y comprobantes adjuntos se guardan en `servidor/storage/finanzas/`. Como ya está dentro de `storage/`, entran en el respaldo de esa carpeta y el permiso del paso 5 basta.
+- Los once módulos aparecen encendidos en cada subcuenta. Si una subcuenta no los usa, apágalos en Agencia → Subcuenta → Módulos.
+
 ## Actualizar a una versión nueva
 
 1. Haz un **respaldo**: CyberPanel → Backup (sitio y base de datos).

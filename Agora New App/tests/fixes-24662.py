@@ -88,7 +88,7 @@ ok(re.search(r'Avisos push \(24 h\)\s+\d+ entregados · \d+ sin entregar · \d+ 
 # ---- código de la pantalla y del trabajador de servicio
 sw=open(os.path.join(RAIZ,'public_html/sw.js'),encoding='utf-8').read();app=open(os.path.join(RAIZ,'public_html/assets/agora-app.js'),encoding='utf-8').read()
 ok("pushsubscriptionchange" in sw and 'agora-push-renovar' in sw,'el trabajador de servicio renueva la suscripción si el navegador la cambia')
-ok(re.search(r"const safari=.*\n.*if\(!safari&&open\.some",sw),'en Safari siempre muestra el aviso (si no, Safari da de baja la suscripción)')
+ok(re.search(r"const safari=.*\n.*if\((?:!prueba&&)?!safari&&open\.some",sw),'en Safari siempre muestra el aviso (si no, Safari da de baja la suscripción)')
 ok('pushRenovar(true); }, 2500)' in app and "d.type === 'agora-push-renovar'" in app,'al entrar y cuando el trabajador de servicio lo pide, el equipo se vuelve a anotar')
 
 # ---- pantalla: con el permiso ya dado, al entrar el equipo se anota solo

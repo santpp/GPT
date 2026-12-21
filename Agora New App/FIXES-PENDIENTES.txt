@@ -14,6 +14,15 @@ se arregló en la 2.9.6. Lo de abajo sigue abierto.
 PRIORIDAD MEDIA
 ---------------
 
+P-2500a · Dos pruebas rojas desde 2.49.x (vistas al cerrar 2.50.0)
+  Qué pasa: tests/whatsapp-audio.py espera «Enviando…» y el audio queda «En cola del canal» y luego «No enviado».
+  tests/biometria.py: tras «Ahora no» la ventana del acceso biométrico vuelve a salir en la misma entrada.
+  Por qué importa: o la prueba quedó vieja con los estados de envío de 2.49.6 y la invitación a avisos de 2.49.2,
+  o el audio de WhatsApp dejó de confirmarse en la cuenta simulada. Hay que saber cuál.
+  Cómo verlo: python3 tools/pruebas.py whatsapp-audio.py biometria.py (registro en /tmp/agora-pruebas/).
+  Idea: revisar los estados de envío de 2.49.6 con AGORA_TEST_WHATSAPP_AUDIO=1 y el orden de avisosTelefono()
+  con la invitación de 2.49.2; ajustar la prueba o el código según lo que salga.
+
 (Ninguno: [9], [10], [11] y [13] se resolvieron en 2.12.15.)
 
 

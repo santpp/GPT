@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.50.0.** Finanzas y operaciones, portado de la 2.52.7 del colega. Pantalla `fuente/app/finanzas.js` (antes de `arranque.js`; grupo `finanzas` después de Facturación; 11 módulos `fin*`). Servidor `Controllers/Finanzas.php` (`workspace/finanzas`, `/config`, `/presupuesto`, `/{id}`, `/{id}/anular`, `/{id}/pagar`, `/{id}/adjuntos`, `/adjuntos/{id}`), tablas `agora_fin` y `agora_fin_adjuntos` (migración 032), adjuntos en `servidor/storage/finanzas/<subcuenta>/`. `Http::cuerpoMax()` sube el límite del cuerpo a 8,5 MB solo en la ruta de adjuntos. Permisos en `Modulos.php`: el dinero lo ven administración y supervisión; Pausas y Plan de acción, también Ventas. Prueba `tests/finanzas.py`.
+
 **2.49.8.** `push/probar` admite un `pruebaId` para un equipo de la persona. El trabajador de servicio devuelve el resultado de `showNotification` al navegador. Si pasan 12 s tras la aceptación sin respuesta, la app informa que falta la confirmación. Los avisos normales conservan su entrega.
 
 **2.49.7.** El sondeo activo identifica sus lecturas con `vivo=1`. `MessageFeed` comparte su caché y el bloqueo por conversación; el resto de lecturas conserva la caché normal.

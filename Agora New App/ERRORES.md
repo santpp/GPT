@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.50.0 · Finanzas.** Sin errores corregidos: versión de funciones nuevas. El servidor revisa que el archivo adjunto sea lo que dice ser, rechaza pagos con fecha anterior al registro y no paga dos veces lo mismo.
+
 - **2.49.8 · Probar notificación.** La aceptación por el servicio ya no se muestra como prueba recibida. La interfaz indica si el equipo confirmó la prueba o si la entrega sigue sin confirmación.
 
 - **2.49.7 · Chat activo.** Acorta el intervalo del historial que seguía retrasando la llegada de mensajes con la conversación abierta.
