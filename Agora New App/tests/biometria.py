@@ -46,7 +46,7 @@ try:
     ok(_o==(200,403),f'una dirección extra configurada abre el mismo Ágora; otra cualquiera no {_o}')
     with sync_playwright() as pw:
         br=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
-        ctx=br.new_context(viewport={'width':390,'height':844},service_workers='block');ctx.add_init_script("try{localStorage.setItem('agora.avisos.auto','1')}catch(e){}");pg=ctx.new_page()
+        ctx=br.new_context(viewport={'width':390,'height':844},service_workers='block');ctx.add_init_script("try{localStorage.setItem('agora.avisos.auto','1');sessionStorage.setItem('agora.push.preguntado','1')}catch(e){}");pg=ctx.new_page()
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
         cdp,aid=lector(pg)
         pantalla(pg,U)
@@ -92,6 +92,10 @@ try:
         ok('/entrar' not in pg.url,'el siguiente intento con la huella correcta entra')
         # Tutorial: al final, el botón de usuario y el acceso biométrico
         pg.goto(B+'/contactos');pg.wait_for_timeout(4000)
+        # 2.50.4: la invitación a los avisos sale cada vez que se abre Ágora (2.49.2); aquí se apaga con agora.push.preguntado y, si quedara otra, se cierra como lo haría la persona
+        for _ in range(3):
+            if not pg.locator('.modal.bio-prompt').count():break
+            pg.locator('.modal.bio-prompt [data-close]').first.click();pg.wait_for_timeout(900)
         pg.click('#b-ath');pg.wait_for_timeout(600);pg.click('[data-ay="tutorial"]');pg.wait_for_timeout(1200)  # 2.46.47 · el tutorial se abre desde Atenea
         vistos=[]
         for _ in range(25):
