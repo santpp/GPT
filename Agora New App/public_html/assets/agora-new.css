@@ -3302,4 +3302,4 @@ html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32p
 .susp h1 { margin: 18px 0 8px; font-size: 24px; line-height: 1.25; }
 .susp p { margin: 0; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
 .susp-acc { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
-.susp-acc .btn { min-height: 44px; }
+:root.is-suspendida #app#app .susp-acc .btn { min-height: 44px; }

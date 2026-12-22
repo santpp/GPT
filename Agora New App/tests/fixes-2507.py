@@ -61,6 +61,7 @@ try:
             pg=entrar(br,A,w,h);pg.wait_for_selector('.susp');t=pg.inner_text('body')
             ok('Tu espacio está suspendido' in t and not any(x in t for x in ('null','undefined','GHL')),f'{w}px: al entrar ve que está suspendida')
             ok(pg.locator('.tb:visible,.side:visible,.tabbar:visible').count()==0 and pg.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'{w}px: sin menú, barra ni avisos, y sin desborde')
+            ok(pg.evaluate("[...document.querySelectorAll('.susp-acc .btn')].every(b=>b.getBoundingClientRect().height>=44)"),f'{w}px: botones de 44 px')
             pg.goto(B+'/bandeja');pg.wait_for_selector('.susp');ok(not pg.errs,f'{w}px: abrir un módulo por su dirección muestra lo mismo, sin errores {pg.errs[:1]}')
             if os.environ.get('CAPTURA'):pg.wait_for_timeout(2500);pg.screenshot(path=os.environ['CAPTURA']+f'/susp-{w}.png')
             pg.click('[data-susp-salir]');pg.wait_for_selector('input[type=password]');ok(True,f'{w}px: puede cerrar sesión')
