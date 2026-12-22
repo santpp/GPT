@@ -6255,6 +6255,7 @@ V.detalle = {
     if (e === 'ENVIADO' && d.enlace) acts.push(`<button class="btn btn-tint" type="button" data-copy="${esc(d.enlace)}">${icon('split')}Copiar enlace</button>`);
     if (can('editar') && (!sn || puedeMod('convenios', 'editar')) && (e !== 'FIRMADO' || sn)) {
       const texto = sn ? (e === 'FIRMADO' ? 'Editar identificadores' : 'Editar contrato') : 'Editar cálculo';
+      if (e !== 'FIRMADO') acts.push(`<button class="btn" type="button" data-act="cliente">${icon('user')}Editar datos del cliente</button>`);
       acts.push(`<button class="btn" type="button" data-act="editar">${icon('edit')}${texto}</button>`);
     }
     if (e === 'BORRADOR' && d.version === 1 && can('editar')) acts.push(`<button class="btn btn-danger" type="button" data-act="eliminar">Eliminar borrador</button>`);
@@ -6262,7 +6263,7 @@ V.detalle = {
       BORRADOR: ['gray', 'edit', sn ? 'Revisa el contrato antes de preparar el enlace de firma.' : 'Revisa el cálculo y el convenio antes de enviar. Al enviar, se genera el enlace de firma para compartirlo con el cliente.'],
       ENVIADO: vistoDe(d) ? ['warn', 'eye', `El cliente abrió el enlace el ${fstamp(vistoDe(d))} y todavía no ha firmado.`] : ['info', 'clock', 'El enlace está activo y el cliente todavía no lo ha abierto.'],
       FIRMADO: ['ok', 'check', (() => { const cp = d.copias; if (!cp) return 'Está firmado.'; const c = cp.cliente?.enviado, x = cp.ejecutivo?.enviado; return `Está firmado. ${c ? 'El documento firmado y su certificado de firma le llegaron al cliente por correo.' : 'El correo con el documento firmado no le llegó al cliente: descárgalo aquí y compártelo.'}${cp.ejecutivo ? (x ? ' También le llegaron a quien lo lleva.' : ' A quien lo lleva no le salió el correo.') : ''}`; })()],
-      REVOCADA: ['bad', 'warn', 'Este enlace fue revocado. Edita el cálculo para crear una versión nueva y enviarla otra vez.'],
+      REVOCADA: ['bad', 'warn', 'Este enlace fue revocado. Edita el cálculo o corrige los datos para crear una versión nueva y enviarla otra vez.'],
     }[e] || ['gray', 'info', ''];
     let enlace = `<div class="state-line ${est[0]}">${icon(est[1])}<span>${esc(est[2])}</span></div>`;
     if (e === 'ENVIADO') {
@@ -6294,7 +6295,7 @@ V.detalle = {
           ${metric('Última cuota', q.length ? esc(fday(q[q.length - 1].vencimiento)) : '—', ie ? `Plan ${d.ieso?.plan === 'familiar' ? 'familiar' : 'individual'} · N.º ${esc(d.numero || d.ieso?.numero || '—')}${d.ieso?.afiliados?.length ? ` · ${int(d.ieso.afiliados.length)} afiliado${d.ieso.afiliados.length === 1 ? '' : 's'}` : ''}` : `Descuento 1.ª cuota: ${esc(d.descuento || '0')} %`)}
         </div></div>`)
       + `<div class="grid g2 mt">
-        ${panel('Cliente', e === 'BORRADOR' ? 'Puedes corregirlo mientras sea borrador.' : 'El PDF enviado no cambia.', kv([['Nombre', esc(d.cliente.nombre)], ['Cédula', esc(d.cliente.cedula || '—')], ['Teléfono', esc(d.cliente.telefono || '—')], ['Correo', esc(d.cliente.correo)]]) + (conv.length ? `<p class="f-note">${int(conv.length)} convenio${conv.length === 1 ? '' : 's'} más con este correo · <a href="${href('/con-convenio')}" data-ficha-correo="${esc(d.cliente.correo)}">Ver ficha</a></p>` : ''), e === 'BORRADOR' && can('editar') ? `<button class="btn btn-sm" type="button" data-act="cliente">${icon('edit')}Corregir datos</button>` : '')}
+        ${panel('Cliente', e === 'BORRADOR' ? 'Puedes corregirlo mientras sea borrador.' : e === 'FIRMADO' ? 'El documento firmado no cambia.' : 'Si lo corriges, el enlace enviado deja de servir y preparas otro.', kv([['Nombre', esc(d.cliente.nombre)], ['Cédula', esc(d.cliente.cedula || '—')], ['Teléfono', esc(d.cliente.telefono || '—')], ['Correo', esc(d.cliente.correo)]]) + (conv.length ? `<p class="f-note">${int(conv.length)} convenio${conv.length === 1 ? '' : 's'} más con este correo · <a href="${href('/con-convenio')}" data-ficha-correo="${esc(d.cliente.correo)}">Ver ficha</a></p>` : ''), e !== 'FIRMADO' && can('editar') && (!sn || puedeMod('convenios', 'editar')) ? `<button class="btn btn-sm" type="button" data-act="cliente">${icon('edit')}Editar datos</button>` : '')}
         ${panel('Enlace de firma', '', enlace)}
       </div>
       <div class="mt">${panel(sn ? 'Contrato' : 'Convenio', sn ? '' : e === 'BORRADOR' ? 'Así quedará el convenio con los datos de este borrador. Se conserva la versión al preparar su enlace.' : 'El documento de esta versión.', (pdfBtns.length ? `<div class="acts pdf-acts">${pdfBtns.join('')}${pdfSrc ? `<button class="btn btn-sm" type="button" data-pdf-toggle aria-expanded="${state.detalle.verPdf}">${icon(state.detalle.verPdf ? 'eyeOff' : 'eye')}${state.detalle.verPdf ? 'Ocultar vista previa' : 'Ver vista previa'}</button>` : ''}</div>` : '<p class="muted" style="margin:0">Todavía no hay un PDF para este convenio.</p>') + (state.detalle.verPdf && pdfSrc ? `<agora-pdf class="pdf-vista" src="/api/contratos/${d.uid}/pdf/${pdfSrc}?workspace=${encodeURIComponent(ws.current())}&h=${pdfHuella(d)}"></agora-pdf>` : ''))}</div>
@@ -6386,18 +6387,18 @@ function editarIeso(d) {
   };
 }
 function corregirCliente(d) {
-  const c = d.cliente;
-  const s = openModal(modalHead('Corregir datos', 'Solo mientras el convenio es borrador. El correo nuevo es el que recibe el enlace para firmar.') + `<form class="form" data-form="cliente" novalidate>
+  const c = d.cliente, nueva = d.estado !== 'BORRADOR', obj = d.formato === 'asocim' ? 'convenio' : 'contrato';
+  const s = openModal(modalHead('Editar datos del cliente', nueva ? `Este ${obj} ya se envió: al guardar se crea una versión nueva y el enlace anterior deja de servir. Después prepara el enlace nuevo.` : 'El correo nuevo es el que recibe el enlace para firmar.') + `<form class="form" data-form="cliente" novalidate>
     <label class="fld">${d.formato === 'asocim' ? 'Nombre completo del estudiante o representante' : 'Nombre completo'}<input name="nombre" value="${esc(c.nombre)}" autocomplete="off" autofocus></label>
     <div class="grid g2"><label class="fld">Cédula<input name="cedula" value="${esc(c.cedula)}"></label><label class="fld">Teléfono<input name="telefono" value="${esc(c.telefono)}" inputmode="tel"></label></div>
     <label class="fld">Correo<input name="correo" type="email" value="${esc(c.correo)}"></label>
-    <p class="fld-err" role="alert"></p><div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Guardar datos</button></div></form>`);
+    <p class="fld-err" role="alert"></p><div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${nueva ? 'Crear versión nueva' : 'Guardar datos'}</button></div></form>`);
   const form = s.querySelector('form');
   form.onsubmit = async ev => {
     ev.preventDefault(); const fd = Object.fromEntries(new FormData(form)); const err = form.querySelector('.fld-err');
     if (!fd.nombre.trim() || !fd.cedula.trim()) { err.textContent = 'El nombre y la cédula son obligatorios.'; return; }
     const b = form.querySelector('[type=submit]'); busy(b, true, 'Guardando…');
-    try { await api(`contratos/${d.uid}/cliente`, {method: 'POST', body: fd}); closeModal(); DATA.contratos = null; await loadDetalle(d.uid, true); toast('Datos del cliente corregidos.'); repaint(); }
+    try { const r = await api(`contratos/${d.uid}/cliente`, {method: 'POST', body: fd}); closeModal(); DATA.contratos = null; await loadDetalle(d.uid, true); loadContratos(true).catch(() => {}); toast(nueva && DATA.detalle[d.uid]?.estado === 'BORRADOR' ? `Versión ${r.version} creada como borrador. Prepara el enlace nuevo.` : nueva ? 'No había cambios: el enlace sigue igual.' : 'Datos del cliente corregidos.'); repaint(); }
     catch (x) { busy(b, false); err.textContent = x.message; }
   };
 }

@@ -60,7 +60,15 @@ final class Contracts {
  }
  private function mutar(string $id,string $action,array $b):array{
   $row=$this->r->get('contract',$id,true);$d=$this->r->payload($row);unset($d['version']);
-  if($action==='cliente'){if($d['estado']!=='BORRADOR')Http::fail('Solo puedes editar un borrador.',409);$d['cliente']=self::cliente($b)+array_intersect_key($d['cliente'],['contact_id'=>1]);}
+  if($action==='cliente'){
+   // Los datos se corrigen hasta la firma. Si el documento ya se envió, se crea una versión nueva y su enlace deja de servir.
+   if($d['estado']==='FIRMADO')Http::fail('El documento ya fue firmado: sus datos no se pueden cambiar.',409);
+   $antes=$d['cliente'];$d['cliente']=self::cliente($b)+array_intersect_key($d['cliente'],['contact_id'=>1]);
+   $campos=array_values(array_filter(['nombre','cedula','telefono','correo'],static fn($k)=>($antes[$k]??'')!==($d['cliente'][$k]??'')));
+   if(!$campos)return ['ok'=>true,'version'=>$d['contractVersion']];
+   if($d['estado']!=='BORRADOR'){$d['contractVersion']++;$d['estado']='BORRADOR';unset($d['envio']);$this->revoke($id);}
+   $this->auth->audit('convenio.datos_cliente','contrato',$id,['campos'=>$campos,'version'=>$d['contractVersion']]);
+  }
   elseif($action==='editar'){if($d['estado']==='FIRMADO')return $this->editarPosfirma($id,$d,$b);if($d['estado']!=='BORRADOR')$d['contractVersion']++;
    if(self::streamingNet($d))$d['streamingnet']=self::datosStreamingNet(array_replace($d['streamingnet'],$b));
    elseif(self::ieso($d)){$d['calculo']=self::calculoIeso($b);$d['ieso']=self::iesoDatos($b,(string)($d['numero']??$d['ieso']['numero']??''));}else $d['calculo']=self::calculate($b);$d['descuento']=$d['calculo']['terminos']['descuento'];if(array_key_exists('observaciones',$b))$d['observaciones']=Http::text($b,'observaciones',500,false);$d['estado']='BORRADOR';unset($d['envio']);$this->revoke($id);}
