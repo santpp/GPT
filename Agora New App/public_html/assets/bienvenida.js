@@ -24,6 +24,10 @@
   'use strict';
   var D = document;
   var SRC = { h: '/assets/video/agora-horizontal.mp4?v=2.50.2', v: '/assets/video/agora-vertical.mp4?v=2.50.2' };
+  /* 2.50.8 · Pedido del usuario: el video dura mucho y queda apartado por ahora. Queda solo «Hola, nombre», y el video no se descarga.
+     Para volver a encenderlo basta con poner true. Las pruebas lo encienden con localStorage agora.intro.video = 1. */
+  var CON_VIDEO = false;
+  var hayVideo = function () { try { return CON_VIDEO || localStorage.getItem('agora.intro.video') === '1'; } catch (e) { return CON_VIDEO; } };
   var CLAVE = 'agora.intro.oido', VELOCIDAD = 1.5;
   var el = D.getElementById('ag-entrada'), plantilla = el ? el.outerHTML : '';
   var conPresentacion = false, video = null, fase = '', ini = 0, mov = Date.now(), obs = null, tVig = 0, tTope = 0, tArranque = 0, tLinea = 0, saltarHola = false, listoPreparado = false;
@@ -59,7 +63,7 @@
     var t = ev && ev.target && ev.target.closest ? ev.target.closest(BOTONES) : null;
     if (!t && !(ev && ev.type === 'keydown' && ev.key === 'Enter' && ev.target && ev.target.closest && ev.target.closest('#lg form'))) return;
     pedidoEn = Date.now();
-    if (listoPreparado || fase) return;
+    if (listoPreparado || fase || !hayVideo()) return;
     /* 2.50.6 · En una pantalla táctil, «pointerdown» todavía no es un toque para el navegador: prepararlo ahí fallaba y ya no se volvía
        a intentar, así que salía el saludo sin el video. Se prepara al soltar el dedo (click). */
     if (ev.type === 'pointerdown' && ev.pointerType !== 'mouse') { crearVideo(); return; }
@@ -92,7 +96,7 @@
   function correr(conVideo) {
     clearTimeout(tTope); clearTimeout(tArranque); clearInterval(tVig); clearTimeout(tLinea);
     ini = Date.now(); saltarHola = false; mov = Date.now();
-    if (!conVideo || quieto() || automatizado()) { fase = 'espera'; esperar(); return; }
+    if (!conVideo || !hayVideo() || quieto() || automatizado()) { fase = 'espera'; esperar(); return; }
     fase = 'video';
     var v = crearVideo(), o = orient();
     if (v.dataset.o !== o) { v.dataset.o = o; v.src = SRC[o]; }

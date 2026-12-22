@@ -11,7 +11,7 @@ B = os.environ.get('TEST_BASE_URL', 'http://127.0.0.1:8090')
 CORREO, CLAVE = 'admin.asocim@agora.test', 'Agora-Pruebas-2026!'
 CALLAR = "for(const k of ['push','bio','instalar'])sessionStorage.setItem('agora.'+k+'.preguntado','1');"
 # Regla del iPhone: un video con sonido solo arranca si ESE video se tocó antes dentro de un toque completo («pointerdown» táctil no cuenta).
-IPHONE = """localStorage.setItem('agora.intro.forzar','1');window.__v=[];
+IPHONE = """localStorage.setItem('agora.intro.forzar','1');localStorage.setItem('agora.intro.video','1');window.__v=[];
 const P=HTMLMediaElement.prototype,play=P.play,libre=new WeakSet();
 P.play=function(){const e=window.event;const toque=e&&e.isTrusted&&(['click','pointerup','touchend','keydown'].includes(e.type)||(e.type==='pointerdown'&&e.pointerType==='mouse'));
  if(toque)libre.add(this);if(!libre.has(this)){window.__v.push('bloqueado');return Promise.reject(new DOMException('','NotAllowedError'))}

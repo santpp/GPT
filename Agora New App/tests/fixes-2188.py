@@ -6,7 +6,7 @@ En pruebas no hay video ni saludo salvo localStorage agora.intro.forzar = 1. Se 
 Requiere la API local en :8090 y la cuenta simulada. Uso: python3 tests/fixes-2188.py"""
 import os,time
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'widgets-ui.py'),encoding='utf-8').read().split('adm=limpiar_datos()')[0])
-FORZAR="localStorage.setItem('agora.intro.forzar','1');for(const k of ['push','bio','instalar'])sessionStorage.setItem('agora.'+k+'.preguntado','1')"
+FORZAR="localStorage.setItem('agora.intro.forzar','1');localStorage.setItem('agora.intro.video','1');for(const k of ['push','bio','instalar'])sessionStorage.setItem('agora.'+k+'.preguntado','1')"
 def estado(pg):
     return pg.evaluate("(()=>{const e=document.getElementById('ag-entrada');if(!e)return null;const v=e.querySelector('video.agb-video');const h=e.querySelector('.agb-hola');return {pos:getComputedStyle(e).position,agb:e.classList.contains('agb'),video:v?v.getAttribute('src'):'',hola:h&&!h.hidden?h.textContent:''}})()")
 with sync_playwright() as pw:
