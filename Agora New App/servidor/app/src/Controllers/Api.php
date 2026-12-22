@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.6'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.7'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -170,7 +170,9 @@ final class Api {
    else $this->db->saveSetting($t,$kMia,$ids===null?null:['tarjetas'=>$ids]);
    return ['ok'=>true,'mia'=>$this->db->setting($t,$kMia,null),'equipo'=>$this->db->setting($t,$kEq,null)];
   }
-  if($p==='admin/maintenance'&&$m==='POST'){$this->a->manage();$this->db->run('UPDATE agora_tenants SET status=?,revision=revision+1 WHERE id=?',[($b['on']??false)?'inactiva':'activa',$this->a->tenant]);$this->a->audit('estado.actualizado','ajuste',(string)$this->a->tenant);return ['maintenance'=>(bool)($b['on']??false)];}
+  if($p==='admin/maintenance'&&$m==='POST'){$this->a->agency(); // 2.50.7 · solo la agencia: antes la administración de una subcuenta suspendida podía reactivarla
+   $antes=(string)$this->db->one('SELECT status FROM agora_tenants WHERE id=? FOR UPDATE',[$this->a->tenant])['status'];$nuevo=($b['on']??false)?'inactiva':'activa';
+   $this->db->run('UPDATE agora_tenants SET status=?,revision=revision+1 WHERE id=?',[$nuevo,$this->a->tenant]);\Agora\Services\Suspension::alCambiar($this->db,(int)$this->a->tenant,$antes,$nuevo);$this->a->audit('estado.actualizado','ajuste',(string)$this->a->tenant);return ['maintenance'=>(bool)($b['on']??false)];}
   // 2.8.0 · Campañas de Meta (Ad Manager de la cuenta), solo lectura. Son cifras de la empresa: administración y supervisión.
   if($p==='workspace/campanas'&&$m==='GET'){$this->a->financial();if($this->a->assignedOnly())Http::fail('Las campañas son de toda la empresa: tu rol no las ve.',403);return (new \Agora\Services\Campanas($this->db,$this->config,$this->a))->mes($_GET['mes']??null);}
   // 2.7.0 · Redes sociales (Social Planner de la cuenta conectada), solo lectura. Es de toda la empresa: quien solo ve lo suyo no entra.

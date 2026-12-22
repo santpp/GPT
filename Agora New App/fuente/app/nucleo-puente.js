@@ -106,6 +106,7 @@ var UI_TEXTS = {global:{},tenant:{}};
 const originalUiText = new WeakMap();
 const originalUiAttributes = new WeakMap();
 async function loadUiTexts() {
+  if (AGORA_ME?.suspendida) return;
   try { const d=await agoraApi('ui/texts'); UI_TEXTS={global:d.global||{},tenant:d.tenant||{}}; }
   catch { UI_TEXTS={global:{},tenant:{}}; }
 }
@@ -217,7 +218,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.6').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.7').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -704,17 +705,17 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{if(e.targ
 function agenciaCambiarEstado(a, estado) {
   const reactivar = estado === 'activa';
   dialogoConfirmarAccionCritica({
-    titulo: reactivar ? 'Reactivar subcuenta' : 'Desactivar subcuenta',
+    titulo: reactivar ? 'Reactivar subcuenta' : 'Suspender subcuenta',
     subtitulo: 'Cambia el acceso de todo el equipo de esta empresa',
     itemTipo: 'Subcuenta', itemNombre: `${a.nombre || a.name} (${a.codigo || a.id})`,
     consecuencias: reactivar
-      ? ['El equipo de la subcuenta vuelve a entrar con normalidad.', 'El cambio queda en el registro de actividad de la agencia.']
-      : ['Nadie de la subcuenta puede abrir sus módulos mientras esté inactiva.', 'Los datos se conservan; puedes reactivarla cuando quieras.', 'El cambio queda en el registro de actividad de la agencia.'],
-    textoConfirmar: reactivar ? 'Reactivar' : 'Desactivar subcuenta', peligro: !reactivar,
+      ? ['El equipo de la subcuenta vuelve a entrar con normalidad.', 'Los contratos enviados que no hayan vencido se pueden abrir y firmar otra vez.', 'El cambio queda en el registro de actividad de la agencia.']
+      : ['Se cierra la sesión de todo su equipo en este momento.', 'Pueden volver a entrar, pero solo verán que el espacio está suspendido.', 'Los contratos enviados a sus clientes no se podrán abrir ni firmar hasta reactivarla.', 'Los datos se conservan; puedes reactivarla cuando quieras.', 'El cambio queda en el registro de actividad de la agencia.'],
+    textoConfirmar: reactivar ? 'Reactivar' : 'Suspender subcuenta', peligro: !reactivar,
     onConfirm: async () => {
       await agoraApi('agency/accounts', {method: 'PUT', body: {id: a.id, nombre: a.nombre, subcuenta: a.subcuenta || a.name, codigo: a.codigo, rubro: a.rubro || '', moneda: a.moneda || 'USD', notas: a.notas || '', estado}});
       await Promise.all([cargarAgencia(), cargarActividadAgencia()]);
-      repaint(); toast(reactivar ? 'Subcuenta reactivada.' : 'Subcuenta desactivada.');
+      repaint(); toast(reactivar ? 'Subcuenta reactivada.' : 'Subcuenta suspendida. Se cerraron las sesiones de su equipo.');
     },
   });
 }

@@ -102,7 +102,7 @@ applyTheme();
 if (AG_READY && window.AGORA_MAINTENANCE !== false) { try { AG.installMaintenance(); } catch { /* sin vigilancia */ } }
 (async () => {
   await Promise.all([bootContratos(), bootAgora()]);
-  if (ME && AGORA_ME && !esSuperAdmin()) await bootEspacio();
+  if (ME && AGORA_ME && !esSuperAdmin() && !AGORA_ME.suspendida) await bootEspacio();
   await loadUiTexts();
   const p = path();
   if (ME && AGORA_ME && esSuperAdmin() && !['/', '/entrar', '/agencia', '/perfil','/agencia/control','/agencia/usuarios','/agencia/actividad','/agencia/consumos','/agencia/consolidado','/agencia/accesos','/agencia/errores','/agencia/textos','/agencia/estudio-ia'].includes(p) && !/^\/agencia\/subcuenta\//.test(p) && !route().unknown && ws?.current()) {

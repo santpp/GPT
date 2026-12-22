@@ -3292,3 +3292,14 @@ html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32p
   #view.ag#view .live-chat-header :is(#live-back, #live-call, #live-won, #live-lost, #live-recordar, #live-contact-toggle)::after {
     content: ""; position: absolute; inset: -5px -2px; }
 }
+
+/* 2.50.7 · Subcuenta suspendida: una sola pantalla, sin menú, barra ni avisos. */
+:root.is-suspendida :is(.tb, .side, .ft, .tabbar, #navigation-context), :root.is-suspendida #layer > .ath { display: none !important; }
+:root.is-suspendida #app#app { display: grid; place-items: center; min-height: 100dvh; margin: 0; padding: 24px 16px; max-width: none; box-sizing: border-box; }
+.susp { max-width: 460px; text-align: center; }
+.susp-ic { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: color-mix(in srgb, var(--ag-1) 12%, transparent); color: var(--ag-1); }
+.susp-ic svg { width: 26px; height: 26px; }
+.susp h1 { margin: 18px 0 8px; font-size: 24px; line-height: 1.25; }
+.susp p { margin: 0; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.susp-acc { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+.susp-acc .btn { min-height: 44px; }

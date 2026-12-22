@@ -20,9 +20,10 @@
     if (pdf) { $('#finPdf').href = pdf; $('#finDoc').href = pdf + '&copia=documento'; $('#finAcc').hidden = false; }
   };
   let d;
-  try { const r = await fetch('/api/sign?token=' + encodeURIComponent(token)); d = await r.json().catch(() => ({})); if (!r.ok) throw Error(d.error || 'No se pudo abrir el documento.'); }
+  try { const r = await fetch('/api/sign?token=' + encodeURIComponent(token)); d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(Error(d.error || 'No se pudo abrir el documento.'), {pausa: r.status === 403}); }
   catch (x) {
     $('#cabeza').hidden = true; document.title = 'Enlace de firma';
+    if (x.pausa) { final('mal', 'Documento en pausa', x.message + ' Este mismo enlace volverá a servir cuando se reactive.'); return; } // 2.50.7
     final('mal', 'Este enlace ya no está disponible', (x.message || '') + ' Pide a quien te lo envió un enlace nuevo.');
     return;
   }

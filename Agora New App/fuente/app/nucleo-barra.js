@@ -643,7 +643,7 @@ function notifBadge() {
   b.setAttribute('aria-label', notifEtiqueta());
 }
 async function notifCargar() {
-  if (!ME || NOTIF.enCurso || document.visibilityState === 'hidden') return;
+  if (!ME || AGORA_ME?.suspendida || NOTIF.enCurso || document.visibilityState === 'hidden') return;
   NOTIF.enCurso = true;
   try {
     const d = await agoraApi('notificaciones' + (NOTIF.listo ? `?desde=${NOTIF.ultimo}` : ''));

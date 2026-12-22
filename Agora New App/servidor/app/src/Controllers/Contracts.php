@@ -291,9 +291,11 @@ final class Contracts {
   if($tinta<15){imagedestroy($im);Http::fail('Dibuja tu firma en el recuadro.');}
   imagealphablending($im,false);imagesavealpha($im,true);ob_start();imagepng($im,null,9);$png=(string)ob_get_clean();imagedestroy($im);return base64_encode($png);
  }
+ /** 2.50.7 · Con la subcuenta suspendida, sus enlaces (ver, PDF, firmar y copia firmada) quedan en pausa; al reactivarla vuelven a servir. */
+ private function enlaceEnPausa(int $tenant):void{if(\Agora\Services\Suspension::suspendida($this->db,$tenant))Http::fail('Este documento está en pausa por ahora. Escribe a quien te lo envió.',403);}
  private function firmaPendiente(string $method,string $token):array{
   if(!preg_match('/^[a-f0-9]{64}$/D',$token))Http::fail('Enlace inválido.',404);
-  $s=$this->db->one('SELECT * FROM agora_signatures WHERE token_hash=? AND expires_at>UTC_TIMESTAMP() AND revoked_at IS NULL AND used_at IS NULL'.($method==='POST'?' FOR UPDATE':''),[hash('sha256',$token)]);if(!$s)Http::fail('Enlace vencido, usado o revocado.',410);
+  $s=$this->db->one('SELECT * FROM agora_signatures WHERE token_hash=? AND expires_at>UTC_TIMESTAMP() AND revoked_at IS NULL AND used_at IS NULL'.($method==='POST'?' FOR UPDATE':''),[hash('sha256',$token)]);if(!$s)Http::fail('Enlace vencido, usado o revocado.',410);$this->enlaceEnPausa((int)$s['tenant_id']);
   $r=$this->db->one("SELECT * FROM agora_records WHERE tenant_id=? AND kind='contract' AND uid=?".($method==='POST'?' FOR UPDATE':''),[$s['tenant_id'],$s['contract_uid']]);if(!$r)Http::fail('Convenio no disponible.',404);$d=json_decode($r['data'],true);if($d['contractVersion']!=(int)$s['contract_version']||$d['estado']!=='ENVIADO')Http::fail('Versión no disponible.',409);
   if(!hash_equals($s['document_hash'],self::huella($d)))Http::fail('El documento cambió. Solicita un enlace nuevo.',409);
   return [$s,$r,$d];
@@ -317,6 +319,7 @@ final class Contracts {
   // 2.38.0 · Con el enlace ya usado (y vigente), el cliente descarga su copia firmada, con el certificado de firma al final.
   $tok=(string)($_GET['token']??'');
   if(preg_match('/^[a-f0-9]{64}$/D',$tok)&&($s=$this->db->one('SELECT * FROM agora_signatures WHERE token_hash=? AND revoked_at IS NULL AND used_at IS NOT NULL AND used_at>UTC_TIMESTAMP()-INTERVAL 30 DAY',[hash('sha256',$tok)]))){
+   $this->enlaceEnPausa((int)$s['tenant_id']);
    $r=$this->db->one("SELECT data FROM agora_records WHERE tenant_id=? AND kind='contract' AND uid=?",[$s['tenant_id'],$s['contract_uid']]);$d=$r?json_decode($r['data'],true):null;
    if(!$d||($d['estado']??'')!=='FIRMADO'||($d['signature']['documentHash']??'')!==$s['document_hash'])Http::fail('Documento no disponible.',404);
    self::cabecerasPdf();header('X-Robots-Tag: noindex');header('Content-Disposition: inline; filename="'.(self::esContrato($d)?'contrato':'convenio').'-firmado.pdf"');

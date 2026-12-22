@@ -123,8 +123,9 @@ final class Push {
   try{
    $rows=$db->all('SELECT n.id,n.user_id,n.titulo,n.texto,n.enlace,n.clave,s.id sub_id,s.endpoint,s.p256dh,s.auth,COALESCE(e.intentos,0) intentos
     FROM agora_notifications n JOIN agora_users u ON u.id=n.user_id AND u.active=1 JOIN agora_push_subs s ON s.user_id=n.user_id
+    LEFT JOIN agora_tenants t ON t.id=COALESCE(n.tenant_id,u.local_tenant_id)
     LEFT JOIN agora_push_entregas e ON e.notification_id=n.id AND e.sub_id=s.id
-    WHERE n.leida_at IS NULL AND n.created_at>UTC_TIMESTAMP()-INTERVAL 15 MINUTE AND n.created_at>=s.created_at
+    WHERE (t.id IS NULL OR t.status<>\'inactiva\') AND n.leida_at IS NULL AND n.created_at>UTC_TIMESTAMP()-INTERVAL 15 MINUTE AND n.created_at>=s.created_at
      AND (e.notification_id IS NULL OR (e.ok=0 AND e.intentos<? AND e.ultimo_at<UTC_TIMESTAMP()-INTERVAL 8 SECOND))
     ORDER BY n.id LIMIT 300',[self::INTENTOS]);
   }catch(\PDOException){return 0;}

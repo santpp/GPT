@@ -231,7 +231,7 @@ V.entrar = {
         ${window.__DEMO__ ? '<p class="lg-help lg-demo"><b>Cuenta de prueba:</b> usuario <b>admin</b> · clave <b>123456789</b><br><small>Solo funciona en prueba.html; no es una cuenta real.</small></p>' : ''}
       </section>
     </div>${lgPie()}`;
-    const entrado = async () => { try { window.AgoraEntrada?.mostrar('login'); } catch {} /* 2.18.8: entrada al iniciar sesión (2.50.2: video y saludo del colega) */ await Promise.all([bootContratos(), bootAgora()]); if (!esSuperAdmin()) await bootEspacio(); await loadUiTexts(); const back = store.get('volver', ''); store.set('volver', ''); go(esSuperAdmin() ? '/agencia' : (back && back !== '/entrar' ? back : homePath()), {replace: true}); };
+    const entrado = async () => { try { if (!ME?.suspendida) window.AgoraEntrada?.mostrar('login'); } catch {} /* 2.18.8: entrada al iniciar sesión (2.50.2: video y saludo del colega) */ await Promise.all([bootContratos(), bootAgora()]); if (!esSuperAdmin() && !AGORA_ME?.suspendida) await bootEspacio(); await loadUiTexts(); const back = store.get('volver', ''); store.set('volver', ''); go(esSuperAdmin() ? '/agencia' : (back && back !== '/entrar' ? back : homePath()), {replace: true}); };
     const card = s.querySelector('.lg-card');
     athenaEscena(s.querySelector('.lg-stage'));
     const eye = s.querySelector('.lg-eye'), pw = s.querySelector('#lg-pw');
@@ -351,9 +351,14 @@ function modoPruebas() {
 modoPruebas();
 async function salir() {
   closeAll(); cerrarAthena();
-  if (ME) { try { await pushQuitarEste(); } catch {} } // 2.34.0 · este equipo deja de recibir avisos de esta persona
+  if (ME) { try { await Promise.race([pushQuitarEste(), new Promise(r => setTimeout(r, 2500))]); } catch {} } // 2.50.7: si el navegador no responde sobre los avisos, igual se sale
+  // 2.34.0 · este equipo deja de recibir avisos de esta persona
   if (ME) { try { await api('logout', {method: 'POST'}); } catch { /* igual se sale */ } }
   // Un solo cierre de sesión. El backend invalida todos los módulos en una operación.
+  salirLocal();
+}
+function salirLocal() {
+  closeAll(); cerrarAthena();
   window.dispatchEvent(new Event('agora:logout'));
   resetAccountData(); ME = null; AGORA_ME = null; AGORA_CONN = []; ws?.reset(); AGENCY_CONTEXT = true; AGENCY_ACCOUNTS = null;
   DATOS.resumen = DATOS.tareas = DATOS.auditoria = DATOS.usuarios = null;
@@ -744,7 +749,7 @@ function agenciaCuentaEditar(a) {
         <label class="fld">Rubro<select name="rubro">${rubros.map(x=>`<option value="${esc(x)}" ${x===(a?.rubro||'Otro')?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
         <div class="bx-row">
           <label class="fld">Moneda<select name="moneda">${['USD','VES','EUR'].map(x=>`<option ${x===(a?.moneda||'USD')?'selected':''}>${x}</option>`).join('')}</select></label>
-          <label class="fld">Estado<select name="estado"><option value="activa" ${est==='activa'?'selected':''}>Activa</option><option value="inactiva" ${est==='inactiva'?'selected':''}>Inactiva</option><option value="pendiente" ${est==='pendiente'?'selected':''}>Pendiente</option></select></label>
+          <label class="fld">Estado<select name="estado"><option value="activa" ${est==='activa'?'selected':''}>Activa</option><option value="inactiva" ${est==='inactiva'?'selected':''}>Suspendida</option><option value="pendiente" ${est==='pendiente'?'selected':''}>Pendiente</option></select></label>
         </div>
       </fieldset>
       <fieldset class="bx bx-wide" id="bx-conexion">

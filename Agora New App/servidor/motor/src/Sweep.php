@@ -31,7 +31,8 @@ final class Sweep {
         }
         $swept=0;$rows=[];
         try {
-            $rows=query("SELECT c.* FROM ghl_connections c JOIN ghl_sync_state s ON s.connection_id=c.id WHERE s.enabled=TRUE AND c.status='connected' AND s.request_not_before<=UNIX_TIMESTAMP() ORDER BY s.pulse_next_at LIMIT 20")->fetchAll();
+            // Agora New App 2.50.7: una subcuenta suspendida no se consulta; al reactivarla, la pasada siguiente la pone al día.
+            $rows=query("SELECT c.* FROM ghl_connections c JOIN ghl_sync_state s ON s.connection_id=c.id WHERE s.enabled=TRUE AND c.status='connected' AND c.id NOT IN (SELECT id FROM agora_tenants WHERE status='inactiva') AND s.request_not_before<=UNIX_TIMESTAMP() ORDER BY s.pulse_next_at LIMIT 20")->fetchAll();
             $trace(['connections'=>count($rows)]);
             $pulse=new Pulse();
             foreach($rows as $row) {
@@ -39,7 +40,7 @@ final class Sweep {
                 catch(GhlCooldown $e) {}
                 catch(Throwable $e) {error_log('Sweep failed for connection '.(int)$row['id'].': '.get_class($e));}
             }
-            $team=query("SELECT c.* FROM ghl_connections c JOIN ghl_sync_state s ON s.connection_id=c.id WHERE s.enabled=TRUE AND c.status='connected' AND s.users_next_sync_at<=UNIX_TIMESTAMP() AND s.request_not_before<=UNIX_TIMESTAMP() ORDER BY s.users_next_sync_at LIMIT 20")->fetchAll();
+            $team=query("SELECT c.* FROM ghl_connections c JOIN ghl_sync_state s ON s.connection_id=c.id WHERE s.enabled=TRUE AND c.status='connected' AND c.id NOT IN (SELECT id FROM agora_tenants WHERE status='inactiva') AND s.users_next_sync_at<=UNIX_TIMESTAMP() AND s.request_not_before<=UNIX_TIMESTAMP() ORDER BY s.users_next_sync_at LIMIT 20")->fetchAll();
             foreach($team as $row) {
                 try {(new ExternalUserDirectory())->sync($row);}
                 catch(GhlCooldown $e) {}

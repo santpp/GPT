@@ -14,6 +14,7 @@ use Agora\Core\DB;
 final class Notificaciones {
  public static function crear(DB $db,int $userId,?int $tenant,string $tipo,string $titulo,string $texto='',string $enlace='',string $clave=''):bool{
   try{
+   if($tenant!==null&&Suspension::suspendida($db,$tenant))return false; // 2.50.7 · suspendida: no se avisa nada
    return $db->run('INSERT IGNORE INTO agora_notifications(user_id,tenant_id,tipo,titulo,texto,enlace,clave) VALUES(?,?,?,?,?,?,?)',
     [$userId,$tenant,mb_substr($tipo,0,30),mb_substr($titulo,0,160),mb_substr($texto,0,300),mb_substr($enlace,0,200),mb_substr($clave!==''?$clave:$tipo.':'.bin2hex(random_bytes(6)),0,120)])->rowCount()===1;
   }catch(\Throwable $e){error_log('Agora notificacion no guardada: '.get_class($e));return false;} // 2.46.62 · antes se perdía en silencio
@@ -58,7 +59,7 @@ final class Notificaciones {
   */
  public static function generar(DB $db,?array $config=null):array{
   $hechos=0;$leads=0;$tareas=0;
-  try{$subcuentas=$db->all("SELECT tenant_id FROM agora_ghl_connections WHERE status='conectada'");}catch(\Throwable $e){error_log('Agora notificaciones: '.get_class($e));$subcuentas=[];}
+  try{$subcuentas=$db->all("SELECT c.tenant_id FROM agora_ghl_connections c JOIN agora_tenants t ON t.id=c.tenant_id AND t.status<>'inactiva' WHERE c.status='conectada'");}catch(\Throwable $e){error_log('Agora notificaciones: '.get_class($e));$subcuentas=[];}
   foreach($subcuentas as $c){
    $t=(int)$c['tenant_id'];
    if($config!==null){try{$leads+=self::leads($db,$config,$t);}catch(\Throwable $e){error_log('Agora notificaciones leads: '.get_class($e));}}

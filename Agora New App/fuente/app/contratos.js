@@ -843,6 +843,12 @@ function esSuperAdmin() { return !!ME && ['MASTER','SUPERADMIN'].includes(ME.rol
 function puedeAuditar() { return esAdmin(); }
 
 /* ---------- API de Ágora (su propia base; ver assets/config.js) ---------- */
+/* 2.50.7 · La sesión se cerró en el servidor (p. ej. suspendieron la subcuenta): se vuelve a la entrada sin esperar a que la persona recargue. */
+function sesionCerrada() {
+  if (!ME && !AGORA_ME) return;
+  try { salirLocal(); } catch { location.href = '/entrar'; return; }
+  toast('Tu sesión se cerró. Vuelve a entrar.');
+}
 async function agoraApi(path, {method = 'GET', body} = {}) {
   const epoch = NAV_EPOCH;
   if (SWITCHING && !['workspace/active', 'workspace/branding'].includes(path)) throw staleContext();
@@ -858,6 +864,8 @@ async function agoraApi(path, {method = 'GET', body} = {}) {
   }
   let d = {}; try { d = await r.json(); } catch { if (r.ok && r.status !== 204) throw new Error('El servidor no devolvió una respuesta válida. Revisa la conexión de la API.'); }
   checkContext(epoch);
+  if (r.status === 401 && /^Debes iniciar sesión/.test(d.error || '')) sesionCerrada();
+  if (r.status === 403 && AGORA_ME && !AGORA_ME.suspendida && /^Tu espacio (está suspendido|todavía no está activo)/.test(d.error || '')) location.reload();
   if (!r.ok) throw Object.assign(new Error(d.error || `No se pudo completar (código ${r.status}).`), {status: r.status, code: d.code, retryAfter: Number(d.retryAfter || r.headers.get('Retry-After')) || 0});
   return d;
 }

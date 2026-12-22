@@ -68,6 +68,8 @@ final class Errores {
   [null,'409','/^El registro ya existe o está relacionado/u','P','Dato repetido o en uso','Ya existe un registro igual, o el que se quiere borrar lo usan otros datos.','Revisa si ya estaba creado.'],
   ['SIS','500','/^La migración aplicada cambió/u','Q','Migración cambiada','Un archivo de la base de datos ya instalado fue modificado; el servidor no arranca para no dañar datos.','Vuelve a subir los archivos de la versión correcta.'],
   [null,'404','/^Ruta (no (disponible|encontrada)|o método no implementado)/u','R','Ruta desconocida','La pantalla pidió una dirección que el servidor no tiene (versiones mezcladas).','Recarga la página. Si sigue, sube otra vez la versión completa.'],
+  [null,'403','/^Tu espacio (está suspendido|todavía no está activo)/u','T','Subcuenta suspendida','La agencia suspendió la subcuenta de esta persona, o aún no la activa.','La agencia la reactiva en Agencia → Subcuentas.'],
+  [null,'403','/^Este documento está en pausa/u','U','Enlace en pausa','La subcuenta que envió el documento está suspendida.','Al reactivar la subcuenta el enlace vuelve a servir, si no venció.'],
   [null,'403','/^Tu rol/u','S','Rol sin permiso','Tu rol no tiene esta función.','Pide a la administración que revise tu rol.'],
  ];
 

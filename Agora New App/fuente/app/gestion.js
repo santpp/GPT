@@ -959,7 +959,7 @@ V.agencia = {
   render() {
     if (!esSuperAdmin()) return noAccess();
     const accounts = AGENCY_ACCOUNTS;
-    const estadoTx = {activa: 'Activa', inactiva: 'Inactiva', pendiente: 'Pendiente'};
+    const estadoTx = {activa: 'Activa', inactiva: 'Suspendida', pendiente: 'Pendiente'};
     const cards = !accounts ? '<p class="agency-empty" role="status">Cargando las empresas…</p>' : accounts.length ? accounts.map((a, i) => {
       const st = agenciaEstado(a), d = agenciaVence(a);
       const venceCls = d === null ? '' : d < 0 ? 'is-bad' : d <= 7 ? 'is-warn' : d <= AGENCIA_UMBRAL_VENCE ? 'is-soon' : '';
@@ -989,7 +989,7 @@ V.agencia = {
         <div class="agency-status-filters" role="group" aria-label="Filtro rápido por estado">
           <button type="button" class="agency-status-btn" data-agency-filter="all">Todas <span class="agency-filter-count">${accounts.length}</span></button>
           <button type="button" class="agency-status-btn" data-agency-filter="activa">Activas <span class="agency-filter-count">${n('activa')}</span></button>
-          <button type="button" class="agency-status-btn" data-agency-filter="inactiva">Inactivas <span class="agency-filter-count">${n('inactiva')}</span></button>
+          <button type="button" class="agency-status-btn" data-agency-filter="inactiva">Suspendidas <span class="agency-filter-count">${n('inactiva')}</span></button>
           <button type="button" class="agency-status-btn" data-agency-filter="pendiente">Pendientes <span class="agency-filter-count">${n('pendiente')}</span></button>
         </div>
         ${advButton(false)}
@@ -1081,7 +1081,7 @@ function agenciaIniciarTour(step = 1) {
       title: 'Cada empresa en su propio espacio',
       desc: 'Cada empresa tiene su espacio, su imagen y sus módulos. El servidor revisa en cada paso que solo entre quien tiene permiso.',
       bullets: [
-        'Búsqueda y filtros por estado (Activas, Inactivas, Pendientes).',
+        'Búsqueda y filtros por estado (Activas, Suspendidas, Pendientes).',
         'Filtros avanzados por fechas, vencimiento de licencia, rubro y número de usuarios.',
         'Alta y edición con validación instantánea de campos y código corporativo (ej: NOV-OPS).'
       ],
@@ -1217,7 +1217,7 @@ V.agencyAccount = {
     const a = AGENCY_ACCOUNTS.find(x => String(x.id) === String(R.id));
     if (!a) return launcherFrame('agencia', `<section class="panel"><p class="empty"><b>No encontramos esa subcuenta</b>Puede que ya no exista o que no tengas acceso.<br><a class="btn" href="${href('/agencia')}">Volver a subcuentas</a></p></section>`);
     const st = agenciaEstado(a), d = agenciaVence(a), activa = st === 'activa';
-    const estadoTx = {activa: 'Activa', inactiva: 'Inactiva', pendiente: 'Pendiente'}[st];
+    const estadoTx = {activa: 'Activa', inactiva: 'Suspendida', pendiente: 'Pendiente'}[st];
     const corteCls = d === null ? '' : d <= 7 ? 'is-bad' : d <= AGENCIA_UMBRAL_VENCE ? 'is-warn' : 'is-ok';
     const dato = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const logs = (AGENCY_AUDIT_LOGS || []).filter(l => [String(a.id), a.nombre, a.subcuenta, a.codigo].includes(String(l.objeto ?? l.entidad ?? ''))).slice(0, 4);
@@ -1257,8 +1257,8 @@ V.agencyAccount = {
           ${seccion('shield', 'Actividad reciente', 'Lo último que cambió en esta subcuenta.',
             logs.length ? `<ol class="security-list acc-log">${logs.map(l => `<li><button type="button" class="security-item" data-log="${esc(l.id)}"><span class="security-dot ${ACCIONES_CRITICAS.test(String(l.accion)) ? 'is-crit' : ''}" aria-hidden="true"></span><span class="security-tx"><b>${esc(accion(l))}</b><small>${esc(l.admin || l.actor || 'Sistema')}</small></span><time>${haceCuanto(l.at || l.fecha)}</time></button></li>`).join('')}</ol>` : '<p class="pf-text acc-vacio">Sin movimientos recientes en esta subcuenta.</p>',
             `<a class="btn btn-sm" href="${href('/agencia/actividad')}">Ver registro completo</a>`)}
-          ${seccion('pause', 'Estado de la subcuenta', activa ? 'Activa: su equipo puede entrar y operar.' : st === 'pendiente' ? 'Pendiente: espera tu aprobación para empezar a operar.' : 'Inactiva: nadie puede entrar ni operar en ella.',
-            `<div class="pf-row"><div class="pf-row-tx"><b>${activa ? 'Desactivar subcuenta' : 'Activar subcuenta'}</b><small>${activa ? 'Cierra el acceso de su equipo. Sus datos se conservan.' : 'Abre el acceso a su equipo con los datos que ya tiene.'}</small></div><button type="button" class="btn btn-sm ${activa ? 'btn-danger' : 'btn-cta'}" data-acc-estado>${activa ? 'Desactivar' : 'Activar'}</button></div>`)}
+          ${seccion('pause', 'Estado de la subcuenta', activa ? 'Activa: su equipo puede entrar y operar.' : st === 'pendiente' ? 'Pendiente: espera tu aprobación para empezar a operar.' : 'Suspendida: su equipo puede entrar, pero solo ve el aviso de suspensión.',
+            `<div class="pf-row"><div class="pf-row-tx"><b>${activa ? 'Suspender subcuenta' : 'Reactivar subcuenta'}</b><small>${activa ? 'Cierra las sesiones de su equipo y pausa sus contratos enviados. Sus datos se conservan.' : 'Abre el acceso a su equipo con los datos que ya tiene.'}</small></div><button type="button" class="btn btn-sm ${activa ? 'btn-danger' : 'btn-cta'}" data-acc-estado>${activa ? 'Suspender' : 'Reactivar'}</button></div>`)}
           ${esMaster() ? seccion('warn', 'Eliminar subcuenta', 'Borra la subcuenta y todos sus datos. No se puede deshacer.',
             `<div class="pf-row"><div class="pf-row-tx"><b>Eliminar subcuenta</b><small>Se borran sus usuarios, ventas, cobros, facturas, contratos, reportes, widgets y la conexión con la cuenta. Si solo quieres cerrar el acceso, usa «Desactivar».</small></div><button type="button" class="btn btn-sm btn-danger" data-acc-borrar>Eliminar subcuenta</button></div>`) : ''}
         </div>
@@ -1391,7 +1391,7 @@ async function agenciaFlujoFirma(a) {
 }
 function agenciaDetalleModal(a) {
   const modal = openModal(modalHead('Administrar ' + esc(a.nombre || a.name), esc(a.subcuenta || a.name)) +
-  `<div class="form"><p class="dialog-copy">Configura la identidad y los accesos de esta subcuenta.</p><p class="dialog-copy">Código: <strong style="font-family:monospace;letter-spacing:0.04em">${esc(a.codigo||'Sin asignar')}</strong> · Rubro: ${esc(a.rubro||'Otro')} · Moneda: ${esc(a.moneda||'USD')}${window.__DEMO__?' · Datos de demostración':''}</p>${agenciaCobrosResumenHtml(a)}<p class="dialog-copy">Plan: ${esc(a.plan || 'Sin configurar')} · ${esc(agenciaVenceTexto(a))} · ${Number(a.usuarios || 0)} usuarios · Último acceso: ${esc(a.ultimoAcceso || 'sin registros')}</p><div class="form-ft" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="btn" id="ag-editar">Editar empresa</button><button type="button" class="btn" id="ag-personas">Administrar usuarios</button>${esMaster() ? `<button type="button" class="btn" id="ag-cobros">${icon('coins')}Cobros y servicios</button>` : ''}${esMaster() || esSuperAdmin() ? `<button type="button" class="btn ${agenciaEstado(a) === 'activa' ? 'btn-danger' : ''}" id="ag-estado">${agenciaEstado(a) === 'activa' ? 'Desactivar' : 'Reactivar'}</button>` : ''}<button type="button" class="btn btn-cta" id="ag-abrir" ${agenciaEstado(a) === 'activa' ? '' : 'disabled'}>Entrar</button></div></div>`);
+  `<div class="form"><p class="dialog-copy">Configura la identidad y los accesos de esta subcuenta.</p><p class="dialog-copy">Código: <strong style="font-family:monospace;letter-spacing:0.04em">${esc(a.codigo||'Sin asignar')}</strong> · Rubro: ${esc(a.rubro||'Otro')} · Moneda: ${esc(a.moneda||'USD')}${window.__DEMO__?' · Datos de demostración':''}</p>${agenciaCobrosResumenHtml(a)}<p class="dialog-copy">Plan: ${esc(a.plan || 'Sin configurar')} · ${esc(agenciaVenceTexto(a))} · ${Number(a.usuarios || 0)} usuarios · Último acceso: ${esc(a.ultimoAcceso || 'sin registros')}</p><div class="form-ft" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="btn" id="ag-editar">Editar empresa</button><button type="button" class="btn" id="ag-personas">Administrar usuarios</button>${esMaster() ? `<button type="button" class="btn" id="ag-cobros">${icon('coins')}Cobros y servicios</button>` : ''}${esMaster() || esSuperAdmin() ? `<button type="button" class="btn ${agenciaEstado(a) === 'activa' ? 'btn-danger' : ''}" id="ag-estado">${agenciaEstado(a) === 'activa' ? 'Suspender' : 'Reactivar'}</button>` : ''}<button type="button" class="btn btn-cta" id="ag-abrir" ${agenciaEstado(a) === 'activa' ? '' : 'disabled'}>Entrar</button></div></div>`);
   modal.querySelector('#ag-estado')?.addEventListener('click', () => agenciaCambiarEstado(a, agenciaEstado(a) === 'activa' ? 'inactiva' : 'activa'));
   modal.querySelector('#ag-editar').onclick = () => agenciaCuentaEditar(a);
   modal.querySelector('#ag-cobros')?.addEventListener('click', () => agenciaCobrosEditar(a));

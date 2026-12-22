@@ -317,6 +317,8 @@ function render(focus) {
   if (SWITCHING) { topbar(); paint(loading()); return; }
   const root = document.documentElement;
   if (!ME || !AGORA_ME) { root.classList.add('is-auth'); return V.entrar.render(); }
+  root.classList.toggle('is-suspendida', !!AGORA_ME.suspendida);
+  if (AGORA_ME.suspendida) { pantallaSuspendida(); return; }
   if (R.view === 'entrar') { go(homePath(), {replace: true}); return; }
   const query = HASH ? location.hash.split('?')[1] : location.search;
   if (R.view === 'agencia' && esSuperAdmin() && new URLSearchParams(query || '').get('funciones') === '1') {
@@ -355,6 +357,22 @@ function render(focus) {
   document.title = `${R.view === 'nuevo' ? 'Nuevo convenio' : MODS[R.mod]?.name || ({perfil: 'Tú', agencyFunctions: 'Funciones de Agencia'}[R.view] || 'Inicio')} · Ágora Digital App`;
   if (focus) $('#app').focus({preventScroll: true});
   if (focus) scrollTo({top: 0});
+}
+/* 2.50.7 · Subcuenta suspendida: la única pantalla que ve su gente. Ni menú, ni avisos, ni búsqueda. */
+function pantallaSuspendida() {
+  const s = AGORA_ME.suspendida, pendiente = s.estado === 'pendiente', root = document.documentElement;
+  root.classList.remove('is-auth'); $('#lg')?.remove(); closeAll?.(); disposeAgora();
+  document.title = `${pendiente ? 'Espacio por activar' : 'Espacio suspendido'} · Ágora Digital App`;
+  const app = $('#app');
+  app.innerHTML = `<section class="susp" aria-labelledby="susp-t">
+    <span class="susp-ic" aria-hidden="true">${icon('lock')}</span>
+    <h1 id="susp-t">${pendiente ? 'Tu espacio todavía no está activo' : 'Tu espacio está suspendido'}</h1>
+    <p>${pendiente ? `<b>${esc(s.subcuenta)}</b> aún no se puede usar. Escribe a tu agencia para activarlo.` : `<b>${esc(s.subcuenta)}</b> no se puede usar por ahora. Tu información está guardada. Escribe a tu agencia para reactivarlo.`}</p>
+    <div class="susp-acc"><button type="button" class="btn btn-cta" data-susp-ver>${icon('sync')}Comprobar de nuevo</button>${AGORA_ME.viendoComo ? '' : '<button type="button" class="btn" data-susp-salir>Cerrar sesión</button>'}</div>
+  </section>`;
+  app.querySelector('[data-susp-ver]').onclick = () => location.reload();
+  app.querySelector('[data-susp-salir]')?.addEventListener('click', () => salir());
+  app.focus({preventScroll: true});
 }
 function paint(html, enter) {
   try { if (window.AgoraDiag) { window.AgoraDiag.puede = esSuperAdmin(); window.AgoraDiag.pintar(); } } catch {} // 2.19.0: el panel de ?debug=1 solo para dueños
@@ -1117,7 +1135,7 @@ function notifBadge() {
   b.setAttribute('aria-label', notifEtiqueta());
 }
 async function notifCargar() {
-  if (!ME || NOTIF.enCurso || document.visibilityState === 'hidden') return;
+  if (!ME || AGORA_ME?.suspendida || NOTIF.enCurso || document.visibilityState === 'hidden') return;
   NOTIF.enCurso = true;
   try {
     const d = await agoraApi('notificaciones' + (NOTIF.listo ? `?desde=${NOTIF.ultimo}` : ''));
@@ -1770,6 +1788,7 @@ async function bootAgora() {
   if (!AG_READY) return;
   try { AGORA_ME = await agoraApi('me'); } catch { AGORA_ME = null; }
   try { vcFranja(); } catch {}
+  if (AGORA_ME?.suspendida) { AGORA_CONN = []; ws?.reset(); return; } // 2.50.7 · solo ve la pantalla de suspensión
   if (AGORA_ME?.claveTemporal && !AGORA_ME.viendoComo) setTimeout(claveCrearModal, 600); // 2.39.0 · entró con una clave temporal
   setTimeout(() => { avisosTelefono().catch(() => {}); }, 4000); // 2.32.0
   setTimeout(() => { pushRenovar(true); }, 2500); // 2.46.62 · cada entrada vuelve a anotar este equipo (si ya dio permiso)
@@ -2907,6 +2926,7 @@ var UI_TEXTS = {global:{},tenant:{}};
 const originalUiText = new WeakMap();
 const originalUiAttributes = new WeakMap();
 async function loadUiTexts() {
+  if (AGORA_ME?.suspendida) return;
   try { const d=await agoraApi('ui/texts'); UI_TEXTS={global:d.global||{},tenant:d.tenant||{}}; }
   catch { UI_TEXTS={global:{},tenant:{}}; }
 }
@@ -3018,7 +3038,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.6').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.7').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -3505,17 +3525,17 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{if(e.targ
 function agenciaCambiarEstado(a, estado) {
   const reactivar = estado === 'activa';
   dialogoConfirmarAccionCritica({
-    titulo: reactivar ? 'Reactivar subcuenta' : 'Desactivar subcuenta',
+    titulo: reactivar ? 'Reactivar subcuenta' : 'Suspender subcuenta',
     subtitulo: 'Cambia el acceso de todo el equipo de esta empresa',
     itemTipo: 'Subcuenta', itemNombre: `${a.nombre || a.name} (${a.codigo || a.id})`,
     consecuencias: reactivar
-      ? ['El equipo de la subcuenta vuelve a entrar con normalidad.', 'El cambio queda en el registro de actividad de la agencia.']
-      : ['Nadie de la subcuenta puede abrir sus módulos mientras esté inactiva.', 'Los datos se conservan; puedes reactivarla cuando quieras.', 'El cambio queda en el registro de actividad de la agencia.'],
-    textoConfirmar: reactivar ? 'Reactivar' : 'Desactivar subcuenta', peligro: !reactivar,
+      ? ['El equipo de la subcuenta vuelve a entrar con normalidad.', 'Los contratos enviados que no hayan vencido se pueden abrir y firmar otra vez.', 'El cambio queda en el registro de actividad de la agencia.']
+      : ['Se cierra la sesión de todo su equipo en este momento.', 'Pueden volver a entrar, pero solo verán que el espacio está suspendido.', 'Los contratos enviados a sus clientes no se podrán abrir ni firmar hasta reactivarla.', 'Los datos se conservan; puedes reactivarla cuando quieras.', 'El cambio queda en el registro de actividad de la agencia.'],
+    textoConfirmar: reactivar ? 'Reactivar' : 'Suspender subcuenta', peligro: !reactivar,
     onConfirm: async () => {
       await agoraApi('agency/accounts', {method: 'PUT', body: {id: a.id, nombre: a.nombre, subcuenta: a.subcuenta || a.name, codigo: a.codigo, rubro: a.rubro || '', moneda: a.moneda || 'USD', notas: a.notas || '', estado}});
       await Promise.all([cargarAgencia(), cargarActividadAgencia()]);
-      repaint(); toast(reactivar ? 'Subcuenta reactivada.' : 'Subcuenta desactivada.');
+      repaint(); toast(reactivar ? 'Subcuenta reactivada.' : 'Subcuenta suspendida. Se cerraron las sesiones de su equipo.');
     },
   });
 }
@@ -4899,11 +4919,11 @@ function exportarInformeSubcuentas(accounts = AGENCY_ACCOUNTS || []) {
   const porVencer = lista.filter(a => { const d = agenciaVence(a); return d !== null && d <= 30; }).length;
   const ahora = new Date();
   const fecha = ahora.toLocaleDateString('es-VE', {year: 'numeric', month: 'long', day: 'numeric'}) + ' · ' + ahora.toLocaleTimeString('es-VE', {hour: '2-digit', minute: '2-digit'});
-  const estadoTx = {activa: 'Activa', inactiva: 'Inactiva', pendiente: 'Pendiente'};
+  const estadoTx = {activa: 'Activa', inactiva: 'Suspendida', pendiente: 'Pendiente'};
   const filas = lista.map(a => ({nombre: a.nombre || a.name || '', codigo: a.codigo || '', rubro: a.rubro || 'Otro', estado: estadoTx[agenciaEstado(a)], plan: a.plan || 'Sin plan', cobro: a.cobroMensual === null || a.cobroMensual === undefined ? '' : (Number(a.cobroMensual) || 0).toFixed(2), cobroTx: agenciaCobroTexto(a), vence: a.vence ? `${a.vence} (${agenciaVenceTexto(a)})` : 'Sin vencimiento', usuarios: Number(a.usuarios || 0), ultimo: a.ultimoAcceso || 'Sin accesos', moneda: a.moneda || 'USD', urg: (agenciaVence(a) ?? 99) <= 7}));
   const html = `<div class="report-sheet" id="report-sheet">
       <header class="report-h"><div><span class="report-eyebrow">Ágora Digital App · Agencia</span><h2>Informe de subcuentas</h2><p>${total === (accounts || []).length ? 'Todas las subcuentas' : `${total} de ${(accounts || []).length} subcuentas (filtros aplicados)`}</p></div><div class="report-meta"><div>${esc(fecha)}</div><div>Generado por ${esc(ME?.nombre || 'Agencia')}</div></div></header>
-      <div class="report-kpis"><div><small>Total</small><b>${total}</b></div><div class="ok"><small>Activas</small><b>${cuenta('activa')}</b></div><div class="warn"><small>Vencen en 30 días</small><b>${porVencer}</b></div><div><small>Inactivas o pendientes</small><b>${cuenta('inactiva') + cuenta('pendiente')}</b></div></div>
+      <div class="report-kpis"><div><small>Total</small><b>${total}</b></div><div class="ok"><small>Activas</small><b>${cuenta('activa')}</b></div><div class="warn"><small>Vencen en 30 días</small><b>${porVencer}</b></div><div><small>Suspendidas o pendientes</small><b>${cuenta('inactiva') + cuenta('pendiente')}</b></div></div>
       <div class="tw"><table><thead><tr><th>Empresa</th><th>Rubro</th><th>Estado</th><th>Plan</th><th class="num">Cobro mensual</th><th>Vencimiento</th><th class="num">Usuarios</th><th>Último acceso</th></tr></thead><tbody>${filas.map(r => `<tr><td><b>${esc(r.nombre)}</b><br><small><code>${esc(r.codigo)}</code></small></td><td>${esc(r.rubro)}</td><td>${esc(r.estado)}</td><td>${esc(r.plan)}</td><td class="num">${esc(r.cobroTx)}</td><td class="${r.urg ? 'is-urgent' : ''}">${esc(r.vence)}</td><td class="num">${r.usuarios}</td><td>${esc(r.ultimo)}</td></tr>`).join('') || '<tr><td colspan="7">No hay subcuentas con estos filtros.</td></tr>'}</tbody></table></div>
       <footer class="report-f">Datos registrados en el servidor de Ágora Digital App al momento de generar el informe. Documento interno.</footer>
     </div>`;
@@ -6598,6 +6618,12 @@ function esSuperAdmin() { return !!ME && ['MASTER','SUPERADMIN'].includes(ME.rol
 function puedeAuditar() { return esAdmin(); }
 
 /* ---------- API de Ágora (su propia base; ver assets/config.js) ---------- */
+/* 2.50.7 · La sesión se cerró en el servidor (p. ej. suspendieron la subcuenta): se vuelve a la entrada sin esperar a que la persona recargue. */
+function sesionCerrada() {
+  if (!ME && !AGORA_ME) return;
+  try { salirLocal(); } catch { location.href = '/entrar'; return; }
+  toast('Tu sesión se cerró. Vuelve a entrar.');
+}
 async function agoraApi(path, {method = 'GET', body} = {}) {
   const epoch = NAV_EPOCH;
   if (SWITCHING && !['workspace/active', 'workspace/branding'].includes(path)) throw staleContext();
@@ -6613,6 +6639,8 @@ async function agoraApi(path, {method = 'GET', body} = {}) {
   }
   let d = {}; try { d = await r.json(); } catch { if (r.ok && r.status !== 204) throw new Error('El servidor no devolvió una respuesta válida. Revisa la conexión de la API.'); }
   checkContext(epoch);
+  if (r.status === 401 && /^Debes iniciar sesión/.test(d.error || '')) sesionCerrada();
+  if (r.status === 403 && AGORA_ME && !AGORA_ME.suspendida && /^Tu espacio (está suspendido|todavía no está activo)/.test(d.error || '')) location.reload();
   if (!r.ok) throw Object.assign(new Error(d.error || `No se pudo completar (código ${r.status}).`), {status: r.status, code: d.code, retryAfter: Number(d.retryAfter || r.headers.get('Retry-After')) || 0});
   return d;
 }
@@ -6865,7 +6893,7 @@ V.entrar = {
         ${window.__DEMO__ ? '<p class="lg-help lg-demo"><b>Cuenta de prueba:</b> usuario <b>admin</b> · clave <b>123456789</b><br><small>Solo funciona en prueba.html; no es una cuenta real.</small></p>' : ''}
       </section>
     </div>${lgPie()}`;
-    const entrado = async () => { try { window.AgoraEntrada?.mostrar('login'); } catch {} /* 2.18.8: entrada al iniciar sesión (2.50.2: video y saludo del colega) */ await Promise.all([bootContratos(), bootAgora()]); if (!esSuperAdmin()) await bootEspacio(); await loadUiTexts(); const back = store.get('volver', ''); store.set('volver', ''); go(esSuperAdmin() ? '/agencia' : (back && back !== '/entrar' ? back : homePath()), {replace: true}); };
+    const entrado = async () => { try { if (!ME?.suspendida) window.AgoraEntrada?.mostrar('login'); } catch {} /* 2.18.8: entrada al iniciar sesión (2.50.2: video y saludo del colega) */ await Promise.all([bootContratos(), bootAgora()]); if (!esSuperAdmin() && !AGORA_ME?.suspendida) await bootEspacio(); await loadUiTexts(); const back = store.get('volver', ''); store.set('volver', ''); go(esSuperAdmin() ? '/agencia' : (back && back !== '/entrar' ? back : homePath()), {replace: true}); };
     const card = s.querySelector('.lg-card');
     athenaEscena(s.querySelector('.lg-stage'));
     const eye = s.querySelector('.lg-eye'), pw = s.querySelector('#lg-pw');
@@ -6985,9 +7013,14 @@ function modoPruebas() {
 modoPruebas();
 async function salir() {
   closeAll(); cerrarAthena();
-  if (ME) { try { await pushQuitarEste(); } catch {} } // 2.34.0 · este equipo deja de recibir avisos de esta persona
+  if (ME) { try { await Promise.race([pushQuitarEste(), new Promise(r => setTimeout(r, 2500))]); } catch {} } // 2.50.7: si el navegador no responde sobre los avisos, igual se sale
+  // 2.34.0 · este equipo deja de recibir avisos de esta persona
   if (ME) { try { await api('logout', {method: 'POST'}); } catch { /* igual se sale */ } }
   // Un solo cierre de sesión. El backend invalida todos los módulos en una operación.
+  salirLocal();
+}
+function salirLocal() {
+  closeAll(); cerrarAthena();
   window.dispatchEvent(new Event('agora:logout'));
   resetAccountData(); ME = null; AGORA_ME = null; AGORA_CONN = []; ws?.reset(); AGENCY_CONTEXT = true; AGENCY_ACCOUNTS = null;
   DATOS.resumen = DATOS.tareas = DATOS.auditoria = DATOS.usuarios = null;
@@ -7378,7 +7411,7 @@ function agenciaCuentaEditar(a) {
         <label class="fld">Rubro<select name="rubro">${rubros.map(x=>`<option value="${esc(x)}" ${x===(a?.rubro||'Otro')?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
         <div class="bx-row">
           <label class="fld">Moneda<select name="moneda">${['USD','VES','EUR'].map(x=>`<option ${x===(a?.moneda||'USD')?'selected':''}>${x}</option>`).join('')}</select></label>
-          <label class="fld">Estado<select name="estado"><option value="activa" ${est==='activa'?'selected':''}>Activa</option><option value="inactiva" ${est==='inactiva'?'selected':''}>Inactiva</option><option value="pendiente" ${est==='pendiente'?'selected':''}>Pendiente</option></select></label>
+          <label class="fld">Estado<select name="estado"><option value="activa" ${est==='activa'?'selected':''}>Activa</option><option value="inactiva" ${est==='inactiva'?'selected':''}>Suspendida</option><option value="pendiente" ${est==='pendiente'?'selected':''}>Pendiente</option></select></label>
         </div>
       </fieldset>
       <fieldset class="bx bx-wide" id="bx-conexion">
@@ -11952,7 +11985,7 @@ V.agencia = {
   render() {
     if (!esSuperAdmin()) return noAccess();
     const accounts = AGENCY_ACCOUNTS;
-    const estadoTx = {activa: 'Activa', inactiva: 'Inactiva', pendiente: 'Pendiente'};
+    const estadoTx = {activa: 'Activa', inactiva: 'Suspendida', pendiente: 'Pendiente'};
     const cards = !accounts ? '<p class="agency-empty" role="status">Cargando las empresas…</p>' : accounts.length ? accounts.map((a, i) => {
       const st = agenciaEstado(a), d = agenciaVence(a);
       const venceCls = d === null ? '' : d < 0 ? 'is-bad' : d <= 7 ? 'is-warn' : d <= AGENCIA_UMBRAL_VENCE ? 'is-soon' : '';
@@ -11982,7 +12015,7 @@ V.agencia = {
         <div class="agency-status-filters" role="group" aria-label="Filtro rápido por estado">
           <button type="button" class="agency-status-btn" data-agency-filter="all">Todas <span class="agency-filter-count">${accounts.length}</span></button>
           <button type="button" class="agency-status-btn" data-agency-filter="activa">Activas <span class="agency-filter-count">${n('activa')}</span></button>
-          <button type="button" class="agency-status-btn" data-agency-filter="inactiva">Inactivas <span class="agency-filter-count">${n('inactiva')}</span></button>
+          <button type="button" class="agency-status-btn" data-agency-filter="inactiva">Suspendidas <span class="agency-filter-count">${n('inactiva')}</span></button>
           <button type="button" class="agency-status-btn" data-agency-filter="pendiente">Pendientes <span class="agency-filter-count">${n('pendiente')}</span></button>
         </div>
         ${advButton(false)}
@@ -12074,7 +12107,7 @@ function agenciaIniciarTour(step = 1) {
       title: 'Cada empresa en su propio espacio',
       desc: 'Cada empresa tiene su espacio, su imagen y sus módulos. El servidor revisa en cada paso que solo entre quien tiene permiso.',
       bullets: [
-        'Búsqueda y filtros por estado (Activas, Inactivas, Pendientes).',
+        'Búsqueda y filtros por estado (Activas, Suspendidas, Pendientes).',
         'Filtros avanzados por fechas, vencimiento de licencia, rubro y número de usuarios.',
         'Alta y edición con validación instantánea de campos y código corporativo (ej: NOV-OPS).'
       ],
@@ -12210,7 +12243,7 @@ V.agencyAccount = {
     const a = AGENCY_ACCOUNTS.find(x => String(x.id) === String(R.id));
     if (!a) return launcherFrame('agencia', `<section class="panel"><p class="empty"><b>No encontramos esa subcuenta</b>Puede que ya no exista o que no tengas acceso.<br><a class="btn" href="${href('/agencia')}">Volver a subcuentas</a></p></section>`);
     const st = agenciaEstado(a), d = agenciaVence(a), activa = st === 'activa';
-    const estadoTx = {activa: 'Activa', inactiva: 'Inactiva', pendiente: 'Pendiente'}[st];
+    const estadoTx = {activa: 'Activa', inactiva: 'Suspendida', pendiente: 'Pendiente'}[st];
     const corteCls = d === null ? '' : d <= 7 ? 'is-bad' : d <= AGENCIA_UMBRAL_VENCE ? 'is-warn' : 'is-ok';
     const dato = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const logs = (AGENCY_AUDIT_LOGS || []).filter(l => [String(a.id), a.nombre, a.subcuenta, a.codigo].includes(String(l.objeto ?? l.entidad ?? ''))).slice(0, 4);
@@ -12250,8 +12283,8 @@ V.agencyAccount = {
           ${seccion('shield', 'Actividad reciente', 'Lo último que cambió en esta subcuenta.',
             logs.length ? `<ol class="security-list acc-log">${logs.map(l => `<li><button type="button" class="security-item" data-log="${esc(l.id)}"><span class="security-dot ${ACCIONES_CRITICAS.test(String(l.accion)) ? 'is-crit' : ''}" aria-hidden="true"></span><span class="security-tx"><b>${esc(accion(l))}</b><small>${esc(l.admin || l.actor || 'Sistema')}</small></span><time>${haceCuanto(l.at || l.fecha)}</time></button></li>`).join('')}</ol>` : '<p class="pf-text acc-vacio">Sin movimientos recientes en esta subcuenta.</p>',
             `<a class="btn btn-sm" href="${href('/agencia/actividad')}">Ver registro completo</a>`)}
-          ${seccion('pause', 'Estado de la subcuenta', activa ? 'Activa: su equipo puede entrar y operar.' : st === 'pendiente' ? 'Pendiente: espera tu aprobación para empezar a operar.' : 'Inactiva: nadie puede entrar ni operar en ella.',
-            `<div class="pf-row"><div class="pf-row-tx"><b>${activa ? 'Desactivar subcuenta' : 'Activar subcuenta'}</b><small>${activa ? 'Cierra el acceso de su equipo. Sus datos se conservan.' : 'Abre el acceso a su equipo con los datos que ya tiene.'}</small></div><button type="button" class="btn btn-sm ${activa ? 'btn-danger' : 'btn-cta'}" data-acc-estado>${activa ? 'Desactivar' : 'Activar'}</button></div>`)}
+          ${seccion('pause', 'Estado de la subcuenta', activa ? 'Activa: su equipo puede entrar y operar.' : st === 'pendiente' ? 'Pendiente: espera tu aprobación para empezar a operar.' : 'Suspendida: su equipo puede entrar, pero solo ve el aviso de suspensión.',
+            `<div class="pf-row"><div class="pf-row-tx"><b>${activa ? 'Suspender subcuenta' : 'Reactivar subcuenta'}</b><small>${activa ? 'Cierra las sesiones de su equipo y pausa sus contratos enviados. Sus datos se conservan.' : 'Abre el acceso a su equipo con los datos que ya tiene.'}</small></div><button type="button" class="btn btn-sm ${activa ? 'btn-danger' : 'btn-cta'}" data-acc-estado>${activa ? 'Suspender' : 'Reactivar'}</button></div>`)}
           ${esMaster() ? seccion('warn', 'Eliminar subcuenta', 'Borra la subcuenta y todos sus datos. No se puede deshacer.',
             `<div class="pf-row"><div class="pf-row-tx"><b>Eliminar subcuenta</b><small>Se borran sus usuarios, ventas, cobros, facturas, contratos, reportes, widgets y la conexión con la cuenta. Si solo quieres cerrar el acceso, usa «Desactivar».</small></div><button type="button" class="btn btn-sm btn-danger" data-acc-borrar>Eliminar subcuenta</button></div>`) : ''}
         </div>
@@ -12384,7 +12417,7 @@ async function agenciaFlujoFirma(a) {
 }
 function agenciaDetalleModal(a) {
   const modal = openModal(modalHead('Administrar ' + esc(a.nombre || a.name), esc(a.subcuenta || a.name)) +
-  `<div class="form"><p class="dialog-copy">Configura la identidad y los accesos de esta subcuenta.</p><p class="dialog-copy">Código: <strong style="font-family:monospace;letter-spacing:0.04em">${esc(a.codigo||'Sin asignar')}</strong> · Rubro: ${esc(a.rubro||'Otro')} · Moneda: ${esc(a.moneda||'USD')}${window.__DEMO__?' · Datos de demostración':''}</p>${agenciaCobrosResumenHtml(a)}<p class="dialog-copy">Plan: ${esc(a.plan || 'Sin configurar')} · ${esc(agenciaVenceTexto(a))} · ${Number(a.usuarios || 0)} usuarios · Último acceso: ${esc(a.ultimoAcceso || 'sin registros')}</p><div class="form-ft" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="btn" id="ag-editar">Editar empresa</button><button type="button" class="btn" id="ag-personas">Administrar usuarios</button>${esMaster() ? `<button type="button" class="btn" id="ag-cobros">${icon('coins')}Cobros y servicios</button>` : ''}${esMaster() || esSuperAdmin() ? `<button type="button" class="btn ${agenciaEstado(a) === 'activa' ? 'btn-danger' : ''}" id="ag-estado">${agenciaEstado(a) === 'activa' ? 'Desactivar' : 'Reactivar'}</button>` : ''}<button type="button" class="btn btn-cta" id="ag-abrir" ${agenciaEstado(a) === 'activa' ? '' : 'disabled'}>Entrar</button></div></div>`);
+  `<div class="form"><p class="dialog-copy">Configura la identidad y los accesos de esta subcuenta.</p><p class="dialog-copy">Código: <strong style="font-family:monospace;letter-spacing:0.04em">${esc(a.codigo||'Sin asignar')}</strong> · Rubro: ${esc(a.rubro||'Otro')} · Moneda: ${esc(a.moneda||'USD')}${window.__DEMO__?' · Datos de demostración':''}</p>${agenciaCobrosResumenHtml(a)}<p class="dialog-copy">Plan: ${esc(a.plan || 'Sin configurar')} · ${esc(agenciaVenceTexto(a))} · ${Number(a.usuarios || 0)} usuarios · Último acceso: ${esc(a.ultimoAcceso || 'sin registros')}</p><div class="form-ft" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="btn" id="ag-editar">Editar empresa</button><button type="button" class="btn" id="ag-personas">Administrar usuarios</button>${esMaster() ? `<button type="button" class="btn" id="ag-cobros">${icon('coins')}Cobros y servicios</button>` : ''}${esMaster() || esSuperAdmin() ? `<button type="button" class="btn ${agenciaEstado(a) === 'activa' ? 'btn-danger' : ''}" id="ag-estado">${agenciaEstado(a) === 'activa' ? 'Suspender' : 'Reactivar'}</button>` : ''}<button type="button" class="btn btn-cta" id="ag-abrir" ${agenciaEstado(a) === 'activa' ? '' : 'disabled'}>Entrar</button></div></div>`);
   modal.querySelector('#ag-estado')?.addEventListener('click', () => agenciaCambiarEstado(a, agenciaEstado(a) === 'activa' ? 'inactiva' : 'activa'));
   modal.querySelector('#ag-editar').onclick = () => agenciaCuentaEditar(a);
   modal.querySelector('#ag-cobros')?.addEventListener('click', () => agenciaCobrosEditar(a));
@@ -14631,7 +14664,7 @@ applyTheme();
 if (AG_READY && window.AGORA_MAINTENANCE !== false) { try { AG.installMaintenance(); } catch { /* sin vigilancia */ } }
 (async () => {
   await Promise.all([bootContratos(), bootAgora()]);
-  if (ME && AGORA_ME && !esSuperAdmin()) await bootEspacio();
+  if (ME && AGORA_ME && !esSuperAdmin() && !AGORA_ME.suspendida) await bootEspacio();
   await loadUiTexts();
   const p = path();
   if (ME && AGORA_ME && esSuperAdmin() && !['/', '/entrar', '/agencia', '/perfil','/agencia/control','/agencia/usuarios','/agencia/actividad','/agencia/consumos','/agencia/consolidado','/agencia/accesos','/agencia/errores','/agencia/textos','/agencia/estudio-ia'].includes(p) && !/^\/agencia\/subcuenta\//.test(p) && !route().unknown && ws?.current()) {

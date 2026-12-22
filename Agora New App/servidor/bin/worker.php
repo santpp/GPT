@@ -24,7 +24,7 @@ try{
  // Keep Atenea's emails pending while the agency email channel is unconfigured.
  $correoListo=Agora\Core\MotorMobile::canalCorreo($db)!==null;
  for($n=0;$n<$max;$n++){
-  $job=$db->transaction(function()use($db,$correoListo){$r=$db->one("SELECT * FROM agora_jobs WHERE status='queued' AND available_at<=UTC_TIMESTAMP() AND (?=1 OR kind<>'atenea.chat_externo') ORDER BY id LIMIT 1 FOR UPDATE",[(int)$correoListo]);if($r)$db->run("UPDATE agora_jobs SET status='running',attempts=attempts+1,locked_at=UTC_TIMESTAMP() WHERE id=?",[$r['id']]);return $r;});if(!$job)break;
+  $job=$db->transaction(function()use($db,$correoListo){$r=$db->one("SELECT * FROM agora_jobs WHERE status='queued' AND tenant_id NOT IN (SELECT id FROM agora_tenants WHERE status='inactiva') AND available_at<=UTC_TIMESTAMP() AND (?=1 OR kind<>'atenea.chat_externo') ORDER BY id LIMIT 1 FOR UPDATE",[(int)$correoListo]);if($r)$db->run("UPDATE agora_jobs SET status='running',attempts=attempts+1,locked_at=UTC_TIMESTAMP() WHERE id=?",[$r['id']]);return $r;});if(!$job)break;
   $sent=false;$status='failed';$error=null;$payload=json_decode($job['payload'],true);
   try{
    if($job['kind']==='atenea.chat_externo'){
@@ -53,7 +53,7 @@ try{
   // 2.6.2 · el equipo de cada cuenta conectada se vuelve a leer una vez al día (personas nuevas, bajas, cambios de correo).
   // Tres subcuentas por vuelta como máximo, para no gastar la cuota de golpe; las demás siguen en la próxima vuelta.
   $hoy=gmdate('Y-m-d');$hechas=0;
-  try{$conectadas=$db->all('SELECT tenant_id FROM agora_ghl_connections ORDER BY tenant_id');}catch(Throwable $e){$conectadas=[];}
+  try{$conectadas=$db->all('SELECT c.tenant_id FROM agora_ghl_connections c JOIN agora_tenants t ON t.id=c.tenant_id AND t.status<>\'inactiva\' ORDER BY c.tenant_id');}catch(Throwable $e){$conectadas=[];}
   foreach($conectadas as $c){
    if($hechas>=3)break;$t=(int)$c['tenant_id'];
    if(($db->setting($t,'equipo.diario',null)['dia']??'')===$hoy)continue;

@@ -2,10 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.6 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.7 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
 
+- **2.50.7 · Suspensión.** Toda la regla está en `Services/Suspension.php` y depende solo de `agora_tenants.status`. Una ruta que deba funcionar suspendida se agrega a `PERMITIDO`. Un proceso nuevo del cron por subcuenta debe omitir las `inactiva`. Cambiar el estado siempre pasa por `alCambiar()`. En pantalla se dice «Suspendida»; en la base sigue `inactiva`.
 - **2.50.6 · Conversaciones del colega, completa.** `assets/pulido.js` da el alto exacto (`.pf-fijo`) solo a `.live-inbox-layout`. Burbuja con `.msg-who` dentro y `.msg-por` en la línea de la hora; `[data-chat-sender]` es `.live-chat-identity` de la cabecera. Teléfono: cabecera de una línea, botones de 34 px con `::after` para una zona de toque de 44 px. Bloque 2.50.6 al final de `agora-new.css`. `bienvenida.js`: el video se prepara en `click` (un `pointerdown` táctil no autoriza el sonido) y se repite en cada entrada. Prueba `tests/fixes-2506.py`.
 
 - **2.50.5 · Leads y espera silenciosa.** `Notificaciones::leads` en cada pasada (`LEADS_CADA`), sin responsable espera `ESPERA_SIN` (20 s), resumen con más de `RESUMEN` (3) por persona (`vistos` en `notif.leads`), total a administración con página llena. Todo 429 que no sea freno propio lleva `X-Agora-Espera: 1` (`agoraError` en `api/index.php`) y `diagnostico.js` (`conEspera`) lo repite en silencio (≤ 45 s cada vez, 120 s en total). **Ningún texto en pantalla menciona cuota, turno ni espera de la cuenta.** Prueba `tests/fixes-2505.py`.

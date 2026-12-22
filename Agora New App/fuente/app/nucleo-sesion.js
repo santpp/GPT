@@ -516,6 +516,7 @@ async function bootAgora() {
   if (!AG_READY) return;
   try { AGORA_ME = await agoraApi('me'); } catch { AGORA_ME = null; }
   try { vcFranja(); } catch {}
+  if (AGORA_ME?.suspendida) { AGORA_CONN = []; ws?.reset(); return; } // 2.50.7 · solo ve la pantalla de suspensión
   if (AGORA_ME?.claveTemporal && !AGORA_ME.viendoComo) setTimeout(claveCrearModal, 600); // 2.39.0 · entró con una clave temporal
   setTimeout(() => { avisosTelefono().catch(() => {}); }, 4000); // 2.32.0
   setTimeout(() => { pushRenovar(true); }, 2500); // 2.46.62 · cada entrada vuelve a anotar este equipo (si ya dio permiso)

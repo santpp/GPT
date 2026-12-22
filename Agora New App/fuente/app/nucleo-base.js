@@ -317,6 +317,8 @@ function render(focus) {
   if (SWITCHING) { topbar(); paint(loading()); return; }
   const root = document.documentElement;
   if (!ME || !AGORA_ME) { root.classList.add('is-auth'); return V.entrar.render(); }
+  root.classList.toggle('is-suspendida', !!AGORA_ME.suspendida);
+  if (AGORA_ME.suspendida) { pantallaSuspendida(); return; }
   if (R.view === 'entrar') { go(homePath(), {replace: true}); return; }
   const query = HASH ? location.hash.split('?')[1] : location.search;
   if (R.view === 'agencia' && esSuperAdmin() && new URLSearchParams(query || '').get('funciones') === '1') {
@@ -355,6 +357,22 @@ function render(focus) {
   document.title = `${R.view === 'nuevo' ? 'Nuevo convenio' : MODS[R.mod]?.name || ({perfil: 'Tú', agencyFunctions: 'Funciones de Agencia'}[R.view] || 'Inicio')} · Ágora Digital App`;
   if (focus) $('#app').focus({preventScroll: true});
   if (focus) scrollTo({top: 0});
+}
+/* 2.50.7 · Subcuenta suspendida: la única pantalla que ve su gente. Ni menú, ni avisos, ni búsqueda. */
+function pantallaSuspendida() {
+  const s = AGORA_ME.suspendida, pendiente = s.estado === 'pendiente', root = document.documentElement;
+  root.classList.remove('is-auth'); $('#lg')?.remove(); closeAll?.(); disposeAgora();
+  document.title = `${pendiente ? 'Espacio por activar' : 'Espacio suspendido'} · Ágora Digital App`;
+  const app = $('#app');
+  app.innerHTML = `<section class="susp" aria-labelledby="susp-t">
+    <span class="susp-ic" aria-hidden="true">${icon('lock')}</span>
+    <h1 id="susp-t">${pendiente ? 'Tu espacio todavía no está activo' : 'Tu espacio está suspendido'}</h1>
+    <p>${pendiente ? `<b>${esc(s.subcuenta)}</b> aún no se puede usar. Escribe a tu agencia para activarlo.` : `<b>${esc(s.subcuenta)}</b> no se puede usar por ahora. Tu información está guardada. Escribe a tu agencia para reactivarlo.`}</p>
+    <div class="susp-acc"><button type="button" class="btn btn-cta" data-susp-ver>${icon('sync')}Comprobar de nuevo</button>${AGORA_ME.viendoComo ? '' : '<button type="button" class="btn" data-susp-salir>Cerrar sesión</button>'}</div>
+  </section>`;
+  app.querySelector('[data-susp-ver]').onclick = () => location.reload();
+  app.querySelector('[data-susp-salir]')?.addEventListener('click', () => salir());
+  app.focus({preventScroll: true});
 }
 function paint(html, enter) {
   try { if (window.AgoraDiag) { window.AgoraDiag.puede = esSuperAdmin(); window.AgoraDiag.pintar(); } } catch {} // 2.19.0: el panel de ?debug=1 solo para dueños
