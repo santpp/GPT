@@ -376,12 +376,14 @@ final class MotorMobile {
    return is_string($p['assignedTo']??null)?$p['assignedTo']:'';
   }catch(\Throwable){return null;}
  }
- public static function contactosNuevos(DB $erp,array $config,int $tenant,string $desde):?array{
+ public static function contactosNuevos(DB $erp,array $config,int $tenant,string $desde,bool $conTotal=false):?array{
   try{
    $c=self::conexion($erp,$config,$tenant);
    $f=[['field'=>'dateAdded','operator'=>'range','value'=>['gt'=>$desde,'lt'=>gmdate('Y-m-d\TH:i:s\Z',time()+86400)]]];
    $r=(new \GhlGateway())->execute($c,fn(\GhlClient $cl):array=>$cl->searchContacts($c['location_id'],$f,1,50,null,[['field'=>'dateAdded','direction'=>'desc']]),false,true);
-   return array_values(array_filter((array)($r['contacts']??[]),'is_array'));
+   $l=array_values(array_filter((array)($r['contacts']??[]),'is_array'));
+   if($conTotal)return ['contactos'=>$l,'total'=>(int)($r['total']??($r['meta']['total']??count($l)))]; // 2.50.5 · para saber si la página se llenó
+   return $l;
   }catch(\Throwable){return null;}
  }
  /** La oportunidad y su contacto, leídos de la cuenta (y guardados en el espejo). */

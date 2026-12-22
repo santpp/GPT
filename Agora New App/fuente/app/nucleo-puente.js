@@ -217,7 +217,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.4').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.5').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -763,7 +763,7 @@ function usuarioBorrar(u, {cuentaId, alTerminar} = {}) {
           avance.textContent = `Leads reasignados: ${total}. El reparto sigue en curso…`;
         } catch (x) {
           if (x.status !== 429 || !x.retryAfter || x.retryAfter > 30) throw x;
-          avance.textContent = `Leads reasignados: ${total}. La cuenta pidió esperar ${x.retryAfter} s…`;
+          avance.textContent = `Leads reasignados: ${total}. El reparto sigue en curso…`;
           await new Promise(resolve => setTimeout(resolve, x.retryAfter * 1000));
         }
       }

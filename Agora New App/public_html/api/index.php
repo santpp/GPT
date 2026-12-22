@@ -10,6 +10,8 @@ $requestId=bin2hex(random_bytes(8));header('X-Request-ID: '.$requestId);
    La usan el manejo de errores de abajo y el motor de la cuenta (su respond()), así ningún error sale sin código. Nunca rompe la respuesta. */
 $GLOBALS['agoraError']=static function(int $status,string $message,?\Throwable $e=null)use(&$requestId):string{
  $codigo='AG-SIS-500';
+ // 2.50.5 · Espera de la cuenta (no un freno nuestro por intentos): el navegador la reintenta solo y en silencio (diagnostico.js).
+ if($status===429&&!headers_sent()&&!preg_match('/^(Demasiados intentos|Espera |Comprobación en curso)/u',$message))header('X-Agora-Espera: 1');
  try{
   $ruta=(string)($GLOBALS['path']??'');$codigo=\Agora\Core\Errores::codigo($ruta,$status,$message)['codigo'];
   $api=$GLOBALS['api']??null;$db=$GLOBALS['db']??null;$quien=$api?($api->a->user??null):null;

@@ -2,9 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.4 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.5 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
+
+- **2.50.5 · Leads y espera silenciosa.** `Notificaciones::leads` en cada pasada (`LEADS_CADA`), sin responsable espera `ESPERA_SIN` (20 s), resumen con más de `RESUMEN` (3) por persona (`vistos` en `notif.leads`), total a administración con página llena. Todo 429 que no sea freno propio lleva `X-Agora-Espera: 1` (`agoraError` en `api/index.php`) y `diagnostico.js` (`conEspera`) lo repite en silencio (≤ 45 s cada vez, 120 s en total). **Ningún texto en pantalla menciona cuota, turno ni espera de la cuenta.** Prueba `tests/fixes-2505.py`.
 
 - **2.50.4 · Avisos y pruebas.** `Notificaciones::mensajes` guarda la marca `revisado` al terminar (no al empezar); `aRoles` registra el error. Barra: bloque 2.50.4 de `agora-new.css` (la tasa sin nombre ≤ 1360 px y oculta ≤ 1200 px cuando `.tb-mid` tiene `.per`). Las ventanas de acceso biométrico, avisos e instalar comparten `.bio-prompt`: una prueba de una de ellas usa `.bio-prompt:not(.push-prompt):not(.inst-prompt)` (o la clase propia). Prueba `tests/fixes-2504.py`.
 

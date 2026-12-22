@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
 """Cada consulta pasa por la cuenta ficticia. La interfaz mantiene la carga ante un 429."""
+import re
 import os
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -69,16 +70,17 @@ with sync_playwright() as pw:
                     return route.continue_()
                 intentos.append(termino)
                 if len(intentos) <= 2:
-                    return route.fulfill(status=429, headers={'Retry-After': '2'},
+                    return route.fulfill(status=429, headers={'Retry-After': '2', 'X-Agora-Espera': '1'},
                                          json={'error': 'Esperando turno para buscar en la cuenta.', 'retryAfter': 2})
                 route.continue_()
             page.route(pattern, pausa)
             campo.fill('Lucía')
             if ruta == '/contratos/nuevo':
                 page.get_by_role('button', name='Buscar', exact=True).click()
-            expect(page.get_by_text('Esperando turno de la cuenta', exact=False).first).to_be_visible()
+            # 2.50.5 · La espera no se anuncia: la pantalla solo sigue cargando.
             expect(page.locator(loading)).to_be_visible()
             assert page.locator(results).count() == 0
+            assert page.get_by_text(re.compile('Esperando turno|respetar la cuota|pidió esperar|en espera', re.I)).count() == 0
             if OUT:
                 page.screenshot(path=Path(OUT) / (ruta.strip('/').replace('/', '-') + '-en-espera.png'), animations='disabled')
             expect(page.locator(loading)).to_have_count(0, timeout=10000)

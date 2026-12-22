@@ -3018,7 +3018,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.4').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.5').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -3564,7 +3564,7 @@ function usuarioBorrar(u, {cuentaId, alTerminar} = {}) {
           avance.textContent = `Leads reasignados: ${total}. El reparto sigue en curso…`;
         } catch (x) {
           if (x.status !== 429 || !x.retryAfter || x.retryAfter > 30) throw x;
-          avance.textContent = `Leads reasignados: ${total}. La cuenta pidió esperar ${x.retryAfter} s…`;
+          avance.textContent = `Leads reasignados: ${total}. El reparto sigue en curso…`;
           await new Promise(resolve => setTimeout(resolve, x.retryAfter * 1000));
         }
       }
@@ -5650,7 +5650,7 @@ function xpTareaModal(previa) {
         const path = `workspace/contacts?connectionId=${encodeURIComponent(ws.current())}${q ? '&query=' + encodeURIComponent(q) : ''}`;
         const vigente = () => mio === turno && f.isConnected && q === f.contactoBuscar.value.trim();
         const d = q ? await AG.buscarEnVivo(() => agoraApi(path), vigente, segundos => {
-          caja.innerHTML = `<p class="bx-help" role="status">Esperando turno de la cuenta (${segundos} s)…</p>`;
+          caja.innerHTML = `<p class="bx-help" role="status">Buscando…</p>`;
         }) : await agoraApi(path);
         if (!vigente()) return;
         const items = (d.items || []).slice(0, 8);
@@ -5874,8 +5874,8 @@ async function buscarAgora(consulta) {
   st.consulta = consulta.trim();
   if (st.consulta.length < 2) { st.error = 'Escribe al menos dos letras.'; repaint(); return; }
   st.buscando = true; st.error = ''; st.aviso = ''; repaint();
-  try { const d = await consultarContactosConvenio(st.consulta, () => R.view === 'contactos' && state.contactos === st, segundos => {
-    st.aviso = `Esperando turno de la cuenta (${segundos} s)…`; repaint();
+  try { const d = await consultarContactosConvenio(st.consulta, () => R.view === 'contactos' && state.contactos === st, () => {
+    st.aviso = 'Buscando…'; repaint(); // 2.50.5 · sin mencionar la cuota
   }); st.resultados = d.contactos || []; st.aviso = d.aviso || ''; }
   catch (x) { st.aviso = ""; st.error = falloTemporalContactos(x) ? 'La búsqueda no respondió. Pulsa «Buscar» para reintentar.' : x.message; st.resultados = null; }
   st.buscando = false;
@@ -6171,7 +6171,7 @@ async function buscarNuevo(consulta) {
   s.buscando = true; s.error = ''; s.aviso = ''; repaint();
   const minimo = new Promise(r => setTimeout(r, NV_BUSCA_MIN)); // la animación dura al menos 3 s…
   try { const d = await consultarContactosConvenio(s.consulta, () => R.view === 'nuevo' && state.nuevo === s && !s.elegido, segundos => {
-    s.aviso = `Esperando turno de la cuenta (${segundos} s)…`; repaint();
+    s.aviso = 'Buscando…'; repaint();
   }); await minimo; s.resultados = d.contactos || []; s.aviso = d.aviso || ''; } // …y termina cuando llegó la respuesta
   catch (x) { await minimo; s.aviso = ""; s.error = falloTemporalContactos(x) ? 'La búsqueda no respondió. Vuelve a buscar o elige «Escribir los datos a mano».' : x.message; s.resultados = null; }
   s.buscando = false;

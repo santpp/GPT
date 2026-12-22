@@ -109,27 +109,64 @@ final class Notificaciones {
   * 2.33.0 · Leads nuevos: contactos que entraron a la cuenta desde la última revisión (una consulta por subcuenta y minuto).
   * La primera vez solo marca desde cuándo. Si la cuenta falla, se reintenta en el minuto siguiente sin perder lo que entró.
   */
+ /**
+  * 2.50.5 · Leads nuevos (pedido del usuario, 22 dic): el aviso le llega apenas entra a QUIEN SE LE ASIGNÓ, y si entran muchos a la vez,
+  * un solo aviso resumen.
+  *  - Una búsqueda por subcuenta en cada pasada del cron (cada ~10 s; antes cada 55 s). Son ~8.600 consultas al día por subcuenta, muy por
+  *    debajo del límite diario de la cuenta, y GhlGateway respeta el de ráfaga.
+  *  - La búsqueda trae los contactos de los últimos 10 min con su responsable ACTUAL: un lead que una automatización asigna segundos
+  *    después de entrar se ve en la pasada siguiente sin gastar otra consulta.
+  *  - Sin responsable: se esperan ESPERA_SIN segundos (dos pasadas; el usuario pidió avisar cuanto antes) por si una automatización lo asigna; si sigue sin nadie, va a administración «Sin responsable». Si lo
+  *    asignan después (dentro de la ventana), también le llega a quien lo recibió.
+  *  - Más de RESUMEN leads para una misma persona en una pasada → un aviso «Entraron N leads nuevos». Página llena (hay más de los que
+  *    trae una consulta) → administración recibe además el total («Entraron N leads nuevos en pocos minutos»; antes P-2504).
+  *  - vistos (contacto|persona → hora) evita repetir lo ya avisado en un resumen; la clave lead:<id> evita repetir el aviso suelto.
+  */
+ public const LEADS_CADA=10,ESPERA_SIN=20,RESUMEN=3;
  public static function leads(DB $db,array $config,int $t):int{
   $clave='notif.leads';$st=$db->setting($t,$clave,['desde'=>'','prox'=>0]);
   if(time()<(int)($st['prox']??0))return 0;
-  if(($st['desde']??'')===''){$g=gmdate('Y-m-d\TH:i:s\Z');$db->saveSetting($t,$clave,['desde'=>$g,'inicio'=>$g,'prox'=>time()+55]);return 0;}
-  $desde=(string)$st['desde'];$inicio=(string)($st['inicio']??$desde);
-  // 2.46.62 · La búsqueda de la cuenta muestra un contacto nuevo con retraso: si entretanto se avisó de otro más nuevo, el primero
-  // quedaba antes de la marca y no avisaba nunca. Se pide con 10 min de margen; la clave del aviso evita repetirlo.
-  $lista=\Agora\Core\MotorMobile::contactosNuevos($db,$config,$t,gmdate('Y-m-d\\TH:i:s\\Z',max(strtotime($inicio),strtotime($desde)-600)));
-  if($lista===null){$db->saveSetting($t,$clave,['desde'=>$desde,'inicio'=>$inicio,'prox'=>time()+55]);return 0;}
-  $n=0;$max=strtotime($desde);$cache=null;
+  if(($st['desde']??'')===''){$g=gmdate('Y-m-d\TH:i:s\Z');$db->saveSetting($t,$clave,['desde'=>$g,'inicio'=>$g,'prox'=>time()+self::LEADS_CADA,'vistos'=>[]]);return 0;}
+  $desde=(string)$st['desde'];$inicio=(string)($st['inicio']??$desde);$ahora=time();
+  $vistos=array_filter((array)($st['vistos']??[]),fn($h)=>is_int($h)&&$h>$ahora-1500);
+  $guardar=function(string $d)use($db,$t,$clave,$inicio,&$vistos){if(count($vistos)>800)$vistos=array_slice($vistos,-800,null,true);$db->saveSetting($t,$clave,['desde'=>$d,'inicio'=>$inicio,'prox'=>time()+self::LEADS_CADA,'vistos'=>$vistos]);};
+  // 2.46.62 · La búsqueda de la cuenta muestra un contacto nuevo con retraso: se pide con 10 min de margen.
+  $r=\Agora\Core\MotorMobile::contactosNuevos($db,$config,$t,gmdate('Y-m-d\\TH:i:s\\Z',max(strtotime($inicio),strtotime($desde)-600)),true);
+  if($r===null){$guardar($desde);return 0;}
+  $lista=$r['contactos'];$n=0;$max=strtotime($desde);$cache=null;$porPersona=[];
   foreach($lista as $c){
    $id=(string)($c['id']??'');$at=strtotime((string)($c['dateAdded']??''));
    if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$id)||!$at||$at<=strtotime($inicio))continue;
    $max=max($max,$at);
    if(in_array('agora-acceso-interno',(array)($c['tags']??[]),true)||in_array('agora-documentos',(array)($c['tags']??[]),true))continue; // fichas que crea Ágora (correo de acceso y documentos): no son leads
-   [$para,$sin]=self::responsables($db,$t,(string)($c['assignedTo']??''),$cache);
+   $asignado=(string)($c['assignedTo']??'');
+   if($asignado===''&&$ahora-$at<self::ESPERA_SIN)continue; // todavía puede asignarlo una automatización
+   [$para,$sin]=self::responsables($db,$t,$asignado,$cache);
    $nombre=trim((string)($c['contactName']??trim(($c['firstName']??'').' '.($c['lastName']??''))))?:'Contacto sin nombre';
    $dato=trim(implode(' · ',array_filter([(string)($c['source']??''),(string)($c['phone']??''),(string)($c['email']??'')])));
-   foreach($para as $uid)if(self::crear($db,$uid,$t,'lead',($sin?'Sin responsable · ':'').'Nuevo lead: '.$nombre,mb_substr($dato,0,140),'/contactos?c='.rawurlencode($id),'lead:'.$id))$n++;
+   foreach($para as $uid){
+    if(isset($vistos[$id.'|'.$uid]))continue;
+    if($db->one('SELECT 1 FROM agora_notifications WHERE user_id=? AND clave=?',[$uid,'lead:'.$id]))continue;
+    $porPersona[$uid][]=['id'=>$id,'nombre'=>$nombre,'dato'=>$dato,'sin'=>$sin];
+   }
   }
-  $db->saveSetting($t,$clave,['desde'=>gmdate('Y-m-d\TH:i:s\Z',$max),'inicio'=>$inicio,'prox'=>time()+55]);
+  foreach($porPersona as $uid=>$ls){
+   if(count($ls)<=self::RESUMEN){
+    foreach($ls as $l)if(self::crear($db,$uid,$t,'lead',($l['sin']?'Sin responsable · ':'').'Nuevo lead: '.$l['nombre'],mb_substr($l['dato'],0,140),'/contactos?c='.rawurlencode($l['id']),'lead:'.$l['id']))$n++;
+    continue;
+   }
+   $nombres=array_column(array_slice($ls,0,3),'nombre');$resto=count($ls)-3;
+   $sin=!array_filter($ls,fn($l)=>!$l['sin']);
+   if(self::crear($db,$uid,$t,'lead',($sin?'Sin responsable · ':'').'Entraron '.count($ls).' leads nuevos',mb_substr(implode(', ',$nombres).($resto>0?' y '.$resto.' más':''),0,140),'/contactos','leads:'.$t.':'.$uid.':'.$ahora))$n++;
+   foreach($ls as $l)$vistos[$l['id'].'|'.$uid]=$ahora;
+  }
+  // Página llena: hay más leads de los que trae una consulta. Administración recibe el total (uno cada 10 min como máximo).
+  $total=(int)($r['total']??0);
+  if($total>count($lista)&&count($lista)>0){
+   $adm=$db->all("SELECT id FROM agora_users WHERE active=1 AND local_tenant_id=? AND role='ADMIN'",[$t])?:$db->all("SELECT id FROM agora_users WHERE active=1 AND local_tenant_id=? AND role='SUPERVISOR'",[$t]);
+   foreach($adm as $u)if(self::crear($db,(int)$u['id'],$t,'lead','Entraron '.$total.' leads nuevos en pocos minutos','Revísalos en Contactos.','/contactos','leads-lote:'.$t.':'.intdiv($ahora,600)))$n++;
+  }
+  $guardar(gmdate('Y-m-d\TH:i:s\Z',$max));
   return $n;
  }
 

@@ -1,3 +1,4 @@
+- **ERP 2.50.5 · Leads y cuota (usuario, 22 dic 2026).** Estándar: el aviso de un lead nuevo es para quien se le asignó, en cuanto aparece asignado. Sin responsable tras 20 s (usuario: «no podemos esperar 3 minutos»), a administración. Varios a la vez para una persona (más de 3), un solo aviso resumen. **Nunca se le muestra al usuario que existe una cuota:** las esperas de la cuenta se repiten solas mientras la pantalla carga (hasta 2 min); si no alcanza, el mensaje es neutro. Los frenos propios de acceso (intentos de clave, código) sí se muestran.
 # Decisiones y detalle técnico · Proyecto Ágora
 
 - **ERP 2.50.4 · Motor de avisos y pruebas.** La marca de mensajes revisados se guarda al terminar cada pasada. Las ventanas de acceso biométrico, avisos e instalar comparten la clase `.bio-prompt`: las pruebas distinguen cada una por su clase propia. Los 44 px del chat (2.50.1) son la medida mínima de sus botones.

@@ -1720,7 +1720,7 @@
             // La cuenta pide espaciar las escrituras: si la espera es corta, se espera el turno y se intenta una vez más.
             const espera = Number(error.retryAfter) || 0;
             if (error.status !== 429 || espera < 1 || espera > 20) throw error;
-            saveFeedback(st, `Esperando turno de la cuenta (${espera} s)…`);
+            saveFeedback(st, "Cambiando la etapa…"); // 2.50.5 · sin mencionar la cuota
             await new Promise((r) => setTimeout(r, espera * 1e3 + 300));
             if (!sel.isConnected) return;
             await guardar(id, body);
@@ -3080,7 +3080,7 @@
           if (!active() || connection !== select.value) return;
           if (beat.retryAfter) pause = Math.max(pause, Date.now() / 1e3 + Number(beat.retryAfter));
           publishUnread(beat.unread);
-          say(beat.reason === "paused" ? "En espera unos segundos para respetar la cuota de la cuenta" : beat.reason === "failed" ? "Reintentando la conexión con la cuenta" : "");
+          say(beat.reason === "paused" ? "Actualizando…" : beat.reason === "failed" ? "Reintentando la conexión con la cuenta" : "");
           if (beat.token && beat.token !== pulseToken) {
             const first = pulseToken === null;
             pulseToken = beat.token;
@@ -3171,7 +3171,7 @@
       };
       const loadTags = () => request2(`workspace/tags?connectionId=${encodeURIComponent(select.value)}`).then((r) => asList6(r.items));
       let listLoading = false, listFailed = false;
-      const esperarBusqueda = segundos => { feedback.textContent = `Esperando turno de la cuenta (${segundos} s)…`; };
+      const esperarBusqueda = () => { feedback.textContent = "Buscando…"; }; // 2.50.5 · sin mencionar la cuota
       async function page_more(advance = false) {
         if (loadingMore || !nextCursor) return;
         loadingMore = true;
@@ -4205,7 +4205,7 @@
           publishUnread(data.unreadBadge);
           const scope = [filter === "unread" ? "no leídas" : filter === "mine" ? "mías" : filter === "waiting" ? "sin respuesta" : null, channelNames[channelFilter], searchTerm ? `«${searchTerm}»` : null].filter(Boolean).join(" · ");
           feedback.textContent = data.items.length ? `${data.items.length} de ${data.total} conversaciones${scope ? " · " + scope : ""}${data.partial ? " · las más recientes" : ""}` : scope ? `Ninguna conversación con este filtro (${scope}).` : "Esta cuenta todavía no tiene conversaciones.";
-          if (data.stale) feedback.textContent += data.reason === "paused" ? ` · Mostrando la última lista, de ${date(data.syncedAt)}; la consulta está en espera.` : ` · Mostrando la última lista, de ${date(data.syncedAt)}; no se pudo leer la cuenta ahora.`;
+          if (data.stale) feedback.textContent += data.reason === "paused" ? ` · Mostrando la última lista, de ${date(data.syncedAt)}.` : ` · Mostrando la última lista, de ${date(data.syncedAt)}; no se pudo leer la cuenta ahora.`;
           if (unavailable) feedback.textContent = unavailable;
           return changed;
         } catch (e) {
@@ -4261,7 +4261,7 @@
           } else {
             pause = Math.max(pause, Date.now() / 1e3 + (e.retryAfter || interval));
             if (active() && connection === select.value) changed = await load(true);
-            if (active()) say(e.retryAfter ? "En espera unos segundos para respetar la cuota de la cuenta" : friendly(e));
+            if (active()) say(e.retryAfter ? "Actualizando…" : friendly(e));
           }
           if (!automatic && active()) feedback.textContent = friendly(e);
         } finally {
@@ -4415,7 +4415,7 @@
         const since=workspace.contactSince||'';let tz='UTC';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch{}
         const path=`workspace/contacts?connectionId=${encodeURIComponent(connection)}${search?'&query='+encodeURIComponent(search):''}${next>1?'&page='+next:''}${since?'&since='+since+'&tz='+encodeURIComponent(tz):''}${phone.matches?'':'&seguimiento=1'}`;
         const vigente=()=>active()&&version===generation&&searchText($('#contact-search').value)===search;
-        const data=search?await buscarEnVivo(()=>request(path),vigente,segundos=>{$('#contact-feedback').textContent=`Esperando turno de la cuenta (${segundos} s)…`}):await request(path);
+        const data=search?await buscarEnVivo(()=>request(path),vigente,()=>{$('#contact-feedback').textContent='Buscando…'}):await request(path);
         if(search&&!vigente())return;
         if(!active()||version!==generation)return;
         const items=asList(data.items);
@@ -4535,7 +4535,7 @@
         const body={body:texto,requestId:crypto.randomUUID().replace(/-/g,'')};
         const enviar=()=>request(`workspace/activity/note?connectionId=${encodeURIComponent(connection)}&contactId=${encodeURIComponent(id)}`,'POST',body);
         try{
-          try{await enviar()}catch(error){const espera=Number(error.retryAfter)||0;if(error.status!==429||espera<1||espera>20)throw error;st.textContent=`Esperando turno de la cuenta (${espera} s)…`;await new Promise(r=>setTimeout(r,espera*1e3+300));await enviar()}
+          try{await enviar()}catch(error){const espera=Number(error.retryAfter)||0;if(error.status!==429||espera<1||espera>20)throw error;st.textContent="Enviando…";await new Promise(r=>setTimeout(r,espera*1e3+300));await enviar()}
           if(!active()||selected!==id)return;
           notaBorrador='';notasAviso='Observación guardada.';saveFeedback(st,notasAviso,'success');fichaToast(notasAviso);await cargarNotas(id,true);
         }catch(error){

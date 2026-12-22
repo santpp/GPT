@@ -24,11 +24,13 @@ db("delete from agora_settings where tenant_id=0 and setting_key in ('notif.tare
 out=cron();ok('pasada' in out and 'leads' in out,f'el cron corre y cuenta leads: {out.strip()[:160]}')
 ok(db(f"select count(*) from agora_settings where tenant_id={T} and setting_key='notif.leads'")=='1','la primera vez solo marca desde cuándo (no avisa de lo viejo)')
 time.sleep(1.2)
+# 2.50.5 · Un lead sin responsable espera 20 s por si lo asignan: la marca se corre 10 min atrás para probarlo con uno de hace 4 min.
+hace=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-600));db(f"update agora_settings set data=json_set(data,'$.desde','{hace}','$.inicio','{hace}') where tenant_id={T} and setting_key='notif.leads'")
 ad,sp,e1,e2=C('admin.asocim@agora.test'),C('supervisor.asocim@agora.test'),C('ejecutivo1.asocim@agora.test'),C('ejecutivo2.asocim@agora.test')
 def avisos(c,tipo=None):return [x for x in c.call('notificaciones')[1]['items'] if tipo is None or x['tipo']==tipo]
 # ---- leads
 l1=fake('/__lead',{'name':'Andrea Prueba','assignedTo':'u-paola','phone':'+584140001111','source':'Formulario web'})['id']
-l2=fake('/__lead',{'name':'Bruno Sinasignar'})['id']
+l2=fake('/__lead',{'name':'Bruno Sinasignar','dateAdded':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-240))})['id']
 l3=fake('/__lead',{'name':'Interno Acceso','tags':['agora-acceso-interno']})['id']
 l4=fake('/__lead',{'name':'Carla Otrousuario','assignedTo':'u-no-en-agora'})['id']
 out=cron();ok(re.search(r'[1-9]\d* de leads',out),f'el cron avisa de los leads nuevos: {out.strip()[:160]}')

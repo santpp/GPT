@@ -1286,7 +1286,7 @@ function xpTareaModal(previa) {
         const path = `workspace/contacts?connectionId=${encodeURIComponent(ws.current())}${q ? '&query=' + encodeURIComponent(q) : ''}`;
         const vigente = () => mio === turno && f.isConnected && q === f.contactoBuscar.value.trim();
         const d = q ? await AG.buscarEnVivo(() => agoraApi(path), vigente, segundos => {
-          caja.innerHTML = `<p class="bx-help" role="status">Esperando turno de la cuenta (${segundos} s)…</p>`;
+          caja.innerHTML = `<p class="bx-help" role="status">Buscando…</p>`;
         }) : await agoraApi(path);
         if (!vigente()) return;
         const items = (d.items || []).slice(0, 8);

@@ -59,9 +59,42 @@
     try { const u = new URL(url, location.href); const p = [...u.searchParams].filter(([k, v]) => v !== '' && k !== 'connectionId').sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
       return u.pathname + '?' + p.map(([k, v]) => k + '=' + v).join('&'); } catch { return String(url); }
   }
+  /* 2.50.5 · Motor de espera (pedido del usuario: «que las tenga cargando mientras se envía, sin avisar»). Cuando el servidor marca
+     una respuesta como espera de la cuenta (X-Agora-Espera), la consulta se repite sola tras el tiempo indicado y la pantalla sigue
+     cargando: nunca se muestra que existe una cuota. Un 429 significa que no se ejecutó nada, así que repetir es seguro.
+     Tope: 45 s por espera y 120 s en total; si se agota, el mensaje es neutro. Un freno nuestro (intentos de acceso) no se toca. */
+  const ESPERA_MAX = 45, ESPERA_TOTAL = 120, NEUTRO = 'Está tardando más de lo normal. Inténtalo de nuevo en un momento.';
+  D.esperas = 0;
+  const dormir = (ms, signal) => new Promise((ok, mal) => {
+    if (signal && signal.aborted) return mal(new DOMException('Cancelada', 'AbortError'));
+    const t = setTimeout(() => { if (signal) signal.removeEventListener('abort', fin); ok(); }, ms);
+    const fin = () => { clearTimeout(t); mal(new DOMException('Cancelada', 'AbortError')); };
+    if (signal) signal.addEventListener('abort', fin, {once: true});
+  });
+  const neutra = async r => {
+    let d = {}; try { d = await r.clone().json(); } catch {}
+    const h = new Headers(r.headers); h.delete('X-Agora-Espera'); h.set('Content-Type', 'application/json; charset=utf-8');
+    return new Response(JSON.stringify({...d, error: NEUTRO, espera: true}), {status: r.status, statusText: r.statusText, headers: h});
+  };
+  async function conEspera(self, args) {
+    const [input, init] = args, signal = (init && init.signal) || (input && input.signal);
+    const base = typeof Request !== 'undefined' && input instanceof Request ? input.clone() : null;
+    const repetible = !(init && init.body && typeof ReadableStream !== 'undefined' && init.body instanceof ReadableStream);
+    let total = 0;
+    for (;;) {
+      const r = await original.apply(self, base && total ? [base.clone(), init] : args);
+      if (r.status !== 429 || r.headers.get('X-Agora-Espera') !== '1') return r;
+      let s = Number(r.headers.get('Retry-After'));
+      if (!(s > 0)) { try { s = Number((await r.clone().json()).retryAfter); } catch {} }
+      s = Math.max(1, Math.ceil(s > 0 ? s : 2));
+      if (!repetible || s > ESPERA_MAX || total + s > ESPERA_TOTAL) return neutra(r);
+      total += s; D.esperas++;
+      await dormir(s * 1000 + Math.round(Math.random() * 400), signal);
+    }
+  }
   function medir(args, ruta, metodo) {
     const t0 = performance.now();
-    return original.apply(this, args).then(r => {
+    return conEspera(this, args).then(r => {
       const ms = Math.round(performance.now() - t0);
       D.llamadas.push({ruta, metodo, status: r.status, ms, hora: new Date().toISOString()});
       if (D.llamadas.length > 40) D.llamadas.shift();

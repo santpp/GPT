@@ -1,3 +1,4 @@
+- **ERP 2.50.5 · Leads al instante y esperas silenciosas.** El aviso de un lead llega a quien se le asignó en unos 10 s; sin responsable espera 20 s y va a administración; muchos a la vez, un resumen (P-2504 resuelto). Las esperas de la cuenta se repiten solas y ya no se muestran.
 - **ERP 2.50.4 · Avisos y pruebas.** El motor de notificaciones guarda su marca al terminar cada pasada (no pierde mensajes si falla a mitad). La tasa del día ya no tapa la ubicación en escritorio mediano. P-2500a resuelto: las pruebas de biometría y audio quedaron viejas tras 2.49.2, 2.49.6 y 2.50.1.
 - **ERP 2.50.3 · Inicio y marca del colega.** Tasa del día con calculadora en la barra de arriba; Inicio con «Acceso reciente» junto a «Módulos» y colores del manual de marca; Agencia con un solo encabezado.
 - **ERP 2.50.2 · Entrada del colega.** Pantalla para entrar con lema, áreas de Atenea y pie legal; video de bienvenida con saludo al entrar; «Recuérdame» de 30 días.

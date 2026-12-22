@@ -119,8 +119,8 @@ async function buscarAgora(consulta) {
   st.consulta = consulta.trim();
   if (st.consulta.length < 2) { st.error = 'Escribe al menos dos letras.'; repaint(); return; }
   st.buscando = true; st.error = ''; st.aviso = ''; repaint();
-  try { const d = await consultarContactosConvenio(st.consulta, () => R.view === 'contactos' && state.contactos === st, segundos => {
-    st.aviso = `Esperando turno de la cuenta (${segundos} s)…`; repaint();
+  try { const d = await consultarContactosConvenio(st.consulta, () => R.view === 'contactos' && state.contactos === st, () => {
+    st.aviso = 'Buscando…'; repaint(); // 2.50.5 · sin mencionar la cuota
   }); st.resultados = d.contactos || []; st.aviso = d.aviso || ''; }
   catch (x) { st.aviso = ""; st.error = falloTemporalContactos(x) ? 'La búsqueda no respondió. Pulsa «Buscar» para reintentar.' : x.message; st.resultados = null; }
   st.buscando = false;
@@ -416,7 +416,7 @@ async function buscarNuevo(consulta) {
   s.buscando = true; s.error = ''; s.aviso = ''; repaint();
   const minimo = new Promise(r => setTimeout(r, NV_BUSCA_MIN)); // la animación dura al menos 3 s…
   try { const d = await consultarContactosConvenio(s.consulta, () => R.view === 'nuevo' && state.nuevo === s && !s.elegido, segundos => {
-    s.aviso = `Esperando turno de la cuenta (${segundos} s)…`; repaint();
+    s.aviso = 'Buscando…'; repaint();
   }); await minimo; s.resultados = d.contactos || []; s.aviso = d.aviso || ''; } // …y termina cuando llegó la respuesta
   catch (x) { await minimo; s.aviso = ""; s.error = falloTemporalContactos(x) ? 'La búsqueda no respondió. Vuelve a buscar o elige «Escribir los datos a mano».' : x.message; s.resultados = null; }
   s.buscando = false;
