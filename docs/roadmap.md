@@ -1,3 +1,4 @@
+- **ERP 2.49.9 · Reactivar y contratos.** Reactivar una subcuenta no deja esperas viejas y los datos del cliente de un contrato se editan hasta la firma (versión nueva; el enlace anterior deja de servir).
 - **ERP 2.49.7 · Resumen de la entrega.** Actualización del chat abierto cada 3–4 s, venta con producto opcional, avisos desde la campana y advertencia de mensajes externos en la ficha. La autorización de esta entrega incluye su incorporación a `main`.
 
 - **ERP 2.49.6 · Conversaciones y Ventas.** Actualización más frecuente del chat activo y producto opcional al guardar.

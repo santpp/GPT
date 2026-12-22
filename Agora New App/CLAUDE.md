@@ -6,6 +6,7 @@ La interfaz y la entrega del ERP 2.49.7 se documentan en `../AGENTS.md`, `../doc
 
 ## Historial reciente
 
+- **2.49.9 · Contratos y reactivación.** `contratos/{uid}/cliente` vale hasta la firma: si ya se envió, crea una versión nueva y revoca el enlace. La espera propia de `GhlGateway` no pasa de 30 s y `soltarEsperas()` la quita al reactivar; un 429 se respeta.
 - **2.49.7 · Conversaciones.** El chat visible consulta cada 3 s más desfase y usa un historial compartido de 2 s para estas consultas. El servidor conserva los límites de la cuenta.
 
 - **2.49.6 · Conversaciones y Ventas.** Sondeo más rápido con el chat visible, estados de envío separados y registro de ventas con el producto opcional.

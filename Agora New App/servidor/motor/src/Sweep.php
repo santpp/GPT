@@ -31,6 +31,7 @@ final class Sweep {
         }
         $swept=0;$rows=[];
         try {
+            GhlGateway::soltarEsperas(); // Agora New App 2.49.8
             $rows=query("SELECT c.* FROM ghl_connections c JOIN ghl_sync_state s ON s.connection_id=c.id WHERE s.enabled=TRUE AND c.status='connected' AND s.request_not_before<=UNIX_TIMESTAMP() ORDER BY s.pulse_next_at LIMIT 20")->fetchAll();
             $trace(['connections'=>count($rows)]);
             $pulse=new Pulse();

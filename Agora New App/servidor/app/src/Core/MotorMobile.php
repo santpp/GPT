@@ -93,6 +93,13 @@ final class MotorMobile {
   return ['sincronizada'=>true,'equipo'=>$equipo];
  }
 
+ /** 2.49.8 · Al reactivar una subcuenta se quita la espera que dejaron los fallos anteriores: el chat abre al momento. */
+ public static function alReactivar(DB $db,int $tenant):void{
+  if(!self::conectada($db,$tenant))return;
+  try{require_once dirname(__DIR__,3).'/motor/src/GhlGateway.php';\GhlGateway::soltarEsperas($tenant,static fn(string $s,array $p=[])=>$db->run($s,$p));}
+  catch(\Throwable $e){error_log('Agora motor: esperas no soltadas ('.get_class($e).')');}
+ }
+
  public static function conectada(DB $erp,int $tenant):bool{
   try{return (bool)$erp->one('SELECT 1 ok FROM agora_ghl_connections WHERE tenant_id=?',[$tenant]);}catch(\PDOException){return false;}
  }

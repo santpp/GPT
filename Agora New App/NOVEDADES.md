@@ -1,5 +1,8 @@
 # Agora New App · novedades por versión
 
+- **2.49.9 · Contratos.** «Editar datos del cliente» sale arriba, junto a «Editar cálculo».
+- **2.49.8 · Reactivar una subcuenta.** Los chats abren al momento: ya no queda una espera vieja de hasta una hora.
+- **2.49.8 · Contratos.** Los datos del cliente se corrigen también después de enviar, mientras no haya firmado: se crea una versión nueva y el enlace anterior deja de servir.
 - **2.49.7 · Conversaciones.** El chat abierto consulta mensajes aproximadamente cada 3–4 segundos.
 
 - **2.49.6.** Conversaciones trae mensajes nuevos con más frecuencia. Se puede completar una venta dejando el producto en blanco.
