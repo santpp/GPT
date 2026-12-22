@@ -39,6 +39,8 @@ final class Suspension {
    $g=gmdate('Y-m-d\TH:i:s\Z');
    $db->saveSetting($t,'notif.mensajes',['ms'=>(int)(microtime(true)*1000),'revisado'=>time()]);
    $db->saveSetting($t,'notif.leads',['desde'=>$g,'inicio'=>$g,'prox'=>time(),'vistos'=>[]]);
+   // La espera que dejaron los fallos anteriores ya no aplica: la primera pantalla consulta la cuenta al momento.
+   if(\Agora\Core\MotorMobile::conectada($db,$t))try{require_once dirname(__DIR__,3).'/motor/src/GhlGateway.php';\GhlGateway::soltarEsperas($t,static fn(string $s,array $p=[])=>$db->run($s,$p));}catch(\Throwable $e){error_log('Agora motor: esperas no soltadas ('.get_class($e).')');}
    // Un envío que quedó en cola no sale tarde solo: alguien decide.
    $db->run("UPDATE agora_jobs SET status='manual_review',last_error='Quedó pendiente durante la suspensión; revisar antes de enviar.' WHERE tenant_id=? AND status='queued'",[$t]);
   }
