@@ -71,6 +71,11 @@ with sync_playwright() as pw:
                 vistos=[];malos=[]
                 for i in range(total):
                     pg.wait_for_timeout(350)
+                    antes=None  # 2.50.6: se mide cuando la tarjeta ya está quieta (con una lista larga, la página tarda en volver arriba)
+                    for _ in range(12):
+                        ahora=pg.locator('#ag-tour .tour-card').bounding_box()
+                        if ahora==antes:break
+                        antes=ahora;pg.wait_for_timeout(150)
                     vistos.append(pg.inner_text('#ag-tour h3'))
                     caja=pg.locator('#ag-tour .tour-card').bounding_box()
                     if not caja or caja['x']<0 or caja['y']<0 or caja['x']+caja['width']>w+1 or caja['y']+caja['height']>h+1:malos.append(vistos[-1])

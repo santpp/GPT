@@ -71,12 +71,13 @@ with sync_playwright() as pw:
           const h = document.querySelector('.live-chat-header');
           const vis = [...h.querySelectorAll('button, a')].filter(b => b.offsetParent);
           return { ids: vis.map(b => b.id || b.className), alto: Math.min(...vis.map(b => b.getBoundingClientRect().height)),
+            toque: Math.min(...vis.map(b => b.offsetHeight - 2 * parseFloat(getComputedStyle(b, '::after').top || 0))),
             composer: document.querySelector('#live-send').getBoundingClientRect().bottom, viewport: visualViewport.height,
             messages: document.querySelector('#live-log').getBoundingClientRect().height, scrollWidth: document.documentElement.scrollWidth,
             scale: visualViewport.scale, font: getComputedStyle(document.querySelector('#live-reply')).fontSize };
         }''')
         assert m['ids'] == ['live-back', 'live-call', 'live-won', 'live-lost', 'live-recordar', 'live-contact-toggle'], m
-        assert m['alto'] >= 44, m
+        assert m['alto'] >= 34 and m['toque'] >= 44, m  # 2.50.6: 34 px a la vista, 44 px de zona de toque
         assert m['composer'] <= m['viewport'] + 1 and m['messages'] > height / 3, m
         assert m['scrollWidth'] == width and m['scale'] == 1 and m['font'] == '16px', m
         assert p.locator('#tabbar').is_hidden()
@@ -86,7 +87,7 @@ with sync_playwright() as pw:
         if width == 390:
             for sel, form in (('#live-won', '.vgw-form'), ('#live-lost', '.lost-form')):
                 boton = p.locator(sel)
-                assert boton.is_visible() and boton.bounding_box()['height'] >= 44, sel
+                assert boton.is_visible() and boton.bounding_box()['height'] >= 34, sel  # la zona de toque se midió arriba
                 boton.click()
                 dialog = p.locator(form)
                 dialog.wait_for()
