@@ -382,7 +382,8 @@ final class Documents
             'emitido_por' => $actor['email'] ?? '', 'emitido_en' => Clock::ts(),
         ];
         $snapJson = (string) json_encode($snap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        $prev = (string) ($this->db->value("SELECT hash FROM agora_fiscal_documents WHERE org_id = ? AND doc_type = ? AND series = ? AND legacy = 0 AND status <> 'BORRADOR' AND hash IS NOT NULL ORDER BY number DESC LIMIT 1", [$orgId, $doc['doc_type'], $series]) ?? str_repeat('0', 64));
+        // 2.50.7 · Lectura con bloqueo: con dos facturas a la vez, la segunda leía la foto vieja de la base y se enlazaba con una anterior a la que le toca.
+        $prev = (string) ($this->db->value("SELECT hash FROM agora_fiscal_documents WHERE org_id = ? AND doc_type = ? AND series = ? AND legacy = 0 AND status <> 'BORRADOR' AND hash IS NOT NULL ORDER BY number DESC LIMIT 1" . $this->db->forUpdate(), [$orgId, $doc['doc_type'], $series]) ?? str_repeat('0', 64));
         $assignedAt = $control ? Clock::ts() : null;
         foreach ($calc['lines'] as $l) {
             $this->db->update('agora_fiscal_lines', ['base_cents' => $l['base_cents'], 'iva_cents' => $l['iva_cents'], 'total_cents' => $l['total_cents']], ['document_id' => (int) $doc['id'], 'line_no' => $l['line_no']]);
