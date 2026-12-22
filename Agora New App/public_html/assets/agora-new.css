@@ -3201,7 +3201,6 @@ html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32p
 #view.ag .live-chat-identity{display:flex;align-items:center;gap:10px;min-width:0}
 #view.ag .live-chat-identity h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #view.ag #live-send[aria-busy="true"]{opacity:.6}
-#view.ag .live-message-row .msg-who{display:none}
 #view.ag #live-bubbles .live-message-row > .bubble{max-width:min(100%,580px)}
 #view.ag .live-limit-foot{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;font-size:13px}
 #view.ag .live-limit-foot label{display:inline-flex;align-items:center;gap:8px}
@@ -3221,13 +3220,6 @@ html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32p
 /* En el teléfono la cabecera queda como la suya: Volver, nombre, ganada, perdido, recordar y ficha. Llamar sigue en la Ficha. */
 @media (max-width:600px){#view.ag .live-limit-foot #live-limit{min-height:48px}}
 @media (max-width:600px){#view.ag .live-chat-header :is(#live-back,#live-won,#live-lost,#live-recordar,#live-contact-toggle){min-height:44px;min-width:44px}#view.ag .live-composer .channel-current{min-height:44px}}
-/* 2.50.1 · Teléfono: con botones de 44 px no caben el nombre y las acciones en una línea.
-   Arriba Volver y el contacto; abajo, a la derecha, Llamar y las acciones. */
-@media (max-width:600px){
-  #view.ag .live-chat-header{flex-wrap:wrap;justify-content:flex-end;row-gap:6px;column-gap:6px;padding-inline:12px}
-  #view.ag .live-chat-header .live-chat-identity{flex:1 1 calc(100% - 72px);min-width:0}
-}
-
 /* 2.50.3 · Inicio del colega (inicio-2512.css) en el teléfono: con dos columnas de tarjetas, el ícono al lado del nombre dejaba
    63 px para el texto y cortaba las palabras («Facturació-n»). Se mantiene el orden del teléfono de 2.46.10: ícono y flecha arriba,
    nombre debajo a todo el ancho. */
@@ -3254,4 +3246,49 @@ html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32p
 }
 @media (min-width: 1001px) and (max-width: 1200px) {
   #tb#tb .tb-mid:has(.per) .tb-tasa { display: none; }
+}
+
+/* 2.50.6 · Conversaciones igual que la del colega (pedido del usuario: «está diferente a su versión»). Se quitan los restos de la nuestra:
+   el avatar en píldora gris junto a cada burbuja, las esquinas propias, los campos sin borde, el chat que no llegaba abajo y la
+   cabecera de dos líneas del teléfono. pulido.js (del colega) da el alto exacto al panel (.pf-fijo). */
+#tb#tb .tb-you { display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 760px) { #tb#tb .tb-you { display: none; } }
+#view.ag#view .live-sidebar .search,
+#view.ag#view .live-sidebar select,
+#view.ag#view .live-composer textarea { border: 1px solid #86868b; }
+#view.ag#view .live-sidebar .search > span { flex: none; width: 16px; height: 16px; }
+#view.ag#view .live-sidebar .search > span svg { display: block; width: 16px; height: 16px; }
+#view.ag#view .live-sidebar .tabs { align-items: center; }
+#view.ag#view .live-sidebar .tabs select { width: 100%; min-height: 40px; margin: 0; }
+#view.ag#view .live-sidebar .tabs .live-advisor-filter { order: 3; grid-column: 1 / -1; }
+#view.ag#view .live-limit-foot label { display: block; }
+#view.ag#view .live-limit-foot select { display: block; margin-top: 6px; }
+#view.ag .live-inbox-layout.pf-fijo > #live-messages > .live-chat-footer { flex: none; }
+#view.ag#view #live-bubbles .live-message-row > .bubble { border-radius: 4px 12px 12px; }
+#view.ag#view #live-bubbles .live-message-row > .bubble.out { border-radius: 12px 4px 12px 12px; }
+#view.ag#view .bubble time .msg-por { display: inline; margin: 0; font: inherit; color: inherit; }
+#view.ag#view .bubble time .msg-por svg { display: none; }
+#view.ag#view .live-chat-identity { cursor: pointer; border-radius: 10px; }
+#view.ag#view .live-chat-identity:focus-visible { outline: 2px solid var(--ag-2); outline-offset: 2px; }
+@media (max-width: 600px) {
+  #view.ag#view[data-view="inbox"] .conversation-info strong { font-size: 13.5px; font-weight: 600; }
+  #view.ag#view[data-view="inbox"] .conversation-info p { font-size: 12.5px; line-height: 17.5px; margin: 4px 0 6px; }
+  #view.ag#view[data-view="inbox"] .conversation-info footer { justify-content: space-between; gap: 8px; }
+  /* Filtros compactos como los suyos (36 px con 8 de separación); el texto de escribir sigue en 16 px para que el iPhone no acerque la pantalla. */
+  #view.ag#view[data-view="inbox"] :is(.live-sidebar .tabs button, .live-sidebar .tabs select, .live-limit-foot select) { min-height: 36px !important; }
+  #view.ag#view[data-view="inbox"] .live-sidebar .search input { min-height: 38px !important; }
+  #view.ag#view .live-inbox-layout #live-log { padding: 18px; gap: 10px; }
+  #view.ag#view #live-bubbles .live-message-row > .bubble { padding: 10px 14px; border: 0; font-size: 14px; box-shadow: 0 1px 1px rgba(0,0,0,.02), 0 0 0 .5px rgba(0,0,0,.05); }
+  #view.ag#view #live-bubbles .live-message-row > .bubble.out { background: color-mix(in srgb, var(--ag-1) 10%, transparent); }
+  #view.ag#view .bubble time { margin-top: 6px; }
+  /* Una sola línea, con botones a la vista de 34 px (como los suyos) y zona de toque de 44 px. */
+  #view.ag#view .live-chat-header { flex-wrap: nowrap; gap: 5px; padding: 14px 12px; }
+  #view.ag#view .live-chat-header .live-chat-identity { flex: 1 1 60px; min-width: 0; overflow: hidden; }
+  #view.ag#view .live-chat-header .live-chat-identity > div { min-width: 0; overflow: hidden; }
+  #view.ag#view .live-chat-header :is(#live-back, #live-call, #live-won, #live-lost, #live-recordar, #live-contact-toggle) {
+    position: relative; flex: none; min-width: 36px; width: auto; height: 34px; min-height: 34px; padding: 0 8px; }
+  #view.ag#view .live-chat-header #live-back { padding: 0 4px; }
+  #view.ag#view .live-chat-header #live-call { width: 36px; padding: 0; }
+  #view.ag#view .live-chat-header :is(#live-back, #live-call, #live-won, #live-lost, #live-recordar, #live-contact-toggle)::after {
+    content: ""; position: absolute; inset: -5px -2px; }
 }

@@ -10,8 +10,7 @@
    - Al abrir o recargar no lo hubo: se intenta con sonido y, si el navegador lo bloquea, se muestra «Toca para entrar»
      (logo de Ágora); con ese toque el video empieza desde el inicio con su sonido.
    - Safari (iPhone y Mac) exige que el mismo video se haya «tocado» antes: el primer toque en la página lo prepara.
-   Si el video ya sonó completo hace menos de 3 minutos en esta pestaña (p. ej. sonó al abrir y luego se inicia sesión),
-   al iniciar sesión o entrar a una subcuenta no se repite: va directo al saludo. Al recargar siempre se ve.
+   2.50.6 · Se repite siempre: cada vez que se inicia sesión o se entra a una subcuenta.
 
    (2.48.2: sin «Saltar» ni Esc.) Con «reducir movimiento» no hay video:
    el saludo aparece sin trazo. En navegadores automatizados (pruebas) no hay video ni saludo, salvo localStorage agora.intro.forzar = 1.
@@ -25,7 +24,7 @@
   'use strict';
   var D = document;
   var SRC = { h: '/assets/video/agora-horizontal.mp4?v=2.50.2', v: '/assets/video/agora-vertical.mp4?v=2.50.2' };
-  var CLAVE = 'agora.intro.oido', REPETIR_MS = 3 * 60 * 1000, VELOCIDAD = 1.5;
+  var CLAVE = 'agora.intro.oido', VELOCIDAD = 1.5;
   var el = D.getElementById('ag-entrada'), plantilla = el ? el.outerHTML : '';
   var conPresentacion = false, video = null, fase = '', ini = 0, mov = Date.now(), obs = null, tVig = 0, tTope = 0, tArranque = 0, tLinea = 0, saltarHola = false, listoPreparado = false;
 
@@ -39,7 +38,6 @@
     try { if (typeof window.AgoraNombre === 'function') return String(window.AgoraNombre() || '').trim(); } catch (e) { }
     return '';
   }
-  function oidoReciente() { try { return Date.now() - Number(sessionStorage.getItem(CLAVE) || 0) < REPETIR_MS; } catch (e) { return false; } }
 
   /* ---------- el video (uno solo, se reutiliza: así Safari recuerda que ya se tocó) ---------- */
   function crearVideo() {
@@ -62,16 +60,19 @@
     if (!t && !(ev && ev.type === 'keydown' && ev.key === 'Enter' && ev.target && ev.target.closest && ev.target.closest('#lg form'))) return;
     pedidoEn = Date.now();
     if (listoPreparado || fase) return;
+    /* 2.50.6 · En una pantalla táctil, «pointerdown» todavía no es un toque para el navegador: prepararlo ahí fallaba y ya no se volvía
+       a intentar, así que salía el saludo sin el video. Se prepara al soltar el dedo (click). */
+    if (ev.type === 'pointerdown' && ev.pointerType !== 'mouse') { crearVideo(); return; }
     listoPreparado = true;
     try { var v = crearVideo(); v.style.visibility = 'hidden'; v.muted = false; var p = v.play(); v.pause(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
   }
-  D.addEventListener('pointerdown', preparar, true); D.addEventListener('keydown', preparar, true);
+  D.addEventListener('pointerdown', preparar, true); D.addEventListener('click', preparar, true); D.addEventListener('keydown', preparar, true);
   var pedidoReciente = function () { return Date.now() - pedidoEn < 360000; };
 
   function armarTopes(v) {
     clearTimeout(tArranque); clearTimeout(tTope);
-    tArranque = setTimeout(function () { if (fase === 'video' && v.currentTime < .05) finVideo(); }, 6000); // no arrancó (red lenta): se sigue sin video
-    tTope = setTimeout(finVideo, 11000);
+    tArranque = setTimeout(function () { if (fase === 'video' && v.currentTime < .05) finVideo(); }, 9000); // no arrancó (red lenta): se sigue sin video
+    tTope = setTimeout(finVideo, 18000); // 2.50.6 · con red lenta, el tope viejo (11 s) lo cortaba
   }
 
   /* ---------- ¿ya cargó la pantalla de abajo? (igual que la entrada anterior) ---------- */
@@ -103,7 +104,7 @@
     try { v.preservesPitch = true; v.defaultPlaybackRate = VELOCIDAD; v.playbackRate = VELOCIDAD; } catch (e) { }
     var p; try { p = v.play(); } catch (e) { p = Promise.reject(e); }
     /* Con sonido o nada: si el navegador no deja sonar, nunca se sigue en silencio ni se pide nada: se pasa al saludo (2.48.2). */
-    Promise.resolve(p).then(function () { if (fase === 'video' && v.muted) finVideo(); }, function () { if (fase === 'video') finVideo(); });
+    Promise.resolve(p).then(function () { if (fase === 'video' && v.muted) finVideo(); }, function () { listoPreparado = false; if (fase === 'video') finVideo(); });
     armarTopes(v);
   }
   function finVideo() {
@@ -171,7 +172,7 @@
   });
 
   window.AgoraEntrada = {
-    /* motivo: 'login' | 'subcuenta' (lo llama agora-app.js). Si el video ya sonó hace poco en esta pestaña, va directo al saludo. */
+    /* motivo: 'login' | 'subcuenta' (lo llama agora-app.js). El video se repite cada vez (2.50.6). */
     mostrar: function (motivo) {
       if (el && fase && fase !== 'sale') { if (fase === 'espera' || fase === 'hola') { ini = Date.now(); } return; }
       if (el && fase === 'sale') { try { el.remove(); } catch (e) { } el = null; }

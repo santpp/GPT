@@ -75,9 +75,11 @@ with sync_playwright() as pw:
         assert p.locator('.live-chat-more').count() == 0
         if movil:
             p.wait_for_function("() => { const h = document.querySelector('.live-chat-header'); return h && !document.getAnimations().some(a => a.playState === 'running' && a.effect?.target?.nodeType === 1 && (a.effect.target.contains(h) || h.contains(a.effect.target))); }", timeout=5000)  # se mide con la entrada del chat ya terminada
-            assert cabecera.locator('h2').bounding_box()['width'] > 80  # el nombre se lee con botones de 44 px
+            # 2.50.6: una sola línea como la del colega; botones de 34 px a la vista con zona de toque de 44 px.
+            assert cabecera.bounding_box()['height'] <= 80
+            assert cabecera.locator('h2').bounding_box()['width'] > 80
             for b in cabecera.locator('button:visible, a:visible').all():
-                assert b.bounding_box()['height'] >= 44, b.get_attribute('id')
+                assert b.evaluate("e => e.offsetHeight - 2 * parseFloat(getComputedStyle(e, '::after').top || 0)") >= 44, b.get_attribute('id')
         else:
             foco = cabecera.locator('#live-focus')
             expect(foco).to_have_text('Ampliar')
