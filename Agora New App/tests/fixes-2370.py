@@ -38,6 +38,7 @@ pl_antes=db(f"select data from agora_settings where tenant_id={T} and setting_ke
 num_antes=db(f"select data from agora_settings where tenant_id={T} and setting_key='contratos.numero'")
 logo_antes=db(f"select coalesce(logo,'') from agora_tenants where id={T}")
 LOGO=png(200,80,b'\xc0\x20\x40\xff',True);LOGO_URL='data:image/png;base64,'+base64.b64encode(LOGO).decode()
+MODULOS=db(f"select data from agora_settings where tenant_id={T} and setting_key='agencia.modulos'")  # 2.50.7 · se devuelven al final
 creados=[]
 try:
     limpiar();du=C('duena@example.test','Clave-Local-2026!')
@@ -192,6 +193,7 @@ try:
         m.goto(B+'/firmar.html#'+tok_asocim);m.wait_for_timeout(1800);m.screenshot(path=SP+'firmar-asocim-movil.png',full_page=True)
         br.close()
 finally:
+    if MODULOS:db(f"update agora_settings set data='{MODULOS}' where tenant_id={T} and setting_key='agencia.modulos'")
     for u in creados:
         if u:db(f"delete from agora_records where kind='contract' and uid='{u}'");db(f"delete from agora_signatures where contract_uid='{u}'")
     db(f"delete from agora_settings where tenant_id={T} and setting_key in ('contratos.plantilla','contratos.numero')")
