@@ -70,6 +70,8 @@ final class Errores {
   [null,'404','/^Ruta (no (disponible|encontrada)|o método no implementado)/u','R','Ruta desconocida','La pantalla pidió una dirección que el servidor no tiene (versiones mezcladas).','Recarga la página. Si sigue, sube otra vez la versión completa.'],
   [null,'403','/^Tu espacio (está suspendido|todavía no está activo)/u','T','Subcuenta suspendida','La agencia suspendió la subcuenta de esta persona, o aún no la activa.','La agencia la reactiva en Agencia → Subcuentas.'],
   [null,'403','/^Este documento está en pausa/u','U','Enlace en pausa','La subcuenta que envió el documento está suspendida.','Al reactivar la subcuenta el enlace vuelve a servir, si no venció.'],
+  ['CTA','413','/ hasta \d+ MB/u','V','Archivo muy pesado','El archivo pasa del tamaño que acepta ese canal.','Envía uno más liviano o usa WhatsApp, que acepta más.'],
+  ['CTA','422','/Sirven fotos, videos/u','W','Tipo de archivo','Ese tipo de archivo no se puede enviar por el chat.','Guárdalo como PDF y vuelve a intentarlo.'],
   [null,'403','/^Tu rol/u','S','Rol sin permiso','Tu rol no tiene esta función.','Pide a la administración que revise tu rol.'],
  ];
 
@@ -85,7 +87,7 @@ final class Errores {
   if($es('workspace/usuarios','usuarios','perfil','workspace/perfil','workspace/permisos','workspace/enlaces'))return 'USR';
   if($es('contracts','contratos','sign','registro','workspace/contratos'))return 'CON';
   // 2.19.2: todas las rutas que hablan con la cuenta (las atiende el motor).
-  if($es('ghl/','workspace/contact','workspace/oportunidad','workspace/opportunit','workspace/tareas','workspace/bandeja','workspace/conversation','workspace/inbox','workspace/messages','workspace/send','workspace/assign','workspace/read','workspace/record','workspace/sync','workspace/tags','workspace/templates','workspace/activity','workspace/pipelines','workspace/embudos','workspace/redes','workspace/campanas','workspace/self','workspace/connections','conversations','contacts','opportunities','inbox','tasks'))return 'CTA';
+  if($es('ghl/','workspace/contact','workspace/oportunidad','workspace/opportunit','workspace/tareas','workspace/bandeja','workspace/conversation','workspace/inbox','workspace/messages','workspace/send','workspace/adjunto','workspace/assign','workspace/read','workspace/record','workspace/sync','workspace/tags','workspace/templates','workspace/activity','workspace/pipelines','workspace/embudos','workspace/redes','workspace/campanas','workspace/self','workspace/connections','conversations','contacts','opportunities','inbox','tasks'))return 'CTA';
   if($es('workspace/','admin/'))return 'GES';
   return 'SIS';
  }

@@ -1,5 +1,7 @@
 # Motor de Ágora Mobile dentro de Agora New App
 
+- **Agora New App 2.50.11.** `Adjuntos.php` (nuevo): recibe archivos por trozos, comprueba el tipo, ajusta videos y los sube a la cuenta (directo hasta 5 MB; firmado si pesan más, solo WhatsApp). `GhlClient`: `iniciarSubida`, `terminarSubida`, `subirFirmado`. `MessageSender::send` acepta `attachments` (identificadores propios). Ruta `workspace/adjunto` y `archivos` en la respuesta de mensajes.
+
 - **Agora New App 2.50.9.** `InboxFeed::unreadConversations()` y su dato en `live-inbox.php`: cuántas conversaciones tienen mensajes sin leer, con el mismo alcance que el globo.
 
 - **Agora New App 2.50.7.** `GhlGateway`: la espera propia tras un fallo no pasa de 30 s, `soltarEsperas()` quita las heredadas (cron) y las de una subcuenta reactivada, y un envío correcto la termina. Un 429 o la cuota diaria agotada se respetan.

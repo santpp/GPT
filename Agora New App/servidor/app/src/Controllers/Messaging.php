@@ -89,6 +89,8 @@ final class Messaging {
   });
  }
  public function handle(string $p,string $m,array $b):array{
+  if($p==='workspace/adjunto'&&!in_array($m,['POST','DELETE'],true))Http::fail('Método no permitido.',405);
+  if($p==='workspace/adjunto')Http::fail('Esta subcuenta todavía no está conectada con su cuenta. Agencia → Datos de la empresa → Conexión.',503);
   $cid=(string)($_GET['conversationId']??$b['conversationId']??'');$conv=$this->r->payload($this->r->get('conversation',$cid,$m!=='GET'));$contact=(string)$conv['contactId'];
   if($p==='workspace/contact'&&$m==='GET'){$_GET['contactId']=$contact;return (new Workspace($this->db,$this->a))->contacts('GET',[])+['notes'=>[],'tasks'=>[],'appointments'=>[]];}
   if($p==='workspace/messages'&&$m==='GET'){$args=[$this->a->tenant,$cid];$before=max(0,(int)($_GET['before']??$_GET['lastMessageId']??0));$where='';if($before){$where=' AND seq<?';$args[]=$before;}$rows=$this->db->all("SELECT * FROM agora_records WHERE tenant_id=? AND kind='message' AND status=?$where ORDER BY seq DESC LIMIT 101",$args);$more=count($rows)>100;if($more)array_pop($rows);return ['items'=>array_reverse(array_map(fn($r)=>$this->r->payload($r),$rows)),'hasMore'=>$more,'lastMessageId'=>$more?(string)end($rows)['seq']:null,'nextCursor'=>$more?(string)end($rows)['seq']:null,'contactId'=>$contact,'conversationId'=>$cid,'syncIntervalSeconds'=>120,'channels'=>array_map(fn($type)=>['type'=>$type,'label'=>$type,'available'=>isset($this->a->config['ghl']['tenants'][$this->a->tenant]),'needsSubject'=>$type==='Email'],['Email','WhatsApp','IG','FB'])];}

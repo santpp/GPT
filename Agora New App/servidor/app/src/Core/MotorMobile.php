@@ -15,12 +15,12 @@ use Agora\Services\GhlConnection;
  * Sin conexión guardada, el ERP sigue respondiendo con sus datos importados, como hasta ahora.
  */
 final class MotorMobile {
- public const VERSION='motor-1.10.14-wa-flujos'; // 2.19.1: message_authors · 2.27.0: whatsapp_flows
+ public const VERSION='motor-1.10.14-adjuntos'; // 2.19.1: message_authors · 2.27.0: whatsapp_flows · 2.50.11: message_uploads
  /** Tenant único del motor: la agencia. Cada subcuenta del ERP es una conexión con id = id de la subcuenta. */
  public const AGENCIA=1;
  /** Rutas en vivo (GET o el método indicado). */
  private const RUTAS=[
-  'workspace/inbox'=>['GET'],'workspace/messages'=>['GET'],'workspace/automatizaciones'=>['GET'],'workspace/send'=>['POST'],'workspace/read'=>['POST'],'workspace/assign'=>['POST'],
+  'workspace/inbox'=>['GET'],'workspace/messages'=>['GET'],'workspace/automatizaciones'=>['GET'],'workspace/send'=>['POST'],'workspace/adjunto'=>['POST','DELETE'],'workspace/read'=>['POST'],'workspace/assign'=>['POST'],
   'workspace/reminders'=>['POST','DELETE'],
   'workspace/conversation'=>['GET'],'workspace/contact'=>['GET'],'workspace/record'=>['GET','POST'],'workspace/contacts'=>['GET'],
   'workspace/contact-conversation'=>['POST'],'workspace/contact-fields'=>['GET'],'workspace/tags'=>['GET'],'workspace/templates'=>['GET'],
@@ -70,6 +70,8 @@ final class MotorMobile {
   \db()->exec("CREATE TABLE IF NOT EXISTS daily_metrics (connection_id BIGINT UNSIGNED NOT NULL,day DATE NOT NULL,kind VARCHAR(20) CHARACTER SET ascii NOT NULL,payload JSON NOT NULL,updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,PRIMARY KEY (connection_id,day,kind),FOREIGN KEY (connection_id) REFERENCES ghl_connections(id) ON DELETE CASCADE)");
   // 2.19.1 · Quién envió desde Ágora cada mensaje (la cuenta lo anota como enviado por integración, sin usuario).
   \db()->exec("CREATE TABLE IF NOT EXISTS message_authors (connection_id BIGINT UNSIGNED NOT NULL,message_id VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,author_name VARCHAR(120) NOT NULL,external_user_id VARCHAR(80) CHARACTER SET ascii NULL,erp_user_id BIGINT UNSIGNED NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(connection_id,message_id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+  // 2.50.11 · Fotos y archivos que se envían desde el chat: lo que va llegando por trozos y la dirección que devuelve la cuenta.
+  \db()->exec("CREATE TABLE IF NOT EXISTS message_uploads (connection_id BIGINT UNSIGNED NOT NULL,id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,conversation_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,user_id BIGINT UNSIGNED NOT NULL,name VARCHAR(160) NOT NULL,kind VARCHAR(12) CHARACTER SET ascii NOT NULL,channel VARCHAR(20) CHARACTER SET ascii NOT NULL,total BIGINT UNSIGNED NOT NULL,received BIGINT UNSIGNED NOT NULL DEFAULT 0,url VARCHAR(2048) NULL,url_hash CHAR(64) CHARACTER SET ascii NULL,sent TINYINT(1) NOT NULL DEFAULT 0,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(connection_id,id),KEY archivo(connection_id,url_hash),KEY pendientes(sent,created_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   \query('INSERT IGNORE INTO tenants(id,name,location_id) VALUES(?,?,?)',[self::AGENCIA,'Agencia','agora-new-app']);
   $erp->run('INSERT INTO agora_schema(version,checksum) VALUES(?,?)',[self::VERSION,hash('sha256',self::VERSION)]);
  }

@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.10'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.11'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -295,7 +295,7 @@ final class Api {
   if($m==='GET'&&$p==='workspace/inbox')return $this->r->page('conversation')+['unread'=>$this->metrics->dashboard()['conversations']['unread'],'channels'=>['TYPE_WHATSAPP'=>'WhatsApp','TYPE_SMS'=>'SMS','TYPE_EMAIL'=>'Email'],'reminders'=>(new Messaging($this->db,$this->a))->reminders(),'syncIntervalSeconds'=>300,'syncedAt'=>$this->db->setting($this->a->tenant,'ghl.synced',null),'state'=>[]];
   if($m==='GET'&&$p==='workspace/automatizaciones')return ['nombres'=>new \stdClass()]; // 2.40.0 · sin la cuenta conectada no hay automatizaciones
   if($m==='GET'&&$p==='workspace/conversation')return ['conversation'=>$this->r->payload($this->r->get('conversation',(string)($_GET['conversationId']??'')))];
-  if(in_array($p,['workspace/messages','workspace/contact','workspace/activity','workspace/assign','workspace/read','workspace/send','workspace/reminders'])||str_starts_with($p,'workspace/activity/'))return (new Messaging($this->db,$this->a))->handle($p,$m,$b);
+  if(in_array($p,['workspace/messages','workspace/contact','workspace/activity','workspace/assign','workspace/read','workspace/send','workspace/adjunto','workspace/reminders'])||str_starts_with($p,'workspace/activity/'))return (new Messaging($this->db,$this->a))->handle($p,$m,$b);
   if($p==='workspace/won-alert'&&$m==='GET'){$w=$this->metrics->won();return ['count'=>$w['totals']['missing'],'escalate'=>false,'canEdit'=>$w['canEdit'],'team'=>['missing'=>$w['totals']['missing'],'bySeller'=>[]]];}
   if($p==='workspace/self'&&$m==='GET')return ['options'=>$this->w->assignees(),'linked'=>(string)$this->a->user['id'],'detected'=>(string)$this->a->user['id']];
   if($p==='workspace/self'&&$m==='PUT'){if((string)($b['userId']??$b['id']??'')!==(string)$this->a->user['id'])Http::fail('La vinculación debe configurarse por administración.',403);return ['ok'=>true];}

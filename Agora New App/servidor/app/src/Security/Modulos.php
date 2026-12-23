@@ -39,7 +39,7 @@ final class Modulos {
   'workspace/buzon'=>[['buzon'],'ver'],'workspace/buzon/leido'=>[['buzon'],'ver'],'workspace/agenda'=>[['agenda'],'ver'],'workspace/agenda/respuesta'=>[['agenda'],'ver'],
   'workspace/chat/'=>[['comunicacion'],null],'workspace/chat/mensajes'=>[['comunicacion'],'crear'],'workspace/chat/leido'=>[['comunicacion'],'ver'],'workspace/chat/revision'=>[['comunicacion'],'ver'],'workspace/chat/revisiones'=>[['comunicacion'],'ver'], // 2.46.63
   'workspace/inbox'=>[['bandeja'],'ver'],'workspace/messages'=>[['bandeja'],'ver'],'workspace/automatizaciones'=>[['bandeja'],'ver'],'workspace/conversation'=>[['bandeja'],'ver'],'workspace/read'=>[['bandeja'],'ver'],
-  'workspace/pulse'=>[['bandeja'],'ver'],'workspace/templates'=>[['bandeja'],'ver'],'workspace/send'=>[['bandeja'],'crear'],'workspace/assign'=>[['bandeja'],'editar'],
+  'workspace/pulse'=>[['bandeja'],'ver'],'workspace/templates'=>[['bandeja'],'ver'],'workspace/send'=>[['bandeja'],'crear'],'workspace/adjunto'=>[['bandeja'],'crear'],'workspace/assign'=>[['bandeja'],'editar'],
   'workspace/contact'=>[['bandeja','contactos'],null],'workspace/contacts'=>[['contactos'],null],'workspace/contactos/nuevo'=>[['contactos'],'crear'],
   'workspace/contact-fields'=>[['contactos','bandeja'],null],'workspace/observaciones'=>[['contactos','bandeja'],'editar'],'workspace/import'=>[['contactos'],'crear'],
   'workspace/opportunities'=>[['oportunidades'],null],'workspace/board'=>[['oportunidades'],null],'workspace/opportunity/new'=>[['oportunidades'],'crear'],

@@ -50,6 +50,20 @@ final class GhlClient {
             'locationId'=>$location,'conversationId'=>$conversation,'contactId'=>$contact,'fileAttachment'=>$file,
         ],'POST',true);
     }
+    /** Agora New App 2.50.11 · Archivos de más de 5 MB: dirección firmada, subida y confirmación. */
+    public function iniciarSubida(array $datos):array {return $this->get('/conversations/messages/upload/initiate','v3',$datos);}
+    public function terminarSubida(array $datos):array {return $this->get('/conversations/messages/upload/complete','v3',$datos);}
+    public static function subirFirmado(string $url,string $mime,string $ruta,int $pesa):bool {
+        $local=getenv('APP_ENV')==='development'&&preg_match('~^http://127\.0\.0\.1:\d+/~',$url);
+        if(!$local&&parse_url($url,PHP_URL_SCHEME)!=='https')return false;
+        $f=fopen($ruta,'rb');if(!$f)return false;
+        try {
+            $ch=curl_init($url);
+            curl_setopt_array($ch,[CURLOPT_UPLOAD=>true,CURLOPT_INFILE=>$f,CURLOPT_INFILESIZE=>$pesa,CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_TIMEOUT=>280,CURLOPT_HTTPHEADER=>['Content-Type: '.$mime]]);
+            curl_exec($ch);$estado=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
+            return $estado>=200&&$estado<300;
+        } finally {fclose($f);}
+    }
     public function duplicateContact(string $location,string $email):array {
         return $this->get('/contacts/search/duplicate?'.http_build_query(['locationId'=>$location,'email'=>$email]),'2021-07-28');
     }
@@ -153,7 +167,7 @@ final class GhlClient {
                 $parts=explode(':',$line,2);if(count($parts)===2)$this->headers[strtolower(trim($parts[0]))]=trim($parts[1]);return strlen($line);
             }]);
             if($verb!==null)curl_setopt($ch,CURLOPT_CUSTOMREQUEST,$method);
-            if($multipart)curl_setopt($ch,CURLOPT_POSTFIELDS,$payload);
+            if($multipart)curl_setopt_array($ch,[CURLOPT_POSTFIELDS=>$payload,CURLOPT_TIMEOUT=>60]);
             elseif($payload!==null)curl_setopt_array($ch,[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$this->token,'Version: '.$version,'Accept: application/json','Content-Type: application/json']]);
             $raw=curl_exec($ch);$this->status=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
         }

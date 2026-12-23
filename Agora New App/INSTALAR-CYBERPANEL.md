@@ -102,6 +102,8 @@ chmod 770 /home/TU-DOMINIO/servidor/storage
 
 `servidor/storage/` debe poder escribirse: ahí se guarda la clave con la que se cifran los tokens en el servidor.
 
+Para enviar videos del iPhone (.mov) o de más de 16 MB por WhatsApp, el servidor necesita `ffmpeg` y `ffprobe` en `/usr/bin` (`apt install ffmpeg`). Sin ellos, el resto de los archivos se envía igual.
+
 ## Paso 6 · El archivo de configuración
 
 1. Genera **dos claves distintas** (pega el comando dos veces y copia cada resultado):

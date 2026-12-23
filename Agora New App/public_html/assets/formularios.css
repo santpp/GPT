@@ -209,3 +209,42 @@
   #action-dialog#action-dialog:has(.vf){width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:calc(100dvh - 24px);animation:vf-sube .26s cubic-bezier(.2,.8,.2,1)}
 }
 @media (prefers-reduced-motion:reduce){#layer#layer .vf,#layer#layer .vf-paso-c,#layer#layer .scrim.out .vf,#action-dialog#action-dialog:has(.vf){animation:none!important}}
+
+/* =====================================================================================
+   2.50.11 · Revisar fotos y archivos antes de enviar (dialog.adj, lo arma adjuntos.js).
+   ===================================================================================== */
+dialog.adj.adj{--a-ink:#282e49;--a-mu:#5f6680;--a-bg:#fff;--a-fld:#f1f3f7;--a-lin:#dde1ea;--a-red:#ad103c;--a-sel:#fbedf1;--a-mal:#ad103c;width:min(660px,calc(100vw - 40px));max-width:none;height:min(720px,calc(100dvh - 40px));max-height:none;margin:auto;padding:0;border:0;border-radius:18px;overflow:hidden;background:var(--a-bg);color:var(--a-ink);font:500 15px/1.35 var(--font-text);font-variant-numeric:lining-nums;box-shadow:0 24px 70px rgb(14 20 36/.34)}
+:root[data-theme="dark"] dialog.adj.adj{--a-ink:#f1f3f9;--a-mu:#a7aec6;--a-bg:#151b2d;--a-fld:#212941;--a-lin:#323c5a;--a-red:#c41a4b;--a-sel:#3a1d33;--a-mal:#ff8fa9}
+dialog.adj.adj::backdrop{background:rgb(14 20 36/.55)}
+dialog.adj.adj.adj-lista{height:fit-content}
+.adj.adj [hidden]{display:none!important}
+.adj.adj *{box-sizing:border-box;font-variant-numeric:lining-nums!important}
+.adj.adj .adj-in{display:flex;flex-direction:column;height:100%;max-height:calc(100dvh - 40px);margin:0;padding:0;gap:0}
+.adj.adj header{display:flex;align-items:center;gap:13px;flex:none;padding:16px;margin:0;border:0;background:none;position:static}
+.adj.adj header>div{flex:1;min-width:0}.adj.adj h2{margin:0;color:inherit;font:700 18px/1.25 var(--font-text);letter-spacing:0}.adj.adj header p{margin:2px 0 0;color:var(--a-mu);font:500 14px/1.3 var(--font-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adj.adj button{margin:0;font-family:var(--font-text);cursor:pointer;color:inherit;letter-spacing:0;text-transform:none;box-shadow:none}
+.adj.adj button:focus-visible{outline:2px solid var(--a-red);outline-offset:2px}
+.adj.adj svg{width:21px;height:21px;flex:none}
+.adj.adj .adj-b{display:grid;place-items:center;flex:none;width:46px;height:46px;min-height:0;padding:0;border:1px solid var(--a-lin);border-radius:12px;background:none}
+.adj.adj .adj-cu{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 16px}
+.adj.adj .adj-foto{flex:1;min-height:0;display:grid;place-items:center;border-radius:12px;overflow:hidden;background:var(--a-fld)}
+.adj.adj .adj-foto :is(img,video){display:block;width:100%;height:100%;object-fit:contain;min-height:0}.adj.adj .adj-foto p{margin:0;padding:24px;color:var(--a-mu);text-align:center}
+.adj.adj .adj-tira{display:flex;flex-wrap:wrap;gap:8px;flex:none;padding:14px 2px 0}
+.adj.adj .adj-tira button{width:52px;height:52px;min-height:0;padding:0;border:0;border-radius:9px;overflow:hidden;background:var(--a-fld)}.adj.adj .adj-tira :is(img,video){display:block;width:100%;height:100%;object-fit:cover}
+.adj.adj .adj-tira .on{box-shadow:0 0 0 2px var(--a-bg),0 0 0 4.500px var(--a-red)}
+.adj.adj .adj-otro{display:grid;place-items:center;border:1.500px dashed var(--a-lin)!important;background:none!important}
+.adj.adj ul{list-style:none;display:grid;gap:9px;margin:0;padding:0}
+.adj.adj li{display:flex;align-items:center;gap:8px;margin:0;padding:11px 6px 11px 15px;border-radius:12px;background:var(--a-fld)}.adj.adj li>div{flex:1;min-width:0}.adj.adj li.mal{background:var(--a-sel)}
+.adj.adj li b{display:block;font:650 15.500px/1.3 var(--font-text);overflow-wrap:anywhere}.adj.adj li small{display:block;color:var(--a-mu);font:500 13.500px/1.4 var(--font-text)}.adj.adj li em{display:block;margin-top:2px;color:var(--a-mal);font:650 13.500px/1.35 var(--font-text)}
+.adj.adj .adj-x{display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:10px;background:none}
+.adj.adj ul+.adj-otro{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;margin-top:9px;border-radius:12px;font-weight:650;font-size:15px}
+.adj.adj .adj-av{flex:none;margin:10px 18px 0;color:var(--a-mal);font:600 14px/1.35 var(--font-text)}
+.adj.adj>form>.adj-tx{margin:12px 16px 0;flex:none}
+.adj.adj footer{display:flex;gap:9px;flex:none;margin:0;padding:14px 16px 16px;border:0;background:none;position:static}
+.adj.adj .adj-tx{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;margin:0;padding:0 14px;border-radius:12px;background:var(--a-fld)}.adj.adj .adj-tx:focus-within{outline:2px solid var(--a-ink)}
+.adj.adj .adj-tx i{display:grid;flex:none}.adj.adj .adj-tx i svg{width:22px;height:22px}
+.adj.adj .adj-tx input{flex:1;min-width:0;width:100%;height:48px;min-height:0;margin:0;padding:0;border:0!important;background:none!important;box-shadow:none!important;outline:0!important;color:inherit;font:500 16px/1.3 var(--font-text)}.adj.adj .adj-tx input::placeholder{color:var(--a-mu);opacity:1}
+.adj.adj .adj-env{display:flex;align-items:center;justify-content:center;gap:9px;flex:none;min-width:70px;min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--a-red);color:#fff;font-size:16px;font-weight:650}.adj.adj .adj-env :is(em,b){font:inherit;color:inherit}.adj.adj .adj-env:disabled{opacity:.5;cursor:default}
+.adj .ch-WhatsApp{color:#1fa855}.adj .ch-IG{color:#d62976}.adj .ch-FB{color:#0a7cff}.adj .ch-Email{color:#d93025}:root[data-theme="dark"] .adj .ch-WhatsApp{color:#25d366}:root[data-theme="dark"] .adj .ch-IG{color:#ff5fa8}:root[data-theme="dark"] .adj .ch-FB{color:#4da3ff}:root[data-theme="dark"] .adj .ch-Email{color:#ff7b6e}
+@media (max-width:760px){dialog.adj.adj,dialog.adj.adj.adj-lista{width:100vw;height:100dvh;border-radius:0}.adj.adj .adj-in{max-height:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}.adj.adj .adj-env em{display:none}}
+@media (prefers-reduced-motion:no-preference){dialog.adj.adj[open]{animation:vf-entra .2s cubic-bezier(.2,.8,.2,1)}}

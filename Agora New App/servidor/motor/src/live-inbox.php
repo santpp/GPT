@@ -556,13 +556,21 @@ if($path==='/api/workspace/automatizaciones'&&$method==='GET'){
     }
     respond(['nombres'=>(object)$hay]);
 }
-if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $method==='GET')||($path==='/api/workspace/send'&&$method==='POST')
+if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $method==='GET')||($path==='/api/workspace/send'&&$method==='POST')||($path==='/api/workspace/adjunto'&&in_array($method,['POST','DELETE'],true))
     ||($path==='/api/workspace/reminders'&&isset($GLOBALS['motorPuente']['guardarRecordatorio'])&&in_array($method,['POST','DELETE'],true))) {
     $conversation=$_GET['conversationId']??'';
     if(!is_string($conversation)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$conversation))respond(['error'=>'Conversación inválida'],422);
     $record=InboxFeed::known($id,$conversation);
     if(!$record||!InboxPropias::puedeAbrir($connection,$record,$membership))respond(['error'=>'Conversación no disponible en esta subcuenta'],404);
     if($path==='/api/workspace/reminders')respond(($GLOBALS['motorPuente']['guardarRecordatorio'])($conversation,$method,body(),$record));
+    // Agora New App 2.50.11: fotos y archivos por trozos (Adjuntos.php).
+    if($path==='/api/workspace/adjunto'){
+        if(!($membership['capabilities']['sendMessages']??false))respond(['error'=>'Tu usuario tiene acceso de lectura, pero no permiso para responder.'],403);
+        if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+        require_once __DIR__.'/Adjuntos.php';
+        try{respond((new Adjuntos())->atender($connection,$record,$method,$_GET,$_FILES['trozo']??null,(int)($GLOBALS['motorPuente']['autor']['id']??0)));}
+        catch(SendProblem $e){if($e->retryAfter)header('Retry-After: '.$e->retryAfter);respond(['error'=>$e->getMessage(),'code'=>$e->reason,'retryAfter'=>$e->retryAfter],$e->httpStatus);}
+    }
     $known=[$record];
     if($path==='/api/workspace/send'){
         if(!($membership['capabilities']['sendMessages']??false))respond(['error'=>'Tu usuario tiene acceso de lectura, pero no permiso para responder.'],403);
@@ -583,7 +591,7 @@ if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $met
             try{respond((new WhatsappFlows())->send($connection,$contact,$wf,$req,is_array($autor)?['nombre'=>(string)($autor['nombre']??''),'externo'=>$membership['self_id']??null]:null));}
             catch(FlowProblem $e){if($e->retryAfter)header('Retry-After: '.$e->retryAfter);respond(['error'=>$e->getMessage(),'code'=>$e->reason,'retryAfter'=>$e->retryAfter],$e->httpStatus);}
         }
-        try {$enviado=(new MessageSender())->send($connection,$contact,$entrada,$isAudio?($_FILES['audio']??[]):null);
+        try {$enviado=(new MessageSender())->send($connection,$contact,$entrada,$isAudio?($_FILES['audio']??[]):null,isset($GLOBALS['motorPuente']['autor']['id'])?(int)$GLOBALS['motorPuente']['autor']['id']:null);
             // Agora New App 2.46.2: quien responde ya leyó: la conversación deja de salir en «No leídas» (en Ágora al instante y en la cuenta justo después).
             try{query('UPDATE conversation_index SET payload=JSON_SET(payload,\'$.unreadCount\',0),unread_count=0 WHERE connection_id=? AND conversation_id=?',[$id,$record['id']]);}catch(Throwable $e){}
             $leer=$record;register_shutdown_function(function()use($connection,$leer){
@@ -603,6 +611,8 @@ if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $met
         // Las redes por las que escribió el contacto se recuerdan, y los canales posibles vuelven con el historial.
         require_once __DIR__.'/ConversationNetworks.php';
         ConversationNetworks::remember((int)$id,$conversation,$page['items']??[]);
+        // Agora New App 2.50.11: nombre y peso de los archivos enviados desde Ágora (la cuenta solo guarda su dirección).
+        try{require_once __DIR__.'/Adjuntos.php';$page['archivos']=(object)Adjuntos::nombres((int)$id,$page['items']??[]);}catch(Throwable){}
         // Agora New App 2.27.0: plantillas pedidas por flujo en esta conversación: las que ya salieron y las que aún no aparecen.
         if(!$cursor){try{require_once __DIR__.'/WhatsappFlows.php';$page['plantillas']=WhatsappFlows::track((int)$id,$conversation,$page['items']??[]);}catch(Throwable){$page['plantillas']=['vistas'=>[],'pendientes'=>[]];}}
         // Agora New App 2.19.1: quién envió cada mensaje saliente. «autores»: los enviados desde Ágora; «equipo»: nombres de los

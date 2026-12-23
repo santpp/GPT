@@ -1748,6 +1748,21 @@
     ["video", /\.(mp4|mov|webm|3gp|m4v)(\?|$)/i],
     ["pdf", /\.pdf(\?|$)/i]
   ];
+  /* 2.50.11 · `ARCHIVOS`: nombre y peso de lo enviado desde Ágora, por dirección. `VISTAS`: la copia local de una foto recién enviada, para que no parpadee. */
+  var ARCHIVOS = /* @__PURE__ */ new Map(), VISTAS = /* @__PURE__ */ new Map(), adjuntosJs = null;
+  var cargarAdjuntos = async () => adjuntosJs ||= await import("./adjuntos.js?v=2.50.11");
+  var chatVivo = null, ENVIOS = /* @__PURE__ */ new Map(); // envíos sin terminar, por conversación: siguen aunque se abra otro chat
+  window.addEventListener("beforeunload", (e) => { if ([...ENVIOS.values()].some((l) => l.some((x) => x.corre))) e.preventDefault(); });
+  ["agora:logout", "agora:account-changing"].forEach((ev) => window.addEventListener(ev, () => { for (const l of ENVIOS.values()) l.forEach((x) => x.corre?.abort()); ENVIOS.clear(); }));
+  var PESO_TIPO = { pdf: "PDF", doc: "Word", docx: "Word", xls: "Excel", xlsx: "Excel", txt: "Texto", zip: "ZIP", rar: "RAR" };
+  function archivoRotulo(file) {
+    const ext = (file.name.match(/\.([A-Za-z0-9]{1,5})$/)?.[1] || "").toLowerCase(), tipo = PESO_TIPO[ext] || (ext ? ext.toUpperCase() : "Archivo"), base = ext ? file.name.slice(0, -ext.length - 1) : file.name;
+    const codigo = !base || /^[a-f0-9-]{16,}$/i.test(base) || /^[A-Za-z0-9_-]{20,}$/.test(base) && /\d/.test(base), kb = file.size / 1024;
+    return { nombre: codigo ? tipo === "Archivo" ? "Archivo" : `Archivo ${tipo}` : base, detalle: tipo + (file.size ? `, ${kb >= 1024 ? (kb / 1024).toLocaleString("es", { maximumFractionDigits: 1 }) + " MB" : Math.max(1, Math.round(kb)) + " KB"}` : "") };
+  }
+  function archivosMarkup(files) {
+    return `<div class="arch">${files.length > 1 ? `<small class="arch-n">${files.length} archivos</small>` : ""}${files.map((f) => { const r = archivoRotulo(f); return `<div class="arch-f"><div><b>${esc6(r.nombre)}</b><small>${esc6(r.detalle)}</small></div><a href="${esc6(f.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${esc6(r.nombre)}">Abrir</a></div>`; }).join("")}</div>`;
+  }
   function attachmentsOf(message) {
     const raw = Array.isArray(message?.attachments) ? message.attachments : [];
     const files = [];
@@ -1769,7 +1784,9 @@
       }
       const kind = item?.type === "audio" ? "audio" : (KINDS2.find(([, test]) => test.test(parsed.pathname)) || ["file"])[0];
       if (item?.type === "audio" && typeof item.name === "string") name2 = item.name;
-      files.push({ url: parsed.href, name: name2.slice(0, 80), kind });
+      const mio = ARCHIVOS.get(url);
+      if (mio) name2 = mio.name;
+      files.push({ url: parsed.href, name: name2.slice(0, 120), kind, size: mio?.size || 0 });
     }
     return files;
   }
@@ -1778,10 +1795,10 @@
     file: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5 13.6 7a2.6 2.6 0 0 1 3.7 3.7l-7 7a4.2 4.2 0 0 1-6-6l6.6-6.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
   function attachmentMarkup(file) {
-    if (file.kind === "image") return `<button type="button" class="att-image loading" data-view="${esc6(file.url)}" data-name="${esc6(file.name)}" aria-label="Ver la imagen ${esc6(file.name)} a pantalla completa"><img src="${esc6(file.url)}" alt="${esc6(file.name)}" loading="lazy" decoding="async"></button>`;
+    if (file.kind === "image") return `<button type="button" class="att-image loading" data-view="${esc6(file.url)}" data-name="${esc6(file.name)}" aria-label="Ver la imagen ${esc6(file.name)} a pantalla completa"><img src="${esc6(VISTAS.get(file.url) || file.url)}" alt="${esc6(file.name)}" loading="lazy" decoding="async"></button>`;
     if (file.kind === "audio") return vozMarkup(file);
-    if (file.kind === "video") return `<div class="att-media"><video controls preload="metadata" playsinline src="${esc6(file.url)}"></video><a href="${esc6(file.url)}" target="_blank" rel="noopener noreferrer">${esc6(file.name)}</a></div>`;
-    return `<a class="att-file" href="${esc6(file.url)}" target="_blank" rel="noopener noreferrer">${ICONS[file.kind] || ICONS.file}<span>${esc6(file.name)}</span><b>Abrir</b></a>`;
+    if (file.kind === "video") return `<div class="att-media"><video controls preload="metadata" playsinline src="${esc6(VISTAS.get(file.url) || file.url)}"></video><a href="${esc6(file.url)}" target="_blank" rel="noopener noreferrer">${esc6(file.name)}</a></div>`;
+    return archivosMarkup([file]);
   }
   /* 2.50.9 · Nota de voz con tarjeta propia. Un solo reproductor para toda la pantalla: así el audio no se corta cuando llegan mensajes y
      la lista se vuelve a pintar. La línea es un dibujo fijo por audio (no mide el sonido). */
@@ -1886,14 +1903,14 @@
     const fotos = JSON.parse(el.dataset.fotos), n = fotos.length, caben = Math.min(5, n), desde = Math.max(0, Math.min(activa - 2, n - caben));
     const tira = Array.from({ length: caben }, (_, k) => {
       const i = desde + k, faltan = n - i, mas = k === caben - 1 && faltan > 1;
-      return `<button type="button" class="foto-mini${i === activa ? " activa" : ""}" data-foto="${i}" aria-label="Ver la foto ${i + 1} de ${n}"${i === activa ? ' aria-current="true"' : ""}><img src="${esc6(fotos[i][0])}" alt="" loading="lazy" decoding="async">${mas ? `<b>+${faltan}</b>` : ""}</button>`;
+      return `<button type="button" class="foto-mini${i === activa ? " activa" : ""}" data-foto="${i}" aria-label="Ver la foto ${i + 1} de ${n}"${i === activa ? ' aria-current="true"' : ""}><img src="${esc6(VISTAS.get(fotos[i][0]) || fotos[i][0])}" alt="" loading="lazy" decoding="async">${mas ? `<b>+${faltan}</b>` : ""}</button>`;
     }).join("");
     el.innerHTML = `<div class="foto-marco">${attachmentMarkup({ kind: "image", url: fotos[activa][0], name: fotos[activa][1] })}<span class="foto-n">${activa + 1} de ${n}</span></div><div class="foto-tira">${tira}</div><span class="foto-total">${n} fotos</span>`;
     bindImagenes(el);
     el.querySelectorAll("[data-foto]").forEach((b) => b.onclick = () => { const i = Number(b.dataset.foto); pintarAlbum(el, i); el.querySelector(`[data-foto="${i}"]`)?.focus({ preventScroll: true }); });
   }
   function bindAttachments(root) {
-    root.querySelectorAll(".foto-album").forEach((el) => pintarAlbum(el));
+    root.querySelectorAll(".foto-album[data-fotos]").forEach((el) => pintarAlbum(el));
     bindImagenes(root);
     if (VOZ.url) pintarVoz();
   }
@@ -1916,7 +1933,7 @@
     viewer.setAttribute("role", "dialog");
     viewer.setAttribute("aria-modal", "true");
     viewer.setAttribute("aria-label", `Imagen ${name2 || ""}`);
-    viewer.innerHTML = `<div class="viewer-bar"><span>${esc6(name2 || "Imagen")}</span><a href="${esc6(url)}" target="_blank" rel="noopener noreferrer">Abrir original</a><button type="button" class="viewer-close" aria-label="Cerrar la imagen">×</button></div><img src="${esc6(url)}" alt="${esc6(name2 || "Imagen")}">`;
+    viewer.innerHTML = `<div class="viewer-bar"><span>${esc6(name2 || "Imagen")}</span><a href="${esc6(url)}" target="_blank" rel="noopener noreferrer">Abrir original</a><button type="button" class="viewer-close" aria-label="Cerrar la imagen">×</button></div><img src="${esc6(VISTAS.get(url) || url)}" alt="${esc6(name2 || "Imagen")}">`;
     const close = () => {
       viewer.remove();
       document.removeEventListener("keydown", onKey);
@@ -2159,6 +2176,9 @@
     alarma: trazo('<circle cx="12" cy="13" r="7.500"/><path d="M12 9v4.300l2.700 1.500M3.500 6.500L6.500 4M20.500 6.500L17.500 4"/>'),
     nota: trazo('<path d="M19.500 12.500V18a2.500 2.500 0 0 1-2.500 2.500H6A2.500 2.500 0 0 1 3.500 18V7A2.500 2.500 0 0 1 6 4.500h5.500"/><path d="M9 15l.8-3.300L18.200 3.300l2.500 2.500-8.400 8.400z"/>'),
     etiqueta: trazo('<path d="M12.500 3.500H20.500V11.500L11.500 20.500a1.500 1.500 0 0 1-2.100 0L3.500 14.600a1.500 1.500 0 0 1 0-2.100z"/><circle cx="16.300" cy="7.700" r="1.100"/>'),
+    foto: trazo('<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M4 16.500l4.500-4.500 4 4 2.500-2.500 5 5"/><circle cx="15.500" cy="9.200" r="1.300"/>'),
+    archivo: trazo('<path d="M6 3.500h8l4.500 4.500v12.500H6z"/><path d="M13.500 3.500V8.500h5M9 12.500h6M9 16h6"/>'),
+    camara: trazo('<path d="M4 7.500h3.500L9 5h6l1.500 2.500H20A1.500 1.500 0 0 1 21.500 9v9A1.500 1.500 0 0 1 20 19.500H4A1.500 1.500 0 0 1 2.500 18V9A1.500 1.500 0 0 1 4 7.500z"/><circle cx="12" cy="13" r="3.500"/>'),
     filtro: trazo('<path d="M4 6h16M7 12h10M10 18h4"/>'),
     plantilla: trazo('<path d="M4 4h16v12.500h-7L8.500 20.500v-4H4z"/><path d="M12.600 6.800l-2.800 4h4.200l-2.700 3.600"/>'),
     papelera: trazo('<path d="M4 7h16M9.500 7V4.500h5V7M6 7l1 13h10l1-13M10 11v5.500M14 11v5.500"/>'),
@@ -2263,17 +2283,21 @@
   var ASUNTO = '<label class="live-subject-field"><span class="sr-only">Asunto</span><input id="live-subject" maxlength="200" required placeholder="Asunto del correo"></label>';
   var COLA_BURBUJA = '<svg class="cola-b" width="13" height="16" viewBox="0 0 13 16" aria-hidden="true"><path d="M0 0v13c2 2.200 6.500 3 13 2.600C8.500 13.500 6.500 10 6.500 4V0z" fill="currentColor"/></svg>';
   var horaCorta = (value) => { const d = new Date(value); return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat("es", { hour: "numeric", minute: "2-digit", hour12: true }).format(d); };
-  /* 2.50.9 · Fotos sueltas y seguidas (misma persona, mismo estado, menos de 10 minutos) se ven como una sola tarjeta. */
+  /* 2.50.9 · Fotos sueltas y seguidas (misma persona, menos de 10 minutos) se ven como una sola tarjeta. */
   function agruparFotos(lista) {
     const salida = [];
     for (const m of lista) {
-      const files = attachmentsOf(m), solo = !m.body && files.length > 0 && files.every((f) => f.kind === "image") && !["failed", "undelivered", "opt_out"].includes(m.status);
-      const ant = salida[salida.length - 1];
-      if (solo && ant?.solo && ant.m.direction === m.direction && ant.m.status === m.status && ant.m.userId === m.userId && ant.m.source === m.source && ant.m.messageType === m.messageType && Date.parse(m.dateAdded) - Date.parse(ant.m.dateAdded) < 6e5) {
+      // 2.50.11 · también los archivos seguidos van en una tarjeta. El primero puede llevar texto; los siguientes no.
+      const files = attachmentsOf(m), bien = files.length > 0 && !["failed", "undelivered", "opt_out"].includes(m.status);
+      const tipo = !bien ? "" : files.every((f) => f.kind === "image") ? "foto" : files.every((f) => ["pdf", "file"].includes(f.kind)) ? "archivo" : "";
+      const ant = salida[salida.length - 1], solo = !m.body && tipo;
+      if (solo && ant?.tipo === tipo && ant.m.direction === m.direction && (ant.m.autorLocal && m.autorLocal || ant.m.userId === m.userId && ant.m.source === m.source && ant.m.messageType === m.messageType) && Date.parse(m.dateAdded) - Date.parse(ant.m.dateAdded) < 6e5) {
         ant.files.push(...files);
         ant.ids.push(m.id);
-        ant.m = m;
-      } else salida.push({ m, files, solo, ids: [m.id] });
+        // Cada uno avanza a su ritmo (la cuenta confirma uno antes que otro): la tarjeta no se parte y dice el estado del más atrasado.
+        const paso = (x) => ["sending", "pending", "queued", "accepted", "sent", "delivered", "read"].indexOf(x.status), atras = paso(ant.m) < paso(m) ? ant.m : m;
+        ant.m = { ...m, status: atras.status, body: ant.m.body || m.body };
+      } else salida.push({ m, files, tipo, ids: [m.id] });
     }
     return salida;
   }
@@ -2513,7 +2537,8 @@
           syncVoiceConfirmation();
         });
         const bubbles = $("#live-bubbles");
-        const ordered = [...messages.values()].sort((a, b) => (Date.parse(a.dateAdded) || 0) - (Date.parse(b.dateAdded) || 0));
+        const lotes = selected ? ENVIOS.get(select.value + ":" + selected.id) || [] : [], enLote = new Set(lotes.flatMap((l) => l.items.map((i) => i.mensaje).filter(Boolean)));
+        const ordered = [...messages.values()].filter((m) => !enLote.has(m.id)).sort((a, b) => (Date.parse(a.dateAdded) || 0) - (Date.parse(b.dateAdded) || 0));
         const dayLabel = new Intl.DateTimeFormat("es", { dateStyle: "long" });
         const hoy = dayLabel.format(Date.now()), ayer = dayLabel.format(Date.now() - 864e5);
         let previousDay = "", anterior = null;
@@ -2527,7 +2552,7 @@
           const nuevoDia = day && day !== previousDay;
           const divider = nuevoDia ? `<div class="live-chat-day">${day === hoy ? "Hoy" : day === ayer ? "Ayer" : esc7(day)}</div>` : "";
           if (day) previousDay = day;
-          const files = g.files, fotos = files.filter((f) => f.kind === "image"), otros = fotos.length > 1 ? files.filter((f) => f.kind !== "image") : files;
+          const files = g.files, fotos = files.filter((f) => f.kind === "image"), docs = files.filter((f) => ["pdf", "file"].includes(f.kind)), otros = (fotos.length > 1 ? files.filter((f) => f.kind !== "image") : files).filter((f) => !docs.includes(f));
           const body = m.body ? esc7(m.body) : files.length ? "" : "Mensaje sin texto";
           const failed = ["failed", "undelivered", "opt_out"].includes(m.status);
           const dm = { TYPE_INSTAGRAM_COMMENT: "IG", TYPE_FACEBOOK_COMMENT: "FB" }[m.messageType];
@@ -2537,12 +2562,12 @@
           // 2.50.9 · quién lo envió va arriba, dentro de la burbuja, y no se repite si sigue la misma persona.
           const porTxt = por && !(previo && previo.txt === por.txt && previo.flujo === por.flujo) ? `<span class="msg-por msg-por-${por.tipo}">${esc7(por.txt)}${por.flujo ? ` · ${esc7(por.flujo)}` : ""}</span>` : "";
           const ultima = !siguiente || siguiente.direction !== m.direction || (Number.isFinite(Date.parse(siguiente.dateAdded)) && dayLabel.format(Date.parse(siguiente.dateAdded)) !== day);
-          const tipo = !body && !tag && files.length === 1 && files[0].kind === "audio" ? " es-voz" : !body && !tag && !otros.length && fotos.length > 1 ? " es-album" : !body && !tag && files.length === 1 && files[0].kind === "image" ? " es-foto" : "";
+          const tipo = !body && !tag && files.length === 1 && files[0].kind === "audio" ? " es-voz" : !tag && fotos.length > 1 && fotos.length === files.length ? " es-album" : !tag && files.length === 1 && files[0].kind === "image" ? " es-foto" : "";
           anterior = m;
-          const adjuntos = files.length ? `<div class="live-attachments">${fotos.length > 1 ? albumMarkup(fotos) : ""}${otros.map(attachmentMarkup).join("")}</div>` : "";
+          const adjuntos = files.length ? `<div class="live-attachments">${fotos.length > 1 ? albumMarkup(fotos) : ""}${otros.map(attachmentMarkup).join("")}${docs.length ? archivosMarkup(docs) : ""}</div>` : "", texto = body ? `<span class="msg-txt">${body}</span>` : "", visual = /es-(foto|album)/.test(tipo);
           return `${divider}<div class="live-message-row${outbound ? " is-outbound" : ""}${ultima ? " cola" : ""}${m.reciente ? " entra" : ""}">
-            <div class="bubble${outbound ? " out" : ""}${failed ? " failed" : ""}${tipo}" data-mid="${esc7(m.id)}"${g.ids.length > 1 ? ` data-mids="${esc7(g.ids.join(" "))}"` : ""}>${porTxt}${tag}${body ? `<span class="msg-txt">${body}</span>` : ""}${dmButton}${adjuntos}${quienMarkup(m)}${statusMarkup(m, horaCorta(m.dateAdded), date(m.dateAdded))}${ultima ? COLA_BURBUJA : ""}</div></div>`;
-        }).join("") || '<p class="empty">No hay mensajes disponibles.</p>';
+            <div class="bubble${outbound ? " out" : ""}${failed ? " failed" : ""}${tipo}" data-mid="${esc7(m.id)}"${g.ids.length > 1 ? ` data-mids="${esc7(g.ids.join(" "))}"` : ""}>${porTxt}${tag}${visual ? "" : texto}${dmButton}${adjuntos}${visual ? texto : ""}${quienMarkup(m)}${statusMarkup(m, horaCorta(m.dateAdded), date(m.dateAdded))}${ultima ? COLA_BURBUJA : ""}</div></div>`;
+        }).join("") + lotes.map((l) => `<div class="live-message-row is-outbound cola"><div class="bubble out adj-lote${l.visual ? " es-foto" : ""}" data-lote="${l.id}">${adjuntosJs.loteMarkup(l)}${COLA_BURBUJA}</div></div>`).join("") || '<p class="empty">No hay mensajes disponibles.</p>';
         for (const m of ordered) if (m.reciente) delete m.reciente; // la animación de entrada se ve una sola vez
         bindAttachments(log);
         log.querySelectorAll("[data-dm]").forEach((button) => button.onclick = () => {
@@ -2583,14 +2608,89 @@
         });
       }, effectiveChatDelay = function() {
         return Math.max(CHAT_FALLBACK, pause - Date.now() / 1e3);
+      }, puedeResponder = function(c) {
+        return !!c.contactId && me?.user?.capabilities?.sendMessages !== false;
+      }, contextoEnvio = function(c, connection) {
+        // 2.50.11 · el envío sigue aunque se abra otro chat u otro módulo: pinta el chat que esté a la vista (`chatVivo`), si es el suyo.
+        const clave = connection + ":" + c.id, csrf = me.csrf, vivo = () => chatVivo?.clave === clave && chatVivo.activo() ? chatVivo : null;
+        return {
+          conexion: connection, conversacion: c.id,
+          pedir: (path, method, body, signal) => request2(path, method, csrf, body, signal),
+          alAvanzar: (l) => vivo()?.avanzar(l),
+          alCambiar: (l) => {
+            if (!l.corre && l.items.every((i) => i.estado === "listo")) {
+              const queda = (ENVIOS.get(clave) || []).filter((x) => x !== l);
+              queda.length ? ENVIOS.set(clave, queda) : ENVIOS.delete(clave);
+            }
+            vivo()?.pintar();
+          },
+          alSalir: (l, items, r, texto) => {
+            for (const i of items) {
+              ARCHIVOS.set(i.url, { name: i.nombreFinal || i.nombre, size: i.pesoFinal || i.peso });
+              if (i.vista) VISTAS.set(i.url, i.vista);
+            }
+            vivo()?.salio({ id: r.messageId, body: texto, attachments: items.map((i) => i.url), direction: "outbound", dateAdded: new Date().toISOString(), status: r.deliveryStatus, autorLocal: true },
+              l.texto || (l.items.length > 1 ? `${l.items.length} ${l.visual ? "fotos" : "archivos"}` : l.items[0].etiqueta));
+          }
+        };
+      }, puedeAdjuntar = function() {
+        return chatChannel !== "WhatsApp" || whatsappWindowOpen();
+      }, adjuntar = async function(c, archivos) {
+        archivos = [...archivos];
+        if (!archivos.length || !puedeResponder(c)) return;
+        if (!puedeAdjuntar()) return avisoEnvio("Pasaron 24 horas: primero envía una plantilla y espera su respuesta.", 6000);
+        const connection = select.value, version = chatGeneration, clave = connection + ":" + c.id, draft = drafts.get(clave), canal = chatChannel;
+        if (draft?.sending) return avisoEnvio("Espera a que salga el mensaje anterior.", 4000);
+        try { await cargarAdjuntos(); } catch { return avisoEnvio("No se pudo abrir. Revisa tu conexión y vuelve a intentarlo.", 6000); }
+        if (!active() || version !== chatGeneration) return;
+        const escrito = (valor) => { if (!draft) return; draft.message = valor; const t = $("#live-reply"); if (t && version === chatGeneration) { t.value = valor; t.dispatchEvent(new Event("input", { bubbles: true })); } };
+        adjuntosJs.revisar({
+          archivos, para: name(c), canal, icono: `<i class="ch-${esc7(canal)}" aria-hidden="true">${channelMarks[canal] || ""}</i>`, iconos: UI_ICONS, texto: draft?.message || "", asunto: draft?.subject || "",
+          alCerrar: escrito,
+          alEnviar: (datos) => {
+            escrito("");
+            const lote = adjuntosJs.crearLote(clave, canal, datos);
+            ENVIOS.set(clave, [...ENVIOS.get(clave) || [], lote]);
+            adjuntosJs.correr(lote, contextoEnvio(c, connection));
+            if (version === chatGeneration) scrollEnd($("#live-log"), true);
+          }
+        });
+      }, enlazarAdjuntos = function(c) {
+        const zona = $("#live-messages"), caja = $(".adj-soltar"), version = chatGeneration;
+        chatVivo = {
+          clave: select.value + ":" + c.id,
+          activo: () => active() && version === chatGeneration,
+          pintar: () => { const log = $("#live-log"), abajo = log && log.scrollHeight - log.scrollTop - log.clientHeight < 120; renderMessages(); if (abajo) scrollEnd(log); },
+          avanzar: (l) => { const el = $(`[data-lote="${l.id}"]`); if (el) adjuntosJs.avanzar(el, l); },
+          salio: (m, resumen) => { messages.set(m.id, m); c.lastMessageBody = resumen; list(); scheduleChat(2); }
+        };
+        for (const [boton, entrada] of [["#live-fotos", "#live-in-fotos"], ["#live-archivo", "#live-in-archivo"], ["#live-camara", "#live-in-camara"]]) {
+          const b = $(boton), e = $(entrada);
+          if (!b) continue;
+          b.onclick = () => puedeAdjuntar() ? e.click() : adjuntar(c, [1]);
+          e.onchange = () => { const f = [...e.files]; e.value = ""; adjuntar(c, f); };
+        }
+        const conArchivos = (e) => [...e.dataTransfer?.types || []].includes("Files") && version === chatGeneration && puedeResponder(c);
+        zona.ondragenter = zona.ondragover = (e) => { if (conArchivos(e)) { e.preventDefault(); caja.hidden = false; } };
+        zona.ondragleave = (e) => { if (!zona.contains(e.relatedTarget)) caja.hidden = true; };
+        zona.ondrop = (e) => { if (!conArchivos(e)) return; e.preventDefault(); caja.hidden = true; adjuntar(c, e.dataTransfer.files); };
+        zona.onpaste = (e) => { if (e.clipboardData?.files.length && version === chatGeneration) { e.preventDefault(); adjuntar(c, e.clipboardData.files); } };
+        $("#live-bubbles").onclick = (e) => {
+          const b = e.target.closest("[data-lote-reintenta],[data-lote-cancela],[data-lote-quita]"), id = b?.closest("[data-lote]")?.dataset.lote;
+          if (!id) return;
+          const connection = select.value, clave = connection + ":" + c.id, lote = (ENVIOS.get(clave) || []).find((l) => l.id === id), ctx = contextoEnvio(c, connection);
+          if (!lote) return;
+          if (b.hasAttribute("data-lote-reintenta")) adjuntosJs.correr(lote, ctx);
+          else adjuntosJs.descartar(lote, b.dataset.loteQuita ? lote.items.find((i) => i.id === b.dataset.loteQuita) : null, ctx);
+        };
       }, composer = function(c, channels = null) {
         const offered = replyChannels(channels ?? threadChannel(c));
         const usable = usableChannels(offered);
-        if (!usable.length || !c.contactId || me?.user?.capabilities?.sendMessages === false) return '<p class="live-readonly">Este canal todavía no admite respuestas desde aquí.</p>';
+        if (!usable.length || !puedeResponder(c)) return '<p class="live-readonly">Este canal todavía no admite respuestas desde aquí.</p>';
         const chosen = usable.find((o) => o.type === chatChannel) || usable[0];
         chatChannel = chosen.type;
         return `<form id="live-composer" class="live-composer"><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p><p id="live-window-hint" class="live-window-hint" role="status" hidden></p><div id="live-template-slot"></div><div id="live-subject-slot">${chosen.needsSubject ? ASUNTO : ""}</div>
-          <div class="cv-linea"><div class="cv-campo"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío" hidden></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" enterkeyhint="send" maxlength="4000" rows="1" required placeholder="Mensaje"></textarea><button type="button" id="live-template-toggle" aria-label="Usar plantilla" title="Usar plantilla" hidden>${UI_ICONS.plantilla}</button></div><button type="button" id="live-mic" class="cv-redondo cv-vino" aria-label="Grabar nota de voz" title="Grabar nota de voz" hidden>${UI_ICONS.mic}</button><button id="live-send" class="cv-redondo cv-vino" type="submit" aria-label="Enviar mensaje" title="Enviar">${UI_ICONS.avion}</button></div>
+          <div class="cv-linea"><div class="cv-campo"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío" hidden></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" enterkeyhint="send" maxlength="4000" rows="1" required placeholder="Mensaje"></textarea><button type="button" id="live-template-toggle" aria-label="Usar plantilla" title="Usar plantilla" hidden>${UI_ICONS.plantilla}</button></div><button type="button" id="live-camara" class="cv-redondo" aria-label="Tomar una foto" title="Tomar una foto">${UI_ICONS.camara}</button><button type="button" id="live-mic" class="cv-redondo cv-vino" aria-label="Grabar nota de voz" title="Grabar nota de voz" hidden>${UI_ICONS.mic}</button><button id="live-send" class="cv-redondo cv-vino" type="submit" aria-label="Enviar mensaje" title="Enviar">${UI_ICONS.avion}</button></div>
           <div id="live-voice-panel" class="cv-grabar" hidden><button type="button" id="live-voice-discard" aria-label="Descartar la grabación" title="Descartar">${UI_ICONS.papelera}</button><button type="button" id="live-voice-play" aria-label="Escuchar la grabación" title="Escuchar" hidden>${ICONO_PLAY}${ICONO_PAUSA}</button><div class="cv-grabar-c"><div><i aria-hidden="true"></i><span id="live-voice-state" role="status"></span><time id="live-voice-time">0:00</time></div><canvas id="live-voice-wave" aria-hidden="true"></canvas></div><button type="button" id="live-voice-pause" aria-label="Pausar la grabación" title="Pausar">${ICONO_PAUSA}${UI_ICONS.mic}</button><button type="button" id="live-voice-send" class="cv-vino" aria-label="Enviar la nota de voz" title="Enviar">${UI_ICONS.avion}</button><audio id="live-voice-preview" hidden></audio></div></form>`;
       }, avisoEnvio = function(texto, ms = 0) {
         /* 2.50.9 · la línea de avisos sobre el cuadro. «Mensaje aceptado» ya lo dice la marca de la burbuja: queda solo para el lector de pantalla. */
@@ -3141,6 +3241,7 @@
           <div id="live-log" class="messages live-message-log live-chat-enter" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>
           <div class="live-chat-footer live-chat-enter">
             <div id="live-mas-menu" class="cv-mas-menu" role="menu" aria-label="Más acciones" data-cv-menu hidden>
+              ${puedeResponder(c) ? `<button type="button" role="menuitem" id="live-fotos" data-cv-cierra>${UI_ICONS.foto}Fotos y videos</button><button type="button" role="menuitem" id="live-archivo" class="cv-corte" data-cv-cierra>${UI_ICONS.archivo}Archivo</button>` : ""}
               ${canWin() ? `<button type="button" role="menuitem" id="live-won" data-cv-cierra>${UI_ICONS.ganada}Venta ganada</button><button type="button" role="menuitem" id="live-lost" data-cv-cierra>${UI_ICONS.perdida}Venta perdida</button>` : ""}
               <button type="button" role="menuitem" id="live-recordar" data-cv-cierra>${UI_ICONS.alarma}<span>Recordatorio</span></button>
               <button type="button" role="menuitem" id="live-nota" data-cv-cierra>${UI_ICONS.nota}Nota interna</button>
@@ -3148,7 +3249,9 @@
             </div>
             <button type="button" id="live-mas" class="cv-redondo cv-v" aria-label="Más acciones" title="Más acciones" aria-haspopup="menu" aria-expanded="false" aria-controls="live-mas-menu">${UI_ICONS.plus}</button>
             ${composer(c)}
-          </div>`;
+            <input type="file" id="live-in-fotos" multiple hidden accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,.mov"><input type="file" id="live-in-camara" hidden accept="image/*" capture="environment"><input type="file" id="live-in-archivo" multiple hidden accept=".pdf,.doc,.docx,.txt,.zip,.rar,.mp3,.wav,.jpg,.jpeg,.png,.webp,.mp4,.mov">
+          </div>
+          <div class="adj-soltar" hidden><i>${UI_ICONS.foto}</i><b>Suelta aquí para enviarle a ${esc7(name(c).split(" ")[0])}</b><p>Fotos, videos, PDF, Word, audio o ZIP. Los revisas antes de enviar.</p></div>`;
         contactoChat = null;
         etapaChat = "";
         pintarSub(c);
@@ -3222,6 +3325,7 @@
         };
         $("#live-contact-toggle").onclick = () => openProfile();
         /* 2.50.9 · Etiquetas y Nota interna abren la ficha en su sitio, desde «+» o la cabecera. */
+        enlazarAdjuntos(c);
         $("#live-nota").onclick = () => openProfile("notes");
         for (const id of ["#live-etiquetas", "#live-tags"]) $(id).onclick = () => openProfile("tags");
         const recordar = $("#live-recordar");
@@ -3478,7 +3582,7 @@
               list();
             }
           }
-          const historial = JSON.stringify([r.items, r.autores, r.equipo]);
+          const historial = JSON.stringify([r.items, r.autores, r.equipo, r.archivos]);
           const cambio = older || !hadMessages || historial !== historialReciente;
           if (!older) historialReciente = historial;
           for (const m of r.items) {
@@ -3489,6 +3593,7 @@
             messages.set(m.id, m);
           }
           if (r.autores && typeof r.autores === "object") for (const [k, v] of Object.entries(r.autores)) QUIEN.autores.set(k, v);
+          if (r.archivos && typeof r.archivos === "object") for (const [k, v] of Object.entries(r.archivos)) ARCHIVOS.set(k, v);
           if (r.equipo && typeof r.equipo === "object") Object.assign(QUIEN.equipo, r.equipo);
           if (!refresh || !hadMessages) cursor = r.hasMore && r.lastMessageId && r.lastMessageId !== previous ? r.lastMessageId : null;
           chatNeedsRefresh = false;
@@ -3729,6 +3834,8 @@
           const oyendo = !player.paused;
           mic.hidden = !canRecord || !allowed() || templates.open || !!mode;
           mic.disabled = draft.sending;
+          const camara = $("#live-camara");
+          if (camara) camara.hidden = !puedeAdjuntar() || templates.open || !!mode;
           panel.hidden = !mode;
           panel.dataset.modo = mode;
           form.classList.toggle("voice-mode", !!mode);

@@ -50,12 +50,16 @@ final class MessageSender {
         return $all;
     }
     public function __construct(private readonly GhlGateway $gateway=new GhlGateway()){}
-    public function send(array $connection,array $conversation,array $input,?array $audio=null):array {
+    public function send(array $connection,array $conversation,array $input,?array $audio=null,?int $usuario=null):array {
         $id=(int)$connection['id'];$conversationId=$conversation['id']??'';
         $request=$input['requestId']??null;$text=$input['message']??null;
         $template=is_array($input['template']??null)?$input['template']:null;
         if(!is_string($request)||!preg_match('/^[A-Za-z0-9_-]{16,64}$/D',$request))throw new SendProblem('invalid_message',422,'Escribe un mensaje de hasta 4.000 caracteres.');
-        if(!$template&&$audio===null&&(!is_string($text)||trim($text)===''||mb_strlen($text)>4000))throw new SendProblem('invalid_message',422,'Escribe un mensaje de hasta 4.000 caracteres.');
+        // Agora New App 2.50.11: con archivos, el texto es opcional. Del navegador solo llegan sus identificadores.
+        require_once __DIR__.'/Adjuntos.php';
+        $adjuntos=$template||$audio!==null?[]:Adjuntos::paraEnviar($id,(string)$conversationId,$input['attachments']??null,$usuario);
+        if($adjuntos&&($text===null||(is_string($text)&&trim($text)==='')))$text='';
+        elseif(!$template&&$audio===null&&(!is_string($text)||trim($text)===''||mb_strlen($text)>4000))throw new SendProblem('invalid_message',422,'Escribe un mensaje de hasta 4.000 caracteres.');
         // The choice is checked against the set the server computes, never trusted.
         $available=array_column(array_values(array_filter(self::availableChannels($connection,$conversation),fn(array $c):bool=>$c['available'])),'type');
         $channel=$input['channel']??null;
@@ -64,7 +68,7 @@ final class MessageSender {
         $contact=$conversation['contactId']??null;
         if(!is_string($contact)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contact)||($conversation['locationId']??null)!==$connection['location_id'])throw new SendProblem('invalid_contact',422,'Actualiza la conversación antes de responder.');
         if($template)$payload=$this->templatePayload($connection,$contact,$channel,$template);
-        else $payload=['type'=>$channel,'contactId'=>$contact]+($audio===null?['message'=>trim($text)]:[]);
+        else $payload=['type'=>$channel,'contactId'=>$contact]+($audio===null&&trim($text)!==''?['message'=>trim($text)]:[])+($adjuntos?['attachments'=>array_column($adjuntos,'url')]:[]);
         if(!$template&&$channel==='Email'){
             $subject=$input['subject']??null;
             if(!is_string($subject)||trim($subject)===''||mb_strlen($subject)>200)throw new SendProblem('invalid_subject',422,'Añade un asunto de hasta 200 caracteres.');
@@ -102,6 +106,7 @@ final class MessageSender {
                 $status=is_string($data['status']??null)?strtolower($data['status']):'';
                 $delivery=in_array($status,['pending','queued','sent','delivered','read','failed','undelivered'],true)?$status:'pending';
                 query("UPDATE message_send_attempts SET state='accepted',message_id=?,delivery_status=?,error_code=NULL WHERE connection_id=? AND request_id=?",[$data['messageId'],$delivery,$id,$request]);
+                if($adjuntos)Adjuntos::enviados($id,$adjuntos);
                 return ['state'=>'accepted','messageId'=>$data['messageId'],'deliveryStatus'=>$delivery,'requestId'=>$request]+($media===null?[]:['audio'=>$media]);
             }catch(SendProblem $e){
                 query("UPDATE message_send_attempts SET state='retryable',error_code=? WHERE connection_id=? AND request_id=?",[$e->reason,$id,$request]);

@@ -2,10 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.10 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.11 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
 
+- **2.50.11 · Fotos y archivos en el chat.** `assets/adjuntos.js` (se importa con `?v=`) y `servidor/motor/src/Adjuntos.php`. Un mensaje por archivo en WhatsApp, Instagram y Facebook, con el texto en el primero; por correo van juntos. El tipo se comprueba en el servidor. Videos .mov o de más de 16 MB pasan por ffmpeg. Diálogo en `formularios.css` (`dialog.adj`); burbujas en `conversaciones.css`. Prueba: `fixes-25011.py` (`api`, `pantalla`, `390`, `1280`).
 - **2.50.10 · Formularios de venta y recordatorio.** Estilos en `public_html/assets/formularios.css` (después de `conversaciones.css`). Las ventanas usan la clase `.vf` y no `.modal`: así no las alcanzan las hojas ni los guiones del colega. Piezas comunes en `nucleo-venta-ganada.js`: `vfCab`, `vfMarco`, `vfOp`, `vfRecibo`, `vfError`; pasos en `VG_PASOS`. Los nombres de campo, validaciones, borrador y cuerpo enviado no cambiaron. Una ventana nueva de este tipo usa esas piezas. Prueba `tests/fixes-25010.py`.
 - **2.50.9 · Conversaciones.** `public_html/assets/conversaciones.css` va de última en `index.html` y manda sobre las hojas anteriores del chat (`#view#view#view.ag .cv`). Todo color sale de las variables `--cv-*` (claro y oscuro). Vidrio solo en cabecera, barra de escribir y grabadora del teléfono. Menús del chat con `data-cv-menu` + `abrirMenuCv`. Un solo reproductor (`VOZ`); la onda es decorativa. `--cv-pie` reserva el alto de la barra flotante. Animación solo en el mensaje enviado.
 - **2.50.8 · Entrada.** El video de bienvenida está apagado con `CON_VIDEO` en `bienvenida.js` (usuario: dura mucho, apartado por ahora). Queda «Hola, nombre».

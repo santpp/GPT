@@ -134,6 +134,17 @@ class H(BaseHTTPRequestHandler):
             r=getattr(H,'pushes',[]);
             if m=='POST':H.pushes=[]
             return self.out(200,{'pushes':r})
+        if p=='/__subidos':return self.out(200,{'subidos':getattr(H,'subidos',[]),'enviados':SENT})
+        if p=='/__firmado' and m=='PUT':
+            H.firmado=len(self.rfile.read(int(self.headers['Content-Length'])));return self.out(200,{})
+        if p=='/conversations/messages/upload/initiate' and m=='POST':
+            b=self.body();H.inicio=b
+            return self.out(200,{'uploadUrl':'http://127.0.0.1:%d/__firmado'%self.server.server_address[1],'uploadId':'u1','filePath':'location/x/'+b['filename'],'expiresAt':0,'maxFileSize':104857600})
+        if p=='/conversations/messages/upload/complete' and m=='POST':
+            b=self.body();i=H.inicio
+            if H.firmado!=i['fileSize'] or b['uploadId']!='u1':return self.out(400,{'message':'Incomplete upload'})
+            H.subidos=getattr(H,'subidos',[])+[{'nombre':b['filename'],'tipo':i['contentType'],'bytes':H.firmado,'via':'firmada'}]
+            return self.out(200,{'uploadedFiles':{b['filename']:f'https://ejemplo.test/a/{len(H.subidos)}/grande'+b['filename'][-4:]},'metadata':{}})
         if p=='/conversations/messages/upload' and m=='POST':
             from email.parser import BytesParser
             from email.policy import default
@@ -142,6 +153,13 @@ class H(BaseHTTPRequestHandler):
                 b'Content-Type: '+self.headers['Content-Type'].encode()+b'\r\n\r\n'+raw)
             form={part.get_param('name',header='content-disposition'):part for part in parts.iter_parts()}
             audio=form['fileAttachment'].get_payload(decode=True)
+            if form['fileAttachment'].get_content_type()!='audio/ogg':  # 2.50.11 · fotos y archivos
+                nombre=form['fileAttachment'].get_filename()
+                H.fallo_subida=not getattr(H,'fallo_subida',False) if 'cuenta-falla' in nombre else False
+                if H.fallo_subida:return self.out(422,{'message':'File rejected'})
+                if len(audio)>5*1024*1024 or self.headers.get('Version')!='v3':return self.out(413,{'message':'Too large'})
+                H.subidos=getattr(H,'subidos',[])+[{'nombre':nombre,'tipo':form['fileAttachment'].get_content_type(),'bytes':len(audio),'via':'directa'}]
+                return self.out(200,{'uploadedFiles':{nombre:f'https://ejemplo.test/a/{len(H.subidos)}/{__import__("urllib.parse").parse.quote(nombre)}'}})
             opus=audio.find(b'OpusHead')
             if not (self.headers.get('Authorization','').startswith('Bearer pit-')
                     and self.headers.get('Version')=='v3'
@@ -244,8 +262,8 @@ class H(BaseHTTPRequestHandler):
             for c in CONVS:
                 if c['contactId']==b.get('contactId'):
                     MSGS[c['id']].append({'id':mid,'conversationId':c['id'],'contactId':c['contactId'],'locationId':LOC,'body':b.get('message'),'direction':'outbound',
-                        'dateAdded':datetime.now(timezone.utc).isoformat(timespec='milliseconds') if media or os.getenv('AGORA_TEST_REMINDERS')=='1' else '2026-11-13T23:59:00.000Z',
-                        'messageType':'TYPE_'+str(b.get('type','')).upper(),'status':'failed' if failed else 'sent','attachments':[media] if media else [],
+                        'dateAdded':datetime.now(timezone.utc).isoformat(timespec='milliseconds') if media or b.get('attachments') or os.getenv('AGORA_TEST_REMINDERS')=='1' else '2026-11-13T23:59:00.000Z',
+                        'messageType':'TYPE_'+str(b.get('type','')).upper(),'status':'failed' if failed else 'sent','attachments':[media] if media else b.get('attachments',[]),
                         **({'error':"The file you're trying to send is too large or the request couldn't be processed. Please check the file size limits and try again."} if failed else {})})
             return self.out(201,{'messageId':mid,'conversationId':'c0','msg':'Message queued'})
         m2=re.match(r'^/conversations/([\w-]+)$',p)

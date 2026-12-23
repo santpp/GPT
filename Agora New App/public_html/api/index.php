@@ -81,7 +81,7 @@ try{
    catch(\Throwable $e){error_log('Agora '.$requestId.' auditoría Entrar como '.get_class($e));}
   });
  }
- if($api->a->user&&$method!=='GET'){$tw=(int)($_SERVER['HTTP_X_WORKSPACE_ID']??0);if($tw>0&&is_dir($vivoDir))@file_put_contents("$vivoDir/gen-$tw",bin2hex(random_bytes(6)));}
+ if($api->a->user&&$method!=='GET'&&$path!=='workspace/adjunto'){$tw=(int)($_SERVER['HTTP_X_WORKSPACE_ID']??0);if($tw>0&&is_dir($vivoDir))@file_put_contents("$vivoDir/gen-$tw",bin2hex(random_bytes(6)));}
  if($api->a->user&&$method==='GET'&&in_array($path,['workspace/dashboard','workspace/board-month','workspace/dia','workspace/ads','workspace/eficacia','workspace/campanas','workspace/indicadores'],true)){
   try{
    $tc=(int)$api->a->workspace();
@@ -101,7 +101,8 @@ try{
   if(\Agora\Core\MotorMobile::conectada($db,$tenantVivo)){
    // 2.34.6 · Si el permiso del módulo ya aprobó la ruta (Oportunidades → Editar, Contactos → Editar, Tareas…), no se pide además «Responder».
    if(!\Agora\Security\Modulos::$ruta)$api->a->permit($method==='GET'?'datos.consultar':($path==='workspace/assign'?'conversaciones.reasignar':'conversaciones.atender'));
-   if($method!=='GET')$api->a->rate('writes:'.$api->a->user['id'],120,60);
+   // 2.50.11 · Un archivo llega en muchos trozos pequeños: tiene su propio tope por minuto.
+   if($method!=='GET')$api->a->rate(($path==='workspace/adjunto'?'trozos:':'writes:').$api->a->user['id'],$path==='workspace/adjunto'?900:120,60);
    \Agora\Core\MotorMobile::atender($db,$config,$api->a,$path,$method);
   }
  }
