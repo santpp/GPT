@@ -28,7 +28,8 @@ def dedo(cdp, y0, y1, x=200, suelta=True):
 HOY = date.today().isoformat()
 def tarea(i, estado, hora, resp='Ana'): return {'id': f'mu2-{i}', 'titulo': f'Prueba {i}', 'detalle': '', 'vence': HOY, 'hora': hora, 'estado': estado, 'responsable': resp, 'origen': 'manual'}
 TAREAS = [tarea(1, 'hecha', '08:00'), tarea(2, 'hecha', '09:00'), tarea(3, 'pendiente', '23:59'), tarea(4, 'pendiente', '', 'Luis')]
-K = lambda i, meta, sentido='mas', formato='numero': {'id': i, 'fuente': i, 'nombre': i.capitalize(), 'activo': True, 'inicio': True, 'meta': meta, 'periodo': 'mes', 'formato': formato, 'moneda': None, 'verde': 100, 'ambar': 70, 'sentido': sentido, 'formula': None}
+NOM = {'ventasMes': 'Ventas del mes', 'oportunidadesAbiertas': 'Oportunidades abiertas', 'conversaciones': 'Conversaciones', 'sinLeer': 'Sin leer'}
+K = lambda i, meta, sentido='mas', formato='numero': {'id': i, 'fuente': i, 'nombre': NOM[i], 'activo': True, 'inicio': True, 'meta': meta, 'periodo': 'mes', 'formato': formato, 'moneda': None, 'verde': 100, 'ambar': 70, 'sentido': sentido, 'formula': None}
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path='/opt/pw-browsers/chromium', args=['--no-sandbox'])
     # ---- Entrada
@@ -75,8 +76,8 @@ with sync_playwright() as p:
     a.route(re.compile(r'/api/workspace/indicadores'), ind)
     for w, h in ((1280, 800), (390, 844)):
         limpia(); pg = abre(a, '/centro', w, h); pg.wait_for_selector('.kpi-inicio .kpi-reco', timeout=25000); r = pg.inner_text('.kpi-reco'); tj = {q: pg.inner_text(f'[data-kpi-card={q}]') for q in ('ventasMes', 'conversaciones', 'sinLeer')}
-        ok('Oportunidadesabiertas' in r and 'Faltan 97' in r and pg.locator('.kpi-reco a.btn').count() == 1, f'{w}: por dónde empezar señala el más lejos', r); ok('Faltan US$' in tj['ventasMes'] and 'Sobran 3' in tj['conversaciones'] and 'alta' not in tj['sinLeer'], f'{w}: cada tarjeta dice cuánto falta o sobra, y calla si cumple', tj)
-        pg.locator('.kpi-inicio').scroll_into_view_if_needed(); foto(pg, f'meta-{w}'); ok(pg.evaluate('document.documentElement.scrollWidth<=innerWidth+1') and not pg.err, f'{w}: inicio sin desborde ni errores', pg.err); pg.close()
+        ok('Oportunidades abiertas' in r and 'Faltan 97' in r and pg.locator('.kpi-reco a.btn').count() == 1, f'{w}: por dónde empezar señala el más lejos', r); ok('Faltan US$' in tj['ventasMes'] and 'Sobran 3' in tj['conversaciones'] and 'alta' not in tj['sinLeer'], f'{w}: cada tarjeta dice cuánto falta o sobra, y calla si cumple', tj)
+        pg.locator('.kpi-inicio').scroll_into_view_if_needed(); foto(pg, f'meta-{w}'); ok(w < 761 or pg.evaluate("new Set([...document.querySelectorAll('.kpi-inicio .kpi-card')].map(e=>Math.round(e.getBoundingClientRect().top))).size") == 2, f'{w}: cuatro indicadores van 2 + 2'); ok(pg.evaluate('document.documentElement.scrollWidth<=innerWidth+1') and not pg.err, f'{w}: inicio sin desborde ni errores', pg.err); pg.close()
     # ---- Contraste de los colores base
     pg = abre(a, '/tareas', 1280, 800)
     c = pg.evaluate("""()=>{const L=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]},R=(a,b)=>{a=L(a);b=L(b);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)},o=[];

@@ -3374,7 +3374,7 @@ main#app .kpi-reco span { color: var(--muted); }
 :root[data-theme="dark"] :is(#view, main#app) .rep-sel { background: var(--surface-2); }
 :root[data-theme="dark"] :is(#view, main#app) .rep-sel .rep-b.on { background: #5B66AE; }
 :root[data-theme="dark"] .seg-b.is-on .n { color: var(--ink); }
-:root[data-theme="dark"] :is(#view, main#app) .contact-avatar.contact-avatar { color: color-mix(in srgb, var(--brand) 78%, #fff); }
+:root[data-theme="dark"]:is(html, #pb) :is(#view .contact-avatar.contact-avatar, .btn.btn-tint) { color: color-mix(in srgb, var(--brand) 78%, #fff); }
 /* Indicadores: 3 por fila como mucho; 4 van 2 + 2 */
 @media (min-width: 761px) {
   main#app .kpi-inicio .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
