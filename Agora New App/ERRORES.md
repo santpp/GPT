@@ -1,5 +1,6 @@
 # Agora New App · lista de errores
 
+- **2.50.15 · Pipeline de 8 etapas.** 403 si la función está apagada, 422 si falta la fecha de la llamada o el valor (se comprueba antes de escribir en la cuenta), 404 si la oportunidad es de otra persona. El ancho de una barra se pone desde el código: la política de seguridad ignora `style=` en el HTML. El color de marca es `--brand`; `--accent` no existe. Un aviso sin confirmar queda para revisión y nunca se repite solo.
 - **2.50.14 · Aprobaciones.** 404 si la solicitud es ajena (no se confirma que existe), 409 si ya se resolvió, 403 al aprobar lo propio. En una subcuenta conectada, aprobar una tarea no la crea: cada tarea necesita un contacto.
 - **2.50.13 · Dos botones seguían subrayados.** La 2.50.12 los estilaba dentro de `#view`, que no gana en esas pantallas; ahora la regla cuelga de `main#app`. La prueba `fixes-25012.py` recorre siete pantallas.
 - **2.50.13 · Uso.** Un fallo AG-NAV-900 en Agencia → Errores y reportes viene del navegador de una persona, sin correos ni números largos; el mismo se anota una vez por hora. Las peticiones de más de 1,5 s quedan en `storage/logs/lentas.log` y `php servidor/bin/diagnostico.php` muestra las que más pesan.

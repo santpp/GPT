@@ -3306,3 +3306,46 @@ input[type=file]::file-selector-button { font: inherit; font-weight: 650; font-s
 .notas-posfirma { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .notas-posfirma p { margin: 0; overflow-wrap: anywhere; }
 .notas-posfirma small { color: var(--muted); }
+/* 2.50.15 · Pipeline de 8 etapas (etapas8.js): solo aparece con el módulo encendido */
+#view.ag .et8-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 14px; }
+#view.ag .et8-acciones p { flex: 1 1 100%; margin: 0; }
+#view.ag .et8-aviso { margin: 10px 0 14px; color: var(--muted); }
+#view.ag .et8-datos { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; }
+#view.ag .et8-dato { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ink); }
+#view.ag .et8-dato svg { width: 14px; height: 14px; flex: none; }
+#view.ag [data-et8-mueve] { cursor: grab; }
+#view.ag .et8-llevando { opacity: .45; }
+#view.ag .et8-destino { outline: 2px solid var(--brand); outline-offset: -2px; }
+#view.ag .et8-extra { display: grid; gap: 12px; }
+#view.ag .et8-extra textarea { width: 100%; resize: vertical; }
+#view.ag .et8-historial { margin-top: 18px; }
+#view.ag .et8-historial h3, #view.ag .et8-hoy h3 { margin: 0 0 10px; font-size: 15px; }
+#view.ag .et8-historial ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+#view.ag .et8-historial li small { display: block; color: var(--muted); }
+#view.ag .et8-historial p { margin: 2px 0 0; }
+.et8-mapa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+[data-et8-c][hidden] { display: none !important; }
+#view.ag .et8-resumen { margin-top: 28px; }
+#view.ag .et8-cab { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+#view.ag .et8-cab h2 { margin: 0; font-size: 18px; }
+#view.ag .et8-cab p { margin: 2px 0 0; color: var(--muted); }
+#view.ag .et8-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#view.ag .et8-cifra { display: grid; gap: 4px; margin: 0; padding: 16px; }
+#view.ag .et8-cifra span { font-weight: 600; }
+#view.ag .et8-cifra strong { font-size: 28px; font-weight: 700; line-height: 1.15; }
+#view.ag .et8-cifra small { color: var(--muted); }
+#view.ag .et8-hoy { margin-top: 12px; padding: 16px; }
+#view.ag .et8-hoy ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+#view.ag .et8-hoy li { display: grid; grid-template-columns: 150px minmax(0, 1fr) 40px 84px; align-items: center; gap: 12px; }
+#view.ag .et8-hoy i { height: 10px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+#view.ag .et8-hoy i b { display: block; height: 100%; background: var(--brand); }
+#view.ag .et8-hoy strong { text-align: right; }
+#view.ag .et8-hoy small, #view.ag .et8-hoy .is-off { color: var(--muted); }
+@media (max-width: 760px) {
+  .et8-mapa { grid-template-columns: minmax(0, 1fr); }
+  #view.ag .et8-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view.ag .et8-cifra strong { font-size: 24px; }
+  #view.ag .et8-hoy li { grid-template-columns: minmax(0, 1fr) 36px 78px; gap: 4px 10px; }
+  #view.ag .et8-hoy i { grid-column: 1 / -1; grid-row: 2; }
+}
+#view.ag .et8-pide { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--fill); font-weight: 600; }

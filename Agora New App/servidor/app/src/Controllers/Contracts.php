@@ -34,7 +34,7 @@ final class Contracts {
    'terminos'=>['cuota'=>self::money($monthly),'meses'=>$months,'anio'=>$year,'mes'=>$month,'cuotas_por_mes'=>$per,'viernes'=>$per===4?$viernes:null,'descuento'=>self::money($discount)]];
  }
  public function listing():array{$p=$this->r->page('contract');$rows=array_map(fn($d)=>['uid'=>$d['uid'],'cliente'=>$d['cliente']['nombre'],'correo'=>$d['cliente']['correo'],'estado'=>$d['estado'],'version'=>$d['contractVersion'],'creado_en'=>$d['creado_en'],'visto'=>($d['visto']['version']??0)==$d['contractVersion']?$d['visto']['en']:null],$p['items']);return ['contratos'=>$rows]+$p;}
- public function detail(string $id):array{$d=$this->r->payload($this->r->get('contract',$id));$d['version']=$d['contractVersion'];$d['pdfs']=['enviado'=>$d['estado']!=='BORRADOR','firmado'=>$d['estado']==='FIRMADO','administrativo'=>self::tienePosfirma($d)||self::notasEnPdf($d)];$d['enlace']=null;$d['enlace_guardable']=true;
+ public function detail(string $id):array{$d=$this->r->payload($this->r->get('contract',$id));$d['version']=$d['contractVersion'];$d['pdfs']=['enviado'=>$d['estado']!=='BORRADOR','firmado'=>$d['estado']==='FIRMADO','administrativo'=>self::tienePosfirma($d),'original'=>$d['estado']==='FIRMADO'&&!empty($d['observacionesPosfirma'])];$d['enlace']=null;$d['enlace_guardable']=true;
   if(isset($d['signature']['imagen'])){$d['signature']['conImagen']=true;unset($d['signature']['imagen']);} // la imagen solo va en el PDF
   return $d;}
  private static function cliente(mixed $c):array{if(!is_array($c))Http::fail('Cliente inválido.');
@@ -149,16 +149,14 @@ final class Contracts {
   $this->auth->audit('contrato.observacion_posfirma','contract',$id,['numero'=>count($l)]);
   return ['ok'=>true,'version'=>$d['contractVersion']];
  }
- private static function notasEnPdf(array $d):bool{return self::asocim($d)&&$d['estado']==='FIRMADO'&&!empty($d['observacionesPosfirma']);}
- /** Texto del recuadro en la copia administrativa: lo que ya estaba en el documento firmado y debajo lo agregado, con fecha y autor. */
+ /** Lo agregado después de firmar, con fecha y autor. */
  private static function notasTexto(array $d):string{
-  $t=!empty($d['observacionesEnPdf'])?(string)($d['observaciones']??''):'';
-  foreach($d['observacionesPosfirma'] as $n)$t.=($t!==''?"\n\n":'').'Agregada después de la firma el '.(new \DateTimeImmutable($n['fecha']))->setTimezone(new \DateTimeZone('America/Caracas'))->format('d/m/Y').' por '.$n['por'].":\n".$n['texto'];
+  $t='';foreach($d['observacionesPosfirma']??[] as $n)$t.=($t!==''?"\n\n":'').'Agregada después de la firma el '.(new \DateTimeImmutable($n['fecha']))->setTimezone(new \DateTimeZone('America/Caracas'))->format('d/m/Y').' por '.$n['por'].":\n".$n['texto'];
   return $t;
  }
  private function revoke(string $id):void{$this->db->run('UPDATE agora_signatures SET revoked_at=UTC_TIMESTAMP() WHERE tenant_id=? AND contract_uid=? AND revoked_at IS NULL',[$this->auth->tenant,$id]);}
  /** Documento de los convenios anteriores a 2.36.0 (texto simple). */
- public static function document(array $d):string{$lines=['AGORA DIGITAL | Convenio de pago','Referencia: '.$d['uid'].' | Version: '.$d['contractVersion'],'Cliente: '.$d['cliente']['nombre'],'Identificacion: '.$d['cliente']['cedula'],'Correo: '.$d['cliente']['correo'],'Total USD: '.$d['calculo']['total_a_pagar'],'Calendario de cuotas:'];foreach($d['calculo']['cuotas'] as $q)$lines[]=$q['numero'].' | '.$q['vencimiento'].' | USD '.$q['monto'];foreach($d['calculo']['cargos'] as $c)$lines[]=$c['concepto'].' | USD '.$c['monto'];$lines[]='El cliente confirma los datos y acepta el calendario de pagos mostrado.';if(isset($d['signature'])){$lines[]='Aceptado por: '.$d['signature']['name'];$lines[]='Fecha UTC: '.$d['signature']['at'];$lines[]='Documento previo SHA-256: '.$d['signature']['documentHash'];}return Pdf::make($lines);}
+ public static function document(array $d,string $notas=''):string{$lines=['AGORA DIGITAL | Convenio de pago','Referencia: '.$d['uid'].' | Version: '.$d['contractVersion'],'Cliente: '.$d['cliente']['nombre'],'Identificacion: '.$d['cliente']['cedula'],'Correo: '.$d['cliente']['correo'],'Total USD: '.$d['calculo']['total_a_pagar'],'Calendario de cuotas:'];foreach($d['calculo']['cuotas'] as $q)$lines[]=$q['numero'].' | '.$q['vencimiento'].' | USD '.$q['monto'];foreach($d['calculo']['cargos'] as $c)$lines[]=$c['concepto'].' | USD '.$c['monto'];$lines[]='El cliente confirma los datos y acepta el calendario de pagos mostrado.';if(isset($d['signature'])){$lines[]='Aceptado por: '.$d['signature']['name'];$lines[]='Fecha UTC: '.$d['signature']['at'];$lines[]='Documento previo SHA-256: '.$d['signature']['documentHash'];}if($notas!=='')foreach(explode("\n","\nOBSERVACIONES\n".$notas) as $l)foreach(mb_str_split($l,90)?:[''] as $x)$lines[]=$x;return Pdf::make($lines);}
  private static function asocim(array $d):bool{return ($d['formato']??'')==='asocim';}
  private static function ieso(array $d):bool{return ($d['formato']??'')==='ieso';}
  /** Formatos con firma dibujada y PDF con diseño (los convenios anteriores a 2.36.0 no). */
@@ -288,12 +286,18 @@ final class Contracts {
     ? ['observaciones'=>$d['observaciones']] : []);
  }
  /** PDF del convenio. Con $firmado y la firma guardada, lleva la firma del cliente en sus tres lugares. */
- public static function pdf(array $d,bool $firmado=false,string $staff='',?string $logo=null,string $empresa='',bool $conCertificado=true):string{
-  if(!self::conDiseno($d))return self::document($firmado?$d:array_diff_key($d,['signature'=>1]));
+ public static function pdf(array $d,bool $firmado=false,string $staff='',?string $logo=null,string $empresa='',bool $conCertificado=true,bool $conNotas=false):string{
+  $notas=$conNotas?self::notasTexto($d):'';
+  if(!self::conDiseno($d))return self::document($firmado?$d:array_diff_key($d,['signature'=>1]),$notas);
   $img=null;$el='';if($firmado&&isset($d['signature'])){$img=isset($d['signature']['imagen'])?base64_decode((string)$d['signature']['imagen'],true):null;
    $el='Firmado electrónicamente por '.$d['signature']['name'].' el '.(new \DateTimeImmutable($d['signature']['at']))->setTimezone(new \DateTimeZone('America/Caracas'))->format('d/m/Y H:i').' (hora de Caracas)';}
   // 2.38.0 · El PDF firmado termina con el certificado de firma (y «Powered by Ágora Digital»).
   $cert=$firmado&&$conCertificado&&isset($d['signature'])?self::certificado($d,$empresa):null;
+  if($cert!==null&&$notas!==''){
+   $cert['agregadas']=true;
+   // ASOCIM ya tiene su recuadro de Observaciones; las demás plantillas las llevan en una hoja antes del certificado.
+   if(self::asocim($d)){$d['observaciones']=ltrim((!empty($d['observacionesEnPdf'])?(string)($d['observaciones']??''):'')."\n\n".$notas);$d['observacionesEnPdf']=true;}else $cert['notas']=$notas;
+  }
   if(self::streamingNet($d))return StreamingNetPdf::generar($d,$img?:null,$cert);
   if(self::ieso($d))return IesoPdf::generar(self::variablesIeso($d),$img?:null,$el,$logo,$cert);
   return ConvenioPdf::generar(self::variables($d,$staff),$img?:null,$el,$logo,$cert);
@@ -331,12 +335,7 @@ final class Contracts {
  private static function cabecerasPdf():void{header('Content-Type: application/pdf');header('Cache-Control: no-store');header('X-Frame-Options: SAMEORIGIN');header("Content-Security-Policy: default-src 'none'; frame-ancestors 'self'");header('Cross-Origin-Resource-Policy: same-origin');}
  /** PDF para la pantalla: previa (borrador, con quien lo mira como remitente), enviado (sin firma) o firmado. */
  public function pdfDe(string $id,string $tipo):never{
-  $d=$this->r->payload($this->r->get('contract',$id));if($tipo==='firmado'&&$d['estado']!=='FIRMADO')Http::fail('No existe documento firmado.',404);
-  if($tipo==='administrativo'&&self::notasEnPdf($d)){
-   $d['observaciones']=self::notasTexto($d);$d['observacionesEnPdf']=true;
-   self::cabecerasPdf();header('Content-Disposition: inline; filename="convenio-copia-administrativa-'.$id.'.pdf"');
-   echo self::pdf($d,false,'',Plantillas::logoSubcuenta($this->db,(int)$this->auth->tenant));exit;
-  }
+  $d=$this->r->payload($this->r->get('contract',$id));if(in_array($tipo,['firmado','original'],true)&&$d['estado']!=='FIRMADO')Http::fail('No existe documento firmado.',404);
   if($tipo==='administrativo'){
    if(!self::tienePosfirma($d))Http::fail('No hay una copia administrativa para este contrato.',404);
    $d['streamingnet']=array_replace($d['streamingnet'],$d['streamingnetPosfirma']);
@@ -344,7 +343,8 @@ final class Contracts {
    echo StreamingNetPdf::generar($d,null,null,true);exit;
   }
   self::cabecerasPdf();header('Content-Disposition: inline; filename="'.(self::streamingNet($d)?'contrato':'convenio').'-'.$id.'.pdf"');
-  echo self::pdf($d,$tipo==='firmado',(string)($this->auth->user['name']??''),Plantillas::logoSubcuenta($this->db,(int)$this->auth->tenant),(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[(int)$this->auth->tenant])['name']??''));exit;
+  // «firmado» lleva las observaciones agregadas después, marcadas como tales; «original» es lo que aceptó el cliente.
+  echo self::pdf($d,$tipo==='firmado'||$tipo==='original',(string)($this->auth->user['name']??''),Plantillas::logoSubcuenta($this->db,(int)$this->auth->tenant),(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[(int)$this->auth->tenant])['name']??''),true,$tipo==='firmado');exit;
  }
  /** El PDF que el cliente va a firmar, desde su enlace (sin sesión). */
  public function publicPdf():never{

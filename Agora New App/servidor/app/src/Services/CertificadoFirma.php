@@ -11,6 +11,7 @@ final class CertificadoFirma {
  private const VINO=[173,16,60],AZUL=[40,46,73],GRIS=[107,112,144],LINEA=[217,219,226],FONDO=[247,247,250],TINTA=[17,17,17];
  private const L=56.0,R=556.0;
  public static function dibujar(PdfLienzo $c,array $d):void{
+  if(($d['notas']??'')!=='')self::notas($c,$d);
   $c->irA($c->pagina());$W=self::R-self::L;
   // Franja de marca arriba
   $c->rect(0,0,612,8,self::VINO);$c->rect(0,8,612,3,self::AZUL);
@@ -43,6 +44,7 @@ final class CertificadoFirma {
   // Nota legal
   $y+=4;$nota=['Este certificado forma parte del documento. La huella SHA-256 identifica el texto exacto que se firmó: cualquier cambio posterior',
    'produce otra huella. Las horas están en hora de Venezuela (UTC-4).'];
+  if(!empty($d['agregadas']))$nota[]='Las observaciones marcadas «Agregada después de la firma» no forman parte de lo que firmó el cliente.';
   foreach($nota as $j=>$t)$c->texto(self::L,$y+$j*11,[[$t,false]],7.8,self::GRIS);
   // Powered by
   $c->linea(self::L,700,self::R,700,self::LINEA,0.8);
@@ -52,6 +54,21 @@ final class CertificadoFirma {
   if($logo!==''){$x=306-($tw+8+$lw)/2;$c->texto($x,724,[[$t,false]],8.5,self::GRIS);$c->imagen($k,$x+$tw+8,709,$lw,$lh);}
   else{$t='Powered by Ágora Digital';$c->texto(306-PdfLienzo::ancho($t,true,9)/2,724,[[$t,true]],9,self::AZUL);}
   $u='agoradigital.app';$c->texto(306-PdfLienzo::ancho($u,false,7.5)/2,746,[[$u,false]],7.5,self::GRIS);
+ }
+ /** Observaciones agregadas después de la firma, en su propia hoja (o las que hagan falta). */
+ private static function notas(PdfLienzo $c,array $d):void{
+  $tam=10.0;$W=self::R-self::L;$y=9999.0;
+  foreach(explode("\n",$d['notas']) as $parrafo){
+   $lineas=[];$l='';
+   foreach(preg_split('/(?<= )/u',$parrafo) as $pal){
+    if($l!==''&&PdfLienzo::ancho($l.$pal,false,$tam)>$W){$lineas[]=$l;$l='';}
+    foreach(mb_str_split($pal) as $x){if(PdfLienzo::ancho($l.$x,false,$tam)>$W){$lineas[]=$l;$l='';}$l.=$x;}
+   }
+   foreach([...$lineas,$l] as $t){
+    if($y>720){$c->irA($c->pagina());$c->texto(self::L,64,[['Observaciones',true]],20,self::AZUL);$c->texto(self::L,84,[[$d['titulo'].' · '.$d['referencia'],false]],10.5,self::GRIS);$y=114.0;}
+    $m=str_starts_with($parrafo,'Agregada después de la firma');$c->texto(self::L,$y,[[$t,$m]],$tam,$m?self::AZUL:self::TINTA);$y+=15;
+   }
+  }
  }
  /** Tabla de dos columnas (etiqueta · valor). $ancho limita el valor (para dejar sitio a la firma). */
  private static function seccion(PdfLienzo $c,float $y,string $titulo,array $filas):float{$ancho=null;

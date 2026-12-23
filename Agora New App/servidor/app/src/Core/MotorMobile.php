@@ -203,6 +203,12 @@ final class MotorMobile {
   $GLOBALS['motorPuente']['recordatorioEnChat']=static fn(string $cid,array $history,array $authors):?array=>$mensajes->recordatorioTrasHistorial($cid,$history,$authors);
   $GLOBALS['motorPuente']['avisoChatExterno']=static fn(string $cid,bool $confirmado):bool=>
    \Agora\Services\AvisosChatExterno::detectar($erp,(int)$tenant,$cid,$confirmado);
+  // 2.50.15 · Pipeline de 8 etapas (solo con el módulo encendido): el tablero lleva la llamada y lo que cambió fuera de Ágora; cada cambio se valida antes y se anota después.
+  if(($p==='workspace/board'||preg_match('~^workspace/opportunity/(edit|status)$~D',$p))&&\Agora\Services\EtapasPipeline::activo($erp,(int)$tenant)){
+   if($p==='workspace/board'){$antesT=$GLOBALS['motorPuente']['transformar'];$GLOBALS['motorPuente']['transformar']=static function(array $b)use($erp,$tenant,$user,$antesT):array{if(is_callable($antesT))$b=$antesT($b);try{return \Agora\Services\EtapasPipeline::tablero($erp,(int)$tenant,$b,$user);}catch(\Throwable $e){error_log('Agora: etapas del tablero ('.get_class($e).')');return $b;}};}
+   else{$cx=\Agora\Services\EtapasPipeline::antes($erp,(int)$tenant,$p,Http::body());$antesR=$GLOBALS['motorPuente']['alResponder'];
+    $GLOBALS['motorPuente']['alResponder']=static function(array $b)use($erp,$tenant,$user,$cx,$antesR):void{if(is_callable($antesR))$antesR($b);try{\Agora\Services\EtapasPipeline::despues($erp,(int)$tenant,$user,$cx,$b);}catch(\Throwable $e){error_log('Agora: historial de etapas ('.get_class($e).')');}};}
+  }
   $u=['id'=>(int)$user['id'],'tenant_id'=>self::AGENCIA,'email'=>(string)$user['email'],'role'=>$restringido?'team':'administrator','identity_type'=>$restringido?'external':'native','ghl_user_id'=>null];
   $u['capabilities']=\PermissionPolicy::capabilities($u);
   $_GET['connectionId']=(string)$tenant;
@@ -418,6 +424,11 @@ final class MotorMobile {
    \query("DELETE FROM directory_cache WHERE connection_id=? AND (cache_key LIKE 'won:%' OR cache_key LIKE 'board:%')",[$tenant]);
    \query('DELETE FROM opportunity_cache WHERE connection_id=? AND contact_id=?',[$tenant,$op['contactId']??$actual['contactId']??'']);
   }catch(\Throwable){}
+ }
+ /** 2.50.15 · Mueve una oportunidad de etapa sin persona (aviso de «No asistió»). */
+ public static function etapaSistema(DB $erp,array $config,int $tenant,string $id,string $etapa):void{
+  $c=self::conexion($erp,$config,$tenant);(new \GhlGateway())->execute($c,fn(\GhlClient $cl):array=>$cl->updateOpportunity($id,['pipelineStageId'=>$etapa]),false);
+  try{\query("DELETE FROM directory_cache WHERE connection_id=? AND cache_key LIKE 'board:%'",[$tenant]);}catch(\Throwable){}
  }
  /** Corrige el monto de una oportunidad de la cuenta antes de confirmar la edición de la venta. */
  public static function montoEnCuenta(DB $erp,array $config,int $tenant,string $id,float $monto):void{

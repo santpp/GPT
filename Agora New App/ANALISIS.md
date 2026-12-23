@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.50.15.** El Pipeline de 8 etapas guarda solo lo que la cuenta no tiene (llamada, notas, hitos e historial); valor, estado y responsable se leen siempre del espejo. Los hitos se dan por alcanzados según la etapa: una ganada cuenta como calificada, agendada y asistida.
+
 **2.50.14.** Aprobaciones usa los estilos del Buzón (`.bz-*`) y el servidor recalcula el monto final; el de la pantalla es solo una vista previa.
 
 **2.50.13.** `uso.js` envuelve `fetch` una vez y escucha en captura; no toca los módulos. Lo guardado con éxito deja de contar como pendiente.

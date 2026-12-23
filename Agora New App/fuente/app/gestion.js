@@ -1287,7 +1287,10 @@ V.agencyAccount = {
 };
 /* 2.35.0 · Interruptor maestro de módulos por subcuenta (Agencia). Grupos y submódulos; Inicio, Personalizar, Usuarios, Ajustes y Ayuda siempre quedan. */
 const AG_MOD_FIJOS = ['centro', 'personalizar', 'usuarios', 'conexiones', 'ayuda'];
-const agenciaModulosGrupos = () => Object.keys(GRUPOS).map(g => [g, Object.keys(MODS).filter(k => MODS[k].g === g && !MODS[k].dentro && !AG_MOD_FIJOS.includes(k))]).filter(([, ids]) => ids.length);
+/* 2.50.15 · Funciones opcionales que viven dentro de otro módulo: tienen interruptor, pero no entrada en el menú. */
+const AG_MOD_EXTRAS = {etapasPipeline: {g: 'clientes', name: 'Pipeline de 8 etapas', desc: 'Dentro de Oportunidades: llamadas agendadas, asistencia, historial de etapas y resumen del embudo'}};
+const agModDe = k => MODS[k] || AG_MOD_EXTRAS[k];
+const agenciaModulosGrupos = () => Object.keys(GRUPOS).map(g => [g, [...Object.keys(MODS), ...Object.keys(AG_MOD_EXTRAS)].filter(k => agModDe(k).g === g && !agModDe(k).dentro && !AG_MOD_FIJOS.includes(k))]).filter(([, ids]) => ids.length);
 function agenciaModulosResumen(a) {
   const off = a.modulosApagados || [], grupos = agenciaModulosGrupos();
   const total = grupos.reduce((n, [, ids]) => n + ids.length, 0), apagados = grupos.reduce((n, [, ids]) => n + ids.filter(k => off.includes(k)).length, 0);
@@ -1299,7 +1302,7 @@ function agenciaModulosEditar(a) {
   const grupos = agenciaModulosGrupos();
   const s = openModal(modalHead('Módulos de ' + esc(a.nombre || a.name), 'Enciende o apaga grupos completos o módulos sueltos. Lo apagado desaparece del menú, del Inicio, de la búsqueda y del servidor para todos en esta subcuenta.') +
     `<div class="agm-mods">${grupos.map(([g, ids]) => `<fieldset class="agm-g" data-agm-g="${g}"><legend class="pz-mod agm-gh"><span><b><span class="mdm-ic" style="--c:${GRUPOS[g].c}">${icon(GRUPOS[g].icon)}</span>${esc(GRUPOS[g].name)}</b><small>Todo el grupo</small></span><span class="pz-sw"><input type="checkbox" role="switch" data-agm-grupo="${g}" aria-label="Grupo ${esc(GRUPOS[g].name)}"><i aria-hidden="true"></i></span></legend>
-      ${ids.map(id => `<label class="pz-mod agm-m"><span><b>${esc(MODS[id].name)}</b><small>${esc(MODS[id].desc)}</small></span><span class="pz-sw"><input type="checkbox" role="switch" data-agm="${id}" ${off.has(id) ? '' : 'checked'}><i aria-hidden="true"></i></span></label>`).join('')}</fieldset>`).join('')}
+      ${ids.map(id => `<label class="pz-mod agm-m"><span><b>${esc(agModDe(id).name)}</b><small>${esc(agModDe(id).desc)}</small></span><span class="pz-sw"><input type="checkbox" role="switch" data-agm="${id}" ${off.has(id) ? '' : 'checked'}><i aria-hidden="true"></i></span></label>`).join('')}</fieldset>`).join('')}
       <p class="bx-help">Siempre encendidos: Inicio, Personalizar, Usuarios, Ajustes y Ayuda.</p></div>
     <p class="fld-err" role="alert"></p><div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="button" data-agm-ok>Guardar módulos</button></div>`, {wide: true});
   const sync = () => s.querySelectorAll('[data-agm-g]').forEach(f => { const hs = [...f.querySelectorAll('[data-agm]')], on = hs.filter(h => h.checked).length, gs = f.querySelector('[data-agm-grupo]'); gs.checked = on > 0; gs.indeterminate = on > 0 && on < hs.length; f.classList.toggle('is-off', on === 0); });

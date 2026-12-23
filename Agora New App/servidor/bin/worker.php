@@ -31,6 +31,8 @@ try{
     $sent=true;
     Agora\Services\AvisosChatExterno::enviarCorreo($db,$config,(int)$job['tenant_id'],$payload);
     $status='done';
+   }elseif($job['kind']===Agora\Services\AvisoNoAsistio::TIPO){
+    $sent=true;[$status,$error]=Agora\Services\AvisoNoAsistio::ejecutar($db,$config,$job); // 2.50.15
    }else{
     // Agora New App: credenciales de la ficha de la subcuenta (cifradas); si no hay, las de config.php.
     $c=(new Agora\Services\GhlConnection($db,$config))->credentials((int)$job['tenant_id']);if(!$c)throw new RuntimeException('Integración sin configurar.');

@@ -1750,7 +1750,7 @@
   ];
   /* 2.50.11 · `ARCHIVOS`: nombre y peso de lo enviado desde Ágora, por dirección. `VISTAS`: la copia local de una foto recién enviada, para que no parpadee. */
   var ARCHIVOS = /* @__PURE__ */ new Map(), VISTAS = /* @__PURE__ */ new Map(), adjuntosJs = null;
-  var cargarAdjuntos = async () => adjuntosJs ||= await import("./adjuntos.js?v=2.50.14");
+  var cargarAdjuntos = async () => adjuntosJs ||= await import("./adjuntos.js?v=2.50.15");
   var chatVivo = null, ENVIOS = /* @__PURE__ */ new Map(); // envíos sin terminar, por conversación: siguen aunque se abra otro chat
   window.addEventListener("beforeunload", (e) => { if ([...ENVIOS.values()].some((l) => l.some((x) => x.corre))) e.preventDefault(); });
   ["agora:logout", "agora:account-changing"].forEach((ev) => window.addEventListener(ev, () => { for (const l of ENVIOS.values()) l.forEach((x) => x.corre?.abort()); ENVIOS.clear(); }));
@@ -5274,7 +5274,9 @@
     try{csrf=(await request('me')).csrf||''}catch{}
 
     // Filtros y búsqueda de esta pantalla (sólo en el navegador, sobre las oportunidades ya cargadas).
-    const ui={q:'',who:'',stage:'',collapsed:new Set(),pages:new Map(),move:null};
+    const ui={q:'',who:'',stage:'',collapsed:new Set(),pages:new Map(),move:null,preset:null};
+    // 2.50.15 · Pipeline de 8 etapas: solo si el tablero lo trae (módulo encendido).
+    const et8=()=>board?.etapas8&&window.AgoraEtapas||null;const resumen8=document.createElement('section');resumen8.className='et8-resumen';
     const digits=t=>String(t??'').replace(/\D/g,'');
     /** Nombre, correo o teléfono: sin importar mayúsculas, acentos ni cómo esté escrito el número. */
     const matches=(item,q)=>{
@@ -5287,9 +5289,9 @@
     function card(item,canEdit,stages){
       const sub=[item.contactName&&norm(item.contactName)!==norm(item.name)?item.contactName:null,item.assignedName].filter(Boolean);
       const stageMenu=ui.move===item.id?`<div class="board-move" role="menu" aria-label="Mover a">${stages.filter(st=>st.id&&st.id!==item.pipelineStageId).map(st=>`<button type="button" role="menuitem" data-move-to="${esc(st.id)}" data-opp="${esc(item.id)}">${esc(st.name)}</button>`).join('')||'<span class="muted">No hay otra etapa.</span>'}</div>`:'';
-      return `<article class="board-card2"${canEdit?` data-edit-opportunity="${esc(item.id)}" tabindex="0" role="button" aria-label="Editar ${esc(item.name)}"`:''}>
+      return `<article class="board-card2"${canEdit?` data-edit-opportunity="${esc(item.id)}" tabindex="0" role="button" aria-label="Editar ${esc(item.name)}"`:''}${canEdit&&et8()?` draggable="true" data-et8-mueve="${esc(item.id)}"`:''}>
         <div class="board-card2-top"><h3>${esc(item.name)}</h3>${amount(item.monetaryValue)?`<strong>${esc(amount(item.monetaryValue))}</strong>`:''}</div>
-        ${sub.length?`<p class="board-card2-sub">${sub.map(esc).join(' · ')}</p>`:''}
+        ${sub.length?`<p class="board-card2-sub">${sub.map(esc).join(' · ')}</p>`:''}${et8()?.tarjeta(item)??''}
         <div class="board-card2-acts">
          ${item.contactId?`<button type="button" class="board-ic" data-open-chat="${esc(item.contactId)}" aria-label="Abrir la conversación">${ICONS.chat}<span>Conversación</span></button><button type="button" class="board-ic" data-open-contact="${esc(item.contactId)}" aria-label="Abrir la ficha del contacto">${ICONS.person}<span>Ficha</span></button>`:''}
          ${canEdit&&item.pipelineStageId?`<button type="button" class="board-ic" data-move="${esc(item.id)}" aria-haspopup="menu" aria-expanded="${ui.move===item.id}" aria-label="Mover a otra etapa">${ICONS.move}<span>Mover a…</span></button>`:''}
@@ -5332,8 +5334,8 @@
         <label>Etapa<select id="board-stage"><option value="">Todas las etapas · ${shownTotal}</option>${counted.map(({stage,items})=>{const k=String(stage.id??'none');return `<option value="${esc(k)}"${ui.stage===k?' selected':''}>${esc(stage.name)} · ${items.length}</option>`}).join('')}</select></label></div>
        <div class="board-tools"><label class="search board-search"><span aria-hidden="true">⌕</span><input id="board-search" type="search" inputmode="search" autocomplete="off" placeholder="Buscar por nombre, teléfono o correo" value="${esc(ui.q)}" aria-label="Buscar oportunidades"></label>
         ${filtered||ui.stage?'<button type="button" class="board-clear" id="board-clear">Quitar filtros</button>':''}</div>
-       <p class="live-feedback" role="status">${esc(filtered?`${shownTotal} de ${allItems.length} oportunidades`:note)}${notice?' · '+esc(notice):''}</p>${panel}
-       <div class="kanban">${shown.map(({stage,items})=>{const key=String(stage.id??'none'),closed=ui.collapsed.has(key)&&!ui.stage;return `<section class="board-column${closed?' collapsed':''}" id="stage-${esc(key)}"><button type="button" class="board-stage-h" data-toggle="${esc(key)}" aria-expanded="${!closed}"><span class="board-stage-name">${esc(stage.name)}</span><span class="board-stage-meta">${items.length}${filtered?'':` · ${esc(amount(stage.value)??'0')}`}</span>${ICONS.chevron}</button><div class="board-stage-body">${lane(items,key)||`<p class="board-empty">${filtered?'Nada coincide':'Sin oportunidades'}</p>`}</div></section>`}).join('')}</div>`;
+       <p class="live-feedback" role="status">${esc(filtered?`${shownTotal} de ${allItems.length} oportunidades`:note)}${notice?' · '+esc(notice):''}</p>${et8()?.acciones(data.etapas8)??''}${panel}
+       <div class="kanban">${shown.map(({stage,items})=>{const key=String(stage.id??'none'),closed=ui.collapsed.has(key)&&!ui.stage;return `<section class="board-column${closed?' collapsed':''}" id="stage-${esc(key)}"${canEdit&&stage.id&&et8()?` data-et8-etapa="${esc(stage.id)}"`:''}><button type="button" class="board-stage-h" data-toggle="${esc(key)}" aria-expanded="${!closed}"><span class="board-stage-name">${esc(stage.name)}</span><span class="board-stage-meta">${items.length}${filtered?'':` · ${esc(amount(stage.value)??'0')}`}</span>${ICONS.chevron}</button><div class="board-stage-body">${lane(items,key)||`<p class="board-empty">${filtered?'Nada coincide':'Sin oportunidades'}</p>`}</div></section>`}).join('')}</div>`;
       const rerender=()=>{const at=container.querySelector('#board-search')===document.activeElement;show();if(at){const i=container.querySelector('#board-search');i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
       let searchTimer=null;
       container.querySelector('#board-search').oninput=e=>{clearTimeout(searchTimer);const v=e.target.value;searchTimer=setTimeout(()=>{ui.q=v;ui.pages.clear();rerender()},180)};
@@ -5355,10 +5357,16 @@
       container.querySelectorAll('[data-open-chat]').forEach(b=>b.onclick=e=>{e.stopPropagation();openChat(b.dataset.openChat,b)});
       container.querySelectorAll('[data-open-contact]').forEach(b=>b.onclick=e=>{e.stopPropagation();workspace.pendingContact=b.dataset.openContact;window.dispatchEvent(new CustomEvent('agora:goto',{detail:{view:'contacts'}}))});
       container.querySelector('#board-pipeline').onchange=e=>load(e.target.value);
+      if(et8()){
+        if(data.etapas8.ubicadas)container.append(resumen8);
+        et8().conectar(container,data.pipelineId,id=>load(id));
+        if(canEdit)et8().arrastrar(container,(id,etapa)=>{if(cards.find(i=>i.id===id)?.pipelineStageId!==etapa)move(id,etapa)});
+      }
       const form=container.querySelector('.opportunity-form');
       if(form){
         if(directory)bindPipelineChoice(form,directory.pipelines);
-        form.querySelector('[data-cancel]').onclick=()=>{editing=null;notice='';show()};
+        if(directory)et8()?.extender(form,cards.find(i=>i.id===editing)||null,ui.preset?.id===editing?ui.preset:null);
+        form.querySelector('[data-cancel]').onclick=()=>{editing=null;ui.preset=null;notice='';show()};
         form.onsubmit=event=>{event.preventDefault();save(form)};
         form.scrollIntoView({block:'nearest'});
       }
@@ -5380,6 +5388,8 @@
     async function move(id,stageId){
       ui.move=null;const target=asList(board.stages).flatMap(st=>asList(st.items)).find(i=>i.id===id);
       const stageName=asList(board.stages).find(st=>st.id===stageId)?.name??'esa etapa';
+      const pide=et8()?.falta(target,asList(board.stages).find(st=>st.id===stageId));
+      if(pide){ui.preset={id,etapa:stageId,msg:pide};edit(id);return}
       notice='Moviendo…';show();
       const payload={pipelineStageId:stageId};
       const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id+JSON.stringify(payload)));
@@ -5406,9 +5416,9 @@
     async function save(form){
       const cards=asList(board.stages).flatMap(stage=>asList(stage.items));
       const target=cards.find(item=>item.id===editing)||null;
-      const payload=readOpportunityForm(form,target);
+      const payload=readOpportunityForm(form,target),extra=et8()?.leer(form,target)??{},hayExtra=Object.keys(extra).length>0;
       const status=form.querySelector('[data-status]'),button=form.querySelector('[data-save]');
-      if(Object.keys(payload).length===0){status.textContent='No has cambiado nada en la oportunidad.';return}
+      if(Object.keys(payload).length===0&&!hayExtra){status.textContent='No has cambiado nada en la oportunidad.';return}
       button.disabled=true;status.textContent='Guardando la oportunidad…';
       // One key per content, so a retry cannot apply the same change twice.
       const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(editing+JSON.stringify(payload)));
@@ -5416,11 +5426,12 @@
       const requestId=sessionStorage.getItem(storageKey)||crypto.randomUUID().replace(/-/g,'');
       sessionStorage.setItem(storageKey,requestId);
       try{
-        await request(`workspace/opportunity/edit?connectionId=${encodeURIComponent(connection)}&opportunityId=${encodeURIComponent(editing)}`,'POST',csrf,{...payload,requestId});
+        if(hayExtra){await et8().guardar(editing,extra);if(target)Object.assign(target,extra)}
+        if(Object.keys(payload).length)await request(`workspace/opportunity/edit?connectionId=${encodeURIComponent(connection)}&opportunityId=${encodeURIComponent(editing)}`,'POST',csrf,{...payload,requestId});
         sessionStorage.removeItem(storageKey);
         window.dispatchEvent(new Event('agora:opportunity-edited'));
         if(!active())return;
-        editing=null;notice='Oportunidad guardada.';
+        editing=null;ui.preset=null;notice='Oportunidad guardada.';
         await load(pipeline);
       }catch(error){
         if(['action_rejected','invalid_opportunity_name','invalid_opportunity_value','unknown_pipeline','unknown_stage','unknown_assignee','assignee_forbidden','invalid_status','nothing_to_change','action_forbidden'].includes(error.code))sessionStorage.removeItem(storageKey);
@@ -5444,6 +5455,7 @@
         pipeline=data.pipelineId||'';
         board=data;
         show();
+        if(et8()&&data.etapas8.ubicadas){resumen8.dataset.clave=data.pipelineId+'|'+version;et8().resumen(resumen8,data.pipelineId,version,amount)}
       }catch(error){
         if(!active()||version!==generation)return;
         container.innerHTML=`<p class="empty">${esc(friendly(error))}</p>`;

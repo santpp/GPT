@@ -30,7 +30,7 @@ La versión 2.50.0 del ERP trae Finanzas y operaciones (gastos, caja, cuentas po
 ## Git y entregas
 
 - Rama de trabajo `ccr-78b82221-4a0crl`. Sube los cambios probados con `git push -u origin ccr-78b82221-4a0crl`. Espera la autorización explícita del usuario antes de actualizar `main`.
-- **Entrega ERP 2.50.14.** La rama de trabajo contiene esta entrega. `main` conserva la entrega autorizada 2.49.9. El paquete instalable está en `Agora New App/`. El estado de Git y el de cada instalación se comprueban por separado. El historial completo está en `docs/roadmap.md`.
+- **Entrega ERP 2.50.15.** La rama de trabajo contiene esta entrega. `main` conserva la entrega autorizada 2.49.11. El paquete instalable está en `Agora New App/`. El estado de Git y el de cada instalación se comprueban por separado. El historial completo está en `docs/roadmap.md`.
 - Los commits terminan con las líneas de atribución que indique el sistema. No pongas el nombre del modelo en código ni documentos.
 - Cada versión se entrega como **ZIP + `.sha256`**, se borra del repo el ZIP anterior (`git rm`) y se envía con SendUserFile. El manual PDF va aparte.
 
@@ -40,7 +40,7 @@ La versión 2.50.0 del ERP trae Finanzas y operaciones (gastos, caja, cuentas po
 |---|---|---|
 | Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android. **Soporte terminado el 2 dic 2026** | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia). **El producto activo** |
 | Dónde | Ya no sirve: nueva.agoradigital.app abre el ERP (`nueva.sh`; Mobile guardado en `public_html-mobile`) | Producción: mi.agoradigital.app y nueva.agoradigital.app (copia automática). Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
-| Versión | **1.10.39** | **2.50.14** |
+| Versión | **1.10.39** | **2.50.15** |
 | Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `fuente/app/*.js` (un archivo por módulo desde 2.46.56; núcleo en ocho desde 2.46.60) unidos en `public_html/assets/agora-app.js` con `tools/unir-app.py`, `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |
@@ -76,6 +76,7 @@ Cuando el usuario pide «prueba todo / no arregles nada»:
 - **Ventas y Conversaciones (2.46.48).** Ventas decide el alta manual y Migración conserva la carga masiva. El globo del chat mantiene el total del usuario al filtrar. Llamar sigue visible en la ficha y en el chat mientras se consultan los datos.
 - **Navegación y chat (2.46.47).** La barra móvil abre Ganadas y Tú. Atenea agrupa el agente, el manual y los tutoriales. En Conversaciones, administración y dueños pueden filtrar por asesor. Las burbujas muestran el remitente y el avatar del contacto abre la ficha.
 - **Conversaciones (2.46.46).** Chat y ficha tienen Llamar y Videollamada. La llamada consulta el número de la ficha y explica si falta. Atenea avisa cuando el historial identifica envíos externos y notifica una vez por conversación a los administradores de esa subcuenta.
+- **Pipeline de 8 etapas (2.50.15, vigente).** Función opcional de Oportunidades, apagada por defecto. La administración dice a cuál de las 8 equivale cada etapa; nunca se renombra ni se mueve nada. El aviso de «No asistió» también nace apagado. `Services/EtapasPipeline.php`, `etapas8.js`.
 - **Aprobaciones (2.50.14, vigente).** Módulo opcional, apagado hasta que la agencia lo encienda. El equipo pide descuento, permiso o tarea; responde supervisión o administración. `Controllers/Aprobaciones.php`, `aprobaciones.js`.
 - **Mejoras de uso (2.50.13, vigente).** `uso.js`: avance, sin conexión, cambios sin guardar, volver a la misma altura, deslizar para cerrar, errores por campo. `data-sin-uso` deja fuera un contenedor.
 - **Google (2.50.12, vigente).** ID y secreto en Agencia → Centro de mando → Google (dueño Master); Google Meet por subcuenta (cuenta de Google o enlace fijo). `Services/GoogleCuenta.php` y `google.js`.

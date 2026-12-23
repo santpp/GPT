@@ -44,6 +44,7 @@ final class Modulos {
   'workspace/contact'=>[['bandeja','contactos'],null],'workspace/contacts'=>[['contactos'],null],'workspace/contactos/nuevo'=>[['contactos'],'crear'],
   'workspace/contact-fields'=>[['contactos','bandeja'],null],'workspace/observaciones'=>[['contactos','bandeja'],'editar'],'workspace/import'=>[['contactos'],'crear'],
   'workspace/opportunities'=>[['oportunidades'],null],'workspace/board'=>[['oportunidades'],null],'workspace/opportunity/new'=>[['oportunidades'],'crear'],
+  'workspace/etapas/resumen'=>[['oportunidades'],'ver'],'workspace/etapas/detalle'=>[['oportunidades'],null],'workspace/etapas/mapa'=>[['oportunidades'],'ver'],'workspace/etapas/aviso'=>[['oportunidades'],'ver'], // 2.50.15 · cada controlador exige administración para configurar
   'workspace/opportunity/edit'=>[['oportunidades'],'editar'],'workspace/opportunity/status'=>[['oportunidades'],'editar'],'workspace/won'=>[['oportunidades','ventas'],'ver'],
   'workspace/won-alert'=>[['oportunidades'],null],'workspace/embudos'=>[['personalizar','oportunidades'],null] /* 2.34.7: configurar embudos es de Personalizar */,
   'workspace/tareas'=>[['tareas'],null],'workspace/reminders'=>[['tareas','bandeja'],null],'workspace/activity/contact'=>[['contactos'],'editar'] /* 2.34.5 · guardar la ficha es de Contactos → Editar */,'workspace/activity/task'=>[['tareas'],'crear'],'workspace/activity/task-state'=>[['tareas'],'editar'],
@@ -76,7 +77,7 @@ final class Modulos {
   'fiscal.configurar'=>[['datosFiscales','editar']],'libro.ventas'=>[['libroVentas','ver']],
  ];
  /** Acciones de rutas concretas que no siguen la regla del método. */
- private const POST_ES=['workspace/usuarios/permisos'=>'editar','workspace/usuarios/invitacion'=>'crear','workspace/usuarios/clave-temporal'=>'editar','workspace/usuarios/cuenta'=>'editar','workspace/usuarios/enlace'=>'editar','workspace/usuarios/equipo'=>'ver',
+ private const POST_ES=['workspace/etapas/detalle'=>'editar','workspace/usuarios/permisos'=>'editar','workspace/usuarios/invitacion'=>'crear','workspace/usuarios/clave-temporal'=>'editar','workspace/usuarios/cuenta'=>'editar','workspace/usuarios/enlace'=>'editar','workspace/usuarios/equipo'=>'ver',
   'workspace/usuarios/borrar/desafio'=>'eliminar','workspace/migracion/exportar'=>'descargar','workspace/migracion/plantilla'=>'descargar','workspace/contact'=>'editar','workspace/contacts'=>'editar',
   'workspace/won-alert'=>'editar','workspace/embudos'=>'editar','workspace/config-mensual'=>'editar','workspace/personalizar'=>'editar','workspace/fiscal/perfil'=>'editar','workspace/fiscal/rangos'=>'crear',
   'workspace/fiscal/clientes'=>'editar','workspace/fiscal/tasas'=>'editar','contratos/calculo'=>'ver','workspace/reminders'=>'editar','workspace/campos'=>'crear'];
@@ -142,7 +143,7 @@ final class Modulos {
  /** 2.35.0 · Contratos, por ahora, solo para ASOCIM (decisión del usuario): una subcuenta sin elección tiene Contratos apagado. */
  public const APAGADOS_POR_DEFECTO=['convenios','conConvenio','registro'];
  /** 2.46.63 · Módulos nuevos que nacen apagados en TODAS las subcuentas, también en las que ya guardaron su lista: se encienden en Agencia → Módulos. */
- public const OPCIONALES=['comunicacion','buzon','agenda','aprobaciones'];
+ public const OPCIONALES=['comunicacion','buzon','agenda','aprobaciones','etapasPipeline'];
  private static array $agencia=[];
  /** 2.35.0 · Módulos que los dueños apagaron para la subcuenta (interruptor de Agencia). Aplican a todos, dueños incluidos. */
  public static function deAgencia(DB $db,int $t):array{
