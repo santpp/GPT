@@ -219,11 +219,11 @@ V.entrar = {
           <p class="fld-err" role="alert"></p>
           <button class="btn btn-cta lg-go" type="submit"><span>Continuar</span><span class="lg-go-ic" aria-hidden="true">${icon('arrowR')}</span></button>
         </form>
-        <div class="lg-otros" hidden>
+        <div class="lg-otros">
           <div class="lg-o" role="separator"><span>o continúa con</span></div>
           <div class="lg-prov">
-            <button type="button" class="lg-pv" data-pv="google" hidden>${LG_GOOGLE}<span>Google</span></button>
-            <button type="button" class="lg-pv lg-bio" hidden>${icon('finger')}<span>Acceso biométrico</span></button>
+            <button type="button" class="lg-pv" data-pv="google">${LG_GOOGLE}<span>Google</span></button>
+            <button type="button" class="lg-pv lg-bio">${icon('finger')}<span>Acceso biométrico</span></button>
           </div>
         </div>
         <p class="lg-legal">Al continuar, confirmas que entiendes y aceptas los <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> y la <a href="/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</p>
@@ -294,11 +294,12 @@ V.entrar = {
         catch (x) { busy(bt, false); err.textContent = x.message; } };
     }
     s.querySelector('.lg-forgot').onclick = () => pasoOlvido(s.querySelector('#lg-mail')?.value.trim() || '');
-    /* 2.47.0 · «o continúa con»: Google (si config.php trae su client ID) y el acceso biométrico (si se activó en este equipo). */
-    const otros = () => { s.querySelector('.lg-otros').hidden = ![...s.querySelectorAll('.lg-pv')].some(b => !b.hidden); };
+    /* 2.47.0 · «o continúa con»: Google y el acceso biométrico. 2.50.17 (usuario: «No veo el inicio con Google ni Biométrico»): se ven siempre;
+       si todavía no se pueden usar, al tocarlos dicen qué falta. */
     { const gb = s.querySelector('[data-pv="google"]');
-      api('login/opciones').then(o => { if (o?.google) { gb.hidden = false; gb.dataset.cliente = o.google; otros(); } }).catch(() => {});
+      const opciones = api('login/opciones').then(o => { if (o?.google) gb.dataset.cliente = o.google; }).catch(() => {});
       gb.onclick = async () => { const err = card.querySelector('.fld-err'), rec = !!s.querySelector('#lg-rec')?.checked; err.textContent = '';
+        await opciones; if (!gb.dataset.cliente) { err.textContent = 'El acceso con Google todavía no está activado. Entra con tu correo y tu clave.'; return; }
         busy(gb, true, 'Esperando a Google…');
         try {
           await lgScript('https://accounts.google.com/gsi/client');
@@ -315,10 +316,13 @@ V.entrar = {
           await listo(d);
         } catch (x) { busy(gb, false); if (!x?.silencio && x?.message) err.textContent = x.message; }
       }; }
-    /* 2.32.0 · Acceso biométrico: el botón aparece en el equipo donde la persona lo activó. */
-    { const bb = s.querySelector('.lg-bio'); if (BIO.get('activa')) BIO.hay().then(ok => { bb.hidden = !ok; otros(); });
-      bb.onclick = async () => { const err = card.querySelector('.fld-err'); busy(bb, true, 'Esperando la verificación…'); err.textContent = '';
-        try { await listo(await bioEntrar(true)); } catch (x) { busy(bb, false); err.textContent = x.message; if (!BIO.get('activa')) bb.hidden = true; } }; }
+    /* 2.32.0 · Acceso biométrico: funciona en el equipo donde la persona lo activó (se ofrece al entrar con la clave). */
+    { const bb = s.querySelector('.lg-bio'); 
+      bb.onclick = async () => { const err = card.querySelector('.fld-err');
+        if (!await BIO.hay()) { err.textContent = 'Este equipo o navegador no tiene huella, rostro ni PIN para entrar. Usa tu clave.'; return; }
+        if (!BIO.get('activa')) { try { sessionStorage.setItem('agora.bio.pedido', '1'); } catch { /* modo privado */ } err.textContent = 'Entra esta vez con tu clave y te ofreceremos activarlo. La próxima vez entrarás desde aquí.'; return; }
+        busy(bb, true, 'Esperando la verificación…'); err.textContent = '';
+        try { await listo(await bioEntrar(true)); } catch (x) { busy(bb, false); err.textContent = x.message; } }; }
     s.querySelector('form').onsubmit = async e => {
       e.preventDefault();
       const correo = s.querySelector('#lg-mail').value.trim(), clave = pw.value, err = card.querySelector('.fld-err'), b = s.querySelector('.lg-go');

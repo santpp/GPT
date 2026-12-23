@@ -3380,3 +3380,12 @@ main#app .kpi-reco span { color: var(--muted); }
   main#app .kpi-inicio .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   main#app .kpi-inicio .kpi-grid:has(> :nth-child(2):last-child, > :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* 2.50.17 · Entrada: Google y Acceso biométrico siempre a la vista, en una línea; en el teléfono Atenea conserva su tamaño y la página baja si hace falta */
+#lg .lg-card.lg-250 .lg-prov .lg-pv { flex-direction: row; gap: 7px; min-height: 46px; white-space: nowrap; font-size: 13px; }
+#lg .lg-card.lg-250 .lg-prov { grid-template-columns: 2fr 3fr; }
+@media (max-width: 980px) {
+  html.is-auth.is-auth:has(.lg-pie-2522), html.is-auth.is-auth:has(.lg-pie-2522) body { height: auto; min-height: 100dvh; overflow: visible; }
+  html.is-auth #lg.lg:has(.lg-pie-2522) { height: auto; min-height: 100dvh; overflow: visible; }
+  html.is-auth #lg.lg:has(.lg-pie-2522) > .lg-wrap.lg-v2 { overflow: visible; grid-template-rows: minmax(170px, 1fr) auto; }
+}
+@media (max-width: 980px) and (max-height: 780px) { html.is-auth #lg.lg:has(.lg-pie-2522) > .lg-wrap.lg-v2 { grid-template-rows: minmax(120px, 1fr) auto; } }

@@ -50,7 +50,7 @@ try:
         errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
         cdp,aid=lector(pg)
         pantalla(pg,U)
-        ok(pg.locator('.lg-bio').is_hidden(),'en la entrada no aparece el botón de huella si no se activó en este equipo') if '/entrar' in pg.url else None
+        ok(pg.locator('.lg-bio').is_visible(),'en la entrada el botón está siempre a la vista') if '/entrar' in pg.url else None
         pg.wait_for_selector(BIOP,timeout=15000)
         t=pg.inner_text(BIOP)
         ok('Activa el acceso biométrico' in t and 'huella' not in t.lower() and 'rostro' not in t.lower(),'al entrar se pregunta por el acceso biométrico (sin hablar de huella ni rostro)')
@@ -117,19 +117,27 @@ try:
         pg.click('[data-bio-quitar]');pg.wait_for_timeout(1500)
         ok(sql(f"select count(*) from agora_passkeys where user_id={uid}")=='0','«Quitar» la desactiva en el servidor')
         ctx.clear_cookies();limpiar();pantalla(pg)
-        ok(pg.locator('.lg-bio').is_hidden(),'quitada en este equipo, la entrada ya no ofrece la huella')
+        pg.click('.lg-bio');pg.wait_for_timeout(400);ok('te ofreceremos activarlo' in pg.inner_text('.lg-card .fld-err'),'quitada en este equipo, al tocarla explica cómo activarla')
         # Activarla otra vez y cambiar la clave: la llave de antes deja de servir
         pantalla(pg,U);pg.goto(B+'/inicio');pg.wait_for_timeout(3000);abrir_cuenta(pg);pg.wait_for_timeout(600);pg.click('[data-biometria]');pg.wait_for_selector('[data-bio-activar]',timeout=8000);pg.click('[data-bio-activar]');pg.wait_for_timeout(2500)
         ok(sql(f"select count(*) from agora_passkeys where user_id={uid}")=='1','se puede volver a activar desde la sesión')
         sql(f"update agora_users set auth_version=auth_version+1 where id={uid}")
         ctx.clear_cookies();limpiar();pantalla(pg);pg.click('.lg-bio');pg.wait_for_timeout(3000)
         ok('/entrar' in pg.url and 'ya no tiene el acceso biométrico' in pg.inner_text('.lg-card') and sql(f"select count(*) from agora_passkeys where user_id={uid}")=='0','al cambiar la clave, las llaves de antes ya no sirven y la entrada lo explica')
-        ok(pg.locator('.lg-bio').is_hidden(),'y el botón de huella se esconde')
+        pg.click('.lg-bio');pg.wait_for_timeout(400);ok('te ofreceremos activarlo' in pg.inner_text('.lg-card .fld-err'),'y al volver a tocarla explica cómo activarla')
         pg.screenshot(path=SHOT+'/bio-rechazo.png')
         ok(not errs,f'sin errores en pantalla ({errs[:2]})')
         # En el ordenador no aparece el aviso
         pcx=br.new_context(viewport={'width':1280,'height':800},service_workers='block');pcx.add_init_script("try{localStorage.setItem('agora.avisos.auto','1')}catch(e){}");pc=pcx.new_page();lector(pc);pantalla(pc,'ejecutivo2.asocim@agora.test');pc.wait_for_timeout(5000)
         ok(pc.locator('.bio-prompt:not(.push-prompt)').count()==0,'en el ordenador no aparece la pregunta (sigue en el menú de la cuenta)')
+        # 2.50.17 · Si se pidió en la entrada, en el ordenador también se ofrece
+        limpiar();oc=br.new_context(viewport={'width':1280,'height':800},service_workers='block');oc.add_init_script("try{localStorage.setItem('agora.avisos.auto','1');sessionStorage.setItem('agora.push.preguntado','1')}catch(e){}");po=oc.new_page();lector(po)
+        po.goto(pc.url.split('/',3)[0]+'//'+pc.url.split('/')[2]+'/entrar');po.wait_for_selector('.lg-bio');po.click('.lg-bio');po.wait_for_timeout(500)
+        ok('te ofreceremos activarlo' in po.inner_text('.lg-card .fld-err'),'en el ordenador, sin activarlo, el botón explica qué hacer')
+        po.fill('#lg-mail','ejecutivo2.asocim@agora.test');po.fill('#lg-pw','Agora-Pruebas-2026!');po.click('.lg-go')
+        try:po.wait_for_selector(BIOP,timeout=20000);v=True
+        except Exception:v=False
+        ok(v,'y al entrar con la clave se ofrece activarlo')
         br.close()
 finally:
     open(CFG,'w',encoding='utf-8').write(original)

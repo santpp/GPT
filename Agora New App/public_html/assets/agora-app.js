@@ -1540,16 +1540,17 @@ async function bioVentana() {
   const m = openModal(pintar(d.equipos)).querySelector('[role=dialog]'); enlazar(m);
 }
 /* Cada vez que se entra (al iniciar sesión o al abrir la app) se pregunta, si en este equipo no está activo en ese momento.
-   «Ahora no» vale solo hasta la próxima vez que se entre. Solo en el teléfono y si el equipo tiene acceso biométrico. */
+   «Ahora no» vale solo hasta la próxima vez que se entre. En el teléfono, o donde se haya pedido desde la entrada (2.50.17), y si el equipo tiene acceso biométrico. */
 async function bioAviso() {
   try { if (!ME || AGORA_ME?.viendoComo || ME.viendoComo || sessionStorage.getItem('agora.bio.preguntado')) return false; } catch { return false; }
-  if (!matchMedia('(max-width: 760px)').matches || document.getElementById('vc-bar') || modal) return false;
+  let pedido = false; try { pedido = sessionStorage.getItem('agora.bio.pedido') === '1'; } catch { /* modo privado */ } // 2.50.17: lo pidió en la entrada; entonces también se ofrece en la computadora
+  if ((!pedido && !matchMedia('(max-width: 760px)').matches) || document.getElementById('vc-bar') || modal) return false;
   if (!await BIO.hay()) return false;
   let eqs; try { eqs = (await api('biometria')).equipos || []; } catch { return false; }
   const mio = BIO.get('activa').slice(-12);
   if (mio && eqs.some(e => e.credencial === mio)) return false;
   if (mio) BIO.set('activa', '');
-  try { sessionStorage.setItem('agora.bio.preguntado', '1'); } catch {}
+  try { sessionStorage.setItem('agora.bio.preguntado', '1'); sessionStorage.removeItem('agora.bio.pedido'); } catch {}
   if (modal || !ME) return false;
   const m = openModal(modalHead('Activa el acceso biométrico', 'Entra a Ágora en este equipo con un toque, sin clave ni código.') + `<div class="form" data-pm-no>
     <p class="dialog-copy">Tus datos biométricos no salen del equipo. Se quita desde el menú de tu cuenta.</p>
@@ -1572,7 +1573,11 @@ async function avisosTelefono() {
     // 2.46.59 · Como el tutorial: con un navegador automatizado no se pregunta solo por la biometría ni los avisos (tapaba las pruebas)
     // salvo agora.avisos.auto. Instalar sigue igual: tiene su propio interruptor (agora.instalar.auto, en instPuede).
     let auto = !navigator.webdriver; if (!auto) { try { auto = localStorage.getItem('agora.avisos.auto') === '1'; } catch { /* modo privado */ } }
-    if (!matchMedia('(max-width: 760px)').matches) { if (!auto || !await pushAviso()) instVentana(); return; }
+    // 2.50.17 · En el ordenador bioAviso solo pregunta si la persona tocó «Acceso biométrico» en la entrada.
+    if (!matchMedia('(max-width: 760px)').matches) {
+      if (auto && await bioAviso()) { await esperarAvisos(); await pushAviso(); return; }
+      if (!auto || !await pushAviso()) instVentana(); return;
+    }
     if (!auto) { if (!instVentana()) instAviso(); return; }
     if (await bioAviso()) { await esperarAvisos(); await pushAviso(); return; }
     if (await pushAviso()) return;
@@ -3057,7 +3062,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.16').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.17').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -6740,6 +6745,9 @@ const IDIOMA_TX = {
   'Usuario o correo': ['Email or username', 'E-mail ou usuário'], 'Clave': ['Password', 'Senha'], 'Mostrar clave': ['Show password', 'Mostrar senha'], 'Ocultar clave': ['Hide password', 'Ocultar senha'],
   'Recuérdame (# días)': ['Remember me (# days)', 'Lembrar de mim (# dias)'], '¿Olvidaste tu clave?': ['Forgot your password?', 'Esqueceu a senha?'],
   'Continuar': ['Continue', 'Continuar'], 'Entrar': ['Sign in', 'Entrar'], 'Entrando…': ['Signing in…', 'Entrando…'], 'o continúa con': ['or continue with', 'ou continue com'],
+  'El acceso con Google todavía no está activado. Entra con tu correo y tu clave.': ['Google sign-in is not active yet. Use your email and password.', 'O acesso com o Google ainda não está ativado. Entre com seu e-mail e senha.'],
+  'Este equipo o navegador no tiene huella, rostro ni PIN para entrar. Usa tu clave.': ['This device or browser has no fingerprint, face or PIN sign-in. Use your password.', 'Este aparelho ou navegador não tem impressão digital, rosto ou PIN. Use sua senha.'],
+  'Entra esta vez con tu clave y te ofreceremos activarlo. La próxima vez entrarás desde aquí.': ['Sign in with your password this time and we will offer to turn it on. Next time you can sign in from here.', 'Desta vez entre com sua senha e ofereceremos a ativação. Na próxima você entra por aqui.'],
   'Acceso biométrico': ['Biometrics', 'Biometria'], 'Esperando a Google…': ['Waiting for Google…', 'Aguardando o Google…'], 'Esperando la verificación…': ['Waiting for verification…', 'Aguardando a verificação…'],
   'Al continuar, confirmas que entiendes y aceptas los': ['By continuing, you confirm that you understand and accept the', 'Ao continuar, você confirma que entende e aceita os'],
   'Términos y condiciones': ['Terms and conditions', 'Termos e condições'], 'y la': ['and the', 'e a'], 'Política de privacidad': ['Privacy policy', 'Política de privacidade'],
@@ -7033,11 +7041,11 @@ V.entrar = {
           <p class="fld-err" role="alert"></p>
           <button class="btn btn-cta lg-go" type="submit"><span>Continuar</span><span class="lg-go-ic" aria-hidden="true">${icon('arrowR')}</span></button>
         </form>
-        <div class="lg-otros" hidden>
+        <div class="lg-otros">
           <div class="lg-o" role="separator"><span>o continúa con</span></div>
           <div class="lg-prov">
-            <button type="button" class="lg-pv" data-pv="google" hidden>${LG_GOOGLE}<span>Google</span></button>
-            <button type="button" class="lg-pv lg-bio" hidden>${icon('finger')}<span>Acceso biométrico</span></button>
+            <button type="button" class="lg-pv" data-pv="google">${LG_GOOGLE}<span>Google</span></button>
+            <button type="button" class="lg-pv lg-bio">${icon('finger')}<span>Acceso biométrico</span></button>
           </div>
         </div>
         <p class="lg-legal">Al continuar, confirmas que entiendes y aceptas los <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> y la <a href="/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</p>
@@ -7108,11 +7116,12 @@ V.entrar = {
         catch (x) { busy(bt, false); err.textContent = x.message; } };
     }
     s.querySelector('.lg-forgot').onclick = () => pasoOlvido(s.querySelector('#lg-mail')?.value.trim() || '');
-    /* 2.47.0 · «o continúa con»: Google (si config.php trae su client ID) y el acceso biométrico (si se activó en este equipo). */
-    const otros = () => { s.querySelector('.lg-otros').hidden = ![...s.querySelectorAll('.lg-pv')].some(b => !b.hidden); };
+    /* 2.47.0 · «o continúa con»: Google y el acceso biométrico. 2.50.17 (usuario: «No veo el inicio con Google ni Biométrico»): se ven siempre;
+       si todavía no se pueden usar, al tocarlos dicen qué falta. */
     { const gb = s.querySelector('[data-pv="google"]');
-      api('login/opciones').then(o => { if (o?.google) { gb.hidden = false; gb.dataset.cliente = o.google; otros(); } }).catch(() => {});
+      const opciones = api('login/opciones').then(o => { if (o?.google) gb.dataset.cliente = o.google; }).catch(() => {});
       gb.onclick = async () => { const err = card.querySelector('.fld-err'), rec = !!s.querySelector('#lg-rec')?.checked; err.textContent = '';
+        await opciones; if (!gb.dataset.cliente) { err.textContent = 'El acceso con Google todavía no está activado. Entra con tu correo y tu clave.'; return; }
         busy(gb, true, 'Esperando a Google…');
         try {
           await lgScript('https://accounts.google.com/gsi/client');
@@ -7129,10 +7138,13 @@ V.entrar = {
           await listo(d);
         } catch (x) { busy(gb, false); if (!x?.silencio && x?.message) err.textContent = x.message; }
       }; }
-    /* 2.32.0 · Acceso biométrico: el botón aparece en el equipo donde la persona lo activó. */
-    { const bb = s.querySelector('.lg-bio'); if (BIO.get('activa')) BIO.hay().then(ok => { bb.hidden = !ok; otros(); });
-      bb.onclick = async () => { const err = card.querySelector('.fld-err'); busy(bb, true, 'Esperando la verificación…'); err.textContent = '';
-        try { await listo(await bioEntrar(true)); } catch (x) { busy(bb, false); err.textContent = x.message; if (!BIO.get('activa')) bb.hidden = true; } }; }
+    /* 2.32.0 · Acceso biométrico: funciona en el equipo donde la persona lo activó (se ofrece al entrar con la clave). */
+    { const bb = s.querySelector('.lg-bio'); 
+      bb.onclick = async () => { const err = card.querySelector('.fld-err');
+        if (!await BIO.hay()) { err.textContent = 'Este equipo o navegador no tiene huella, rostro ni PIN para entrar. Usa tu clave.'; return; }
+        if (!BIO.get('activa')) { try { sessionStorage.setItem('agora.bio.pedido', '1'); } catch { /* modo privado */ } err.textContent = 'Entra esta vez con tu clave y te ofreceremos activarlo. La próxima vez entrarás desde aquí.'; return; }
+        busy(bb, true, 'Esperando la verificación…'); err.textContent = '';
+        try { await listo(await bioEntrar(true)); } catch (x) { busy(bb, false); err.textContent = x.message; } }; }
     s.querySelector('form').onsubmit = async e => {
       e.preventDefault();
       const correo = s.querySelector('#lg-mail').value.trim(), clave = pw.value, err = card.querySelector('.fld-err'), b = s.querySelector('.lg-go');

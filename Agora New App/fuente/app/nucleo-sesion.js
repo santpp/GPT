@@ -261,16 +261,17 @@ async function bioVentana() {
   const m = openModal(pintar(d.equipos)).querySelector('[role=dialog]'); enlazar(m);
 }
 /* Cada vez que se entra (al iniciar sesión o al abrir la app) se pregunta, si en este equipo no está activo en ese momento.
-   «Ahora no» vale solo hasta la próxima vez que se entre. Solo en el teléfono y si el equipo tiene acceso biométrico. */
+   «Ahora no» vale solo hasta la próxima vez que se entre. En el teléfono, o donde se haya pedido desde la entrada (2.50.17), y si el equipo tiene acceso biométrico. */
 async function bioAviso() {
   try { if (!ME || AGORA_ME?.viendoComo || ME.viendoComo || sessionStorage.getItem('agora.bio.preguntado')) return false; } catch { return false; }
-  if (!matchMedia('(max-width: 760px)').matches || document.getElementById('vc-bar') || modal) return false;
+  let pedido = false; try { pedido = sessionStorage.getItem('agora.bio.pedido') === '1'; } catch { /* modo privado */ } // 2.50.17: lo pidió en la entrada; entonces también se ofrece en la computadora
+  if ((!pedido && !matchMedia('(max-width: 760px)').matches) || document.getElementById('vc-bar') || modal) return false;
   if (!await BIO.hay()) return false;
   let eqs; try { eqs = (await api('biometria')).equipos || []; } catch { return false; }
   const mio = BIO.get('activa').slice(-12);
   if (mio && eqs.some(e => e.credencial === mio)) return false;
   if (mio) BIO.set('activa', '');
-  try { sessionStorage.setItem('agora.bio.preguntado', '1'); } catch {}
+  try { sessionStorage.setItem('agora.bio.preguntado', '1'); sessionStorage.removeItem('agora.bio.pedido'); } catch {}
   if (modal || !ME) return false;
   const m = openModal(modalHead('Activa el acceso biométrico', 'Entra a Ágora en este equipo con un toque, sin clave ni código.') + `<div class="form" data-pm-no>
     <p class="dialog-copy">Tus datos biométricos no salen del equipo. Se quita desde el menú de tu cuenta.</p>
@@ -293,7 +294,11 @@ async function avisosTelefono() {
     // 2.46.59 · Como el tutorial: con un navegador automatizado no se pregunta solo por la biometría ni los avisos (tapaba las pruebas)
     // salvo agora.avisos.auto. Instalar sigue igual: tiene su propio interruptor (agora.instalar.auto, en instPuede).
     let auto = !navigator.webdriver; if (!auto) { try { auto = localStorage.getItem('agora.avisos.auto') === '1'; } catch { /* modo privado */ } }
-    if (!matchMedia('(max-width: 760px)').matches) { if (!auto || !await pushAviso()) instVentana(); return; }
+    // 2.50.17 · En el ordenador bioAviso solo pregunta si la persona tocó «Acceso biométrico» en la entrada.
+    if (!matchMedia('(max-width: 760px)').matches) {
+      if (auto && await bioAviso()) { await esperarAvisos(); await pushAviso(); return; }
+      if (!auto || !await pushAviso()) instVentana(); return;
+    }
     if (!auto) { if (!instVentana()) instAviso(); return; }
     if (await bioAviso()) { await esperarAvisos(); await pushAviso(); return; }
     if (await pushAviso()) return;
