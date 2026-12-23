@@ -1,5 +1,6 @@
 # Agora New App · novedades por versión
 
+- **2.49.10 · Observaciones después de la firma.** Un documento firmado tiene ahora «Agregar observación». Queda con autor y fecha en su ficha; en ASOCIM sale también en el PDF administrativo sin firma. El PDF firmado no cambia. La agrega quien puede editar Contratos.
 - **2.49.9 · Contratos.** «Editar datos del cliente» sale arriba, junto a «Editar cálculo».
 - **2.49.8 · Reactivar una subcuenta.** Los chats abren al momento: ya no queda una espera vieja de hasta una hora.
 - **2.49.8 · Contratos.** Los datos del cliente se corrigen también después de enviar, mientras no haya firmado: se crea una versión nueva y el enlace anterior deja de servir.

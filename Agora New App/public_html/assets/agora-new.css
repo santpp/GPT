@@ -3292,3 +3292,7 @@ html main#app .agency-functions-list .agency-conn-acts .btn { min-height: 44px; 
 }
 /* 2.49.1 · Rubros: el hueco de la fila sin lápiz mide lo mismo que el lápiz (32 px), así los números quedan en línea. pulido.css suponía 48 px. */
 html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32px; }
+/* Observaciones agregadas a un documento firmado */
+.notas-posfirma { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.notas-posfirma p { margin: 0; overflow-wrap: anywhere; }
+.notas-posfirma small { color: var(--muted); }

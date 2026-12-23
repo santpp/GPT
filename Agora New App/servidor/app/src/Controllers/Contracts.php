@@ -34,7 +34,7 @@ final class Contracts {
    'terminos'=>['cuota'=>self::money($monthly),'meses'=>$months,'anio'=>$year,'mes'=>$month,'cuotas_por_mes'=>$per,'viernes'=>$per===4?$viernes:null,'descuento'=>self::money($discount)]];
  }
  public function listing():array{$p=$this->r->page('contract');$rows=array_map(fn($d)=>['uid'=>$d['uid'],'cliente'=>$d['cliente']['nombre'],'correo'=>$d['cliente']['correo'],'estado'=>$d['estado'],'version'=>$d['contractVersion'],'creado_en'=>$d['creado_en'],'visto'=>($d['visto']['version']??0)==$d['contractVersion']?$d['visto']['en']:null],$p['items']);return ['contratos'=>$rows]+$p;}
- public function detail(string $id):array{$d=$this->r->payload($this->r->get('contract',$id));$d['version']=$d['contractVersion'];$d['pdfs']=['enviado'=>$d['estado']!=='BORRADOR','firmado'=>$d['estado']==='FIRMADO','administrativo'=>self::tienePosfirma($d)];$d['enlace']=null;$d['enlace_guardable']=true;
+ public function detail(string $id):array{$d=$this->r->payload($this->r->get('contract',$id));$d['version']=$d['contractVersion'];$d['pdfs']=['enviado'=>$d['estado']!=='BORRADOR','firmado'=>$d['estado']==='FIRMADO','administrativo'=>self::tienePosfirma($d)||self::notasEnPdf($d)];$d['enlace']=null;$d['enlace_guardable']=true;
   if(isset($d['signature']['imagen'])){$d['signature']['conImagen']=true;unset($d['signature']['imagen']);} // la imagen solo va en el PDF
   return $d;}
  private static function cliente(mixed $c):array{if(!is_array($c))Http::fail('Cliente inválido.');
@@ -60,6 +60,7 @@ final class Contracts {
  }
  private function mutar(string $id,string $action,array $b):array{
   $row=$this->r->get('contract',$id,true);$d=$this->r->payload($row);unset($d['version']);
+  if($action==='observacion')return $this->observar($id,$d,$b);
   if($action==='cliente'){
    // Los datos se corrigen hasta la firma. Si el documento ya se envió, se crea una versión nueva y su enlace deja de servir.
    if($d['estado']==='FIRMADO')Http::fail('El documento ya fue firmado: sus datos no se pueden cambiar.',409);
@@ -136,6 +137,24 @@ final class Contracts {
    $this->auth->audit('contrato.identificadores_posfirma','contract',$id,['campos'=>array_keys($cambios)]);
   }
   return ['ok'=>true,'version'=>$d['contractVersion']];
+ }
+ /** Observaciones que se agregan después de firmar. Van aparte de `observaciones`: ni el documento firmado ni su huella cambian. */
+ public const MAX_NOTAS=20;
+ private function observar(string $id,array $d,array $b):array{
+  if($d['estado']!=='FIRMADO')Http::fail('Esta observación se agrega cuando el documento ya está firmado.',409);
+  $texto=Http::text($b,'texto',500);$l=$d['observacionesPosfirma']??[];
+  if(count($l)>=self::MAX_NOTAS)Http::fail('Este documento ya tiene '.self::MAX_NOTAS.' observaciones.',409);
+  $l[]=['texto'=>$texto,'por'=>(string)($this->auth->user['name']??''),'fecha'=>gmdate('c')];$d['observacionesPosfirma']=$l;
+  $this->r->save('contract',$id,$d,$d['cliente']['nombre'].' '.$d['cliente']['correo'],$d['estado']);
+  $this->auth->audit('contrato.observacion_posfirma','contract',$id,['numero'=>count($l)]);
+  return ['ok'=>true,'version'=>$d['contractVersion']];
+ }
+ private static function notasEnPdf(array $d):bool{return self::asocim($d)&&$d['estado']==='FIRMADO'&&!empty($d['observacionesPosfirma']);}
+ /** Texto del recuadro en la copia administrativa: lo que ya estaba en el documento firmado y debajo lo agregado, con fecha y autor. */
+ private static function notasTexto(array $d):string{
+  $t=!empty($d['observacionesEnPdf'])?(string)($d['observaciones']??''):'';
+  foreach($d['observacionesPosfirma'] as $n)$t.=($t!==''?"\n\n":'').'Agregada después de la firma el '.(new \DateTimeImmutable($n['fecha']))->setTimezone(new \DateTimeZone('America/Caracas'))->format('d/m/Y').' por '.$n['por'].":\n".$n['texto'];
+  return $t;
  }
  private function revoke(string $id):void{$this->db->run('UPDATE agora_signatures SET revoked_at=UTC_TIMESTAMP() WHERE tenant_id=? AND contract_uid=? AND revoked_at IS NULL',[$this->auth->tenant,$id]);}
  /** Documento de los convenios anteriores a 2.36.0 (texto simple). */
@@ -311,6 +330,11 @@ final class Contracts {
  /** PDF para la pantalla: previa (borrador, con quien lo mira como remitente), enviado (sin firma) o firmado. */
  public function pdfDe(string $id,string $tipo):never{
   $d=$this->r->payload($this->r->get('contract',$id));if($tipo==='firmado'&&$d['estado']!=='FIRMADO')Http::fail('No existe documento firmado.',404);
+  if($tipo==='administrativo'&&self::notasEnPdf($d)){
+   $d['observaciones']=self::notasTexto($d);$d['observacionesEnPdf']=true;
+   self::cabecerasPdf();header('Content-Disposition: inline; filename="convenio-copia-administrativa-'.$id.'.pdf"');
+   echo self::pdf($d,false,'',Plantillas::logoSubcuenta($this->db,(int)$this->auth->tenant));exit;
+  }
   if($tipo==='administrativo'){
    if(!self::tienePosfirma($d))Http::fail('No hay una copia administrativa para este contrato.',404);
    $d['streamingnet']=array_replace($d['streamingnet'],$d['streamingnetPosfirma']);
