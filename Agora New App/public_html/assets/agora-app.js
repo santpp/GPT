@@ -2888,7 +2888,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.49.10').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.49.11').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -6130,6 +6130,7 @@ V.detalle = {
     if (e === 'BORRADOR') pdfBtns.push(`<a class="btn btn-sm btn-tint" href="/api/contratos/${d.uid}/pdf/previa?workspace=${encodeURIComponent(ws.current())}" target="_blank" rel="noopener">${icon('download')}Descargar PDF</a>`); // 2.39.1 · la vista previa se ve abajo, en la app
     if (d.pdfs?.enviado) pdfBtns.push(`<a class="btn btn-sm" href="/api/contratos/${d.uid}/pdf/enviado?workspace=${encodeURIComponent(ws.current())}" target="_blank" rel="noopener">${icon('download')}PDF enviado</a>`);
     if (d.pdfs?.firmado) pdfBtns.push(`<a class="btn btn-sm btn-tint" href="/api/contratos/${d.uid}/pdf/firmado?workspace=${encodeURIComponent(ws.current())}" target="_blank" rel="noopener">${icon('download')}PDF firmado</a>`);
+    if (d.pdfs?.original) pdfBtns.push(`<a class="btn btn-sm" href="/api/contratos/${d.uid}/pdf/original?workspace=${encodeURIComponent(ws.current())}" target="_blank" rel="noopener">${icon('download')}PDF firmado original</a>`);
     if (d.pdfs?.administrativo) pdfBtns.push(`<a class="btn btn-sm" href="/api/contratos/${d.uid}/pdf/administrativo?workspace=${encodeURIComponent(ws.current())}" target="_blank" rel="noopener">${icon('download')}PDF administrativo sin firma</a>`);
     const pdfSrc = e === 'BORRADOR' ? 'previa' : d.pdfs?.firmado ? 'firmado' : d.pdfs?.enviado ? 'enviado' : '';
     const conv = convPorCorreo(d.cliente.correo).filter(x => x.uid !== d.uid);
@@ -6159,10 +6160,10 @@ function pdfHuella(d) {
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
-/* Observaciones agregadas después de la firma: se suman en la ficha (y en la copia administrativa de ASOCIM); el documento firmado no cambia. */
-const notasPosfirma = d => (d.observacionesPosfirma || []).length ? `<div class="mt">${panel('Observaciones después de la firma', d.formato === 'asocim' ? 'También salen en el PDF administrativo sin firma. El PDF firmado no cambia.' : 'Quedan en esta ficha. El PDF firmado no cambia.', `<ul class="notas-posfirma">${d.observacionesPosfirma.map(n => `<li><p>${esc(n.texto).replace(/\n/g, '<br>')}</p><small>${esc(n.por)} · ${esc(fstamp(n.fecha))}</small></li>`).join('')}</ul>`)}</div>` : '';
+/* Observaciones agregadas después de la firma: se suman en la ficha y en el PDF firmado, marcadas. El original que aceptó el cliente se conserva aparte. */
+const notasPosfirma = d => (d.observacionesPosfirma || []).length ? `<div class="mt">${panel('Observaciones después de la firma', 'Salen en el PDF firmado, marcadas como agregadas después de la firma.', `<ul class="notas-posfirma">${d.observacionesPosfirma.map(n => `<li><p>${esc(n.texto).replace(/\n/g, '<br>')}</p><small>${esc(n.por)} · ${esc(fstamp(n.fecha))}</small></li>`).join('')}</ul>`)}</div>` : '';
 function agregarObservacion(d) {
-  const s = openModal(modalHead('Agregar observación', 'Queda con tu nombre y la fecha. El PDF firmado conserva lo que aceptó el cliente.') + `<form class="form" novalidate>
+  const s = openModal(modalHead('Agregar observación', 'Sale en el PDF firmado con tu nombre y la fecha, marcada como agregada después de la firma.') + `<form class="form" novalidate>
     <label class="fld">Observación<textarea name="texto" rows="4" maxlength="500" required autofocus></textarea></label><p class="fld-err" role="alert"></p>
     <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Guardar observación</button></div></form>`);
   const f = s.querySelector('form'), err = f.querySelector('.fld-err');

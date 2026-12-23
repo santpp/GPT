@@ -1,5 +1,6 @@
 # Agora New App · novedades por versión
 
+- **2.49.11 · Las observaciones salen en el PDF firmado.** Lo que se agrega después de la firma aparece en el PDF firmado, con fecha, autor y la marca «Agregada después de la firma»: en ASOCIM, en el recuadro de Observaciones; en IESO y StreamingNet, en una hoja antes del certificado. «PDF firmado original» conserva lo que aceptó el cliente.
 - **2.49.10 · Observaciones después de la firma.** Un documento firmado tiene ahora «Agregar observación». Queda con autor y fecha en su ficha; en ASOCIM sale también en el PDF administrativo sin firma. El PDF firmado no cambia. La agrega quien puede editar Contratos.
 - **2.49.9 · Contratos.** «Editar datos del cliente» sale arriba, junto a «Editar cálculo».
 - **2.49.8 · Reactivar una subcuenta.** Los chats abren al momento: ya no queda una espera vieja de hasta una hora.
