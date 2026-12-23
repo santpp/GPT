@@ -169,6 +169,7 @@ const ACCION_LEGIBLE = {
   'usuario.editado': 'Editó a una persona', 'usuario.actualizado': 'Editó a una persona', 'usuario.revocado': 'Quitó el acceso a una persona',
   'clave.cambiada': 'Cambió una clave', 'permisos.actualizados': 'Cambió permisos', 'estado.actualizado': 'Cambió un estado',
   'texto.editado': 'Editó un texto del panel', 'textos.actualizados': 'Editó textos del panel', 'perfil.actualizado': 'Actualizó su perfil',
+  'google.app': 'Configuró Google', 'google.quitado': 'Quitó Google', 'meet.conectado': 'Conectó Google Meet', 'meet.fijo': 'Puso un enlace fijo de Meet', 'meet.quitado': 'Quitó Google Meet',
   'consumos.regla': 'Asignó un gasto a una subcuenta', 'consumos.regla.quitada': 'Quitó una regla de gastos',
   entro: 'Entró', salio: 'Salió', creo: 'Creó un registro', edito: 'Editó un registro', elimino: 'Eliminó un registro', envio: 'Envió un mensaje', firmo: 'Firmó', asigno: 'Asignó', exporto: 'Descargó datos', bloqueo: 'Bloqueó un acceso',
   'identidad.actualizada': 'Cambió la imagen de la empresa', 'configuracion.actualizada': 'Cambió la configuración', 'ia.borrador': 'Pidió un borrador con IA',

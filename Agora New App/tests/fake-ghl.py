@@ -103,7 +103,9 @@ class H(BaseHTTPRequestHandler):
         b=json.dumps(data).encode();self.send_response(code);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
     def body(self):
         n=int(self.headers.get('Content-Length') or 0);
-        try:return json.loads(self.rfile.read(n) or b'{}')
+        raw=self.rfile.read(n)
+        if self.path.startswith('/google-oauth2/'):return {k:v[0] for k,v in parse_qs(raw.decode()).items()} # formulario, como lo pide Google
+        try:return json.loads(raw or b'{}')
         except Exception:return {}
     def route(self,m):
         u=urlparse(self.path);p=u.path;q={k:v[0] for k,v in parse_qs(u.query).items()}
@@ -134,6 +136,24 @@ class H(BaseHTTPRequestHandler):
             r=getattr(H,'pushes',[]);
             if m=='POST':H.pushes=[]
             return self.out(200,{'pushes':r})
+        # 2.50.12 · Google de mentira: permiso, salas de Meet y revocación
+        if p.startswith('/google-') or p=='/__google':b=self.body()
+        if p.startswith('/google-oauth2/'):
+            H.g=getattr(H,'g',{'revocado':0,'salas':0,'vencido':False,'sinabrir':False});cid=b.get('client_id','');sec=b.get('client_secret','')
+            if p.endswith('/revoke'):H.g['revocado']+=1;return self.out(200,{})
+            if cid.startswith('999999'):return self.out(401,{'error':'invalid_client','error_description':'The OAuth client was not found.'})
+            if sec!='GOCSPX-secreto_de_prueba1234':return self.out(401,{'error':'invalid_client','error_description':'Unauthorized'})
+            if b.get('grant_type')=='refresh_token':return self.out(400,{'error':'invalid_grant'}) if H.g['vencido'] or b.get('refresh_token')!='1//permiso-largo' else self.out(200,{'access_token':'ya29.x','expires_in':3599})
+            if not b.get('code','').startswith('bueno'):return self.out(400,{'error':'invalid_grant'})
+            import base64
+            idt='x.'+base64.urlsafe_b64encode(json.dumps({'email':'reuniones@empresa.test'}).encode()).decode().rstrip('=')+'.x'
+            return self.out(200,{'access_token':'ya29.x','refresh_token':'1//permiso-largo','id_token':idt,'scope':'openid email'+('' if b['code']=='bueno-sin-permiso' else ' https://www.googleapis.com/auth/meetings.space.created')})
+        if p=='/google-meet/v2/spaces' and m=='POST':
+            H.g=getattr(H,'g',{'revocado':0,'salas':0,'vencido':False,'sinabrir':False})
+            if H.g['sinabrir'] and b.get('config'):return self.out(403,{'error':{'status':'PERMISSION_DENIED'}})
+            H.g['salas']+=1;return self.out(200,{'name':'spaces/x','meetingUri':'https://meet.google.com/abc-defg-hi'+'jklmnop'[H.g['salas']%7]})
+        if p=='/__google':
+            H.g=getattr(H,'g',{'revocado':0,'salas':0,'vencido':False,'sinabrir':False});H.g.update({k:v for k,v in b.items() if k in H.g});return self.out(200,H.g)
         if p=='/__subidos':return self.out(200,{'subidos':getattr(H,'subidos',[]),'enviados':SENT})
         if p=='/__firmado' and m=='PUT':
             H.firmado=len(self.rfile.read(int(self.headers['Content-Length'])));return self.out(200,{})

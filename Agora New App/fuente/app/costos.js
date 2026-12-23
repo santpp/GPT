@@ -409,7 +409,7 @@ function indTab() {
         ${inp('fixedCosts', m.fixedCosts, 'Costos fijos del mes')}
       </div>
       ${IND.asesores.length ? `<p class="pz-l">Meta por asesor</p><div class="kpi-metas">${IND.asesores.map(a => `<label class="fld"><span>${esc(a.name)}</span><input data-meta-asesor="${esc(a.id)}" inputmode="decimal" value="${esc(m.goals[a.id] ?? '')}" placeholder="Sin meta"></label>`).join('')}</div>` : ''}
-      <p class="bx-help">Las metas por asesora y los costos del reporte de Gestión Comercial siguen en <a href="${href('/configuracion')}">Configuración mensual</a>.</p>
+      <p class="bx-help">Las metas por asesora y los costos del reporte de Gestión Comercial siguen en <a class="btn-frase" href="${href('/configuracion')}">Configuración mensual</a>.</p>
     </section>
     ${pzArp()}</div>`;
 }

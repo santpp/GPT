@@ -469,7 +469,7 @@ V.resumen = {render() {
     </section>`;
 
   const aviso = HAS.calidad && alta
-    ? `<div class="nv-alert">Hay <b>${alta} observacion${alta === 1 ? '' : 'es'} de prioridad alta</b> sin resolver en los archivos de origen que pueden cambiar algunas de estas cifras. <a href="${tbRuta('calidad')}">Revisarlas</a></div>`
+    ? `<div class="nv-alert">Hay <b>${alta} observacion${alta === 1 ? '' : 'es'} de prioridad alta</b> sin resolver en los archivos de origen que pueden cambiar algunas de estas cifras. <a class="btn-frase" href="${tbRuta('calidad')}">Revisarlas</a></div>`
     : '';
 
   return cabeza + IDENTIDAD + elMes + tendencia + aviso;

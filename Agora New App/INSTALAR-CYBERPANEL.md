@@ -365,47 +365,34 @@ Los enlaces viejos de Mobile siguen valiendo (`/bandeja`, `/contactos`, `/oportu
 
 No hay nada que configurar: la clave de los avisos sale de la `app_key` del `config.php` (la misma en mi y en nueva). Hace falta lo que ya hay: el sitio con **https** y el **cron** del paso 10 corriendo (los avisos salen desde ahí, en segundos). El servidor tiene que poder salir a internet por https para entregar los avisos a Google, Apple y Mozilla.
 
-## Entrar con Google (2.47.0)
+## Google: entrar y videollamadas (2.50.12)
 
-El botón «Continuar con Google» aparece cuando `config.php` tiene el ID de cliente. Solo entran las personas que ya tienen usuario en Ágora con el **mismo correo** de su cuenta de Google. Google no crea usuarios nuevos.
+Se configura dentro de Ágora, sin tocar archivos del servidor. Solo entran con Google las personas que ya tienen usuario en Ágora con el **mismo correo**. Google no crea usuarios nuevos.
 
-**1. Crear el ID en Google Cloud** (una sola vez, con la cuenta de Google de la agencia)
+**1. En Google Cloud** (una sola vez, con la cuenta de Google de la agencia)
 
 1. Entra a console.cloud.google.com y crea un proyecto llamado «Ágora».
-2. Menú → **Google Auth Platform** (o «APIs y servicios → Pantalla de consentimiento de OAuth»):
-   - Tipo de usuario: **Externo**.
-   - Nombre de la app: **Ágora Digital**. Correo de asistencia: el de la agencia.
-   - Dominio autorizado: `agoradigital.app`.
-   - Permisos: no agregues ninguno. Ágora solo usa los básicos (`openid`, `email`, `profile`), que no requieren revisión de Google.
-   - En **Público**, pulsa **Publicar app**. Si la dejas «En prueba», solo entran los correos que agregues como usuarios de prueba.
-3. Menú → **Clientes** (o «Credenciales → Crear credenciales → ID de cliente de OAuth»):
-   - Tipo de aplicación: **Aplicación web**. Nombre: «Ágora web».
-   - **Orígenes de JavaScript autorizados:** `https://mi.agoradigital.app`, `https://nueva.agoradigital.app` y `https://tests.agoradigital.app`.
-   - **URI de redireccionamiento:** déjalo vacío. Ágora no lo usa.
-4. Copia el **ID de cliente**, que termina en `.apps.googleusercontent.com`. No es un secreto. Ágora no usa el «secreto del cliente»: no lo copies a ningún lado.
+2. Menú → **Google Auth Platform** (o «Pantalla de consentimiento de OAuth»): tipo de usuario **Externo**, nombre «Ágora Digital», correo de asistencia de la agencia y dominio autorizado `agoradigital.app`.
+3. Para las videollamadas: «APIs y servicios → Biblioteca», busca **Google Meet REST API** y actívala.
+4. Menú → **Clientes** → crear uno de tipo **Aplicación web**. Copia las direcciones que muestra Ágora en Agencia → Centro de mando → Google:
+   - **Orígenes de JavaScript:** por ejemplo `https://mi.agoradigital.app`.
+   - **URI de redireccionamiento:** la misma dirección terminada en `/google.html`.
+   - Un solo cliente sirve para mi, nueva y tests si agregas las direcciones de los tres.
+5. En **Público**, pulsa **Publicar app**. En prueba solo funcionan los correos que agregues, y la conexión de Meet puede vencer a los pocos días.
 
-**2. Ponerlo en el servidor** (en cada instalación: mi, nueva y tests)
+El permiso para crear salas de Meet puede pedir verificación de Google. Mientras no esté verificada, Google puede mostrar un aviso al conectar.
 
-```bash
-nano /home/mi.agoradigital.app/servidor/config/config.php   # cambia el dominio en nueva y tests
-```
+**2. En Ágora**
 
-Dentro del arreglo, junto a `'app_key'`, agrega o completa esta línea:
+- Agencia → Centro de mando → **Google**: pega el ID y el secreto. Se hace en cada instalación (mi, nueva y tests), porque cada una tiene su base de datos. El secreto queda cifrado y solo se muestran sus 4 últimos caracteres.
+- Cada subcuenta: Agencia → Subcuenta → **Videollamadas**, o Ajustes → **Videollamadas**. «Conectar con Google» crea una sala nueva por videollamada; «Usar un enlace fijo» funciona sin ningún dato de Google.
 
-```php
- 'google_client_id'=>'123456789-abc.apps.googleusercontent.com',
-```
+El `google_client_id` de `config.php` sigue funcionando si ya lo tenías; lo que se escriba en Ágora manda.
 
-No hace falta reiniciar nada: la pantalla de entrada lo lee al abrirse.
+**3. Si algo falla**
 
-**3. Comprobar**
-
-- Abre la pantalla de entrada en una ventana privada: debe aparecer «Continuar con Google».
-- Entra con una cuenta de Google cuyo correo exista en Ágora. Con otro correo, Ágora responde «Ese correo no tiene acceso a Ágora».
-- Cada intento queda en el registro de accesos de Agencia.
-- El servidor descarga las llaves públicas de Google desde `www.googleapis.com` y las guarda en `servidor/storage/cache-vivo/`. Si el VPS bloquea salidas a internet, permite ese sitio.
-
-**Si no aparece el botón:** revisa que la línea quedó dentro del arreglo, con coma al final, y que el ID no tiene espacios. Si aparece pero Google dice «origin_mismatch», falta el dominio exacto (con `https://`) en los orígenes autorizados del paso 1.3.
+- «origin_mismatch» o «redirect_uri_mismatch»: falta esa dirección exacta (con `https://`) en el cliente de Google.
+- El servidor necesita salida a `www.googleapis.com`, `oauth2.googleapis.com` y `meet.googleapis.com`.
 
 ## Finanzas y operaciones (2.50.0)
 

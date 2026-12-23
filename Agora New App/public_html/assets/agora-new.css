@@ -3241,3 +3241,34 @@ html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32p
   #tb#tb .tb-tasa-b::after { content: ""; position: absolute; inset: -4px 0; }
   #tb#tb .tb-tasa-k, #tb#tb .tb-notif-new { display: none; }
 }
+
+/* ---- 2.50.12 · Últimos botones subrayados: se ven como botones (pedido del usuario). Solo quedan como enlace los textos legales de la entrada. ---- */
+#view .btn-frase { display: inline-flex; align-items: center; min-height: 30px; margin: 0 2px; padding: 4px 12px; border-radius: 8px; background: var(--fill, #EEF0F4); color: var(--ink); font-weight: 600; font-size: .92em; text-decoration: none; white-space: nowrap; vertical-align: middle; }
+#view .btn-frase:hover { background: var(--fill-2, #E3E5EC); }
+.inst-prompt .btn-link { text-decoration: none; background: var(--fill, #EEF0F4); color: var(--ink); padding-inline: 14px; }
+.chi-acc .chi-lnk, .chi-b > .chi-lnk { text-decoration: none; min-height: 28px; padding: 3px 10px; border-radius: 8px; background: color-mix(in srgb, currentColor 12%, transparent); opacity: 1; }
+.chi-acc .chi-lnk:hover, .chi-acc .chi-lnk:focus-visible, .chi-b > .chi-lnk:hover, .chi-b > .chi-lnk:focus-visible { background: color-mix(in srgb, currentColor 20%, transparent); }
+.lg-250.lg-250 .lg-aux .lg-link, .lg-250.lg-250 .lg-f-ic .lg-notu { text-decoration: none; padding: 7px 10px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.lg-250.lg-250 .lg-aux .lg-link:hover, .lg-250.lg-250 .lg-f-ic .lg-notu:hover { background: color-mix(in srgb, var(--ink) 13%, transparent); }
+a.skip, .mod-tile-link { text-decoration: none; }
+
+/* ---- 2.50.12 · Google y videollamadas ---- */
+.goo-pasos { margin: 0 0 18px; padding-left: 20px; display: grid; gap: 12px; font-size: 14.5px; line-height: 1.5; color: var(--ink); }
+.goo-dir { margin-top: 10px; }
+.goo-dir > b { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.goo-dir > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.goo-dir code, .meet-enlace code { font: 500 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; min-width: 0; }
+.goo-dir .btn { flex: none; }
+.goo-dir > div > code, .meet-enlace code { color: var(--ink) !important; }
+@media (min-width: 900px) { .goo-pasos { gap: 8px; margin-bottom: 6px; } .goo-dirs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; } }
+#action-dialog .dialog-actions a.primary { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px; border-radius: 999px; background: var(--brand, #AD103C); color: #fff; font-weight: 650; text-decoration: none; }
+#action-dialog .dialog-actions a.primary:hover { background: color-mix(in srgb, var(--brand, #AD103C) 88%, #000); }
+@media (max-width: 600px) { #action-dialog .dialog-actions a.primary { flex: 1 0 100%; min-height: 44px; } }
+.meet-est { display: grid; gap: 2px; margin: 0 0 12px; }
+.meet-est b { font-size: 15px; color: var(--ink); }
+.meet-est.is-ok b { color: var(--ok, #2E7D32); }
+.meet-est span { font-size: 13.5px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+[data-meet-caja] .row { display: flex; flex-wrap: wrap; gap: 8px; }
+[data-meet-caja] .fld-err:empty { display: none; }
+.meet-enlace { margin: 0 0 18px; padding: 12px 14px; border-radius: 10px; background: var(--fill, #EEF0F4); color: var(--ink); }
+@media (max-width: 600px) { .goo-dir .btn, [data-meet-caja] .btn { min-height: 44px; } }

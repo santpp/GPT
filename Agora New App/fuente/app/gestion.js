@@ -948,11 +948,12 @@ async function abrirCuentaAgencia(id) {
   return cambiarSubcuenta(id);
 }
 function agenciaConexionesHtml() {
-  return `<div class="ag-conexiones-list"><section class="agency-conn" id="agency-conn" aria-label="Conexión de la agencia" hidden></section>${esMaster() ? '<section class="agency-conn" id="agency-correo" aria-label="Correo de Ágora" hidden></section>' : ''}</div>`;
+  return `<div class="ag-conexiones-list"><section class="agency-conn" id="agency-conn" aria-label="Conexión de la agencia" hidden></section>${esMaster() ? '<section class="agency-conn" id="agency-correo" aria-label="Correo de Ágora" hidden></section><section class="agency-conn" id="agency-google" aria-label="Google" hidden></section>' : ''}</div>`;
 }
 function agenciaConexionesMounted(root) {
   agenciaConexionPintar(root.querySelector('#agency-conn'));
   agenciaCorreoPintar(root.querySelector('#agency-correo'));
+  agenciaGooglePintar(root.querySelector('#agency-google')); // 2.50.12
 }
 V.agencia = {
   need: () => Promise.all([cargarAgencia(), cargarActividadAgencia()]),
@@ -1251,6 +1252,7 @@ V.agencyAccount = {
             agenciaModulosResumen(a),
             `<div class="row"><button type="button" class="btn btn-sm" data-acc-modulos>${icon('edit')}Elegir módulos</button>
               <button type="button" class="btn btn-sm" data-acc-flujo-firma>Automatización de firma</button></div>`)}
+          ${seccion('video', 'Videollamadas', 'Google Meet para el botón de videollamada del chat.', '<div data-meet-caja><p class="bx-help" role="status">Cargando…</p></div>')}
           ${seccion('team', 'Personas', 'Quién entra a esta subcuenta y con qué rol.',
             `<div class="acc-stats"><div><b>${NI.format(usuarios)}</b><small>${usuarios === 1 ? 'usuario' : 'usuarios'}</small></div><div><b>${NI.format(activos)}</b><small>con acceso</small></div><div><b>${NI.format(Math.max(0, usuarios - activos))}</b><small>sin acceso</small></div></div>`,
             `<button type="button" class="btn btn-sm" data-acc-personas>${icon('users')}Administrar usuarios</button>`)}
@@ -1271,6 +1273,7 @@ V.agencyAccount = {
       button.onclick = () => button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
     });
     root.querySelector('[data-acc-abrir]')?.addEventListener('click', () => abrirCuentaAgencia(a.id));
+    meetPintar(root.querySelector('[data-meet-caja]'), a.id); // 2.50.12
     root.querySelector('[data-acc-cobros]')?.addEventListener('click', () => agenciaCobrosEditar(a));
     root.querySelector('[data-acc-editar]')?.addEventListener('click', () => agenciaCuentaEditar(a));
     root.querySelector('[data-acc-tipo]')?.addEventListener('click', () => perfilEditar(a));

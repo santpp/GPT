@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.11'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.12'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -59,6 +59,17 @@ final class Api {
   // 2.14.0 · Correo de Ágora: por qué subcuenta salen los correos del ERP. Solo el dueño (Master).
   if($p==='agency/correo'&&in_array($m,['GET','PUT'],true))return $this->ag->correo($m,$b);
   if($p==='agency/correo/probar'&&$m==='POST')return $this->ag->correoProbar();
+  // 2.50.12 · Google: datos de la aplicación (dueño Master) y Google Meet de cada subcuenta.
+  if(in_array($p,['agency/google','agency/accounts/meet','workspace/meet'],true)&&!in_array($m,['GET','PUT'],true))Http::fail('Método no permitido.',405);
+  if($p==='agency/google'||$p==='agency/accounts/meet'||$p==='workspace/meet'||$p==='workspace/meet/sala'||$p==='google/conectar'){
+   $goo=new \Agora\Services\GoogleCuenta($this->db,$this->a,$this->config);
+   if($p==='agency/google')return $goo->agencia($m,$b);
+   if($p==='agency/accounts/meet'){$this->a->agency();$id=Http::integer($b['id']??$_GET['id']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id,true);return $goo->subcuenta($id,$m,$b,'/agencia/subcuenta/'.$id);}
+   if($p==='workspace/meet'){$id=$this->a->workspace();$this->a->manage();return $goo->subcuenta($id,$m,$b,'/ajustes');}
+   if($m!=='POST')Http::fail('Método no permitido.',405);
+   if($p==='google/conectar')return $goo->conectar($b);
+   $id=$this->a->workspace();$this->a->permit('conversaciones.atender');return $goo->sala($id);
+  }
   // 2.17.0 · Borrar una subcuenta (solo el dueño Master): primero se pide una operación aritmética firmada y luego se borra todo lo suyo.
   if($p==='agency/accounts/borrar/desafio'&&$m==='POST'){$this->a->master();$id=Http::integer($b['id']??0,1,PHP_INT_MAX);$t=$this->a->authorizeTenant($id,true);return \Agora\Security\Desafio::crear((string)$this->a->config['app_key'],'borrar-subcuenta',(string)$id,(int)$this->a->user['id'])+['nombre'=>$t['name']??''];}
   if($p==='agency/accounts'&&$m==='DELETE'){

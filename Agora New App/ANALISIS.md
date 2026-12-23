@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.50.12.** `google.js` va antes de `gestion.js` en `orden.json`: `agenciaGooglePintar`, `meetPintar(caja, cuenta?)` y `googleTerminar` (al arrancar). `videollamada()` en `agora-modulos.js` pide la sala y nunca envía sola: escribe en `#live-reply`.
+
 **2.50.11.** Archivos del chat. `assets/adjuntos.js` se carga al primer uso: `revisar` (dialog.adj), `crearLote`, `correr`, `descartar`, `loteMarkup`, `avanzar`. `agora-modulos.js` guarda los envíos sin terminar en `ENVIOS` (por conversación) y pinta el chat a la vista por `chatVivo`. Servidor: `servidor/motor/src/Adjuntos.php` y la ruta `workspace/adjunto` (trozos de 1,5 MB, `preparar=1`, DELETE). El navegador manda identificadores, nunca direcciones. Tabla `message_uploads`; temporales en `servidor/storage/adjuntos`.
 
 **2.50.10.** Formularios. `agoraGanar` (paso 1) deja su ventana abierta hasta que `vgAbrir({sigue:true})` la sustituye. `vgFormulario` lleva los pasos 2 a 5 con `[data-paso]`, `[data-siguiente]`, `[data-atras]` y el riel `[data-vg-riel]`. `vfRecibo` dibuja el plan (única, cuotas o mensualidad sin fin). `agoraPerder` usa `[data-motivo]`; `recordatorioDialog` usa `data-rec-atajo="AAAA-MM-DD|HH:MM"` y apaga los atajos ya pasados. `convenioDesdeVenta` comparte la cabecera.

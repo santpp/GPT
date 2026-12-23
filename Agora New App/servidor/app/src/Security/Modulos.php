@@ -62,6 +62,7 @@ final class Modulos {
   'contratos'=>[['convenios','conConvenio'],null],'contratos/'=>[['convenios','conConvenio'],null],'registro'=>[['registro'],'ver'],'workspace/auditoria'=>[['auditoria'],'ver'],
   'workspace/config-mensual'=>[['configuracion'],null],
   'workspace/usuarios'=>[['usuarios'],null],'workspace/usuarios/'=>[['usuarios'],null],'workspace/permisos'=>[['usuarios'],null],
+  'workspace/meet'=>[['conexiones'],null],'workspace/meet/sala'=>[['bandeja'],'crear'], // 2.50.12
   'admin/integrations'=>[['conexiones'],null],'admin/integrations/'=>[['conexiones'],null],'admin/access-channel'=>[['conexiones'],null],'admin/access-channel/'=>[['conexiones'],null],
   'workspace/personalizar'=>[['personalizar'],null],'workspace/migracion/'=>[['migracion'],null],'workspace/campos'=>[['migracion'],null] /* 2.34.7 */,
  ];

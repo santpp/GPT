@@ -33,7 +33,7 @@ with sync_playwright() as pw:
         for w,h in ((1280,800),(390,844)):
             pg=entrar(br,'admin.asocim@agora.test','Agora-Pruebas-2026!',w,h);pg.goto(B+'/centro');pg.wait_for_selector('.mod-tile');pg.wait_for_timeout(2500)
             b=pg.locator('[data-tasa-abrir]')
-            ok(b.is_visible() and 'Dólar BCV' in b.inner_text(),f'{w}px: la tasa del día está en la barra de arriba ({b.inner_text().strip()!r})')
+            ok(b.is_visible() and ('Dólar BCV' in b.inner_text() if w>600 else 'Bs' in b.inner_text() and 'Dólar BCV' in (b.get_attribute('aria-label') or b.text_content())),f'{w}px: la tasa del día está en la barra de arriba ({b.inner_text().strip()!r})')
             t=num(re.search(r'([\d.]+,\d{2})',b.inner_text()).group(1))
             b.click();pg.wait_for_selector('#tasa-pop')
             ok(pg.locator('#tasa-pop .tasa-op').count()==3,f'{w}px: elige entre Dólar BCV, Euro BCV y USDT Binance')

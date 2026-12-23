@@ -10,7 +10,7 @@ use Agora\Fiscal\Base\HttpClient;
  *
  * - SOLO para personas que ya tienen usuario en Ágora: no se crean cuentas nuevas.
  * - El navegador entrega el «id_token» firmado por Google. Aquí se comprueba la firma (llaves públicas de Google, RS256),
- *   el emisor, la audiencia (google_client_id de config.php), la vigencia y que el correo esté verificado.
+ *   el emisor, la audiencia (el ID de cliente guardado en Agencia o en config.php), la vigencia y que el correo esté verificado.
  * - Después va igual que la clave: código por correo si toca (Auth::pasoCodigo) y sesión (Auth::abrirSesion).
  * - opciones() es público: solo dice si Google está activo y con qué client ID (no es un secreto).
  */
@@ -19,7 +19,8 @@ final class Acceso {
  private const ISS=['https://accounts.google.com','accounts.google.com'];
  public function __construct(private DB $db,private Auth $a,private array $config){}
 
- private function clienteId():string{$v=$this->config['google_client_id']??'';return is_string($v)?trim($v):'';}
+ /** 2.50.12 · El ID se guarda desde Agencia → Centro de mando → Google; el de config.php vale mientras no haya uno ahí. */
+ private function clienteId():string{$g=\Agora\Services\GoogleCuenta::app($this->db,$this->config);return $g['entrada']?$g['id']:'';}
 
  public function opciones():array{return ['google'=>$this->clienteId()?:null];}
 

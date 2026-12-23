@@ -1750,7 +1750,7 @@
   ];
   /* 2.50.11 · `ARCHIVOS`: nombre y peso de lo enviado desde Ágora, por dirección. `VISTAS`: la copia local de una foto recién enviada, para que no parpadee. */
   var ARCHIVOS = /* @__PURE__ */ new Map(), VISTAS = /* @__PURE__ */ new Map(), adjuntosJs = null;
-  var cargarAdjuntos = async () => adjuntosJs ||= await import("./adjuntos.js?v=2.50.11");
+  var cargarAdjuntos = async () => adjuntosJs ||= await import("./adjuntos.js?v=2.50.12");
   var chatVivo = null, ENVIOS = /* @__PURE__ */ new Map(); // envíos sin terminar, por conversación: siguen aunque se abra otro chat
   window.addEventListener("beforeunload", (e) => { if ([...ENVIOS.values()].some((l) => l.some((x) => x.corre))) e.preventDefault(); });
   ["agora:logout", "agora:account-changing"].forEach((ev) => window.addEventListener(ev, () => { for (const l of ENVIOS.values()) l.forEach((x) => x.corre?.abort()); ENVIOS.clear(); }));
@@ -2224,11 +2224,33 @@
     dialog.showModal();
     return true;
   }
+  /* 2.50.12 · Videollamada con Google Meet: el servidor entrega el enlace (sala nueva o el fijo de la empresa). Nada se envía solo: el mensaje queda escrito en el chat. */
+  async function videollamada(boton) {
+    if (!showContactNotice("Videollamada", "Preparando la sala…")) return;
+    const dialog = document.querySelector("#action-dialog"), texto = dialog.querySelector("#contact-notice-text"), acts = dialog.querySelector(".dialog-actions"), enChat = !!boton.closest(".live-chat-header");
+    texto.setAttribute("role", "status");
+    let r;
+    try {
+      const h = {"Content-Type": "application/json"}, res = await fetch("/api/workspace/meet/sala", {method: "POST", headers: h, credentials: "same-origin", body: "{}"}); r = await res.json().catch(() => ({}));
+      if (!res.ok || r.error) throw Error(r.error || "No se pudo preparar la videollamada.");
+    } catch (error) { if (texto.isConnected) texto.textContent = error instanceof TypeError ? "Sin conexión. Vuelve a intentarlo." : error.message; return; }
+    if (!texto.isConnected || !dialog.open) return;
+    const caja = enChat ? document.querySelector("#live-reply") : null, puede = !!caja && !caja.disabled && caja.offsetParent !== null;
+    texto.textContent = r.nueva ? "La sala está lista. Envíale el enlace a tu cliente y entra." : "Esta es la sala de la empresa. Envíale el enlace a tu cliente y entra.";
+    texto.insertAdjacentHTML("afterend", `<p class="meet-enlace"><code>${esc6(r.enlace.replace("https://", ""))}</code></p>`);
+    acts.innerHTML = `<button type="button" class="secondary" data-meet-copiar>Copiar enlace</button>${puede ? '<button type="button" class="secondary" data-meet-chat>Escribir en el chat</button>' : ""}<a class="primary" href="${esc6(r.enlace)}" target="_blank" rel="noopener noreferrer">Entrar a la sala</a>`;
+    acts.querySelector("[data-meet-copiar]").onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(r.enlace); b.textContent = "Copiado"; } catch { b.textContent = "Cópialo de arriba"; } };
+    acts.querySelector("[data-meet-chat]")?.addEventListener("click", () => {
+      dialog.close(); if (!caja.isConnected) return;
+      caja.value = (caja.value.trim() ? caja.value.trimEnd() + "\n" : "") + "Te espero en esta videollamada: " + r.enlace;
+      caja.dispatchEvent(new Event("input", {bubbles: true})); caja.focus();
+    });
+  }
   document.addEventListener("click", e => {
     const button = e.target.closest?.("[data-call-notice], [data-contact-video]");
     if (!button) return;
     e.preventDefault();
-    if (button.hasAttribute("data-contact-video")) showContactNotice("Videollamada", "Próximamente con integración Google Meet");
+    if (button.hasAttribute("data-contact-video")) videollamada(button);
     else showContactNotice("Llamar al contacto", button.dataset.callNotice);
   });
 
@@ -3234,7 +3256,7 @@
             <button type="button" id="live-contactar" class="cv-v" aria-label="Contactar a ${esc7(name(c))}" title="Contactar" aria-haspopup="true" aria-expanded="false" aria-controls="live-contactar-panel">${UI_ICONS.phone}</button>
             <div id="live-contactar-panel" class="cv-contactar" data-cv-menu hidden><small>Contactar a ${esc7(name(c).split(" ")[0])}</small>
               <a class="ag-call" id="live-call" href="#llamar" data-call-notice="La ficha del contacto se está cargando." aria-haspopup="dialog" aria-label="Llamar al contacto" title="Llamar al contacto" data-cv-cierra>${UI_ICONS.phone}<span><b>Llamada</b><em id="live-call-number"></em></span></a>
-              <button type="button" class="ag-video-call" data-contact-video aria-label="Videollamada" title="Videollamada" aria-haspopup="dialog" data-cv-cierra>${UI_ICONS.video}<span><b>Videollamada</b><em>Próximamente</em></span></button></div>
+              <button type="button" class="ag-video-call" data-contact-video aria-label="Videollamada" title="Videollamada" aria-haspopup="dialog" data-cv-cierra>${UI_ICONS.video}<span><b>Videollamada</b><em>Google Meet</em></span></button></div>
             <button type="button" id="live-tags" class="cv-solo-pc" aria-label="Etiquetas" title="Etiquetas">${UI_ICONS.etiqueta}</button>
           </header>
           <div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div>
