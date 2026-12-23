@@ -375,7 +375,7 @@ function pantallaSuspendida() {
   app.focus({preventScroll: true});
 }
 function paint(html, enter) {
-  try { if (window.AgoraDiag) { window.AgoraDiag.puede = esSuperAdmin(); window.AgoraDiag.pintar(); } } catch {} // 2.19.0: el panel de ?debug=1 solo para dueños
+  try { if (window.AgoraDiag) { window.AgoraDiag.puede = esSuperAdmin(); window.AgoraDiag.sesion = !!ME; window.AgoraDiag.pintar(); } } catch {} // 2.19.0: el panel de ?debug=1 solo para dueños
   if (ME) notifIniciar(); // 2.20.0: campana de notificaciones
   const app = $('#app');
   // Si lo que había era un módulo de Ágora, se suelta antes de reemplazarlo: así para

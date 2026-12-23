@@ -30,9 +30,16 @@
   D.error = e => {
     D.errores.push({hora: new Date().toISOString(), codigo: e.codigo, referencia: e.referencia || '', mensaje: corto(e.mensaje, 300), ruta: corto(e.ruta || location.pathname, 160), status: e.status || 0});
     if (D.errores.length > 20) D.errores.shift();
+    if (e.codigo === 'AG-NAV-900') alServidor(e.mensaje);
     pintar();
     try { window.dispatchEvent(new Event('agora:error')); } catch {} // 2.23.0: la pantalla pone «Enviar reporte» junto al mensaje
   };
+  /* 2.50.13 · El fallo de pantalla también llega a Agencia → Errores y reportes: juntos cada 5 s, cada uno una vez, y solo con la sesión abierta. */
+  const vistos = new Set(), fallos = [];
+  function alServidor(m) {
+    m = corto(m, 300); if (!D.sesion || !m || vistos.has(m) || vistos.size > 15) return; vistos.add(m); fallos.push({mensaje: m, ruta: location.pathname});
+    if (fallos.length === 1) setTimeout(() => { fetch('/api/diagnostico/errores', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({errores: fallos.splice(0)})}).catch(() => {}); }, 5000);
+  }
   const rutaDe = url => { try { const u = new URL(url, location.href); return u.origin === location.origin && u.pathname.startsWith('/api/') ? u.pathname.slice(5) : null; } catch { return null; } };
   const original = window.fetch;
   /* 2.19.0 · Las cifras de la cuenta que dos partes de la pantalla piden a la vez se piden una sola vez: se comparte la respuesta

@@ -1,3 +1,4 @@
+- **ERP 2.50.13 · Mejoras de uso y por dentro (del colega).** Para pruebas.
 - **ERP 2.50.12 · Google desde Agencia, Meet por subcuenta y botones sin subrayado.** Para pruebas. Falta confirmarlo con un cliente de Google real.
 - **ERP 2.50.11 · Enviar fotos, videos y archivos.** Revisar antes de enviar, avance, cancelar, reintentar, arrastrar y pegar. Para pruebas. Falta confirmar la entrega con la cuenta real.
 - **ERP 2.50.10 · Formularios nuevos.** Venta ganada en cinco pasos con recibo del plan, venta perdida con motivos rápidos, recordatorio con atajos y «¿Enviar el convenio?». Para pruebas.

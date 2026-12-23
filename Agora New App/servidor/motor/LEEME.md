@@ -91,3 +91,4 @@ oportunidades, embudos, ventas ganadas, tablero y consumos de la agencia.
 - 2.46.59 · `ContactDirectory::conCreados` recibe el inicio del período (`inicioPeriodo`): «Entraron hoy / 7 / 30 días» ya no suma los contactos creados desde Ágora fuera de ese período (antes salían los de ayer en «hoy»). Agora New App.
 - 2.46.59 · Aviso de Atenea en el chat (`avisoChatExterno`): con `navigator.webdriver` no se abre solo salvo `localStorage agora.atenea.auto = '1'` (como el tutorial y los avisos; tapaba el chat en las pruebas). El aviso a la administración no cambia. Agora New App.
 - Agora New App 2.50.7: `Sweep.php` no consulta las subcuentas suspendidas (`agora_tenants.status='inactiva'`); al reactivarlas, la pasada siguiente las pone al día.
+- Agora New App 2.50.13: `GhlClient::get` pasa las lecturas por `Core/Freno.php` (tras 5 fallos seguidos del servicio no se insiste durante 30 s) y suma el tiempo de espera a `Core/Lentas.php`. Los envíos no cambian.

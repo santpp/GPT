@@ -32,6 +32,17 @@ final class Bitacora {
   return ['ok'=>true,'id'=>$id,'referencia'=>'R-'.$id];
  }
  private static function dias():int{$d=(int)($_GET['dias']??7);return in_array($d,[1,7,30,90,180],true)?$d:7;}
+ /** 2.50.13 · Fallos de JavaScript que el servidor no ve. Se limpian aquí (sin correos, números largos ni claves) y el mismo fallo de la misma persona se anota una vez por hora. */
+ public function pantalla(array $b):array{
+  $u=$this->auth->requireUser();$this->auth->rate('pantalla:'.$u['id'],20,600);$n=0;
+  $limpia=static fn(mixed $v,int $max):string=>mb_substr(trim((string)preg_replace(['/[\x00-\x1F\x7F]+/u','/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+/iu','/[?#]\S*/u','/[A-Za-z0-9_\-]{24,}/','/\d{6,}/'],[' ','…','','…','…'],is_string($v)?$v:'')),0,$max);
+  foreach(array_slice(is_array($b['errores']??null)?$b['errores']:[],0,5) as $e){
+   if(!is_array($e))continue;$t=$limpia($e['mensaje']??'',300);$r=$limpia($e['ruta']??'',160);if($t==='')continue;
+   if($this->db->one("SELECT 1 x FROM agora_error_log WHERE codigo='AG-NAV-900' AND user_id=? AND mensaje=? AND created_at>UTC_TIMESTAMP()-INTERVAL 1 HOUR LIMIT 1",[$u['id'],$t]))continue;
+   $this->db->run("INSERT INTO agora_error_log(referencia,codigo,status,metodo,ruta,user_id,tenant_id,mensaje,tecnico,ip) VALUES(?,'AG-NAV-900',0,'',?,?,?,?,NULL,?)",[bin2hex(random_bytes(8)),$r,(int)$u['id'],$this->auth->tenant?(int)$this->auth->tenant:null,$t,\Agora\Security\Auth::ipCliente()]);$n++;
+  }
+  return ['ok'=>true,'guardados'=>$n];
+ }
  public function listar():array{
   $this->auth->agency();$dias=self::dias();$q=trim(mb_substr((string)($_GET['q']??''),0,80));$like='%'.addcslashes($q,'%_\\').'%';
   $w="r.created_at>=UTC_TIMESTAMP()-INTERVAL $dias DAY";$a=[];

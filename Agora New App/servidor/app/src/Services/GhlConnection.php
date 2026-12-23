@@ -103,7 +103,10 @@ final class GhlConnection {
   curl_setopt_array($h,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>20,CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_PROTOCOLS=>$base===self::API?CURLPROTO_HTTPS:CURLPROTO_HTTP|CURLPROTO_HTTPS,CURLOPT_CUSTOMREQUEST=>$method,
    CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$token,'Version: '.$version,'Accept: application/json','Content-Type: application/json']]);
   if($body!==null)curl_setopt($h,CURLOPT_POSTFIELDS,DB::json($body));
-  $raw=curl_exec($h);$status=(int)curl_getinfo($h,CURLINFO_RESPONSE_CODE);curl_close($h);
+  // 2.50.13 · Si el servicio está caído, las lecturas fallan al instante en vez de esperar 20 s cada una (Core/Freno.php).
+  $lee=$method==='GET';if($lee&&!\Agora\Core\Freno::permite('cuenta')){curl_close($h);return [0,null];}
+  $t0=microtime(true);$raw=curl_exec($h);$status=(int)curl_getinfo($h,CURLINFO_RESPONSE_CODE);curl_close($h);
+  \Agora\Core\Lentas::$fuera+=microtime(true)-$t0;if($lee)\Agora\Core\Freno::anota('cuenta',$status);
   return [$raw===false?0:$status,is_string($raw)?json_decode($raw,true):null];
  }
 }

@@ -82,5 +82,7 @@ $rp=$uno("SELECT COUNT(*) n FROM agora_error_reports WHERE estado='nuevo'");if($
 $cod=$uno("SELECT ip,COUNT(*) n FROM agora_access_log WHERE evento='incorrecto' AND created_at>=UTC_TIMESTAMP()-INTERVAL 1 DAY GROUP BY ip ORDER BY n DESC LIMIT 1");
 $linea($cod&&(int)$cod['n']>=10?'aviso':'ok','Códigos equivocados',$cod?((int)$cod['n'].' desde '.$cod['ip'].' (la IP con más)'):'ninguno');
 
+foreach(array_slice(\Agora\Core\Lentas::resumen(),0,4) as $x)$linea($x['media']>4000?'aviso':'ok','Petición lenta',$x['ruta'].' · '.$x['veces'].' veces · '.round($x['media']/1000,1).' s de media, '.round($x['peor']/1000,1).' s la peor');
+
 echo "\nResumen: ".($rojo?"$rojo en rojo, ":'').($amar?"$amar para revisar":'').(!$rojo&&!$amar?'todo en orden':'').".\n";
 exit($rojo?1:0);

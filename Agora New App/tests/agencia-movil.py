@@ -154,7 +154,7 @@ with sync_playwright() as pw:
     expect(token).to_be_visible(timeout=10000)
     expect(correo).to_be_visible(timeout=10000)
     funciones = page.locator('.agency-functions-page')
-    expect(funciones.locator('.agency-conn')).to_have_count(2)
+    expect(funciones.locator('.agency-conn')).to_have_count(3)
     expect(funciones.locator('a[href^="/agencia/"]:not([href="/agencia/consumos"])')).to_have_count(0)
     menu = page.locator('#tabbar [data-open-modules]')
     menu.click()
@@ -219,7 +219,7 @@ with sync_playwright() as pw:
     wide.locator('#ag-entrada').wait_for(state='hidden', timeout=25000)
     expect(wide.get_by_role('heading', name='Funciones de Agencia')).to_be_visible()
     expect(wide.locator('[data-agency-conn]')).to_be_visible()
-    expect(wide.locator('.agency-functions-page .agency-conn')).to_have_count(2)
+    expect(wide.locator('.agency-functions-page .agency-conn')).to_have_count(3)
     expect(wide.get_by_role('heading', name='Herramientas', exact=True)).to_have_count(0)
     captura(wide, 'funciones-escritorio.png')
 

@@ -12,6 +12,7 @@ return [
  'db' => ['host'=>'localhost','port'=>3306,'name'=>'u123_agora','user'=>'u123_agora','password'=>'CAMBIAR','persistent'=>true],
  'session_seconds'=>28800,     // sesión normal: 8 horas
  'remember_seconds'=>2592000,  // «Recuérdame en este equipo»: 30 días (sesión y equipo de confianza; 7 o 14 días se toman como 30)
+ 'lentas_ms'=>1500,  // 2.50.13 · Anota en storage/logs/lentas.log las peticiones que pasen de estos milisegundos (0 = apagado).
  'google_client_id'=>'',  // 2.47.0 · «Continuar con Google»: ID de cliente OAuth (tipo «Aplicación web») de Google Cloud. Vacío = botón oculto. Ver INSTALAR-CYBERPANEL.md
  'cookie_secure'=>true,
  'page_size'=>100,

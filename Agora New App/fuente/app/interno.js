@@ -167,7 +167,7 @@ function agVer(id) {
   const s = openModal(modalHead(esc(r.titulo), `${esc(agFechaLarga(r.inicio))} · ${esc(agHora(r.inicio))} – ${esc(agHora(r.fin))}`) + `<div class="ag-det">
     ${r.estado === 'cancelada' ? `<p><span class="sc sc-bad">Cancelada</span>${r.motivo ? ' ' + esc(r.motivo) : ''}</p>` : ''}
     <dl><dt>Organiza</dt><dd>${esc(r.organizador)}</dd>${r.lugar ? `<dt>Lugar</dt><dd>${esc(r.lugar)}</dd>` : ''}
-    ${r.enlace ? `<dt>Enlace</dt><dd><a href="${esc(r.enlace)}" target="_blank" rel="noopener noreferrer">Unirse a la reunión</a></dd>` : ''}</dl>
+    ${r.enlace ? `<dt>Enlace</dt><dd><a class="btn btn-sm btn-tint" href="${esc(r.enlace)}" target="_blank" rel="noopener noreferrer">Unirse a la reunión</a></dd>` : ''}</dl>
     ${r.descripcion ? `<p class="ag-desc">${esc(r.descripcion).replace(/\n/g, '<br>')}</p>` : ''}
     <h3>Invitados</h3>${inv ? `<ul class="ag-inv" role="list">${inv}</ul>` : '<p class="bz-meta">Sin invitados.</p>'}${responder}</div>
     <div class="form-ft">${r.puedeCancelar ? '<button class="btn" type="button" data-ag-cancelar>Cancelar reunión</button>' : ''}${r.puedeEditar ? '<button class="btn" type="button" data-ag-editar>Editar</button>' : ''}<button class="btn btn-cta" type="button" data-close>Cerrar</button></div>`, {wide: true});

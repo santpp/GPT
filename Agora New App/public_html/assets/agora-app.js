@@ -375,7 +375,7 @@ function pantallaSuspendida() {
   app.focus({preventScroll: true});
 }
 function paint(html, enter) {
-  try { if (window.AgoraDiag) { window.AgoraDiag.puede = esSuperAdmin(); window.AgoraDiag.pintar(); } } catch {} // 2.19.0: el panel de ?debug=1 solo para dueños
+  try { if (window.AgoraDiag) { window.AgoraDiag.puede = esSuperAdmin(); window.AgoraDiag.sesion = !!ME; window.AgoraDiag.pintar(); } } catch {} // 2.19.0: el panel de ?debug=1 solo para dueños
   if (ME) notifIniciar(); // 2.20.0: campana de notificaciones
   const app = $('#app');
   // Si lo que había era un módulo de Ágora, se suelta antes de reemplazarlo: así para
@@ -3038,7 +3038,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.12').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.13').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -13568,7 +13568,7 @@ function agVer(id) {
   const s = openModal(modalHead(esc(r.titulo), `${esc(agFechaLarga(r.inicio))} · ${esc(agHora(r.inicio))} – ${esc(agHora(r.fin))}`) + `<div class="ag-det">
     ${r.estado === 'cancelada' ? `<p><span class="sc sc-bad">Cancelada</span>${r.motivo ? ' ' + esc(r.motivo) : ''}</p>` : ''}
     <dl><dt>Organiza</dt><dd>${esc(r.organizador)}</dd>${r.lugar ? `<dt>Lugar</dt><dd>${esc(r.lugar)}</dd>` : ''}
-    ${r.enlace ? `<dt>Enlace</dt><dd><a href="${esc(r.enlace)}" target="_blank" rel="noopener noreferrer">Unirse a la reunión</a></dd>` : ''}</dl>
+    ${r.enlace ? `<dt>Enlace</dt><dd><a class="btn btn-sm btn-tint" href="${esc(r.enlace)}" target="_blank" rel="noopener noreferrer">Unirse a la reunión</a></dd>` : ''}</dl>
     ${r.descripcion ? `<p class="ag-desc">${esc(r.descripcion).replace(/\n/g, '<br>')}</p>` : ''}
     <h3>Invitados</h3>${inv ? `<ul class="ag-inv" role="list">${inv}</ul>` : '<p class="bz-meta">Sin invitados.</p>'}${responder}</div>
     <div class="form-ft">${r.puedeCancelar ? '<button class="btn" type="button" data-ag-cancelar>Cancelar reunión</button>' : ''}${r.puedeEditar ? '<button class="btn" type="button" data-ag-editar>Editar</button>' : ''}<button class="btn btn-cta" type="button" data-close>Cerrar</button></div>`, {wide: true});

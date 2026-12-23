@@ -169,7 +169,13 @@ final class GhlClient {
             if($verb!==null)curl_setopt($ch,CURLOPT_CUSTOMREQUEST,$method);
             if($multipart)curl_setopt_array($ch,[CURLOPT_POSTFIELDS=>$payload,CURLOPT_TIMEOUT=>60]);
             elseif($payload!==null)curl_setopt_array($ch,[CURLOPT_CUSTOMREQUEST=>$method,CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR),CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$this->token,'Version: '.$version,'Accept: application/json','Content-Type: application/json']]);
-            $raw=curl_exec($ch);$this->status=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
+            // Agora New App 2.50.13 · Freno de lecturas con el servicio caído y tiempo de espera a la cuenta (Core/Freno.php y Core/Lentas.php).
+            $lee=$method==='GET'&&class_exists('\\Agora\\Core\\Freno');
+            if($lee&&!\Agora\Core\Freno::permite('cuenta')){curl_close($ch);$raw=false;}
+            else {
+                $t0=microtime(true);$raw=curl_exec($ch);$this->status=curl_getinfo($ch,CURLINFO_RESPONSE_CODE);curl_close($ch);
+                if($lee){\Agora\Core\Lentas::$fuera+=microtime(true)-$t0;\Agora\Core\Freno::anota('cuenta',(int)$this->status);}
+            }
         }
         if($raw===false || $this->status<200 || $this->status>=300) {
             $retry=$this->headers['retry-after']??'';

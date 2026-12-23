@@ -58,6 +58,7 @@ try{
  // de mantenimiento se quita sola (antes un tropiezo al armar la sesión la dejaba puesta aunque el servidor ya funcionara).
  if($probe&&$path==='status'){header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode(['maintenance'=>false]);exit;}
  $api=new \Agora\Controllers\Api($db,$config);
+ \Agora\Core\Lentas::vigila($config,$method,$path,$requestId); // 2.50.13
  if(!in_array($method,['GET','POST','PUT','DELETE'],true))\Agora\Core\Http::fail('Método no permitido.',405);
  // 2.32.0 · Si nueva.agoradigital.app apunta aquí, la cuenta sigue mandando a esta dirección los avisos que eran de Mobile.
  // El ERP no los usa (consulta la cuenta por su cuenta): se aceptan y se descartan, así la cuenta no los reintenta.

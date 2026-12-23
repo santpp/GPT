@@ -100,4 +100,10 @@ def prueba(br):
     # --- nada subrayado ---
     pg = br.new_context(service_workers='block').new_page(); pg.goto(B + '/entrar'); pg.wait_for_selector('.lg-250')
     ok(pg.evaluate("[...document.querySelectorAll('button')].filter(b=>getComputedStyle(b).textDecorationLine.includes('underline')).length") == 0, 'en la entrada no queda ningún botón subrayado')
+    pg = e.new_page(); pg.set_default_timeout(15000); mal = []
+    for r in 'inicio bandeja contactos oportunidades tareas ventas'.split() + ['personalizar']:
+        x = pg if r != 'personalizar' else a.new_page()
+        x.goto(f'{B}/{r}'); x.locator('#ag-entrada').wait_for(state='hidden', timeout=25000); x.wait_for_timeout(900)
+        mal += x.evaluate("r=>[...document.querySelectorAll('a,button,[role=button]')].filter(b=>b.offsetWidth&&getComputedStyle(b).textDecorationLine.includes('underline')).map(b=>r+': '+b.textContent.trim())", r)
+    ok(not mal, f'dentro de la app tampoco {mal[:5]}')
 main()

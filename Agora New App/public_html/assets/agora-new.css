@@ -3243,8 +3243,8 @@ html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32p
 }
 
 /* ---- 2.50.12 · Últimos botones subrayados: se ven como botones (pedido del usuario). Solo quedan como enlace los textos legales de la entrada. ---- */
-#view .btn-frase { display: inline-flex; align-items: center; min-height: 30px; margin: 0 2px; padding: 4px 12px; border-radius: 8px; background: var(--fill, #EEF0F4); color: var(--ink); font-weight: 600; font-size: .92em; text-decoration: none; white-space: nowrap; vertical-align: middle; }
-#view .btn-frase:hover { background: var(--fill-2, #E3E5EC); }
+main#app .btn-frase { display: inline-flex; align-items: center; min-height: 30px; margin: 0 2px; padding: 4px 12px; border-radius: 8px; background: var(--fill, #EEF0F4); color: var(--ink); font-weight: 600; font-size: .92em; text-decoration: none; white-space: nowrap; vertical-align: middle; }
+main#app .btn-frase:hover { background: var(--fill-2, #E3E5EC); }
 .inst-prompt .btn-link { text-decoration: none; background: var(--fill, #EEF0F4); color: var(--ink); padding-inline: 14px; }
 .chi-acc .chi-lnk, .chi-b > .chi-lnk { text-decoration: none; min-height: 28px; padding: 3px 10px; border-radius: 8px; background: color-mix(in srgb, currentColor 12%, transparent); opacity: 1; }
 .chi-acc .chi-lnk:hover, .chi-acc .chi-lnk:focus-visible, .chi-b > .chi-lnk:hover, .chi-b > .chi-lnk:focus-visible { background: color-mix(in srgb, currentColor 20%, transparent); }
@@ -3272,3 +3272,21 @@ a.skip, .mod-tile-link { text-decoration: none; }
 [data-meet-caja] .fld-err:empty { display: none; }
 .meet-enlace { margin: 0 0 18px; padding: 12px 14px; border-radius: 10px; background: var(--fill, #EEF0F4); color: var(--ink); }
 @media (max-width: 600px) { .goo-dir .btn, [data-meet-caja] .btn { min-height: 44px; } }
+
+/* ---- 2.50.13 · Mejoras de uso (uso.js) ---- */
+#uso-avance { position: fixed; z-index: 9999; top: 0; left: 0; right: 0; height: 3px; background: var(--brand, #AD103C); transform-origin: 0 50%; transform: scaleX(0); opacity: 0; pointer-events: none; }
+#uso-avance.on { opacity: 1; transform: scaleX(.85); transition: transform 6s cubic-bezier(.1,.7,.2,1), opacity .1s; }
+#uso-avance.fin { transform: scaleX(1); opacity: 0; transition: transform .15s ease-out, opacity .2s ease .15s; }
+#uso-red { position: fixed; z-index: 9998; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); translate: -50% 0; max-width: calc(100vw - 32px); padding: 11px 16px; border-radius: 10px; background: #282E49; color: #fff; font: 500 14px/1.4 var(--font-text, sans-serif); }
+#uso-red.ok { background: #1f6b3a; }
+#uso-red[hidden] { display: none; }
+@media (max-width: 900px) { #uso-red { bottom: calc(92px + env(safe-area-inset-bottom)); width: max-content; } }
+.uso-err { display: block; margin-top: 5px; font: 500 13px/1.35 var(--font-text, inherit); color: var(--bad, #b42318); }
+:is(input, select, textarea)[aria-invalid="true"] { outline: 1.5px solid var(--bad, #b42318); outline-offset: -1px; }
+@media (max-width: 760px) {
+  #layer > .scrim > .modal > .modal-h { touch-action: none; position: relative; }
+  #layer > .scrim > .modal:has(> .modal-h [data-close]) > .modal-h::before { content: ""; position: absolute; left: 50%; top: -11px; width: 36px; height: 4px; margin-left: -18px; border-radius: 4px; background: var(--line-2, #d4d4da); }
+}
+@media (prefers-reduced-motion: reduce) { #uso-avance { transition: none !important; } }
+/* Elegir archivo: el botón del navegador toma la forma de los demás. */
+input[type=file]::file-selector-button { font: inherit; font-weight: 650; font-size: 13px; min-height: 32px; margin: 0 12px 0 0; padding: 0 14px; border: 0; border-radius: 999px; background: color-mix(in srgb, currentColor 11%, transparent); color: inherit; cursor: pointer; }

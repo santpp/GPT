@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.12'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.13'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -113,6 +113,8 @@ final class Api {
    else Http::fail('Indica qué notificaciones marcar como leídas.',422);
    return ['ok'=>true];}
   // 2.19.0 · Bitácora de errores: cualquiera con sesión reporta; solo los dueños ven y marcan.
+  // 2.50.13 · Fallos de la pantalla: quedan en Agencia → Errores y reportes, como los del servidor.
+  if($p==='diagnostico/errores'){if($m!=='POST')Http::fail('Método no permitido.',405);return (new Bitacora($this->db,$this->a))->pantalla($b);}
   if($p==='reportes'&&$m==='POST')return (new Bitacora($this->db,$this->a))->reportar($b);
   if($p==='agency/errores'&&$m==='GET')return (new Bitacora($this->db,$this->a))->listar();
   if($p==='agency/errores/reporte'&&$m==='PUT')return (new Bitacora($this->db,$this->a))->estado($b);
