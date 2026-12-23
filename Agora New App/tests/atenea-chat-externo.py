@@ -20,7 +20,7 @@ def login(context, email, password='Agora-Pruebas-2026!'):
                                   data={'correo': email, 'clave': password})
     assert result.ok, result.text()
     me = context.request.get(BASE + '/api/me').json()
-    keys = ['bandeja', 'bandeja.chat.2.50.1', 'contactos', 'contactos.directorio.2.46.45']
+    keys = ['bandeja', 'bandeja.chat.2.50.1', 'bandeja.chat.2.50.9', 'contactos', 'contactos.directorio.2.46.45']
     for key in keys:
         stored = json.dumps(f'agora.tutorial.{me["user"]["id"]}.{key}')
         context.add_init_script(f"localStorage.setItem({stored}, '1');")
@@ -73,15 +73,17 @@ with sync_playwright() as pw:
     expect(dialog).to_be_hidden()
     call = page.locator('#live-call')
     expect(call).to_have_attribute('data-call-notice', NO_PHONE, timeout=25000)
+    if page.locator('#live-contactar').is_visible():
+        page.locator('#live-contactar').click()
     call.click()
     expect(dialog.get_by_text(NO_PHONE, exact=True)).to_be_visible()
     capture(page, 'llamada-sin-numero.png')
     dialog.get_by_role('button', name='Entendido').click()
 
-    # 2.50.1 · Videollamada sale de la cabecera del chat; sigue en la ficha.
+    # 2.50.9 · Videollamada está en la cabecera del chat (en el teléfono, dentro de Contactar); la ficha tiene Llamar.
     page.locator('#live-contact-toggle').click()
     profile = page.locator('.live-contact-panel')
-    expect(profile.get_by_role('button', name='Videollamada')).to_be_visible(timeout=20000)
+    expect(page.locator('.live-chat-header .ag-video-call')).to_have_count(1)
     expect(profile.get_by_label('Llamar al contacto')).to_have_attribute('data-call-notice', NO_PHONE, timeout=20000)
     page.locator('#live-profile-close').click()
 

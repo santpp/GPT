@@ -123,9 +123,12 @@ with sync_playwright() as pw:
         page.locator('[data-live-id="c0"]').click(timeout=25000)
     assert marked.value.ok and marked.value.json()['unreadBadge'] < total
     call = page.locator('#live-call')
+    contactar = page.locator('#live-contactar')
+    if contactar.is_visible():  # 2.50.9 · en el teléfono la llamada está dentro de este botón
+        contactar.click()
     expect(call).to_be_visible()
     expect(call).to_have_attribute('data-call-notice', 'La ficha del contacto se está cargando.')
-    assert page.locator('.live-chat-header').evaluate('(node) => getComputedStyle(node).animationName') == 'launch-in'
+    assert page.locator('.live-chat-header').evaluate('(node) => getComputedStyle(node).animationName') == 'none'
     assert pending_profile
     pending_profile.pop().continue_()
     expect(call).to_have_attribute('href', 'tel:+584140000000', timeout=20000)

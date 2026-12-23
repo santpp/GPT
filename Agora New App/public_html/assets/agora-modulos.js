@@ -1751,7 +1751,7 @@
   function attachmentsOf(message) {
     const raw = Array.isArray(message?.attachments) ? message.attachments : [];
     const files = [];
-    for (const item of raw.slice(0, 10)) {
+    for (const item of raw.slice(0, 40)) {
       const url = typeof item === "string" ? item : item && typeof item.url === "string" ? item.url : null;
       if (!url) continue;
       let parsed;
@@ -1779,11 +1779,125 @@
   };
   function attachmentMarkup(file) {
     if (file.kind === "image") return `<button type="button" class="att-image loading" data-view="${esc6(file.url)}" data-name="${esc6(file.name)}" aria-label="Ver la imagen ${esc6(file.name)} a pantalla completa"><img src="${esc6(file.url)}" alt="${esc6(file.name)}" loading="lazy" decoding="async"></button>`;
-    if (file.kind === "audio") return `<div class="att-media"><audio controls preload="none" src="${esc6(file.url)}"></audio><a href="${esc6(file.url)}" target="_blank" rel="noopener noreferrer">${esc6(file.name)}</a></div>`;
+    if (file.kind === "audio") return vozMarkup(file);
     if (file.kind === "video") return `<div class="att-media"><video controls preload="metadata" playsinline src="${esc6(file.url)}"></video><a href="${esc6(file.url)}" target="_blank" rel="noopener noreferrer">${esc6(file.name)}</a></div>`;
     return `<a class="att-file" href="${esc6(file.url)}" target="_blank" rel="noopener noreferrer">${ICONS[file.kind] || ICONS.file}<span>${esc6(file.name)}</span><b>Abrir</b></a>`;
   }
+  /* 2.50.9 · Nota de voz con tarjeta propia. Un solo reproductor para toda la pantalla: así el audio no se corta cuando llegan mensajes y
+     la lista se vuelve a pintar. La línea es un dibujo fijo por audio (no mide el sonido). */
+  var VOZ = { audio: null, url: "", vel: 0, dur: /* @__PURE__ */ new Map(), cuadro: 0 };
+  var VOZ_VEL = [["Normal", 1], ["Rápido", 1.5], ["Muy rápido", 2]];
+  var ICONO_PLAY = '<svg class="voz-i1" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>', ICONO_PAUSA = '<svg class="voz-i2" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6.5 4.500h3.500v15H6.500zM14 4.500h3.500v15H14z" fill="currentColor"/></svg>';
+  var vozTiempo = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  function vozLinea(texto) {
+    let h = 7;
+    for (const ch of texto) h = h * 31 + ch.charCodeAt(0) >>> 0;
+    const azar = () => (h = h * 1664525 + 1013904223 >>> 0) / 4294967296;
+    const fase = azar() * 9, altos = Array.from({ length: 40 }, (_, j) => (.25 + azar() * .75) * (.35 + .65 * Math.abs(Math.sin(j * .7 + fase)))), puntos = [];
+    for (let x = 0; x <= 150; x += .5) {
+      const u = x / 150, k = u * 30, i = Math.floor(k), a = altos[i] * (1 - k % 1) + altos[i + 1] * (k % 1), borde = Math.min(1, u * 9, (1 - u) * 9);
+      puntos.push(`${x} ${(12 - Math.sin(x * 1.32) * a * borde * 10.5).toFixed(1)}`);
+    }
+    return "M" + puntos.join("L");
+  }
+  function vozMarkup(file) {
+    const url = esc6(file.url), linea = `<path d="${vozLinea(file.url)}" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`, dur = VOZ.dur.get(file.url);
+    const onda = (k) => `<svg class="${k}" viewBox="0 0 150 24" preserveAspectRatio="none" aria-hidden="true">${linea}</svg>`;
+    return `<div class="voz" data-voz="${url}"><button type="button" class="voz-pl" aria-label="Escuchar la nota de voz">${ICONO_PLAY}${ICONO_PAUSA}</button><div class="voz-on" data-voz-ir>${onda("voz-c0")}${onda("voz-c1")}</div><div class="voz-pie"><span class="voz-t">${dur ? vozTiempo(Math.max(1, Math.round(dur))) : "Nota de voz"}</span><button type="button" class="voz-vel" aria-label="Velocidad de la nota de voz" hidden></button></div>${dur ? "" : `<audio preload="metadata" src="${url}" hidden></audio>`}</div>`;
+  }
+  function pintarVoz() {
+    const a = VOZ.audio, total = a && Number.isFinite(a.duration) ? a.duration : VOZ.dur.get(VOZ.url) || 0;
+    document.querySelectorAll(".voz[data-voz]").forEach((el) => {
+      const mia = !!a && el.dataset.voz === VOZ.url, suena = mia && !a.paused, avance = mia && total ? Math.min(1, a.currentTime / total) : 0;
+      el.classList.toggle("suena", suena);
+      el.querySelector(".voz-pl").setAttribute("aria-label", suena ? "Pausar la nota de voz" : "Escuchar la nota de voz");
+      el.querySelector(".voz-c1").style.clipPath = `inset(0 ${(100 - avance * 100).toFixed(1)}% 0 0)`;
+      const dur = VOZ.dur.get(el.dataset.voz);
+      el.querySelector(".voz-t").textContent = mia && a.currentTime > 0 ? vozTiempo(a.currentTime) : dur ? vozTiempo(Math.max(1, Math.round(dur))) : "Nota de voz";
+      const vel = el.querySelector(".voz-vel");
+      vel.hidden = !suena;
+      vel.textContent = VOZ_VEL[VOZ.vel][0];
+    });
+    cancelAnimationFrame(VOZ.cuadro);
+    if (a && !a.paused) VOZ.cuadro = requestAnimationFrame(pintarVoz);
+  }
+  function vozCallar() {
+    if (!VOZ.audio) return;
+    VOZ.audio.pause();
+    VOZ.url = "";
+    pintarVoz();
+  }
+  document.addEventListener("loadedmetadata", (e) => {
+    const el = e.target.closest?.(".voz[data-voz]");
+    if (!el) return;
+    const guardar = () => {
+      if (!Number.isFinite(e.target.duration)) return;
+      VOZ.dur.set(el.dataset.voz, e.target.duration);
+      e.target.remove();
+      pintarVoz();
+    };
+    // Algunas grabaciones no traen su duración: al saltar al final, el navegador la calcula.
+    if (!Number.isFinite(e.target.duration)) {
+      e.target.addEventListener("durationchange", guardar);
+      e.target.currentTime = 1e7;
+    } else guardar();
+  }, true);
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest?.(".voz[data-voz]");
+    if (!el) return;
+    if (e.target.closest(".voz-vel")) {
+      VOZ.vel = (VOZ.vel + 1) % VOZ_VEL.length;
+      if (VOZ.audio) VOZ.audio.playbackRate = VOZ_VEL[VOZ.vel][1];
+      pintarVoz();
+      return;
+    }
+    const url = el.dataset.voz, ir = e.target.closest("[data-voz-ir]");
+    if (ir && VOZ.url === url && VOZ.audio && Number.isFinite(VOZ.audio.duration)) {
+      const r = ir.getBoundingClientRect();
+      VOZ.audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * VOZ.audio.duration;
+      pintarVoz();
+      return;
+    }
+    if (!e.target.closest(".voz-pl")) return;
+    if (!VOZ.audio) {
+      VOZ.audio = new Audio();
+      VOZ.audio.addEventListener("ended", () => { VOZ.audio.currentTime = 0; pintarVoz(); });
+      VOZ.audio.addEventListener("pause", pintarVoz);
+      VOZ.audio.addEventListener("play", pintarVoz);
+      VOZ.audio.addEventListener("loadedmetadata", () => { if (Number.isFinite(VOZ.audio.duration)) VOZ.dur.set(VOZ.url, VOZ.audio.duration); });
+    }
+    if (VOZ.url === url && !VOZ.audio.paused) { VOZ.audio.pause(); return; }
+    if (VOZ.url !== url) {
+      VOZ.url = url;
+      VOZ.audio.src = url;
+    }
+    VOZ.audio.playbackRate = VOZ_VEL[VOZ.vel][1];
+    VOZ.audio.play().catch((error) => {
+      if (error?.name === "AbortError") return;
+      VOZ.url = "";
+      document.querySelectorAll(`.voz[data-voz="${CSS.escape(url)}"]`).forEach((x) => { x.outerHTML = `<a class="att-file broken" href="${esc6(url)}" target="_blank" rel="noopener noreferrer">${ICONS.file}<span>No se pudo reproducir el audio</span><b>Abrir original</b></a>`; });
+    });
+  });
+  /* 2.50.9 · Varias fotos juntas: una grande y la tira de miniaturas. */
+  function albumMarkup(files) {
+    return `<div class="foto-album" data-fotos="${esc6(JSON.stringify(files.map((f) => [f.url, f.name])))}"></div>`;
+  }
+  function pintarAlbum(el, activa = 0) {
+    const fotos = JSON.parse(el.dataset.fotos), n = fotos.length, caben = Math.min(5, n), desde = Math.max(0, Math.min(activa - 2, n - caben));
+    const tira = Array.from({ length: caben }, (_, k) => {
+      const i = desde + k, faltan = n - i, mas = k === caben - 1 && faltan > 1;
+      return `<button type="button" class="foto-mini${i === activa ? " activa" : ""}" data-foto="${i}" aria-label="Ver la foto ${i + 1} de ${n}"${i === activa ? ' aria-current="true"' : ""}><img src="${esc6(fotos[i][0])}" alt="" loading="lazy" decoding="async">${mas ? `<b>+${faltan}</b>` : ""}</button>`;
+    }).join("");
+    el.innerHTML = `<div class="foto-marco">${attachmentMarkup({ kind: "image", url: fotos[activa][0], name: fotos[activa][1] })}<span class="foto-n">${activa + 1} de ${n}</span></div><div class="foto-tira">${tira}</div><span class="foto-total">${n} fotos</span>`;
+    bindImagenes(el);
+    el.querySelectorAll("[data-foto]").forEach((b) => b.onclick = () => { const i = Number(b.dataset.foto); pintarAlbum(el, i); el.querySelector(`[data-foto="${i}"]`)?.focus({ preventScroll: true }); });
+  }
   function bindAttachments(root) {
+    root.querySelectorAll(".foto-album").forEach((el) => pintarAlbum(el));
+    bindImagenes(root);
+    if (VOZ.url) pintarVoz();
+  }
+  function bindImagenes(root) {
     root.querySelectorAll(".att-image").forEach((button) => {
       const img = button.querySelector("img");
       const done = () => button.classList.remove("loading");
@@ -1821,6 +1935,7 @@
     viewer.querySelector(".viewer-close").focus();
   }
   var STATES2 = {
+    sending: ["Enviando…", "wait"],
     pending: ["En cola del canal", "wait"],
     queued: ["En cola del canal", "wait"],
     scheduled: ["Programado", "wait"],
@@ -2013,10 +2128,16 @@
     // Agora New App 2.40.1 · se muestra en una ventana (pedido del usuario: «que abra en ventana y no sea desplegable»).
     return `<div class="hl-barra"><span class="hl-origen hl-o-${origen.tipo}">${origen.tipo === "auto" ? ICONO_AUTO : origen.tipo === "comentario" ? HILO_ICON.post : HILO_ICON.persona}<b>${esc6(origen.txt)}</b></span>${incompleto ? '<span class="hl-nota">Según los mensajes cargados</span>' : ""}</div>${postHtml}<ol class="hl-pasos">${filas}</ol>`;
   }
-  function statusMarkup(message, time) {
+  var MARCA_RELOJ = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  var MARCA_UNA = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
+  var MARCA_DOS = '<svg viewBox="0 0 34 24" width="17" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l5 5L19 6"/><path d="M15 17l1 1L28 6"/></svg>';
+  var MARCAS = { sending: MARCA_RELOJ, pending: MARCA_RELOJ, queued: MARCA_RELOJ, scheduled: MARCA_RELOJ, sent: MARCA_UNA, delivered: MARCA_DOS, read: MARCA_DOS, opened: MARCA_DOS, clicked: MARCA_DOS };
+  function statusMarkup(message, time, completa = time) {
     const info = statusInfo(message);
     if (message?.direction === "inbound" && info.tone !== "bad") info.label = "";
-    const line = `<time>${esc6(time)}${info.label ? ` · <span class="msg-state ${esc6(info.tone)}">${esc6(info.label)}</span>` : ""}</time>`;
+    // 2.50.9 · dentro de la burbuja: la hora y la marca (reloj, una, dos, dos en oro). El texto queda para el lector de pantalla y al pasar el ratón.
+    const marca = info.tone === "bad" ? esc6(info.label) : `${MARCAS[message?.status] || ""}<span class="sr-only">${esc6(info.label)}</span>`;
+    const line = `<time title="${esc6(completa)}">${esc6(time)}${info.label ? ` <span class="msg-state ${esc6(info.tone)}${["read", "opened", "clicked"].includes(message?.status) ? " visto" : ""}" title="${esc6(info.label)}">${marca}</span>` : ""}</time>`;
     if (info.tone !== "bad") return line;
     const retry = message.direction === "outbound" && typeof message.body === "string" && message.body.trim() && message.status !== "opt_out" ? `<button type="button" class="msg-retry" data-retry="${esc6(message.id)}">Volver a escribirlo</button>` : "";
     return `${line}<details class="msg-why"><summary>Por qué</summary>
@@ -2024,6 +2145,7 @@
     ${info.causes.length ? `<p>${info.reason ? "Otras causas habituales:" : "La cuenta no indica el motivo. Causas habituales:"}</p><ul>${info.causes.map((c) => `<li>${esc6(c)}</li>`).join("")}</ul>` : ""}${retry}</details>`;
   }
   var svg = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon">${path}</svg>`;
+  var trazo = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true" class="ui-icon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
   var UI_ICONS = {
     warning: svg('<path d="M10.3 4.7a2 2 0 0 1 3.4 0l7.5 13A2 2 0 0 1 19.5 21h-15a2 2 0 0 1-1.7-3.3zM12 9v4m0 4h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
     send: svg('<path fill="currentColor" d="M3.3 4.3a1 1 0 0 1 1.3-.9l16 7.1a1.6 1.6 0 0 1 0 3l-16 7.1a1 1 0 0 1-1.4-1.1L5 13.4l8.4-1a.4.4 0 0 0 0-.8l-8.4-1-1.8-6.1z"/><path d="M2.8 12h4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'),
@@ -2031,9 +2153,18 @@
     tag: svg('<path d="M3 4h8l10 10-7 7L3 10V4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.5" cy="8" r="1.2" fill="currentColor"/>'),
     mic: svg('<rect x="9" y="3" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
     back: svg('<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
-    expand: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
-    shrink: svg('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
-    phone: svg('<path d="M5 4h3.5l1.5 4.2-2.2 1.4a11 11 0 0 0 6.6 6.6l1.4-2.2L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5C10.6 20 4 13.4 3.5 5.6A1.5 1.5 0 0 1 5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
+    phone: trazo('<path d="M3 9.600C3 3.200 21 3.200 21 9.600V11h-4.600V8.900H7.600V11H3zM7.300 12.200 4.600 17v3h14.800v-3l-2.700-4.800"/><circle cx="12" cy="15.300" r="2.200"/>'), /* 2.50.9 · teléfono de mesa */
+    ganada: trazo('<circle cx="12" cy="12" r="9"/><path d="M8 12.300l2.800 2.800L16 9.600"/>'),
+    perdida: trazo('<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>'),
+    alarma: trazo('<circle cx="12" cy="13" r="7.500"/><path d="M12 9v4.300l2.700 1.500M3.500 6.500L6.500 4M20.500 6.500L17.500 4"/>'),
+    nota: trazo('<path d="M19.500 12.500V18a2.500 2.500 0 0 1-2.500 2.500H6A2.500 2.500 0 0 1 3.500 18V7A2.500 2.500 0 0 1 6 4.500h5.500"/><path d="M9 15l.8-3.300L18.200 3.300l2.500 2.500-8.400 8.400z"/>'),
+    etiqueta: trazo('<path d="M12.500 3.500H20.500V11.500L11.500 20.500a1.500 1.500 0 0 1-2.100 0L3.500 14.600a1.500 1.500 0 0 1 0-2.100z"/><circle cx="16.300" cy="7.700" r="1.100"/>'),
+    filtro: trazo('<path d="M4 6h16M7 12h10M10 18h4"/>'),
+    plantilla: trazo('<path d="M4 4h16v12.500h-7L8.500 20.500v-4H4z"/><path d="M12.600 6.800l-2.800 4h4.200l-2.700 3.600"/>'),
+    papelera: trazo('<path d="M4 7h16M9.500 7V4.500h5V7M6 7l1 13h10l1-13M10 11v5.500M14 11v5.500"/>'),
+    listo: trazo('<path d="M4 12.500l5 5L20 6.500"/>'),
+    cerrar: trazo('<path d="M6 6l12 12M18 6L6 18"/>'),
+    avion: trazo('<path d="M4 12l16-8-6 16-3-7z"/>'),
     video: svg('<rect x="3" y="6" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15 10 5-3v10l-5-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
     contact: svg('<circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>')
   };
@@ -2082,10 +2213,27 @@
   });
 
   // agora/live-inbox.js
+  /* 2.50.9 · menús del chat (Contactar, «+» y filtros): un botón con aria-controls y su panel [data-cv-menu]. */
+  function cerrarMenuCv(menu, foco = false) {
+    const boton = document.querySelector(`[aria-controls="${menu.id}"]`);
+    menu.hidden = true;
+    boton?.setAttribute("aria-expanded", "false");
+    if (foco) boton?.focus({ preventScroll: true });
+  }
+  function abrirMenuCv(boton, event) {
+    event.stopPropagation();
+    const menu = document.getElementById(boton.getAttribute("aria-controls"));
+    const abrir = menu.hidden;
+    document.querySelectorAll("[data-cv-menu]:not([hidden])").forEach((m) => cerrarMenuCv(m));
+    if (!abrir) return;
+    menu.hidden = false;
+    boton.setAttribute("aria-expanded", "true");
+  }
   document.addEventListener("click", (e) => {
     document.querySelectorAll(".live-chat-more[open]").forEach(details => {
       if (!details.contains(e.target)) details.open = false;
     });
+    document.querySelectorAll("[data-cv-menu]:not([hidden])").forEach((m) => { if (!m.contains(e.target) || e.target.closest("[data-cv-cierra]")) cerrarMenuCv(m); });
     if (e.target.closest?.(".channel-menu")) return;
     document.querySelectorAll(".channel-list:not([hidden])").forEach((m) => {
       m.hidden = true;
@@ -2093,6 +2241,13 @@
     });
   });
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") document.querySelectorAll("[data-cv-menu]:not([hidden])").forEach((m) => cerrarMenuCv(m, true));
+    const enMenu = ["ArrowDown", "ArrowUp"].includes(e.key) && document.querySelector('[data-cv-menu][role="menu"]:not([hidden])');
+    if (enMenu) {
+      const ops = [...enMenu.querySelectorAll('[role="menuitem"]:not([hidden])')], i = ops.indexOf(document.activeElement);
+      e.preventDefault();
+      ops[e.key === "ArrowDown" ? (i + 1) % ops.length : (Math.max(i, 0) - 1 + ops.length) % ops.length]?.focus();
+    }
     if (e.key === "Escape") document.querySelectorAll(".channel-list:not([hidden])").forEach((m) => {
       m.hidden = true;
       m.parentElement.querySelector(".channel-current")?.setAttribute("aria-expanded", "false");
@@ -2105,6 +2260,23 @@
       return false;
     }
   };
+  var ASUNTO = '<label class="live-subject-field"><span class="sr-only">Asunto</span><input id="live-subject" maxlength="200" required placeholder="Asunto del correo"></label>';
+  var COLA_BURBUJA = '<svg class="cola-b" width="13" height="16" viewBox="0 0 13 16" aria-hidden="true"><path d="M0 0v13c2 2.200 6.500 3 13 2.600C8.500 13.500 6.500 10 6.500 4V0z" fill="currentColor"/></svg>';
+  var horaCorta = (value) => { const d = new Date(value); return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat("es", { hour: "numeric", minute: "2-digit", hour12: true }).format(d); };
+  /* 2.50.9 · Fotos sueltas y seguidas (misma persona, mismo estado, menos de 10 minutos) se ven como una sola tarjeta. */
+  function agruparFotos(lista) {
+    const salida = [];
+    for (const m of lista) {
+      const files = attachmentsOf(m), solo = !m.body && files.length > 0 && files.every((f) => f.kind === "image") && !["failed", "undelivered", "opt_out"].includes(m.status);
+      const ant = salida[salida.length - 1];
+      if (solo && ant?.solo && ant.m.direction === m.direction && ant.m.status === m.status && ant.m.userId === m.userId && ant.m.source === m.source && ant.m.messageType === m.messageType && Date.parse(m.dateAdded) - Date.parse(ant.m.dateAdded) < 6e5) {
+        ant.files.push(...files);
+        ant.ids.push(m.id);
+        ant.m = m;
+      } else salida.push({ m, files, solo, ids: [m.id] });
+    }
+    return salida;
+  }
   var scrollEnd = (el, smooth) => el.scrollTo({ top: el.scrollHeight, behavior: smooth && !calm() ? "smooth" : "auto" });
   var drafts = /* @__PURE__ */ new Map();
   ["agora:logout", "agora:account-changing"].forEach(event => window.addEventListener(event, () => {
@@ -2221,10 +2393,9 @@
     const phone = matchMedia("(max-width: 600px)");
     const desktop = matchMedia("(min-width: 1001px)");
     const viewport = window.visualViewport;
-    const pageSize = 8;
-    let listPage = 0;
+    let vigiaFinal = null, tandas = 0, moreFailed = false;
     let arrangeChat = null, pendingProfileShortcut = "";
-    let reminderTimer, windowHintTimer;
+    let reminderTimer, windowHintTimer, avisoTimer, contactoChat = null, etapaChat = "";
     let chatExterno = false, historialReciente = "";
     // Agora New App · El aviso de Atenea se consulta en la ficha del chat, sin interrumpir la conversación.
     const avisoExternoFicha = (abierto = false) => `<details class="live-external-notice" ${chatExterno ? "" : "hidden"} ${abierto ? "open" : ""}>
@@ -2279,7 +2450,7 @@
           const m = Math.max(0, Math.round((Date.now() - stamp(c)) / 6e4));
           return m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} d`;
         };
-        $("#live-count").textContent = visible.length;
+        pintarCuentas();
         /* 2.50.1 · Panel vacío: cuántas están sin responder y botón para abrir la más antigua (solo al tocar). */
         const vacioEl = !selected && container.querySelector("#live-messages [data-vacio]");
         if (vacioEl) {
@@ -2292,23 +2463,28 @@
         if (visible.length && !listEl.dataset.painted) setTimeout(() => {
           listEl.dataset.painted = "1";
         }, 1200);
-        const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
-        listPage = Math.min(listPage, pageCount - 1);
-        const shown = visible; /* 2.50.1 · vista del colega: el teléfono muestra la lista completa, como el escritorio */
-        $("#live-list").innerHTML = shown.map((c) => `<button class="conversation-item live-conversation ${selected?.id === c.id ? "selected" : ""}${recordatorios.has(c.id) ? " con-rec" : ""}" data-live-id="${esc7(c.id)}" data-unread="${Number(c.unreadCount) > 0}" aria-label="Abrir conversación de ${esc7(name(c))}" aria-pressed="${selected?.id === c.id}">${contactAvatar(c, "", true)}<span class="conversation-info"><header><strong>${esc7(name(c))}</strong><time title="${esc7(date(c.lastMessageDate))}">${esc7(when(c.lastMessageDate))}</time></header><p>${esc7(c.lastMessageBody || "Sin vista previa")}</p><footer><span class="channel">${channelChip(c.lastMessageType)}</span>${recordatorioDe(c.id) ? `<span class="rec-chip" title="Recordatorio de seguimiento">${esc7(cuandoTexto(recordatorioDe(c.id).at))}</span>` : ""}${filter === "waiting" && stamp(c) ? `<span class="waiting${Date.now() - stamp(c) > 36e5 ? " late" : ""}">Espera ${waited(c)}</span>`  : ""}${Number(c.unreadCount) > 0 ? `<b class="unread">${Number(c.unreadCount)}<span class="sr-only"> pendientes</span></b>` : ""}</footer>${team ? `<small class="live-assignee${c.assignedTo ? "" : " none"}">${c.assignedTo ? `Responsable: ${esc7(team[c.assignedTo] || "otra persona del equipo")}` : "Sin asignar"}</small>` : ""}</span></button>`).join("") || (listLoading ? skeleton("list", 7) : listFailed ? "" : '<p class="empty">No hay conversaciones con este filtro.</p>');
+        const shown = visible; /* 2.50.1 · el teléfono muestra la lista completa, como el escritorio */
+        $("#live-list").innerHTML = shown.map((c) => {
+          const rec = recordatorioDe(c.id), nuevas = Number(c.unreadCount) || 0, espera = c.lastMessageDirection !== "outbound" && stamp(c);
+          const pie = [rec ? `<span class="rec-chip" title="Recordatorio de seguimiento">${UI_ICONS.alarma}${esc7(cuandoTexto(rec.at))}</span>` : "", filter === "waiting" && espera ? `<span class="waiting${Date.now() - stamp(c) > 36e5 ? " late" : ""}">Espera ${waited(c)}</span>` : "", team ? `<small class="live-assignee${c.assignedTo ? "" : " none"}">${c.assignedTo ? esc7(team[c.assignedTo] || "Otra persona del equipo") : "Sin asignar"}</small>` : ""].join("");
+          return `<button type="button" class="conversation-item live-conversation ${selected?.id === c.id ? "selected" : ""}${rec ? " con-rec" : ""}" data-live-id="${esc7(c.id)}" data-unread="${nuevas > 0}" aria-label="Abrir conversación de ${esc7(name(c))}" aria-pressed="${selected?.id === c.id}"><span class="cv-foto">${contactAvatar(c, "", true)}${canalInsignia(c.lastMessageType)}</span><span class="conversation-info"><header><strong>${esc7(name(c))}</strong><time title="${esc7(date(c.lastMessageDate))}">${esc7(when(c.lastMessageDate))}</time></header><span class="cv-linea2"><p>${c.lastMessageDirection === "outbound" ? MARCA_UNA : ""}<span>${esc7(c.lastMessageBody || "Sin vista previa")}</span></p>${nuevas ? `<b class="unread">${nuevas}<span class="sr-only"> pendientes</span></b>` : ""}</span>${pie ? `<footer>${pie}</footer>` : ""}</span></button>`;
+        }).join("") || (listLoading ? skeleton("list", 7) : listFailed ? "" : '<p class="empty">No hay conversaciones con este filtro.</p>');
         loadContactAvatars(listEl);
-        const pager = $("#live-phone-pages");
-        pager.hidden = true;
-        if (!pager.hidden) {
-          const begin = listPage * pageSize + 1;
-          pager.innerHTML = `<button type="button" data-prev ${listPage === 0 ? "disabled" : ""}>Anterior</button><span>${visible.length ? `${begin}–${begin + shown.length - 1}` : ""}</span><button type="button" data-next ${loadingMore || (listPage + 1 >= pageCount && !hasMore) ? "disabled" : ""}>${loadingMore ? "Cargando…" : "Siguiente"}</button>`;
-          pager.querySelector("[data-prev]").onclick = () => { listPage--; list(); };
-          pager.querySelector("[data-next]").onclick = () => {
-            if (listPage + 1 < pageCount) { listPage++; list(); }
-            else page_more(true);
-          };
+        /* 2.50.9 · la lista sigue sola al llegar al final. Si tres tandas seguidas no traen nada que mostrar, se detiene y ofrece el botón. */
+        vigiaFinal?.disconnect();
+        if (moreFailed) $("#live-list").insertAdjacentHTML("beforeend", `<div class="cv-mas-lista" role="status"><span>No se pudieron cargar más conversaciones.</span><button type="button" id="live-more" class="btn btn-sm">Reintentar</button></div>`);
+        else if (hasMore) {
+          const sola = tandas < 3 && "IntersectionObserver" in window;
+          $("#live-list").insertAdjacentHTML("beforeend", sola || loadingMore ? '<div class="cv-mas-lista" id="live-final" role="status">Cargando más</div>' : '<div class="cv-mas-lista"><button type="button" id="live-more" class="btn btn-sm">Cargar más conversaciones</button></div>');
+          if (sola && !loadingMore && !listLoading) {
+            vigiaFinal = new IntersectionObserver((entradas) => {
+              if (!entradas.some((x) => x.isIntersecting) || !$("#live-list").offsetParent) return;
+              tandas++;
+              page_more();
+            }, { rootMargin: "240px 0px" });
+            vigiaFinal.observe($("#live-final"));
+          }
         }
-        if (hasMore) $("#live-list").insertAdjacentHTML("beforeend", `<button id="live-more" class="live-more"${loadingMore ? " disabled" : ""}>${loadingMore ? "Cargando…" : "Cargar más conversaciones"}</button>`);
         container.querySelectorAll("[data-live-id]").forEach((b) => b.onclick = async () => {
           const c = conversations.find((item) => item.id === b.dataset.liveId);
           if (!c || b.disabled) return;
@@ -2328,7 +2504,7 @@
           }
         });
         const more = $("#live-more");
-        if (more) more.onclick = () => page_more();
+        if (more) more.onclick = () => { tandas = 0; moreFailed = false; page_more(); };
       }, renderMessages = function() {
         const log = $("#live-log");
         queueMicrotask(() => {
@@ -2339,30 +2515,41 @@
         const bubbles = $("#live-bubbles");
         const ordered = [...messages.values()].sort((a, b) => (Date.parse(a.dateAdded) || 0) - (Date.parse(b.dateAdded) || 0));
         const dayLabel = new Intl.DateTimeFormat("es", { dateStyle: "long" });
-        let previousDay = "";
-        bubbles.innerHTML = ordered.map((m) => {
+        const hoy = dayLabel.format(Date.now()), ayer = dayLabel.format(Date.now() - 864e5);
+        let previousDay = "", anterior = null;
+        const nombres = HILO.nombres.get(select.value);
+        const autor = (m) => m.direction === "outbound" ? hiloQuien(m, nombres) : null;
+        const juntos = agruparFotos(ordered);
+        bubbles.innerHTML = juntos.map((g, indice) => {
+          const m = g.m, siguiente = juntos[indice + 1]?.m;
           const time = Date.parse(m.dateAdded);
           const day = Number.isFinite(time) ? dayLabel.format(time) : "";
-          const divider = day && day !== previousDay ? `<div class="live-chat-day">${esc7(day)}</div>` : "";
+          const nuevoDia = day && day !== previousDay;
+          const divider = nuevoDia ? `<div class="live-chat-day">${day === hoy ? "Hoy" : day === ayer ? "Ayer" : esc7(day)}</div>` : "";
           if (day) previousDay = day;
-          const files = attachmentsOf(m);
+          const files = g.files, fotos = files.filter((f) => f.kind === "image"), otros = fotos.length > 1 ? files.filter((f) => f.kind !== "image") : files;
           const body = m.body ? esc7(m.body) : files.length ? "" : "Mensaje sin texto";
           const failed = ["failed", "undelivered", "opt_out"].includes(m.status);
           const dm = { TYPE_INSTAGRAM_COMMENT: "IG", TYPE_FACEBOOK_COMMENT: "FB" }[m.messageType];
           const tag = commentTypes[m.messageType] ? `<span class="comment-tag">Comentario en una publicación de ${commentTypes[m.messageType]}</span>` : "";
           const dmButton = dm && m.direction !== "outbound" ? `<button type="button" class="reply-dm" data-dm="${dm}">Responder como DM</button>` : "";
-          const por = m.direction === "outbound" ? hiloQuien(m, HILO.nombres.get(select.value)) : null; // 2.40.0 · quién lo envió, escrito
-          const porTxt = por ? `<span class="msg-por msg-por-${por.tipo}">${por.tipo === "auto" ? ICONO_AUTO : ""}${esc7(por.txt)}${por.flujo ? ` · ${esc7(por.flujo)}` : ""}</span>` : "";
-          const outbound = m.direction === "outbound";
-          return `${divider}<div class="live-message-row${outbound ? " is-outbound" : ""}">
-            <div class="bubble${outbound ? " out" : ""}${failed ? " failed" : ""}" data-mid="${esc7(m.id)}">${tag}${body}${dmButton}${files.length ? `<div class="live-attachments">${files.map(attachmentMarkup).join("")}</div>` : ""}${quienMarkup(m)}${statusMarkup(m, date(m.dateAdded)).replace("</time>", () => (porTxt ? " · " + porTxt : "") + "</time>")}</div></div>`; // 2.50.6 · como la del colega: marca dentro de la burbuja y remitente en la línea de la hora
+          const outbound = m.direction === "outbound", por = autor(m), previo = anterior && !nuevoDia ? autor(anterior) : null;
+          // 2.50.9 · quién lo envió va arriba, dentro de la burbuja, y no se repite si sigue la misma persona.
+          const porTxt = por && !(previo && previo.txt === por.txt && previo.flujo === por.flujo) ? `<span class="msg-por msg-por-${por.tipo}">${esc7(por.txt)}${por.flujo ? ` · ${esc7(por.flujo)}` : ""}</span>` : "";
+          const ultima = !siguiente || siguiente.direction !== m.direction || (Number.isFinite(Date.parse(siguiente.dateAdded)) && dayLabel.format(Date.parse(siguiente.dateAdded)) !== day);
+          const tipo = !body && !tag && files.length === 1 && files[0].kind === "audio" ? " es-voz" : !body && !tag && !otros.length && fotos.length > 1 ? " es-album" : !body && !tag && files.length === 1 && files[0].kind === "image" ? " es-foto" : "";
+          anterior = m;
+          const adjuntos = files.length ? `<div class="live-attachments">${fotos.length > 1 ? albumMarkup(fotos) : ""}${otros.map(attachmentMarkup).join("")}</div>` : "";
+          return `${divider}<div class="live-message-row${outbound ? " is-outbound" : ""}${ultima ? " cola" : ""}${m.reciente ? " entra" : ""}">
+            <div class="bubble${outbound ? " out" : ""}${failed ? " failed" : ""}${tipo}" data-mid="${esc7(m.id)}"${g.ids.length > 1 ? ` data-mids="${esc7(g.ids.join(" "))}"` : ""}>${porTxt}${tag}${body ? `<span class="msg-txt">${body}</span>` : ""}${dmButton}${adjuntos}${quienMarkup(m)}${statusMarkup(m, horaCorta(m.dateAdded), date(m.dateAdded))}${ultima ? COLA_BURBUJA : ""}</div></div>`;
         }).join("") || '<p class="empty">No hay mensajes disponibles.</p>';
+        for (const m of ordered) if (m.reciente) delete m.reciente; // la animación de entrada se ve una sola vez
         bindAttachments(log);
         log.querySelectorAll("[data-dm]").forEach((button) => button.onclick = () => {
-          const row = $("#live-channel-row"), target = row?.querySelector(`[data-channel="${button.dataset.dm}"]`), notice = $("#live-send-status");
+          const row = $("#live-channel-row"), target = row?.querySelector(`[data-channel="${button.dataset.dm}"]`);
           const already = chatChannel === button.dataset.dm;
           if (!already && (!target || target.disabled)) {
-            if (notice) notice.textContent = "Este contacto todavía no se puede responder por mensaje directo.";
+            avisoEnvio("Este contacto todavía no se puede responder por mensaje directo.");
             return;
           }
           if (!already) target.click();
@@ -2371,7 +2558,7 @@
             field.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
             field.focus();
           }
-          if ($("#live-send-status")) $("#live-send-status").textContent = "Respondes por mensaje directo, no en el comentario.";
+          avisoEnvio("Respondes por mensaje directo, no en el comentario.");
         });
         if (messages.size && !log.dataset.painted) setTimeout(() => {
           log.dataset.painted = "1";
@@ -2392,8 +2579,7 @@
           field.value = original.body;
           field.dispatchEvent(new Event("input", { bubbles: true }));
           field.focus();
-          const notice = $("#live-send-status");
-          if (notice) notice.textContent = "Revisa el texto, elige el canal y pulsa Enviar.";
+          avisoEnvio("Revisa el texto, elige el canal y pulsa Enviar.");
         });
       }, effectiveChatDelay = function() {
         return Math.max(CHAT_FALLBACK, pause - Date.now() / 1e3);
@@ -2403,7 +2589,17 @@
         if (!usable.length || !c.contactId || me?.user?.capabilities?.sendMessages === false) return '<p class="live-readonly">Este canal todavía no admite respuestas desde aquí.</p>';
         const chosen = usable.find((o) => o.type === chatChannel) || usable[0];
         chatChannel = chosen.type;
-        return `<form id="live-composer" class="live-composer"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío" hidden></div><div id="live-subject-slot">${chosen.needsSubject ? '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>' : ""}</div><p id="live-window-hint" class="live-window-hint" role="status" hidden></p><div id="live-template-slot"></div><div id="live-voice-panel" hidden><div class="live-voice-heading"><span id="live-voice-state" role="status"></span><time id="live-voice-time" hidden>0:00</time></div><canvas id="live-voice-wave" width="300" height="32" aria-hidden="true" hidden></canvas><audio id="live-voice-preview" controls aria-label="Escuchar la grabación" hidden></audio><div class="live-voice-actions"><button type="button" id="live-voice-discard">Descartar</button><button type="button" id="live-voice-stop">Detener</button><button type="button" id="live-voice-send" class="primary" hidden>Enviar audio</button></div></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" enterkeyhint="send" maxlength="4000" rows="3" required placeholder="Escribe una respuesta…"></textarea><div class="live-composer-actions"><span id="live-channel-name"></span><button type="button" id="live-template-toggle" class="link-button" hidden>Usar plantilla</button><button type="button" id="live-mic" aria-label="${EXECUTIVE_VOICE_LABEL}" title="${EXECUTIVE_VOICE_LABEL}" hidden>${UI_ICONS.mic}</button><button id="live-send" class="primary" type="submit">Enviar</button></div><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p></form>`;
+        return `<form id="live-composer" class="live-composer"><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p><p id="live-window-hint" class="live-window-hint" role="status" hidden></p><div id="live-template-slot"></div><div id="live-subject-slot">${chosen.needsSubject ? ASUNTO : ""}</div>
+          <div class="cv-linea"><div class="cv-campo"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío" hidden></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" enterkeyhint="send" maxlength="4000" rows="1" required placeholder="Mensaje"></textarea><button type="button" id="live-template-toggle" aria-label="Usar plantilla" title="Usar plantilla" hidden>${UI_ICONS.plantilla}</button></div><button type="button" id="live-mic" class="cv-redondo cv-vino" aria-label="Grabar nota de voz" title="Grabar nota de voz" hidden>${UI_ICONS.mic}</button><button id="live-send" class="cv-redondo cv-vino" type="submit" aria-label="Enviar mensaje" title="Enviar">${UI_ICONS.avion}</button></div>
+          <div id="live-voice-panel" class="cv-grabar" hidden><button type="button" id="live-voice-discard" aria-label="Descartar la grabación" title="Descartar">${UI_ICONS.papelera}</button><button type="button" id="live-voice-play" aria-label="Escuchar la grabación" title="Escuchar" hidden>${ICONO_PLAY}${ICONO_PAUSA}</button><div class="cv-grabar-c"><div><i aria-hidden="true"></i><span id="live-voice-state" role="status"></span><time id="live-voice-time">0:00</time></div><canvas id="live-voice-wave" aria-hidden="true"></canvas></div><button type="button" id="live-voice-pause" aria-label="Pausar la grabación" title="Pausar">${ICONO_PAUSA}${UI_ICONS.mic}</button><button type="button" id="live-voice-send" class="cv-vino" aria-label="Enviar la nota de voz" title="Enviar">${UI_ICONS.avion}</button><audio id="live-voice-preview" hidden></audio></div></form>`;
+      }, avisoEnvio = function(texto, ms = 0) {
+        /* 2.50.9 · la línea de avisos sobre el cuadro. «Mensaje aceptado» ya lo dice la marca de la burbuja: queda solo para el lector de pantalla. */
+        const notice = $("#live-send-status");
+        if (!notice) return;
+        clearTimeout(avisoTimer);
+        notice.textContent = texto;
+        notice.classList.toggle("sr-only", /^(Mensaje aceptado|Enviando…)/.test(texto));
+        if (ms) avisoTimer = setTimeout(() => { if (notice.isConnected && notice.textContent === texto) notice.textContent = ""; }, ms);
       }, applyChannels = function(c, offered, draft) {
         offered = replyChannels(offered);
         const row = $("#live-channel-row");
@@ -2414,14 +2610,13 @@
         chatChannel = chosen.type;
         row.hidden = false;
         row.innerHTML = pickerMarkup(offered);
-        row.classList.toggle("live-channels-single", asList6(offered).length < 2);
-        const name2 = $("#live-channel-name");
-        if (name2) name2.textContent = chosen.label;
+        const campo = $("#live-reply");
+        if (campo) campo.placeholder = phone.matches ? "Mensaje" : `Escribe por ${chosen.label}`;
         syncTemplates(c);
         const slot = $("#live-subject-slot");
         if (slot) {
           const present = !!$("#live-subject");
-          if (chosen.needsSubject && !present) slot.innerHTML = '<label class="live-subject-field">Asunto<input id="live-subject" maxlength="200" required></label>';
+          if (chosen.needsSubject && !present) slot.innerHTML = ASUNTO;
           if (!chosen.needsSubject && present) slot.innerHTML = "";
           const topic = $("#live-subject");
           if (topic) {
@@ -2443,8 +2638,7 @@
           chatChannel = button.dataset.channel;
           draft.notice = "";
           applyChannels(c, offered, draft);
-          const notice = $("#live-send-status");
-          if (notice) notice.textContent = "";
+          avisoEnvio(`Ahora respondes por ${button.querySelector(".live-channel-label").textContent}.`, 3500);
         });
       }, cuandoTexto = function(iso) {
         const d = new Date(iso);
@@ -2471,7 +2665,7 @@
           content.dataset.hilo = h.convId;
           content.innerHTML = `<h2 tabindex="-1" style="outline:none">Recorrido de la conversación</h2><div class="hilo">${cuerpo || '<p class="dialog-copy">Todavía no hay mensajes para armar el recorrido.</p>'}</div>`;
           const ir = (el) => {
-            const b = document.querySelector(`#live-log [data-mid="${CSS.escape(el.dataset.hlIr)}"]`);
+            const b = document.querySelector(`#live-log :is([data-mid="${CSS.escape(el.dataset.hlIr)}"], [data-mids~="${CSS.escape(el.dataset.hlIr)}"])`);
             dialog2.close();
             if (!b) return;
             layout.classList.remove("contact-open");
@@ -2569,6 +2763,8 @@
         clearTimeout(reminderTimer);
         const reminder = recordatorioDe(c.id);
         $("#live-recordar")?.classList.toggle("on", Boolean(reminder));
+        const textoRec = $("#live-recordar span");
+        if (textoRec) textoRec.textContent = reminder ? `Recordatorio: ${cuandoTexto(reminder.at)}` : "Recordatorio";
         const due = Date.parse(reminder?.at);
         if (!Number.isFinite(due)) return;
         const key = JSON.stringify([c.id, due]);
@@ -2628,6 +2824,7 @@
             const done = await request2(`workspace/assign?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(c.id)}`, "POST", me.csrf, { assignedTo: target, requestId });
             sessionStorage.removeItem(storageKey);
             c.assignedTo = done.assignedTo || void 0;
+            pintarSub(c);
             dialog2.close();
             const moved = done.opportunities?.updated || 0;
             const asignada = done.assignedName ? `Asignada a ${done.assignedName}.` : "La conversación quedó sin asignar.";
@@ -2671,7 +2868,10 @@
           ? "Para retomar el contacto, elige «Usar plantilla» y envía una plantilla aprobada. Podrás volver a escribir mensajes libres cuando la persona te responda por WhatsApp."
             : `Para reabrir la ventana, la persona tiene que escribirte de nuevo por ${label}. Si tienes otro canal disponible, puedes elegirlo en el selector.`;
         const details = `Meta permite responder con mensajes libres durante 24 horas a partir del último mensaje que la persona te envió por ${label}. El plazo venció y el canal ya no admite una respuesta libre desde Ágora. ${followUp}`;
-        if (hint.textContent !== details) hint.textContent = details;
+        const corto = chatChannel === "WhatsApp" ? "Pasaron 24 horas: solo con plantilla" : `Pasaron 24 horas: espera a que te escriba por ${label}`;
+        if (hint.dataset.canal === chatChannel) return;
+        hint.dataset.canal = chatChannel;
+        hint.innerHTML = `<span title="${esc7(details)}">${esc7(corto)}</span>${chatChannel === "WhatsApp" ? '<button type="button" data-usar-plantilla>Usar plantilla</button>' : ""}`;
       }, whatsappWindowOpen = function() {
         return lastInbound("WhatsApp") > Date.now() - 864e5;
       }, chosenTemplate = function() {
@@ -2714,6 +2914,7 @@
         if (!whatsapp) templates.open = false;
         const toggle = $("#live-template-toggle");
         if (toggle) toggle.hidden = !whatsapp || templates.open;
+        delete $("#live-window-hint")?.dataset.canal;
         updateWindowHint();
         form.classList.toggle("template-mode", templates.open);
         const slot = $("#live-template-slot");
@@ -2750,11 +2951,18 @@
         drafts.set(key, draft);
         applyChannels(c, chatChannels ?? threadChannel(c), draft);
         const text = $("#live-reply"), subject = $("#live-subject");
+        const crecer = () => {
+          const field = $("#live-reply");
+          if (!field) return;
+          form.classList.toggle("con-texto", !!field.value.trim());
+          field.style.height = "auto";
+          field.style.height = Math.min(field.scrollHeight, 132) + "px";
+        };
         const show2 = () => {
           const field = $("#live-reply"), topic = $("#live-subject"), send = $("#live-send"), notice = $("#live-send-status");
           if (!field) return;
-          field.value = draft.message;
-          field.disabled = draft.sending;
+          field.value = draft.sending ? "" : draft.message;
+          field.readOnly = draft.sending;
           if (topic) {
             topic.value = draft.subject;
             topic.disabled = draft.sending;
@@ -2764,11 +2972,14 @@
             send.setAttribute("aria-label", draft.sending ? "Enviando mensaje" : "Enviar mensaje");
             send.setAttribute("aria-busy", String(draft.sending));
           }
-          if (notice) notice.textContent = draft.notice;
+          if (notice && notice.textContent !== draft.notice) avisoEnvio(draft.notice);
+          crecer();
           syncVoice();
         };
         show2();
-        text.oninput = () => draft.message = text.value;
+        text.oninput = () => { draft.message = text.value; crecer(); };
+        const plantillaYa = (event) => { if (event.target.closest("[data-usar-plantilla]")) $("#live-template-toggle")?.click(); };
+        form.addEventListener("click", plantillaYa);
         text.onkeydown = (event) => {
           if (event.key !== "Enter" || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey
             || event.isComposing || event.keyCode === 229) return;
@@ -2783,6 +2994,11 @@
           draft.sending = true;
           draft.notice = "Enviando…";
           show2();
+          /* 2.50.9 · el mensaje aparece enseguida con el reloj; al confirmarlo la cuenta pasa a enviado. Si falla, el texto vuelve al cuadro. */
+          const provisional = "local-" + crypto.randomUUID();
+          messages.set(provisional, { id: provisional, body: draft.message.trim(), direction: "outbound", dateAdded: new Date().toISOString(), status: "sending", autorLocal: true, reciente: true });
+          renderMessages();
+          scrollEnd($("#live-log"), true);
           let storageKey;
           const control = new AbortController();
           const espera = setTimeout(() => control.abort(), 22000);
@@ -2797,6 +3013,7 @@
             draft.message = "";
             draft.notice = ["failed", "undelivered"].includes(result.deliveryStatus) ? "El canal registró el mensaje como fallido. Revisa su configuración." : "Mensaje aceptado por el canal.";
             if (active() && version === chatGeneration) {
+              messages.delete(provisional);
               messages.set(result.messageId, { id: result.messageId, body: body.message, direction: "outbound", dateAdded: (/* @__PURE__ */ new Date()).toISOString(), status: result.deliveryStatus, autorLocal: true });
               renderMessages();
               scrollEnd($("#live-log"), true);
@@ -2813,6 +3030,7 @@
             clearTimeout(espera);
             draft.sending = false;
             if (active() && version === chatGeneration) {
+              if (messages.delete(provisional)) renderMessages();
               show2();
               scheduleChat(2);
             }
@@ -2850,16 +3068,39 @@
         const tasks = activity.tasks.length ? activity.tasks.map((task) => `<div class="live-task${task.completed ? " done" : ""}"><button data-task="${esc7(task.id)}" data-completed="${task.completed ? 1 : 0}"${activity.canEdit ? "" : " disabled"} aria-label="${task.completed ? "Reabrir tarea" : "Completar tarea"}">${task.completed ? "☑" : "☐"}</button><div><strong>${esc7(task.title)}</strong>${task.body ? `<p>${esc7(task.body)}</p>` : ""}<small>${esc7([dayOnly(task.dueDate), task.assignedName].filter(Boolean).join(" · ") || "Sin fecha")}</small></div></div>`).join("") : '<span class="muted">Sin tareas para este contacto.</span>';
         const notes = activity.notes.length ? activity.notes.map((note) => `<div class="live-note"><p>${esc7(note.body)}</p><small>${esc7([date(note.dateAdded), note.authorName].filter(Boolean).join(" · "))}</small></div>`).join("") : '<span class="muted">Sin observaciones para este contacto.</span>';
         const appointments = !activity.appointmentsVisible ? '<span class="muted">Tu usuario no tiene el módulo de citas activo.</span>' : activity.appointments.length ? activity.appointments.map((item) => `<div class="live-appointment"><strong>${esc7(item.title)}</strong><small>${esc7([date(item.startTime), item.statusLabel, item.assignedName, item.address].filter(Boolean).join(" · "))}</small></div>`).join("") : '<span class="muted">Sin citas para este contacto.</span>';
-        const forms = activity.canEdit ? `<div class="live-quick-actions"><details><summary>+ Crear tarea</summary><form id="live-task-form"><label class="sr-only" for="live-task-title">Título de la tarea</label><input id="live-task-title" maxlength="190" placeholder="Título de la tarea" required><label class="sr-only" for="live-task-due">Vencimiento</label><input id="live-task-due" type="date" required><label class="sr-only" for="live-task-body">Detalle</label><textarea id="live-task-body" maxlength="2000" rows="2" placeholder="Detalle (opcional)"></textarea><button class="primary">Crear tarea</button></form></details><details><summary>+ Agregar observación</summary><form id="live-note-form"><label class="sr-only" for="live-note-body">Nota</label><textarea id="live-note-body" maxlength="5000" rows="3" placeholder="Escribe una observación…" required></textarea><button class="primary">Guardar observación</button></form></details></div>` : "";
-        return `<div class="section-label">Tareas</div><div class="live-tasks">${tasks}</div><div class="section-label">Observaciones</div><div class="live-notes" tabindex="-1">${notes}</div><div class="section-label">Citas</div><div class="live-appointments">${appointments}</div>${status}${forms}`;
+        const nuevaTarea = activity.canEdit ? `<details class="fi-nueva"><summary>Crear tarea</summary><form id="live-task-form"><label class="sr-only" for="live-task-title">Título de la tarea</label><input id="live-task-title" maxlength="190" placeholder="Título de la tarea" required><label class="sr-only" for="live-task-due">Vencimiento</label><input id="live-task-due" type="date" required><label class="sr-only" for="live-task-body">Detalle</label><textarea id="live-task-body" maxlength="2000" rows="2" placeholder="Detalle (opcional)"></textarea><button class="primary">Crear tarea</button></form></details>` : "";
+        const nuevaNota = activity.canEdit ? `<details class="fi-nueva"><summary>Agregar observación</summary><form id="live-note-form"><label class="sr-only" for="live-note-body">Nota</label><textarea id="live-note-body" maxlength="5000" rows="3" placeholder="Escribe una observación…" required></textarea><button class="primary">Guardar observación</button></form></details>` : "";
+        return { tareas: `<div class="live-tasks">${tasks}</div>${nuevaTarea}`, notas: `<div class="live-notes" tabindex="-1">${notes}</div>${nuevaNota}`, citas: `<div class="live-appointments">${appointments}</div>`, estado: status, nTareas: activity.tasks.filter((t) => !t.completed).length, nCitas: activity.appointments.length };
       }, contactProfile = function(profile2, labels = {}, opportunities = null, activity = null, editor = {}, avisoAbierto = false) {
-        const details = [["Teléfono", profile2.phone], ["Correo", profile2.email], ["Empresa", profile2.companyName], ["Sitio web", profile2.website], ["Fuente", profile2.source], ["Responsable", profile2.assignedName], ["Última actividad", date(profile2.lastActivity)], ["Alta", date(profile2.dateAdded)], ["Nacimiento", profile2.dateOfBirth], ["Zona horaria", profile2.timezone], ["Dirección", profile2.address], ["No contactar", profile2.dnd ? "Sí" : null]].filter(([, value]) => value);
-        return `<header class="live-profile-header"><div class="lp-quien">${contactAvatar(profile2)}<div><h2>${esc7(profile2.name)}</h2><p>${esc7(profile2.phone || profile2.email || "Sin datos de contacto")}</p></div></div>${contactCallLink(profile2)}${contactVideoButton()}<div class="live-profile-controls">${profile2.canEdit ? '<button id="live-edit-contact">Editar</button>' : ""}<button id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header>${avisoExternoFicha(avisoAbierto)}<p id="live-profile-status" role="status"></p>${profile2.email ? `<div class="live-profile-actions"><a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">Escribir por correo</a></div>` : ""}<div class="live-profile-details">${details.map(([label, value]) => `<div><span>${esc7(label)}</span><strong>${esc7(value)}</strong></div>`).join("")}</div><div class="section-label">Etiquetas</div><div class="live-profile-tags" tabindex="-1">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div><div class="section-label">Campos personalizados</div><div class="live-profile-fields">${(() => {
-          const filled2 = asList6(profile2.customFields).filter((field) => field.value !== "" && field.value != null);
-          return filled2.length ? groupByFolder(filled2, editor.directory ? editor.directory() : []).map((g) => `<div class="folder-title">${esc7(g.title)}</div>` + g.items.map((field) => `<div><span>${esc7(labels[field.id] || field.label)}</span><strong>${esc7(field.value)}</strong></div>`).join("")).join("") : '<span class="muted">Sin campos con valor</span>';
-        })()}</div><div class="section-label">Oportunidad activa</div><div class="live-profile-opportunities">${opportunitySection(opportunities, editor)}</div><div class="live-profile-activity">${activitySection(activity, editor.activityNotice)}</div>`;
+        /* 2.50.9 · Ficha en bloques: persona, acciones, oportunidad, datos, etiquetas, observaciones y, plegado, lo demás. */
+        const fila = (label, value) => `<div><span>${esc7(label)}</span><strong>${value}</strong></div>`;
+        const mas = [["Empresa", profile2.companyName], ["Sitio web", profile2.website], ["Fuente", profile2.source], ["Última actividad", date(profile2.lastActivity)], ["Alta", date(profile2.dateAdded)], ["Nacimiento", profile2.dateOfBirth], ["Zona horaria", profile2.timezone], ["Dirección", profile2.address]].filter(([, value]) => value).map(([label, value]) => ({ grupo: "Contacto", label, value }));
+        const llenos = asList6(profile2.customFields).filter((field) => field.value !== "" && field.value != null);
+        for (const g of groupByFolder(llenos, editor.directory ? editor.directory() : [])) for (const field of g.items) mas.push({ grupo: g.title, label: labels[field.id] || field.label, value: field.value });
+        const porHoja = 8, hojas = Math.max(1, Math.ceil(mas.length / porHoja)), hoja = Math.min(editor.hoja || 0, hojas - 1);
+        let grupo = "";
+        const datos = mas.slice(hoja * porHoja, (hoja + 1) * porHoja).map((x) => { const t = x.grupo !== grupo ? `<div class="folder-title">${esc7(x.grupo)}</div>` : ""; grupo = x.grupo; return t + fila(x.label, esc7(x.value)); }).join("");
+        const act = activitySection(activity, editor.activityNotice);
+        const plegado = (clave, titulo, cuerpo, cuenta = "") => `<details class="fi-b fi-pliegue" data-pliegue="${clave}"${editor.abiertos?.has(clave) ? " open" : ""}><summary>${titulo}${cuenta !== "" ? `<b>${cuenta}</b>` : ""}</summary>${cuerpo}</details>`;
+        return `<header class="live-profile-header fi-cab"><button type="button" id="live-profile-close" aria-label="Cerrar ficha">${UI_ICONS.back}${UI_ICONS.cerrar}</button><div class="live-profile-controls">${profile2.canEdit ? '<button type="button" id="live-edit-contact">Editar</button>' : ""}</div></header>
+          <div class="lp-quien fi-quien">${contactAvatar(profile2)}<h2>${esc7(profile2.name)}</h2><p>${profile2.dnd ? '<b class="fi-dnd">No contactar</b>' : esc7(profile2.companyName || profile2.phone || profile2.email || "Sin datos de contacto")}</p></div>
+          <div class="fi-acc">${contactCallLink(profile2).replace("</a>", "<span>Llamar</span></a>")}<button type="button" data-fi="recordar">${UI_ICONS.alarma}<span>Recordar</span></button><button type="button" data-fi="nota">${UI_ICONS.nota}<span>Nota</span></button></div>
+          ${avisoExternoFicha(avisoAbierto)}<p id="live-profile-status" role="status"></p>
+          <section class="fi-b"><div class="section-label">Oportunidad</div><div class="live-profile-opportunities">${opportunitySection(opportunities, editor)}</div></section>
+          <section class="fi-b live-profile-details">${fila("Teléfono", esc7(profile2.phone || "Sin teléfono"))}${fila("Correo", profile2.email ? `<a class="lp-mail" href="mailto:${encodeURIComponent(profile2.email)}">${esc7(profile2.email)}</a>` : "Sin correo")}<div class="fi-resp"><span>Responsable</span><strong>${esc7(profile2.assignedName || "Sin asignar")}</strong></div></section>
+          <section class="fi-b"><div class="section-label">Etiquetas</div><div class="live-profile-tags" tabindex="-1">${profile2.tags?.length ? profile2.tags.map((tag) => `<span class="tag">${esc7(tag)}</span>`).join("") : '<span class="muted">Sin etiquetas</span>'}</div></section>
+          <div class="live-profile-activity">${typeof act === "string" ? `<section class="fi-b">${act}</section>` : `<section class="fi-b"><div class="section-label">Observaciones</div>${act.notas}${act.estado}</section>${plegado("tareas", "Tareas", act.tareas, act.nTareas)}${plegado("citas", "Citas", act.citas, act.nCitas)}`}</div>
+          <button type="button" id="live-hilo-abrir" class="fi-b fi-fila" title="Cómo llegó esta conversación: publicación, comentario, automatización y respuestas">Recorrido</button>
+          ${plegado("mas", "Más datos", `<div class="live-profile-fields">${datos || '<span class="muted">Sin más datos</span>'}</div>${hojas > 1 ? `<div class="fi-hojas"><button type="button" data-hoja="${hoja - 1}"${hoja ? "" : " disabled"}>Anterior</button><span>${hoja + 1} de ${hojas}</span><button type="button" data-hoja="${hoja + 1}"${hoja + 1 < hojas ? "" : " disabled"}>Siguiente</button></div>` : ""}`, mas.length)}`;
+      }, pintarSub = function(c) {
+        /* 2.50.9 · debajo del nombre: administración ve al responsable y la etapa; quien ve solo lo suyo, la etapa. */
+        const sub = $("#live-chat-sub");
+        if (!sub) return;
+        const responsable = team ? (c.assignedTo ? team[c.assignedTo] || contactoChat?.assignedName || "Otra persona del equipo" : "Sin asignar") : "";
+        sub.innerHTML = [responsable && `<span class="cv-resp">${esc7(responsable)}</span>`, etapaChat && `<span class="cv-etapa">${esc7(etapaChat)}</span>`].filter(Boolean).join("") || `<span>${esc7(channel(c.lastMessageType))}</span>`;
       }, open = function(c) {
         clearVoice();
+        vozCallar();
         clearTimeout(reminderTimer);
         clearTimeout(windowHintTimer);
         chatExterno = false;
@@ -2879,26 +3120,34 @@
         pendingProfileShortcut = "";
         $("#live-messages").innerHTML = `
           <header class="live-chat-header live-chat-enter">
-            <button type="button" id="live-back" class="con-tx" aria-label="Volver a conversaciones">Volver</button>
-            <div class="live-chat-identity" role="button" tabindex="0" data-chat-sender aria-label="Abrir ficha de ${esc7(name(c))}">${contactAvatar(c, "live-chat-avatar")}<div><h2>${esc7(name(c))}</h2><p>${channelChip(c.lastMessageType)}</p></div></div>
-            ${contactCallLink(null, "live-call")}
-            ${canWin() ? `<button type="button" id="live-won" class="won-button" title="¿Venta ganada?" aria-label="¿Venta ganada?"><span aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="won-long">¿Venta ganada?</span><span class="won-short">¿Ganada?</span></button><button type="button" id="live-lost" class="lost-button" title="Lead perdido" aria-label="Lead perdido"><span aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span><span class="won-long">Lead perdido</span><span class="won-short">Perdido</span></button>` : ""}
-            <button type="button" id="live-recordar" class="rec-button" title="Recordatorio de seguimiento" aria-label="Recordatorio de seguimiento"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ui-icon"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5M9 2.5h6"/></svg></span><span class="rec-text">Recordar</span></button>
-            <button type="button" id="live-focus" class="con-tx" aria-label="Ampliar la conversación">Ampliar</button>
-            <button type="button" id="live-contact-toggle" class="assign-button" aria-expanded="false" aria-controls="live-contact-panel" aria-label="Ficha del contacto: editar y agregar observaciones" title="Ficha del contacto: editar y agregar observaciones"><span aria-hidden="true">${UI_ICONS.contact}</span><span class="assign-text">Ficha</span></button>
+            <button type="button" id="live-back" class="cv-v" aria-label="Volver a conversaciones">${UI_ICONS.back}</button>
+            <button type="button" id="live-contact-toggle" class="live-chat-identity cv-v" data-chat-sender aria-expanded="false" aria-controls="live-contact-panel" aria-label="Abrir ficha de ${esc7(name(c))}"><span class="cv-foto">${contactAvatar(c, "live-chat-avatar")}${canalInsignia(c.lastMessageType)}</span><span class="cv-quien"><h2>${esc7(name(c))}</h2><small id="live-chat-sub"></small></span></button>
+            <span class="cv-hueco"></span>
+            <button type="button" id="live-contactar" class="cv-v" aria-label="Contactar a ${esc7(name(c))}" title="Contactar" aria-haspopup="true" aria-expanded="false" aria-controls="live-contactar-panel">${UI_ICONS.phone}</button>
+            <div id="live-contactar-panel" class="cv-contactar" data-cv-menu hidden><small>Contactar a ${esc7(name(c).split(" ")[0])}</small>
+              <a class="ag-call" id="live-call" href="#llamar" data-call-notice="La ficha del contacto se está cargando." aria-haspopup="dialog" aria-label="Llamar al contacto" title="Llamar al contacto" data-cv-cierra>${UI_ICONS.phone}<span><b>Llamada</b><em id="live-call-number"></em></span></a>
+              <button type="button" class="ag-video-call" data-contact-video aria-label="Videollamada" title="Videollamada" aria-haspopup="dialog" data-cv-cierra>${UI_ICONS.video}<span><b>Videollamada</b><em>Próximamente</em></span></button></div>
+            <button type="button" id="live-tags" class="cv-solo-pc" aria-label="Etiquetas" title="Etiquetas">${UI_ICONS.etiqueta}</button>
           </header>
           <div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div>
           <div id="live-log" class="messages live-message-log live-chat-enter" aria-label="Historial de mensajes"><div id="live-bubbles"></div></div>
           <div class="live-chat-footer live-chat-enter">
+            <div id="live-mas-menu" class="cv-mas-menu" role="menu" aria-label="Más acciones" data-cv-menu hidden>
+              ${canWin() ? `<button type="button" role="menuitem" id="live-won" data-cv-cierra>${UI_ICONS.ganada}Venta ganada</button><button type="button" role="menuitem" id="live-lost" data-cv-cierra>${UI_ICONS.perdida}Venta perdida</button>` : ""}
+              <button type="button" role="menuitem" id="live-recordar" data-cv-cierra>${UI_ICONS.alarma}<span>Recordatorio</span></button>
+              <button type="button" role="menuitem" id="live-nota" data-cv-cierra>${UI_ICONS.nota}Nota interna</button>
+              <button type="button" role="menuitem" id="live-etiquetas" data-cv-cierra>${UI_ICONS.etiqueta}Etiquetas</button>
+            </div>
+            <button type="button" id="live-mas" class="cv-redondo cv-v" aria-label="Más acciones" title="Más acciones" aria-haspopup="menu" aria-expanded="false" aria-controls="live-mas-menu">${UI_ICONS.plus}</button>
             ${composer(c)}
           </div>`;
+        contactoChat = null;
+        etapaChat = "";
+        pintarSub(c);
+        for (const id of ["#live-contactar", "#live-mas"]) $(id).onclick = (event) => abrirMenuCv(event.currentTarget, event);
         const historyActions = $(".live-history-actions");
         const log = $("#live-log");
         const header = $(".live-chat-header");
-        // 2.50.6 · El avatar o el nombre de la cabecera abre la ficha (antes, el avatar al lado de cada burbuja).
-        const identidad = header.querySelector("[data-chat-sender]"), abrirFicha = () => { const t = $("#live-contact-toggle"); if (t?.getAttribute("aria-expanded") !== "true") t?.click(); };
-        identidad.onclick = abrirFicha;
-        identidad.onkeydown = (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); abrirFicha(); } };
         arrangeChat = () => {
           if (phone.matches && historyActions.parentElement !== log) log.prepend(historyActions);
           else if (!phone.matches && historyActions.parentElement === log) log.before(historyActions);
@@ -2906,18 +3155,26 @@
         };
         arrangeChat();
         loadContactAvatars(header);
-        /* 2.50.1 · vista del colega: sin el menú «+»; ganada, perdido y recordar van a la vista en la cabecera. */
+        /* 2.50.9 · la barra de escribir flota sobre los mensajes en el teléfono: su alto se reserva abajo para que el último nunca quede tapado. */
         {
-          let stick = true, lastHeight = log.clientHeight;
+          let stick = true, lastHeight = log.clientHeight, lastTop = 0;
           // Si el cuadro cambia de alto (un aviso, el teclado), el navegador mueve el desplazamiento solo: eso no es la persona subiendo.
           log.addEventListener("scroll", () => {
             if (log.clientHeight !== lastHeight) return;
-            stick = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+            // Solo deja de seguir el final si la persona sube; una foto que carga a mitad del desplazamiento no cuenta.
+            if (log.scrollTop < lastTop - 2 || !stick) stick = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+            lastTop = log.scrollTop;
           }, { passive: true });
-          if ("ResizeObserver" in window) new ResizeObserver(() => {
-            if (stick && messages.size) log.scrollTop = log.scrollHeight;
-            lastHeight = log.clientHeight;
-          }).observe(log);
+          if ("ResizeObserver" in window) {
+            const vigia = new ResizeObserver(() => {
+              $("#live-messages").style.setProperty("--cv-pie", ($(".live-chat-footer")?.offsetHeight || 0) + "px");
+              if (stick && messages.size) log.scrollTop = log.scrollHeight;
+              lastHeight = log.clientHeight;
+            });
+            vigia.observe(log);
+            vigia.observe($(".live-chat-footer"));
+            vigia.observe($("#live-bubbles")); // una foto que termina de cargar empuja el final
+          }
         }
         const cerrarChat = () => {
           clearVoice();
@@ -2929,7 +3186,7 @@
           chatGeneration++;
           arrangeChat = null;
           pendingProfileShortcut = "";
-          document.body.classList.remove("agora-focus");
+          vozCallar();
           layout.classList.remove("chat-open", "contact-open");
           $("#live-contact-panel").replaceChildren();
           $("#live-messages").innerHTML = '<p class="empty" data-vacio="1">Selecciona una conversación para consultar su historial.</p>';
@@ -2956,7 +3213,9 @@
           focusProfileShortcut();
         };
         $("#live-contact-toggle").onclick = () => openProfile();
-        /* 2.50.1 · Etiquetas y Notas se abren desde la Ficha (vista del colega). */
+        /* 2.50.9 · Etiquetas y Nota interna abren la ficha en su sitio, desde «+» o la cabecera. */
+        $("#live-nota").onclick = () => openProfile("notes");
+        for (const id of ["#live-etiquetas", "#live-tags"]) $(id).onclick = () => openProfile("tags");
         const recordar = $("#live-recordar");
         if (recordar) recordar.onclick = () => recordatorioDialog(c);
         // Agora New App 2.21.0: «Lead perdido» junto a «¿Venta ganada?» (asignar pasó a la ficha del contacto).
@@ -2977,26 +3236,6 @@
           });
         }
         $("#live-older").onclick = () => page(true);
-        const focus = $("#live-focus");
-        const paintFocus = () => {
-          const on = desktop.matches && focusWanted;
-          const label = on ? "Reducir la conversación" : "Ampliar la conversación";
-          document.body.classList.toggle("agora-focus", on);
-          focus.textContent = on ? "Reducir" : "Ampliar"; /* 2.50.1 · vista del colega: texto */
-          focus.setAttribute("aria-label", label);
-          focus.setAttribute("aria-pressed", String(on));
-          focus.title = label;
-        };
-        paintFocus();
-        const arrange = arrangeChat;
-        arrangeChat = () => { paintFocus(); arrange(); };
-        focus.onclick = () => {
-          focusWanted = !focusWanted;
-          try {
-            localStorage.setItem("agora-focus", focusWanted ? "1" : "0");
-          } catch {}
-          paintFocus();
-        };
         bindComposer(c);
         window.AgoraTutorial?.alAbrirConversacion(me?.user?.id);
         const profileVersion = chatGeneration;
@@ -3027,8 +3266,26 @@
       const me = await request2("me");
       const { items } = await request2("workspace/connections");
       if (!active()) return;
-      container.innerHTML = `<div class="live-toolbar"><p id="live-feedback" class="live-feedback" role="status"></p></div><p id="live-auto-status" class="live-auto-status" role="status" hidden></p><div class="live-inbox-layout"><section class="live-sidebar" aria-label="Lista de conversaciones"><label class="search"><span aria-hidden="true">${window.AgoraHost?.icon ? window.AgoraHost.icon("search") : ""}</span><input id="live-search" type="search" placeholder="Buscar nombre, teléfono, correo o mensaje" aria-label="Buscar conversaciones en la cuenta"></label><div class="tabs"><button data-live-filter="all" class="active" aria-pressed="true">Todas</button><button data-live-filter="unread" aria-pressed="false">No leídas</button><button data-live-filter="waiting" aria-pressed="false" title="Conversaciones donde lo último lo escribió el cliente">Sin respuesta</button><button data-live-filter="mine" aria-pressed="false" id="live-filter-mine" hidden>Mías</button><button data-live-filter="rec" aria-pressed="false" title="Conversaciones con un recordatorio de seguimiento">Con recordatorio</button><span class="live-channel-filters" id="live-channel-filters"></span><label class="live-advisor-filter" hidden><span class="sr-only">Filtrar por asesor</span><select id="live-advisor" aria-label="Filtrar por asesor"><option value="">Todos los asesores</option></select></label><select id="live-orden" aria-label="Orden de la lista"><option value="recientes">Más recientes</option><option value="antiguas">Más antiguas</option><option value="noleidas">No leídas primero</option></select><span id="live-count"></span></div><div id="live-list"></div><nav id="live-phone-pages" aria-label="Páginas de conversaciones" hidden></nav><div class="live-limit-foot"><label>Mostrar de<select id="live-limit" aria-label="Cuántas conversaciones mostrar cada vez"><option value="25">25 en 25</option><option value="50">50 en 50</option><option value="100">100 en 100</option></select></label></div></section><section id="live-messages" aria-label="Conversación"><p class="empty" data-vacio="1">Selecciona una conversación para consultar su historial.</p></section><aside id="live-contact-panel" class="live-contact-panel" aria-label="Ficha del contacto"></aside></div>`;
-      const $ = (s) => container.querySelector(s), limit = $("#live-limit"), feedback = $("#live-feedback"), layout = $(".live-inbox-layout");
+      container.innerHTML = `<p id="live-auto-status" class="live-auto-status" role="status" hidden></p><div class="live-inbox-layout cv"><section class="live-sidebar" aria-label="Lista de conversaciones"><h2 class="cv-tit">Conversaciones</h2><label class="search"><span aria-hidden="true">${window.AgoraHost?.icon ? window.AgoraHost.icon("search") : ""}</span><input id="live-search" type="search" placeholder="Buscar nombre, teléfono o mensaje" aria-label="Buscar conversaciones en la cuenta"></label><div class="tabs"><button type="button" data-live-filter="waiting" aria-pressed="false" title="Conversaciones donde lo último lo escribió el cliente">Sin respuesta<b data-cuenta="waiting"></b></button><button type="button" data-live-filter="unread" aria-pressed="false">No leídas<b data-cuenta="unread"></b></button><button type="button" data-live-filter="all" aria-pressed="false">Todas</button><button type="button" id="live-filtrar" class="cv-filtrar" aria-label="Más filtros" title="Más filtros" aria-haspopup="true" aria-expanded="false" aria-controls="live-filtros">${UI_ICONS.filtro}</button></div><div id="live-filtros" class="cv-filtros" data-cv-menu hidden><label>Canal<span class="live-channel-filters" id="live-channel-filters"></span></label><label class="live-advisor-filter" hidden>Asesor<select id="live-advisor" aria-label="Filtrar por asesor"><option value="">Todos los asesores</option></select></label><label>Orden<select id="live-orden" aria-label="Orden de la lista"><option value="recientes">Más recientes</option><option value="antiguas">Más antiguas</option><option value="noleidas">No leídas primero</option></select></label><button type="button" data-live-filter="rec" aria-pressed="false" title="Conversaciones con un recordatorio de seguimiento">Solo con recordatorio</button><button type="button" data-live-filter="mine" aria-pressed="false" id="live-filter-mine" hidden>Solo las mías</button></div><p id="live-feedback" class="live-feedback" role="status"></p><div id="live-list"></div></section><section id="live-messages" aria-label="Conversación"><p class="empty" data-vacio="1">Selecciona una conversación para consultar su historial.</p></section><aside id="live-contact-panel" class="live-contact-panel" aria-label="Ficha del contacto"></aside></div>`;
+      const $ = (s) => container.querySelector(s), limit = { value: "50", disabled: false }, avisoLista = $("#live-feedback"), layout = $(".live-inbox-layout");
+      /* 2.50.9 · «50 de 3021 conversaciones» solo lo lee el lector de pantalla; los avisos de verdad sí se ven. */
+      const feedback = { get textContent() { return avisoLista.textContent; }, set textContent(texto) {
+        avisoLista.textContent = texto;
+        avisoLista.classList.toggle("sr-only", !texto || (/^\d+ de \d+ conversaciones/.test(texto) && !/última lista/.test(texto)));
+      } };
+      $("#live-filtrar").onclick = (event) => abrirMenuCv(event.currentTarget, event);
+      const cuentas = {};
+      const pintarCuentas = () => {
+        for (const clave of ["waiting", "unread"]) $(`[data-cuenta="${clave}"]`).textContent = cuentas[clave] > 0 ? cuentas[clave] : "";
+        const activos = (filter === "rec" || filter === "mine") + !!channelFilter + !!advisor + ($("#live-orden").value !== "recientes");
+        $("#live-filtrar").classList.toggle("active", activos > 0);
+        $("#live-filtrar").setAttribute("aria-label", activos ? `Más filtros: ${activos} en uso` : "Más filtros");
+      };
+      const pintarFiltro = () => container.querySelectorAll("[data-live-filter]").forEach((n) => {
+        const on = n.dataset.liveFilter === filter;
+        n.classList.toggle("active", on);
+        n.setAttribute("aria-pressed", String(on));
+      });
       const resizeChat = () => {
         if (viewport && phone.matches && layout.classList.contains("chat-open") && Math.abs(viewport.scale - 1) < .02) {
           layout.style.setProperty("--chat-height", `${viewport.height}px`);
@@ -3039,7 +3296,6 @@
         }
       };
       const changePhone = () => {
-        listPage = 0;
         arrangeChat?.();
         list();
       };
@@ -3055,12 +3311,6 @@
       }
       const PULSE = 10, CHAT_FALLBACK = 3;
       let disposed = false, timer3 = null, chatTimer = null, pollTimer = null, interval = 120, pause = 0, syncBusy = false, messageBusy = 0, chatNeedsRefresh = false;
-      let focusWanted = false;
-      try {
-        focusWanted = localStorage.getItem("agora-focus") === "1";
-      } catch {
-      }
-      document.body.classList.remove("agora-focus");
       const canRefresh = () => active() && !disposed && !document.hidden && navigator.onLine;
       const autoStatus = $("#live-auto-status");
       async function pulseTick() {
@@ -3105,7 +3355,8 @@
         window.removeEventListener("agora:venta-contacto-actualizado", onSaleContactUpdated);
         clearVoice();
         disposed = true;
-        document.body.classList.remove("agora-focus");
+        vigiaFinal?.disconnect();
+        vozCallar();
         clearTimeout(timer3);
         clearTimeout(chatTimer);
         clearTimeout(pollTimer);
@@ -3148,11 +3399,7 @@
       }
       /* Agora New App 2.50.1 · vista del colega (2.51.0): la Bandeja abre en «Sin respuesta» o en el filtro elegido en la sesión. */
       {
-        container.querySelectorAll("[data-live-filter]").forEach((n) => {
-          const on = n.dataset.liveFilter === filter;
-          n.classList.toggle("active", on);
-          n.setAttribute("aria-pressed", String(on));
-        });
+        pintarFiltro();
       }
       const inboxQuery = () => {
         const parts = [`connectionId=${encodeURIComponent(select.value)}`, `limit=${encodeURIComponent(limit.value || "25")}`];
@@ -3167,7 +3414,8 @@
       const loadTags = () => request2(`workspace/tags?connectionId=${encodeURIComponent(select.value)}`).then((r) => asList6(r.items));
       let listLoading = false, listFailed = false;
       const esperarBusqueda = () => { feedback.textContent = "Buscando…"; }; // 2.50.5 · sin mencionar la cuota
-      async function page_more(advance = false) {
+      for (const [destino, evento] of [[$("#live-list"), "scroll"], [$("#live-list"), "wheel"], [$("#live-list"), "touchmove"]]) destino.addEventListener(evento, () => { if (tandas < 3) tandas = 0; }, { passive: true });
+      async function page_more() {
         if (loadingMore || !nextCursor) return;
         loadingMore = true;
         list();
@@ -3180,15 +3428,13 @@
           const known = new Set(conversations.map((c) => c.id));
           const added = asList6(data.items).filter((c) => !known.has(c.id));
           conversations = conversations.concat(added);
-          if (advance === true && added.length) listPage++;
           nextCursor = data.nextCursor || null;
           hasMore = data.hasMore === true && !!nextCursor && nextCursor !== cursor2 && (searchTerm || added.length > 0);
           feedback.textContent = `${conversations.length} de ${data.total} conversaciones`;
         } catch (e) {
           if (e.status === 401) container.agoraLiveDispose();
           if (active() && version === generation) {
-            feedback.textContent = friendly(e);
-            hasMore = false;
+            moreFailed = true;
           }
         } finally {
           loadingMore = false;
@@ -3281,7 +3527,8 @@
       // El canal por el que llegó la persona, claro de un vistazo: marca y nombre en el color de la red.
       const CHANNEL_KEY = { TYPE_WHATSAPP: "WhatsApp", TYPE_INSTAGRAM: "IG", TYPE_INSTAGRAM_COMMENT: "IG", TYPE_FACEBOOK: "FB", TYPE_FACEBOOK_COMMENT: "FB", TYPE_SMS: "SMS", TYPE_EMAIL: "Email" };
       const channelChip = (type) => { const key = CHANNEL_KEY[type] || ""; return `<span class="channel-chip${key ? " ch-" + key : ""}">${key ? `<span class="live-channel-mark" aria-hidden="true">${channelMarks[key] || ""}</span>` : ""}${esc7(channel(type))}</span>`; };
-      const CHANNEL_REASONS = { needs_phone: "Este contacto no tiene teléfono en su ficha.", needs_email: "Este contacto no tiene correo en su ficha.", needs_thread: "Sólo se puede responder por aquí si el contacto escribió primero." };
+      const canalInsignia = (type) => { const key = CHANNEL_KEY[type]; return key ? `<i class="cv-canal ch-${key}" title="${esc7(channel(type))}">${channelMarks[key]}<span class="sr-only">${esc7(channel(type))}</span></i>` : ""; };
+      const CHANNEL_REASONS = { needs_phone: "No tiene teléfono en su ficha", needs_email: "No tiene correo en su ficha", needs_thread: "No ha escrito por aquí" };
       const commentTypes = { TYPE_INSTAGRAM_COMMENT: "Instagram", TYPE_FACEBOOK_COMMENT: "Facebook" };
       const threadChannel = (c) => sendChannels[c.lastMessageType] ? [{ type: sendChannels[c.lastMessageType], label: commentTypes[c.lastMessageType] ? "Mensaje directo en " + commentTypes[c.lastMessageType] : channel(c.lastMessageType), needsSubject: sendChannels[c.lastMessageType] === "Email" }] : [];
       const replyChannels = offered => asList6(offered).filter(o => o.type !== "SMS");
@@ -3289,14 +3536,13 @@
       const CHEVRON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
       const pickerMarkup = (offered) => {
         const list2 = asList6(offered);
-        if (list2.length < 2 && !list2.some((o) => o.available === false)) return `<p class="live-channel-single">Respondes por ${esc7(list2[0]?.label ?? "")}</p>`;
         const chosen = list2.find((o) => o.type === chatChannel && o.available !== false) || list2.find((o) => o.available !== false) || list2[0];
         const items2 = list2.map((o) => {
           const off = o.available === false;
-          const title = off ? ` title="${esc7(CHANNEL_REASONS[o.reason] || "No disponible para este contacto.")}"` : "";
-          return `<button type="button" role="menuitemradio" aria-checked="${o.type === chatChannel && !off}" data-channel="${esc7(o.type)}" class="channel-${esc7(o.type)}${o.type === chatChannel && !off ? " selected" : ""}${off ? " unavailable" : ""}"${off ? ' disabled aria-disabled="true"' : ""} aria-pressed="${o.type === chatChannel && !off}"${title}><span class="live-channel-mark" aria-hidden="true">${channelMarks[o.type] || ""}</span><span class="live-channel-label">${esc7(o.label)}</span>${off ? `<small>${esc7(CHANNEL_REASONS[o.reason] || "No disponible")}</small>` : ""}</button>`;
+          const direccion = { WhatsApp: contactoChat?.phone, SMS: contactoChat?.phone, Email: contactoChat?.email }[o.type] || "Mensaje directo";
+          return `<button type="button" role="menuitemradio" aria-checked="${o.type === chatChannel && !off}" data-channel="${esc7(o.type)}" class="channel-${esc7(o.type)}${o.type === chatChannel && !off ? " selected" : ""}${off ? " unavailable" : ""}"${off ? ' disabled aria-disabled="true"' : ""}><span class="live-channel-mark ch-${esc7(o.type)}" aria-hidden="true">${channelMarks[o.type] || ""}</span><span class="cv-canal-tx"><span class="live-channel-label">${esc7(o.label)}</span><small>${esc7(off ? CHANNEL_REASONS[o.reason] || "No disponible" : direccion)}</small></span><span class="cv-canal-ok" aria-hidden="true">${UI_ICONS.listo}</span></button>`;
         }).join("");
-        return `<div class="channel-menu"><button type="button" class="channel-current" data-ch="${esc7(chosen?.type ?? "")}" aria-haspopup="menu" aria-expanded="false" aria-label="Canal de envío: ${esc7(chosen?.label ?? "")}"><span class="live-channel-mark" aria-hidden="true">${channelMarks[chosen?.type] || ""}</span><span class="live-channel-label">${esc7(chosen?.label ?? "")}</span><span class="channel-chevron">${CHEVRON}</span></button><div class="channel-list" role="menu" hidden>${items2}</div></div>`;
+        return `<div class="channel-menu"><button type="button" class="channel-current" data-ch="${esc7(chosen?.type ?? "")}" aria-haspopup="menu" aria-expanded="false" aria-label="Canal de envío: ${esc7(chosen?.label ?? "")}. Cambiar" title="${esc7(chosen?.label ?? "")}"><span class="live-channel-mark ch-${esc7(chosen?.type ?? "")}" aria-hidden="true">${channelMarks[chosen?.type] || ""}</span><span class="channel-chevron">${CHEVRON}</span></button><div class="channel-list" role="menu" aria-label="Responder por" hidden><b class="cv-canal-t">Responder por</b>${items2}</div></div>`;
       };
       const recordatorios = /* @__PURE__ */ new Map();
       const recordatorioDe = (id) => recordatorios.get(id) || null;
@@ -3397,7 +3643,7 @@
       const CATEGORY = { MARKETING: "Promoción", UTILITY: "Servicio", AUTHENTICATION: "Verificación" };
       function bindVoice(form, c, connection, version, draft, redraw) {
         const mic = form.querySelector("#live-mic"), panel = form.querySelector("#live-voice-panel");
-        const stop = form.querySelector("#live-voice-stop"), discard = form.querySelector("#live-voice-discard");
+        const discard = form.querySelector("#live-voice-discard"), play = form.querySelector("#live-voice-play"), pausa = form.querySelector("#live-voice-pause");
         const send = form.querySelector("#live-voice-send"), player = form.querySelector("#live-voice-preview");
         const status = form.querySelector("#live-voice-state");
         const clock = form.querySelector("#live-voice-time"), wave = form.querySelector("#live-voice-wave");
@@ -3405,11 +3651,40 @@
           .find(type => window.MediaRecorder?.isTypeSupported(type)) || (window.MediaRecorder ? "" : null);
         const present = () => active() && version === chatGeneration && form.isConnected;
         const allowed = () => present() && workspace.me?.user?.capabilities?.sendMessages !== false && chatChannel === "WhatsApp" && whatsappWindowOpen();
-        let recording = null, stream = null, timer = null, take = null, url = "", epoch = 0, mode = "";
-        let meter = null, meterSource = null, frame = 0;
+        /* 2.50.9 · Grabar, pausar, escuchar lo que va, seguir y enviar en cualquier momento. Modos: permission, recording, paused, processing y ready
+           (terminada: llegó al minuto o falló el envío y se puede reintentar sin volver a grabar). */
+        const TOPE = 60;
+        let recording = null, stream = null, reloj = null, take = null, url = "", epoch = 0, mode = "", enviarAlParar = false;
+        let trozos = [], grabado = 0, desde = 0, niveles = [], ultimoAviso = "";
+        let meter = null, meterSource = null, analyzer = null, frame = 0;
+        const segundos = () => grabado + (mode === "recording" ? (performance.now() - desde) / 1000 : 0);
+        const dibujar = () => {
+          const escala = Math.min(3, window.devicePixelRatio || 1), ancho = wave.clientWidth, alto = wave.clientHeight;
+          if (!ancho) return;
+          if (wave.width !== Math.round(ancho * escala)) { wave.width = Math.round(ancho * escala); wave.height = Math.round(alto * escala); }
+          const lienzo = wave.getContext("2d"), caben = Math.floor(ancho / 5), oyendo = !player.paused || player.currentTime > 0;
+          const vista = mode === "recording" ? niveles.slice(-caben) : Array.from({ length: Math.min(caben, niveles.length) }, (_, i, a = Math.min(caben, niveles.length)) => niveles[Math.floor(i * niveles.length / a)]);
+          const avance = mode === "recording" ? 1 : oyendo ? Math.min(1, player.currentTime / Math.max(.1, grabado)) : 0;
+          lienzo.setTransform(escala, 0, 0, escala, 0, 0);
+          lienzo.clearRect(0, 0, ancho, alto);
+          lienzo.lineWidth = 1.4;
+          lienzo.lineJoin = "round";
+          lienzo.strokeStyle = "#fff";
+          const largo = vista.length * 5;
+          for (const [a, b, alfa] of [[0, avance * largo, 1], [avance * largo, largo, .45]]) {
+            if (b <= a) continue;
+            lienzo.globalAlpha = alfa;
+            lienzo.beginPath();
+            for (let x = a; x <= b; x += .5) {
+              const k = x / 5, i = Math.min(vista.length - 1, Math.floor(k)), n = vista[i] * (1 - k % 1) + (vista[i + 1] ?? vista[i]) * (k % 1);
+              lienzo.lineTo(x, alto / 2 - Math.sin(x * 1.32) * (.8 + n * (alto / 2 - 2)));
+            }
+            lienzo.stroke();
+          }
+        };
         const showWave = (input) => {
           if (!meter) return;
-          const analyzer = meter.createAnalyser();
+          analyzer = meter.createAnalyser();
           analyzer.fftSize = 512;
           meterSource = meter.createMediaStreamSource(input);
           meterSource.connect(analyzer);
@@ -3417,53 +3692,59 @@
           output.gain.value = 0;
           analyzer.connect(output).connect(meter.destination);
           const samples = new Float32Array(analyzer.fftSize);
-          const bars = Array(30).fill(0);
-          const canvas = wave.getContext("2d");
-          const stroke = getComputedStyle(wave).color;
-          const start = performance.now();
           let last = 0;
           const draw = (now) => {
-            if (mode !== "recording") return;
-            if (now - last >= 55) {
-              const elapsed = Math.floor((now - start) / 1000);
-              clock.textContent = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
+            if (!["recording", "paused"].includes(mode)) return;
+            if (mode === "recording" && now - last >= 55) {
               analyzer.getFloatTimeDomainData(samples);
               const rms = Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
-              bars.shift();
-              bars.push(Number.isFinite(rms) ? Math.min(1, rms * 6) : 0);
-              canvas.clearRect(0, 0, wave.width, wave.height);
-              canvas.fillStyle = stroke;
-              bars.forEach((value, i) => {
-                const height = 3 + value * 27;
-                canvas.fillRect(i * 10 + 3, (wave.height - height) / 2, 4, height);
-              });
+              niveles.push(Number.isFinite(rms) ? Math.min(1, rms * 6) : 0);
+              dibujar();
               last = now;
             }
             frame = requestAnimationFrame(draw);
           };
           frame = requestAnimationFrame(draw);
         };
+        const reproductorListo = () => {
+          if (url) URL.revokeObjectURL(url);
+          url = URL.createObjectURL(new Blob(trozos, { type: recording?.mimeType || mime || "audio/webm" }));
+          player.src = url;
+        };
+        const marcarTiempo = () => {
+          clock.textContent = vozTiempo(mode !== "recording" && (!player.paused || player.currentTime > 0) ? player.currentTime : segundos());
+          if (mode === "recording" && segundos() >= TOPE) terminar(false);
+        };
         const paint = () => {
           if (!present()) return;
           const canRecord = mime !== null && navigator.mediaDevices?.getUserMedia;
+          const oyendo = !player.paused;
           mic.hidden = !canRecord || !allowed() || templates.open || !!mode;
           mic.disabled = draft.sending;
           panel.hidden = !mode;
+          panel.dataset.modo = mode;
           form.classList.toggle("voice-mode", !!mode);
-          player.hidden = !take;
-          stop.hidden = mode !== "recording";
-          clock.hidden = mode !== "recording";
-          wave.hidden = mode !== "recording" || !meter;
-          send.hidden = !take;
+          play.hidden = !["paused", "ready"].includes(mode);
+          play.classList.toggle("suena", oyendo);
+          play.setAttribute("aria-label", oyendo ? "Detener la escucha" : "Escuchar la grabación");
+          pausa.hidden = !["recording", "paused"].includes(mode);
+          pausa.classList.toggle("seguir", mode === "paused");
+          pausa.setAttribute("aria-label", mode === "paused" ? "Seguir grabando" : "Pausar la grabación");
+          pausa.title = mode === "paused" ? "Seguir grabando" : "Pausar";
+          pausa.disabled = play.disabled = draft.sending;
           discard.disabled = draft.sending;
-          send.disabled = draft.sending || !allowed();
-          send.textContent = draft.sending ? "Enviando…" : "Enviar audio";
+          send.disabled = draft.sending || !["recording", "paused", "ready"].includes(mode) || !allowed();
+          send.setAttribute("aria-busy", String(draft.sending));
+          if (mode === "paused" || mode === "ready") status.textContent = draft.sending ? ultimoAviso : oyendo ? "Escuchando" : ultimoAviso || (mode === "paused" ? "En pausa" : "Lista para enviar");
         };
+        player.ontimeupdate = () => { if (["paused", "ready"].includes(mode)) { marcarTiempo(); dibujar(); } };
+        player.onplay = player.onpause = () => paint();
+        player.onended = () => { player.currentTime = 0; marcarTiempo(); dibujar(); paint(); };
         const release = () => {
-          clearTimeout(timer);
+          clearInterval(reloj);
           cancelAnimationFrame(frame);
           meterSource?.disconnect();
-          meterSource = null;
+          meterSource = analyzer = null;
           meter?.close().catch(() => {});
           meter = null;
           stream?.getTracks().forEach(track => track.stop());
@@ -3471,7 +3752,7 @@
         };
         clearVoice = () => {
           epoch++;
-          if (recording?.state === "recording") recording.stop();
+          if (recording && recording.state !== "inactive") recording.stop();
           release();
           recording = null;
           if (url) {
@@ -3483,6 +3764,11 @@
           url = "";
           take = null;
           mode = "";
+          enviarAlParar = false;
+          trozos = [];
+          niveles = [];
+          grabado = 0;
+          ultimoAviso = "";
           status.textContent = "";
           paint();
         };
@@ -3491,6 +3777,7 @@
           if (!allowed() || mode || draft.sending) return;
           const token = ++epoch;
           mode = "permission";
+          vozCallar();
           draft.notice = "";
           draft.voiceMessageId = null;
           syncVoiceConfirmation();
@@ -3513,8 +3800,8 @@
             stream = input;
             const recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 });
             recording = recorder;
-            const chunks = [];
-            recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+            trozos = [];
+            recorder.ondataavailable = event => { if (token === epoch && event.data.size) trozos.push(event.data); };
             recorder.onerror = () => {
               if (token !== epoch) return;
               clearVoice();
@@ -3524,8 +3811,7 @@
             recorder.onstop = () => {
               if (token !== epoch) return;
               release();
-              recording = null;
-              const blob = new Blob(chunks, { type: recorder.mimeType });
+              const blob = new Blob(trozos, { type: recorder.mimeType });
               if (!blob.size || blob.size > 1500000) {
                 clearVoice();
                 draft.notice = "La grabación está vacía o es demasiado grande. Vuelve a grabarla.";
@@ -3533,14 +3819,17 @@
                 return;
               }
               take = { blob, id: crypto.randomUUID() };
-              player.src = url = URL.createObjectURL(blob);
-              status.textContent = EXECUTIVE_VOICE_LABEL;
-              mode = "preview";
+              reproductorListo();
+              recording = null;
+              mode = "ready";
+              marcarTiempo();
               paint();
-              player.focus();
+              dibujar();
+              if (enviarAlParar) enviar();
             };
             recorder.start(250);
             mode = "recording";
+            desde = performance.now();
             clock.textContent = "0:00";
             status.textContent = "Grabando";
             if (meter) {
@@ -3549,9 +3838,9 @@
                 meter = null;
               }
             }
-            timer = setTimeout(() => stop.click(), 60000);
+            reloj = setInterval(marcarTiempo, 200);
             paint();
-            stop.focus();
+            pausa.focus({ preventScroll: true });
           } catch (error) {
             if (token !== epoch) return;
             clearVoice();
@@ -3559,20 +3848,62 @@
             redraw();
           }
         };
-        stop.onclick = () => {
-          if (recording?.state !== "recording") return;
+        const terminar = (mandar) => {
+          if (!recording || recording.state === "inactive") return;
+          grabado = Math.min(TOPE, segundos());
+          player.pause();
+          enviarAlParar = mandar;
           mode = "processing";
-          status.textContent = "Preparando grabación…";
+          status.textContent = mandar ? "Preparando el audio…" : "Preparando grabación…";
+          clearInterval(reloj);
           recording.stop();
-          release();
           paint();
         };
-        discard.onclick = () => { clearVoice(); mic.focus(); };
-        send.onclick = async () => {
+        pausa.onclick = () => {
+          if (!recording) return;
+          if (mode === "recording") {
+            grabado = segundos();
+            mode = "paused";
+            recording.pause();
+            // Lo grabado hasta aquí, para poder escucharlo sin terminar la nota.
+            const token = epoch;
+            recording.addEventListener("dataavailable", () => { if (token === epoch && mode === "paused") reproductorListo(); }, { once: true });
+            recording.requestData();
+          } else if (mode === "paused") {
+            player.pause();
+            player.currentTime = 0;
+            ultimoAviso = "";
+            mode = "recording";
+            desde = performance.now();
+            status.textContent = "Grabando";
+            recording.resume();
+          }
+          marcarTiempo();
+          paint();
+          dibujar();
+        };
+        play.onclick = () => {
+          if (!player.paused) { player.pause(); return; }
+          ultimoAviso = "";
+          player.play().catch((error) => {
+            if (error?.name === "AbortError") return;
+            ultimoAviso = mode === "paused" ? "En pausa · aquí no se puede escuchar a medias" : "No se pudo escuchar; sí se puede enviar";
+            paint();
+          });
+        };
+        discard.onclick = () => { clearVoice(); mic.focus({ preventScroll: true }); };
+        send.onclick = () => {
+          if (draft.sending || !allowed()) return;
+          if (["recording", "paused"].includes(mode)) terminar(true);
+          else enviar();
+        };
+        const enviar = async () => {
+          enviarAlParar = false;
           if (!take || !allowed() || draft.sending) return;
+          player.pause();
           const recorded = take;
           draft.sending = true;
-          status.textContent = "Preparando audio…";
+          ultimoAviso = "Preparando el audio…";
           redraw();
           try {
             if (!recorded.upload) {
@@ -3587,12 +3918,13 @@
             const attachment = new FormData();
             attachment.append("requestId", recorded.id);
             attachment.append("audio", recorded.upload, "grabacion");
-            status.textContent = "Enviando audio…";
+            ultimoAviso = "Enviando…";
+            paint();
             const result = await request2(`workspace/send?connectionId=${encodeURIComponent(connection)}&conversationId=${encodeURIComponent(c.id)}`, "POST", me.csrf, attachment);
             if (!present()) return;
             clearVoice();
             const name = EXECUTIVE_VOICE_LABEL;
-            messages.set(result.messageId, { id: result.messageId, body: result.audio ? "" : name, attachments: result.audio ? [result.audio] : [], direction: "outbound", messageType: "TYPE_WHATSAPP", dateAdded: new Date().toISOString(), status: result.deliveryStatus, autorLocal: true });
+            messages.set(result.messageId, { id: result.messageId, body: result.audio ? "" : name, attachments: result.audio ? [result.audio] : [], direction: "outbound", messageType: "TYPE_WHATSAPP", dateAdded: new Date().toISOString(), status: result.deliveryStatus, autorLocal: true, reciente: true });
             draft.notice = "";
             draft.voiceMessageId = result.messageId;
             c.lastMessageBody = name;
@@ -3604,7 +3936,8 @@
               if (present() && layout.classList.contains("chat-open") && !messageBusy && ["pending", "queued", "sent"].includes(status)) page(false, true, true);
             }, delay));
           } catch (error) {
-            status.textContent = error.code === "audio_format_unavailable" ? "No se pudo preparar el formato del audio. La grabación sigue disponible para escuchar o reintentar."
+            ultimoAviso = "Sin enviar";
+            draft.notice = error.code === "audio_format_unavailable" ? "No se pudo preparar el formato del audio. La grabación sigue disponible para escuchar o reintentar."
               : error instanceof TypeError ? "No se pudo confirmar el envío. Revisa la conversación antes de reintentar." : friendly(error);
           } finally {
             draft.sending = false;
@@ -3629,6 +3962,7 @@
         }[status] || "";
         if (feedback.textContent !== label) feedback.textContent = label;
         feedback.hidden = !label;
+        feedback.classList.toggle("sr-only", !["failed", "undelivered"].includes(status)); // 2.50.9 · lo bueno ya lo dice la marca de la burbuja
         feedback.dataset.state = ["failed", "undelivered"].includes(status) ? "error" : ["sent", "delivered", "read"].includes(status) ? "success" : "pending";
       }
       async function loadTemplates(c, refresh = false) {
@@ -3673,8 +4007,7 @@
             const aviso = `Plantilla «${result.label || t.name}» pedida a la cuenta. Aparecerá en la conversación en unos segundos.`;
             const drafted = drafts.get(key);
             if (drafted) drafted.notice = aviso;
-            const notice = $("#live-send-status");
-            if (notice) notice.textContent = aviso;
+            avisoEnvio(aviso);
             flowWatch = { generation: version, tries: 0 };
             [8e3, 2e4, 45e3].forEach((ms) => setTimeout(() => { if (active() && version === chatGeneration && selected) { flowWatch.tries++; page(false, true, true); } }, ms));
             return;
@@ -3690,8 +4023,7 @@
           if (drafted) {
             drafted.notice = "Plantilla aceptada por el canal.";
           }
-          const notice = $("#live-send-status");
-          if (notice) notice.textContent = "Plantilla aceptada por el canal.";
+          avisoEnvio("Plantilla aceptada por el canal.", 5000);
         } catch (error) {
           templates.notice = friendly(error);
           if (storageKey && ["send_rejected", "template_values", "template_unknown", "template_unsupported", "needs_phone", "number_missing", "repeat", "busy", "send_failed"].includes(error.code)) sessionStorage.removeItem(storageKey);
@@ -3703,10 +4035,9 @@
       // 2.27.0 · Seguimiento de las plantillas pedidas por flujo.
       let flowWatch = null;
       function flowStatus(p) {
-        const n = $("#live-send-status");
-        if (!n) return;
-        if ((p.vistas || []).length) { n.textContent = `Plantilla enviada: ${p.vistas.map((v) => "«" + v.label + "»").join(", ")}.`; flowWatch = null; }
-        else if ((p.pendientes || []).length && flowWatch.tries >= 3) { n.textContent = `La plantilla «${p.pendientes[0].label}» se pidió a la cuenta, pero todavía no aparece en la conversación. Si no llega en unos minutos, avisa a la agencia para que revise el flujo.`; flowWatch = null; }
+        if (!$("#live-send-status")) return;
+        if ((p.vistas || []).length) { avisoEnvio(`Plantilla enviada: ${p.vistas.map((v) => "«" + v.label + "»").join(", ")}.`); flowWatch = null; }
+        else if ((p.pendientes || []).length && flowWatch.tries >= 3) { avisoEnvio(`La plantilla «${p.pendientes[0].label}» se pidió a la cuenta, pero todavía no aparece en la conversación. Si no llega en unos minutos, avisa a la agencia para que revise el flujo.`); flowWatch = null; }
       }
       const amount2 = (value) => typeof value === "number" && isFinite(value) ? money(value) : null;
       const dayOnly = (value) => {
@@ -3727,6 +4058,8 @@
         const link = $("#live-call");
         if (!link) return;
         const {href, notice} = contactCall(contact, unavailable);
+        const numero = $("#live-call-number");
+        if (numero) numero.textContent = contact ? contact.phone || "Sin número en la ficha" : unavailable ? "No se pudo consultar" : "Consultando…";
         link.setAttribute("href", href || "#llamar");
         if (notice) {
           link.dataset.callNotice = notice;
@@ -3773,6 +4106,8 @@
       }
       function syncChatContact(conversation, contact) {
         syncChatCall(contact);
+        contactoChat = contact || null;
+        pintarSub(conversation);
         if (!contact || contact.id !== conversation.contactId) return;
         const freshName = [contact.firstName, contact.lastName].filter(Boolean).join(" ") || contactName(contact);
         const photo = contactPhoto(contact);
@@ -3786,7 +4121,7 @@
         }
         const headline = $(".live-chat-identity");
         if (headline) {
-          if (renamed) { headline.querySelector("h2").textContent = freshName; headline.setAttribute("aria-label", `Abrir ficha de ${freshName}`); }
+          if (renamed) { $("#live-contactar")?.setAttribute("aria-label", `Contactar a ${freshName}`); headline.querySelector("h2").textContent = freshName; headline.setAttribute("aria-label", `Abrir ficha de ${freshName}`); }
           headline.querySelector(".live-chat-avatar").outerHTML = contactAvatar(conversation, "live-chat-avatar");
           loadContactAvatars(headline);
         }
@@ -3806,7 +4141,7 @@
       window.addEventListener("agora:venta-contacto-actualizado", onSaleContactUpdated);
       async function loadContact(c, version) {
         const panel2 = $("#live-contact-panel");
-        const profilePlaceholder = (unavailable = false) => `<header class="live-profile-header"><div class="lp-quien"><h2>${esc7(name(c))}</h2></div>${contactCallLink(null, "", unavailable)}${contactVideoButton()}<div class="live-profile-controls"><button type="button" id="live-profile-close" aria-label="Cerrar ficha">×</button></div></header>`;
+        const profilePlaceholder = (unavailable = false) => `<header class="live-profile-header fi-cab"><button type="button" id="live-profile-close" aria-label="Cerrar ficha">${UI_ICONS.back}${UI_ICONS.cerrar}</button><div class="live-profile-controls"></div></header><div class="lp-quien fi-quien">${contactAvatar(c)}<h2>${esc7(name(c))}</h2></div><div class="fi-acc">${contactCallLink(null, "", unavailable).replace("</a>", "<span>Llamar</span></a>")}</div>`;
         panel2.innerHTML = profilePlaceholder() + avisoExternoFicha() + skeleton("lines", 6);
         panel2.querySelector("#live-profile-close").onclick = () => cerrarFichaChat();
         try {
@@ -3845,16 +4180,16 @@
           };
           const bind = () => {
             $("#live-profile-close").onclick = () => cerrarFichaChat();
-            const ctrl = panel2.querySelector(".live-profile-controls");
-            // Agora New App 2.40.1 · «Recorrido» de la conversación, en la ficha (pedido del usuario).
-            if (ctrl && !ctrl.querySelector("#live-hilo-abrir")) {
-              ctrl.insertAdjacentHTML("afterbegin", '<button id="live-hilo-abrir" type="button" title="Cómo llegó esta conversación: publicación, comentario, automatización y respuestas">Recorrido</button>');
-              ctrl.querySelector("#live-hilo-abrir").onclick = () => hiloDialog();
+            panel2.querySelector("#live-hilo-abrir").onclick = () => hiloDialog();
+            const resp = panel2.querySelector(".fi-resp");
+            if (resp && puedeAsignar) {
+              resp.insertAdjacentHTML("beforeend", '<button id="live-assign" type="button" title="Cambiar el responsable">Cambiar</button>');
+              resp.querySelector("#live-assign").onclick = () => assignDialog(c, data.assignees, data.contact?.assignedTo || c.assignedTo || "");
             }
-            if (ctrl && puedeAsignar && !ctrl.querySelector("#live-assign")) {
-              ctrl.insertAdjacentHTML("afterbegin", '<button id="live-assign" type="button" title="Asignar la conversación">Asignar</button>');
-              ctrl.querySelector("#live-assign").onclick = () => assignDialog(c, data.assignees, data.contact?.assignedTo || c.assignedTo || "");
-            }
+            panel2.querySelector('[data-fi="recordar"]').onclick = () => recordatorioDialog(c);
+            panel2.querySelector('[data-fi="nota"]').onclick = () => { pendingProfileShortcut = "notes"; focusProfileShortcut(); };
+            panel2.querySelectorAll("[data-pliegue]").forEach((d) => d.ontoggle = () => editor.abiertos[d.open ? "add" : "delete"](d.dataset.pliegue));
+            panel2.querySelectorAll("[data-hoja]").forEach((b) => b.onclick = () => { editor.hoja = Number(b.dataset.hoja); const y = panel2.scrollTop; show2(); panel2.scrollTop = y; });
             const edit2 = $("#live-edit-contact");
             if (edit2) edit2.onclick = () => {
               contactNotice = "";
@@ -3868,7 +4203,7 @@
             bindOpportunities();
           };
           let contactNotice = "", labels = Object.fromEntries(asList6(data.fields).map((field) => [field.id, field.name])), opportunities = null, activity = null, editing = false;
-          const editor = { open: null, pipelines: null, notice: "", directory: () => asList6(data.fields) };
+          const editor = { hoja: 0, abiertos: new Set(), open: null, pipelines: null, notice: "", directory: () => asList6(data.fields) };
           data.contact.canEdit = data.canEdit === true;
           const show2 = () => {
             if (editing) {
@@ -3878,6 +4213,7 @@
               return;
             }
             const avisoAbierto = panel2.querySelector(".live-external-notice")?.open;
+            if (opportunities && !opportunities.error) { etapaChat = opportunities.active?.stageName || ""; pintarSub(c); }
             panel2.innerHTML = contactProfile(data.contact, labels, opportunities, activity, editor, avisoAbierto);
             loadContactAvatars(panel2);
             saveFeedback(panel2.querySelector("#live-profile-status"), contactNotice, "success");
@@ -4092,7 +4428,8 @@
           chatNeedsRefresh = false;
           chatGeneration++;
           selected = null;
-          listPage = 0;
+          tandas = 0;
+          moreFailed = false;
           arrangeChat = null;
           conversations = [];
           hasMore = false;
@@ -4192,6 +4529,9 @@
             }
           }
           publishUnread(data.unreadBadge);
+          if (Number.isInteger(data.unreadConversations)) cuentas.unread = data.unreadConversations;
+          if (filter === "waiting" && !searchTerm && !channelFilter && !advisor) cuentas.waiting = data.hasMore || !data.restricted ? Math.max(data.total, data.items.length) : data.items.length;
+          pintarCuentas();
           const scope = [filter === "unread" ? "no leídas" : filter === "mine" ? "mías" : filter === "waiting" ? "sin respuesta" : null, channelNames[channelFilter], searchTerm ? `«${searchTerm}»` : null].filter(Boolean).join(" · ");
           feedback.textContent = data.items.length ? `${data.items.length} de ${data.total} conversaciones${scope ? " · " + scope : ""}${data.partial ? " · las más recientes" : ""}` : scope ? `Ninguna conversación con este filtro (${scope}).` : "Esta cuenta todavía no tiene conversaciones.";
           if (data.stale) feedback.textContent += data.reason === "paused" ? ` · Mostrando la última lista, de ${date(data.syncedAt)}.` : ` · Mostrando la última lista, de ${date(data.syncedAt)}; no se pudo leer la cuenta ahora.`;
@@ -4219,13 +4559,16 @@
         }, 450);
       };
       container.querySelectorAll("[data-live-filter]").forEach((b) => b.onclick = () => {
-        if (filter === b.dataset.liveFilter) return;
+        if (filter === b.dataset.liveFilter) {
+          if (!b.closest("#live-filtros")) return;
+          container.querySelector('[data-live-filter="all"]').click(); // quitar «Solo con recordatorio» o «Solo las mías» vuelve a todas
+          cerrarMenuCv($("#live-filtros"));
+          return;
+        }
         filter = b.dataset.liveFilter;
+        if (b.closest("#live-filtros")) cerrarMenuCv($("#live-filtros"));
         workspace.filtroBandeja = filter; /* 2.50.1 · se recuerda en la sesión */
-        container.querySelectorAll("[data-live-filter]").forEach((n) => {
-          n.classList.toggle("active", n === b);
-          n.setAttribute("aria-pressed", String(n === b));
-        });
+        pintarFiltro();
         load();
       });
       { const ordenSel = container.querySelector("#live-orden"); if (ordenSel) ordenSel.onchange = () => list(); }

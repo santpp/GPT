@@ -11,7 +11,7 @@
   'use strict';
   if (window.AgoraTutorial) return;
   const boton = t => ({texto: t});
-  const claveCambiosChat = 'bandeja.chat.2.50.1';
+  const claveCambiosChat = 'bandeja.chat.2.50.9';
   const claveCambiosContactos = 'contactos.directorio.2.46.45';
   const cambiosContactos = [
     {sel: '.contact-follow-filters', t: 'Seguimiento en escritorio', x: 'Filtra la lista por responsable o por seguimiento pendiente. Si tu usuario solo ve sus asignaciones, encuentras aquí tus propios contactos.'},
@@ -19,31 +19,30 @@
     {sel: '.contact-extra-toggle', t: 'Ver más datos en móvil', x: 'Activa el interruptor para ver empresa, responsable y etiquetas en la lista. Toca una fila para abrir la ficha.'},
   ];
   const cambiosChat = [
-    {abrir: '#live-list .live-conversation', sel: '.live-chat-header', t: 'Cabecera del chat', x: 'Arriba tienes Volver, el contacto, «Venta ganada», «Lead perdido», «Recordar» y «Ficha». En escritorio también Llamar y «Ampliar». Las acciones dependen de tus permisos.'},
-    {sel: '#live-recordar', dep: true, t: 'Recordatorio', x: 'Toca el reloj para programar cuándo volver a escribirle. El filtro «Con recordatorio» reúne esas conversaciones.'},
-    {sel: '#live-template-toggle', dep: true, t: 'Plantillas de WhatsApp', x: '«Usar plantilla» está junto al canal, al pie del chat. Aparece cuando eliges WhatsApp.'},
+    {abrir: '#live-list .live-conversation', sel: '.live-chat-header', t: 'Cabecera del chat', x: 'Toca el nombre para abrir la ficha. Debajo sale el responsable o la etapa. En el teléfono, un botón reúne llamada y videollamada; en escritorio van separadas.'},
+    {sel: '#live-mas', dep: true, t: 'Más acciones', x: 'En «+» están Venta ganada, Venta perdida, Recordatorio, Nota interna y Etiquetas. Las acciones dependen de tus permisos.'},
+    {sel: '#live-template-toggle', dep: true, t: 'Plantillas de WhatsApp', x: 'Este ícono abre las plantillas aprobadas. Aparece cuando respondes por WhatsApp.'},
   ];
   const PASOS = {
     navegacion: [
-      {sel: '#b-ath', fuera: true, t: 'Atenea y ayuda', x: 'Abre Atenea arriba para elegir si quieres conversar con ella, consultar el manual o repetir un tutorial.'},
+      {sel: '#b-ath', fuera: true, t: 'Atenea y ayuda', x: 'Abre «Ayuda» arriba para elegir si quieres conversar con Atenea, consultar el manual o repetir un tutorial.'},
       {sel: '#tabbar', fuera: true, t: 'Navegación en móvil', x: 'En la barra inferior tienes Inicio, Conversaciones, Ventas y Tú. «Ventas» abre el submódulo directamente. En «Más» encuentras Oportunidades y el resto de los módulos.'},
       {sel: '#tabbar [data-nav-profile], #b-acct', fuera: true, t: 'Tu perfil está en Tú', x: 'En el teléfono, toca «Tú» abajo. Ahí están tu foto, tus datos y los accesos a Contactos, Ajustes y seguridad. En escritorio, «Tú» está en la cabecera.'},
     ],
     perfil: [
       {sel: '.pf-you .pf-avatar', t: 'Tu foto y tu nombre', x: 'Cambia la foto desde el círculo. Tus datos de acceso se editan en Datos personales.'},
       {sel: '.pf-you .cu-s', t: 'Tu cuenta y tus accesos', x: 'En Cuenta están tus datos, seguridad y avisos. En Preferencias eliges el tema. Accesos y Soporte reúnen los módulos y la ayuda disponibles para tu rol.'},
-      {sel: '#b-ath', fuera: true, t: 'Atenea y ayuda', x: 'Toca Atenea en la cabecera para conversar con ella, abrir el manual o repetir un tutorial.'},
+      {sel: '#b-ath', fuera: true, t: 'Atenea y ayuda', x: 'Toca el signo de pregunta de la cabecera para conversar con Atenea, abrir el manual o repetir un tutorial.'},
     ],
     bandeja: [
       {t: 'Bandeja de conversaciones', x: 'Aquí llegan juntos los mensajes de tus clientes de WhatsApp, correo, Instagram y Facebook. Respondes desde aquí y queda todo en la cuenta.'},
       {sel: '#live-search', t: 'Buscar', x: 'Busca por nombre, teléfono o algo que haya escrito el cliente.'},
       {sel: '#view button', ...boton('No leídas'), t: 'Filtros rápidos', x: '«No leídas» muestra lo que nadie ha abierto. «Sin respuesta», las conversaciones donde el cliente escribió último y espera tu respuesta.'},
-      {sel: '#live-advisor', t: 'Filtrar por asesor', x: 'Administración y los dueños pueden ver las conversaciones de un asesor de la subcuenta.'},
-      {sel: '#live-channel-filters', t: 'Canales', x: 'Filtra por canal para ver solo los mensajes de WhatsApp, correo o redes. El historial de SMS se consulta desde «Todas».'},
+      {sel: '#live-filtrar', t: 'Más filtros', x: 'Elige el canal, el orden o las que tienen recordatorio. Administración y los dueños también pueden elegir un asesor. El historial de SMS se consulta desde «Todas».'},
       {sel: '#live-list', t: 'Tus conversaciones', x: 'Toca una para abrirla. Las que tienen mensajes sin leer llevan un número.'},
       ...cambiosChat,
-      {sel: '#live-contact-toggle', dep: true, t: 'Ficha del contacto', x: 'Toca «Ficha» en la cabecera para consultar sus datos, etiquetas, notas y oportunidades.'},
-      {sel: '#live-reply', dep: true, t: 'Responder', x: 'Escribe tu respuesta, elige el canal y toca «Enviar». Enter también envía.'},
+      {sel: '#live-contact-toggle', dep: true, t: 'Ficha del contacto', x: 'Toca el nombre en la cabecera para consultar sus datos, etiquetas, notas y oportunidades.'},
+      {sel: '#live-reply', dep: true, t: 'Responder', x: 'Escribe tu respuesta, elige el canal con su ícono y toca el botón de enviar. Enter también envía.'},
       {abrir: '#live-contact-toggle', sel: '.live-profile-opportunities [data-op-etapa]', dep: true, t: 'Cambiar la etapa', x: 'En la oportunidad de la ficha, toca la etapa y elige la nueva: se guarda al momento en la cuenta. Para el valor, el responsable o el estado, usa «Editar oportunidad».'},
     ],
     contactos: [
@@ -139,7 +138,7 @@
     medirChat?.disconnect();
     raiz.remove(); document.removeEventListener('keydown', alTeclado, true); removeEventListener('resize', alMover); removeEventListener('scroll', alMover, true);
     marcar(usuario, marca); actual = null;
-    if (terminado) try { window.dispatchEvent(new CustomEvent('agora:toast', {detail: 'Listo. Puedes repetirlo desde Atenea y ayuda.'})); } catch {}
+    if (terminado) try { window.dispatchEvent(new CustomEvent('agora:toast', {detail: 'Listo. Puedes repetirlo desde Ayuda.'})); } catch {}
   }
   function iniciar(mod, usuario, pasos = PASOS[mod], marca = mod) {
     if (!pasos || actual) return false;

@@ -40,6 +40,7 @@ with sync_playwright() as pw:
     assert cleared.ok, cleared.text()
     page.reload()
     conversation.click()
+    page.locator('#live-mas').click()
     page.locator('#live-recordar').click()
     form = page.locator('#rec-form')
     form.get_by_role('button', name='Mañana').click()
@@ -77,6 +78,7 @@ with sync_playwright() as pw:
     edited, = reminder_tasks()
     assert edited['id'] == task['id'] and edited['detalle'] == 'Coordinar la llamada', edited
 
+    page.locator('#live-mas').click()
     page.locator('#live-recordar').click()
     expect(form.locator('[name=nota]')).to_have_value('Coordinar la llamada')
     form.get_by_role('button', name='Quitar').click()

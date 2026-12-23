@@ -6,7 +6,7 @@ Uso: python3 tests/ui-estados.py   (no necesita servidor)"""
 import re,pathlib,sys
 A=pathlib.Path(__file__).resolve().parent.parent/'public_html'/'assets'
 js=(A/'agora-modulos.js').read_text()
-css=''.join((A/f).read_text() for f in ['sistema.css','modulos.css','marca.css','diseno.css','ecosistema.css','agora-new.css'])
+css=''.join((A/f).read_text() for f in ['sistema.css','modulos.css','marca.css','diseno.css','ecosistema.css','agora-new.css','conversaciones.css'])
 # Estados que no pintan nada por diseño: la barra «nav» de Ágora Mobile no existe en esta app.
 SIN_ESTILO_A_PROPOSITO={'has-alert'}
 estados=set(re.findall(r'classList\.(?:toggle|add|remove)\(\s*"([\w-]+)"',js))

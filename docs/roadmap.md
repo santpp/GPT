@@ -1,3 +1,4 @@
+- **ERP 2.50.9 · Conversaciones nuevas.** Lista, chat, grabadora con pausa, notas de voz, fotos, menú «+» y ficha con el diseño aprobado el 22 dic 2026. Para pruebas. Falta: formularios nuevos de ganada, perdida y recordatorio, enviar fotos y archivos, y definir Cotización.
 - **ERP 2.50.8 · Entrada sin video.** El video de bienvenida queda apartado (usuario, 22 dic 2026: dura mucho). `main` pasó a 2.49.9 por autorización del usuario.
 - **ERP 2.49.9 · Entrega para producción.** Parte de `main` (2.49.7) y solo suma: reactivar sin esperas viejas y corregir los datos del cliente antes de la firma. Se reproduce con `Agora New App/tools/parches/2.49.9-desde-2.49.7.patch` y `python3 tools/unir-app.py`. La 2.50.x sigue en tests (usuario, 22 dic 2026).
 - **ERP 2.50.7 · Suspender subcuentas.** Sesiones cerradas al suspender, pantalla única de suspensión, contratos en pausa, sin avisos y solo la agencia reactiva. Cubre la que ya estaba suspendida.

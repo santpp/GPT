@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     for w,h in ((390,844),(1280,800)):
         pg=entrar(br,'admin.asocim@agora.test',w,h);pg.on('pageerror',lambda e:errs.append(str(e)))
         pg.goto(B+'/bandeja');pg.wait_for_selector('[data-live-id="c3"]',timeout=20000);pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000)
-        pg.locator('[data-live-id="c3"]').first.click();pg.wait_for_selector('#live-won',state='visible',timeout=15000)  # 2.50.1 · en la cabecera
+        pg.locator('[data-live-id="c3"]').first.click();pg.wait_for_selector('#live-mas',state='visible',timeout=15000);pg.locator('#live-mas').click()  # 2.50.9 · en el botón «+»
         pg.locator('#live-won').click();pg.wait_for_selector('.vgw-form',timeout=15000);pg.wait_for_timeout(600)
         b=pg.locator('.vgw-form [type=submit]')
         ok(b.locator('svg').count()==0 and b.inner_text().strip()=='Continuar con la venta',f'{w}px: «Continuar con la venta» va sin ícono')

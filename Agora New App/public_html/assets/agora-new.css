@@ -1958,10 +1958,6 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
   }
   #view.ag #live-log .live-history-actions{padding:0;justify-content:center;flex:none}
   #view.ag #live-log .live-history-actions p:empty{display:none}
-  #view.ag #live-log .bubble{max-width:88%;font-size:15.5px;line-height:1.4;border:1px solid var(--line);border-radius:6px 16px 16px;box-shadow:0 2px 6px #282e490a;padding:8px 11px;overflow-wrap:anywhere}
-  #view.ag #live-log .bubble.out{border-color:color-mix(in srgb,var(--brand) 17%,var(--line));border-radius:16px 6px 16px 16px;background:color-mix(in srgb,var(--brand) 9%,var(--surface))}
-  #view.ag #live-log .bubble.failed{border-color:var(--bad)}
-  #view.ag #live-log .bubble time{margin-top:4px}
   #view.ag .live-composer > :is(#live-subject-slot,#live-template-slot,#live-send-status):empty{display:none}
   #view.ag .live-composer .channel-list{top:auto;bottom:calc(100% + 6px)}
   #view.ag .live-voice-actions button{min-height:48px}
@@ -2454,16 +2450,12 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 #view.ag .contact-avatar > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 #view.ag .contact-avatar.has-photo > img { opacity: 1; }
 #view.ag .contact-avatar.has-photo > span { visibility: hidden; }
-#view.ag .live-chat-header #live-recordar.on { color: var(--brand); }
 
 @media (max-width: 600px) {
   #view.ag .live-chat-avatar { flex-basis: 32px; width: 32px; height: 32px; }
 }
 
 
-@media (max-width: 1000px) {
-  #view.ag #live-messages #live-focus { display: none; }
-}
 
 /* Contactos · seguimiento de escritorio y directorio adaptable. */
 #view.ag[data-view="contacts"] #records-layout { grid-template-columns: minmax(0, 1fr); }
@@ -2542,13 +2534,8 @@ main#app .agency-shell .agency-meta span:first-child { letter-spacing: .02em; }
 #tabbar [data-nav-profile] .personal-avatar { width: 23px; height: 23px; object-fit: cover; border-radius: 50%; }
 #view.ag .live-sidebar .live-advisor-filter { margin: 0; }
 #view.ag .live-sidebar #live-advisor { min-height: 44px; max-width: 100%; }
-#view.ag #live-bubbles .live-message-row { display: flex; flex: none; align-items: flex-end; gap: 8px; padding-bottom: 5px; }
+#view.ag #live-bubbles .live-message-row { display: flex; flex: none; }
 #view.ag #live-bubbles .is-outbound { justify-content: flex-end; }
-#view.ag #live-bubbles .live-message-row > .bubble {
-  min-width: 0; max-width: min(calc(100% - 48px), 580px); margin: 0; border-radius: 17px 17px 17px 5px;
-  overflow-wrap: anywhere;
-}
-#view.ag #live-bubbles .live-message-row > .bubble.out { border-radius: 17px 17px 5px 17px; }
 #view.ag #live-send[aria-busy="true"] { opacity: .6; }
 .pf-you-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; }
 .pf-you-heading h1 { margin: 0; }
@@ -3189,37 +3176,6 @@ html main#app .agency-functions-list .agency-conn-acts .btn { min-height: 44px; 
 /* 2.49.1 · Rubros: el hueco de la fila sin lápiz mide lo mismo que el lápiz (32 px), así los números quedan en línea. pulido.css suponía 48 px. */
 html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32px; }
 
-/* =====================================================================================
-   2.50.1 · Bandeja con la vista del colega (2.52.7), en escritorio y teléfono (pedido del usuario).
-   Cabecera del chat con ¿Venta ganada?, Lead perdido, Recordar, Ampliar y Ficha a la vista; caja de escribir con el canal
-   arriba y «Enviar» en píldora; burbujas sin avatares al lado. Reglas tomadas de su agora-new.css y modulos.css.
-   ===================================================================================== */
-#view.ag #live-channel-name{color:var(--muted);font:600 12.5px/1 var(--font-text)}
-#view.ag .live-chat-header .lost-button{background:var(--bad-bg,#fdecee);color:var(--bad,#b42318);font-weight:600;padding:6px 13px}
-#view.ag .live-chat-header .lost-button:hover,#view.ag .live-chat-header .lost-button:focus-visible{background:var(--bad,#b42318);color:#fff}
-#view.ag .live-chat-header > div{flex:1 1 90px}
-#view.ag .live-chat-identity{display:flex;align-items:center;gap:10px;min-width:0}
-#view.ag .live-chat-identity h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#view.ag #live-send[aria-busy="true"]{opacity:.6}
-#view.ag #live-bubbles .live-message-row > .bubble{max-width:min(100%,580px)}
-#view.ag .live-limit-foot{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;font-size:13px}
-#view.ag .live-limit-foot label{display:inline-flex;align-items:center;gap:8px}
-#view.ag .live-abrir-antigua{margin-top:10px;border-radius:999px}
-@container (max-width:820px){#view.ag .live-chat-header .rec-text,#view.ag .live-chat-header .assign-text{display:none}}
-@container (max-width:640px){#view.ag .live-chat-header .won-long{display:none!important}#view.ag .live-chat-header .won-short{display:inline!important}}
-@container (max-width:560px){#view.ag .live-chat-header .won-short,#view.ag .live-chat-header .won-long{display:none!important}}
-@media (max-width:700px){#view.ag .live-chat-header .lost-button{flex:none;padding:6px 10px}#view.ag .live-chat-header .lost-button .won-short,#view.ag .live-chat-header .lost-button .won-long{display:none!important}}
-@media (max-width:600px){
-  .live-chat-header{gap:4px;padding:10px 10px}
-  .live-chat-header > div{overflow:hidden;min-width:0}
-  .live-chat-header h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .live-chat-header .won-button{flex:none;padding:6px 10px}
-  .live-chat-header .won-button .won-short,.live-chat-header .won-button .won-long{display:none!important}
-  .live-chat-header #live-focus,.live-chat-header .live-chat-avatar{display:none!important}
-}
-/* En el teléfono la cabecera queda como la suya: Volver, nombre, ganada, perdido, recordar y ficha. Llamar sigue en la Ficha. */
-@media (max-width:600px){#view.ag .live-limit-foot #live-limit{min-height:48px}}
-@media (max-width:600px){#view.ag .live-chat-header :is(#live-back,#live-won,#live-lost,#live-recordar,#live-contact-toggle){min-height:44px;min-width:44px}#view.ag .live-composer .channel-current{min-height:44px}}
 /* 2.50.3 · Inicio del colega (inicio-2512.css) en el teléfono: con dos columnas de tarjetas, el ícono al lado del nombre dejaba
    63 px para el texto y cortaba las palabras («Facturació-n»). Se mantiene el orden del teléfono de 2.46.10: ícono y flecha arriba,
    nombre debajo a todo el ancho. */
@@ -3248,50 +3204,9 @@ html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32p
   #tb#tb .tb-mid:has(.per) .tb-tasa { display: none; }
 }
 
-/* 2.50.6 · Conversaciones igual que la del colega (pedido del usuario: «está diferente a su versión»). Se quitan los restos de la nuestra:
-   el avatar en píldora gris junto a cada burbuja, las esquinas propias, los campos sin borde, el chat que no llegaba abajo y la
-   cabecera de dos líneas del teléfono. pulido.js (del colega) da el alto exacto al panel (.pf-fijo). */
+/* 2.50.6 · «Tú» en la barra. (Conversaciones está en conversaciones.css desde 2.50.9.) */
 #tb#tb .tb-you { display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 760px) { #tb#tb .tb-you { display: none; } }
-#view.ag#view .live-sidebar .search,
-#view.ag#view .live-sidebar select,
-#view.ag#view .live-composer textarea { border: 1px solid #86868b; }
-#view.ag#view .live-sidebar .search > span { flex: none; width: 16px; height: 16px; }
-#view.ag#view .live-sidebar .search > span svg { display: block; width: 16px; height: 16px; }
-#view.ag#view .live-sidebar .tabs { align-items: center; }
-#view.ag#view .live-sidebar .tabs select { width: 100%; min-height: 40px; margin: 0; }
-#view.ag#view .live-sidebar .tabs .live-advisor-filter { order: 3; grid-column: 1 / -1; }
-#view.ag#view .live-limit-foot label { display: block; }
-#view.ag#view .live-limit-foot select { display: block; margin-top: 6px; }
-#view.ag .live-inbox-layout.pf-fijo > #live-messages > .live-chat-footer { flex: none; }
-#view.ag#view #live-bubbles .live-message-row > .bubble { border-radius: 4px 12px 12px; }
-#view.ag#view #live-bubbles .live-message-row > .bubble.out { border-radius: 12px 4px 12px 12px; }
-#view.ag#view .bubble time .msg-por { display: inline; margin: 0; font: inherit; color: inherit; }
-#view.ag#view .bubble time .msg-por svg { display: none; }
-#view.ag#view .live-chat-identity { cursor: pointer; border-radius: 10px; }
-#view.ag#view .live-chat-identity:focus-visible { outline: 2px solid var(--ag-2); outline-offset: 2px; }
-@media (max-width: 600px) {
-  #view.ag#view[data-view="inbox"] .conversation-info strong { font-size: 13.5px; font-weight: 600; }
-  #view.ag#view[data-view="inbox"] .conversation-info p { font-size: 12.5px; line-height: 17.5px; margin: 4px 0 6px; }
-  #view.ag#view[data-view="inbox"] .conversation-info footer { justify-content: space-between; gap: 8px; }
-  /* Filtros compactos como los suyos (36 px con 8 de separación); el texto de escribir sigue en 16 px para que el iPhone no acerque la pantalla. */
-  #view.ag#view[data-view="inbox"] :is(.live-sidebar .tabs button, .live-sidebar .tabs select, .live-limit-foot select) { min-height: 36px !important; }
-  #view.ag#view[data-view="inbox"] .live-sidebar .search input { min-height: 38px !important; }
-  #view.ag#view .live-inbox-layout #live-log { padding: 18px; gap: 10px; }
-  #view.ag#view #live-bubbles .live-message-row > .bubble { padding: 10px 14px; border: 0; font-size: 14px; box-shadow: 0 1px 1px rgba(0,0,0,.02), 0 0 0 .5px rgba(0,0,0,.05); }
-  #view.ag#view #live-bubbles .live-message-row > .bubble.out { background: color-mix(in srgb, var(--ag-1) 10%, transparent); }
-  #view.ag#view .bubble time { margin-top: 6px; }
-  /* Una sola línea, con botones a la vista de 34 px (como los suyos) y zona de toque de 44 px. */
-  #view.ag#view .live-chat-header { flex-wrap: nowrap; gap: 5px; padding: 14px 12px; }
-  #view.ag#view .live-chat-header .live-chat-identity { flex: 1 1 60px; min-width: 0; overflow: hidden; }
-  #view.ag#view .live-chat-header .live-chat-identity > div { min-width: 0; overflow: hidden; }
-  #view.ag#view .live-chat-header :is(#live-back, #live-call, #live-won, #live-lost, #live-recordar, #live-contact-toggle) {
-    position: relative; flex: none; min-width: 36px; width: auto; height: 34px; min-height: 34px; padding: 0 8px; }
-  #view.ag#view .live-chat-header #live-back { padding: 0 4px; }
-  #view.ag#view .live-chat-header #live-call { width: 36px; padding: 0; }
-  #view.ag#view .live-chat-header :is(#live-back, #live-call, #live-won, #live-lost, #live-recordar, #live-contact-toggle)::after {
-    content: ""; position: absolute; inset: -5px -2px; }
-}
 
 /* 2.50.7 · Subcuenta suspendida: una sola pantalla, sin menú, barra ni avisos. */
 :root.is-suspendida :is(.tb, .side, .ft, .tabbar, #navigation-context), :root.is-suspendida #layer > .ath { display: none !important; }
@@ -3303,3 +3218,26 @@ html main#app .prod-rub-list > li:not(:has(.prod-rub-ed))::after { flex: 0 0 32p
 .susp p { margin: 0; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
 .susp-acc { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
 :root.is-suspendida #app#app .susp-acc .btn { min-height: 44px; }
+
+/* 2.50.9 · Barra de arriba (usuario): botón «Ayuda» en lugar de la cara de Atenea (ella sigue dentro) y tasa del día más sobria.
+   En el teléfono la tasa sube a la misma línea que la campana y la ayuda; el aviso queda en la campana con su número. */
+#tb#tb .tb-ath { gap: 7px; padding: 0 14px 0 11px; }
+#tb#tb .tb-ath .ic { width: 19px; height: 19px; flex: none; }
+#tb#tb .tb-tasa-b { height: 36px; min-height: 0; gap: 7px; padding: 0 9px 0 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: none; }
+#tb#tb .tb-tasa-b:hover, #tb#tb .tb-tasa-b[aria-expanded="true"] { background: var(--fill-3); }
+#tb#tb .tb-tasa-b:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+#tb#tb .tb-tasa-k { font: 500 13px/1 var(--font-text); }
+#tb#tb .tb-tasa-v { font: 650 14px/1 var(--font-text); font-variant-numeric: lining-nums tabular-nums; }
+#tb#tb .tb-tasa-v small { font-size: 12.5px; font-weight: 500; }
+.tasa-pop#tasa-pop { font-variant-numeric: lining-nums tabular-nums; }
+.tasa-pop#tasa-pop .tasa-t { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.tasa-pop#tasa-pop .tasa-op-v { font-variant-numeric: lining-nums tabular-nums; font-weight: 650; }
+@media (max-width: 900px) { #tb#tb .tb-ath { width: 40px; height: 40px; padding: 0; justify-content: center; } }
+@media (max-width: 760px) { #tb#tb .tb-ath .ic { width: 21px; height: 21px; } }
+@media (max-width: 600px) {
+  #tb#tb.tb { flex-wrap: nowrap; }
+  #tb#tb .tb-mid { order: 0; flex: 1 1 0; min-width: 0; padding: 0 4px; }
+  #tb#tb .tb-tasa-b { height: 40px; padding: 0 8px 0 12px; position: relative; }
+  #tb#tb .tb-tasa-b::after { content: ""; position: absolute; inset: -4px 0; }
+  #tb#tb .tb-tasa-k, #tb#tb .tb-notif-new { display: none; }
+}

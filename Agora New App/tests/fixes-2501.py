@@ -32,11 +32,11 @@ with sync_playwright() as pw:
 
         # Filtros del colega: abre en «Sin respuesta», suma «Con recordatorio», orden y «Mostrar de» al pie.
         expect(p.locator('[data-live-filter="waiting"]')).to_have_attribute('aria-pressed', 'true')
-        expect(p.locator('[data-live-filter="rec"]')).to_have_text('Con recordatorio')
+        p.locator('#live-filtrar').click()
+        expect(p.locator('[data-live-filter="rec"]')).to_have_text('Solo con recordatorio')
         orden = p.locator('#live-orden')
         assert orden.locator('option').evaluate_all('o => o.map(x => x.value)') == ['recientes', 'antiguas', 'noleidas']
-        expect(p.locator('.live-limit-foot #live-limit')).to_be_visible()
-        assert p.locator('.live-toolbar #live-limit').count() == 0
+        assert p.locator('#live-limit').count() == 0  # 2.50.9 · la lista carga sola
 
         p.get_by_role('button', name='Todas', exact=True).click()
         expect(p.locator('[data-live-filter="all"]')).to_have_attribute('aria-pressed', 'true')
@@ -44,9 +44,12 @@ with sync_playwright() as pw:
 
         # Orden: «Más antiguas» invierte la lista.
         primero = filas.first.get_attribute('data-live-id')
+        p.locator('#live-filtrar').click()
         orden.select_option('antiguas')
         if total > 1:
             expect(filas.first).not_to_have_attribute('data-live-id', primero)
+        if not orden.is_visible():
+            p.locator('#live-filtrar').click()
         orden.select_option('recientes')
         expect(filas.first).to_have_attribute('data-live-id', primero)
 
@@ -66,12 +69,14 @@ with sync_playwright() as pw:
         filas.first.click()
         cabecera = p.locator('.live-chat-header')
         expect(cabecera).to_be_visible(timeout=15000)
-        for nombre in ['¿Venta ganada?', 'Lead perdido', 'Recordatorio de seguimiento']:
-            expect(cabecera.get_by_role('button', name=nombre)).to_be_visible()
-        expect(cabecera.locator('#live-contact-toggle')).to_contain_text('Ficha')
+        p.locator('#live-mas').click()
+        for nombre in ['Venta ganada', 'Venta perdida', 'Recordatorio']:
+            expect(p.locator('#live-mas-menu').get_by_role('menuitem', name=nombre)).to_be_visible()
+        p.keyboard.press('Escape')
+        expect(cabecera.locator('#live-contact-toggle')).to_be_visible()
         # Al pie: solo el redactor, con «Enviar» en texto y el canal elegido escrito.
         assert p.locator('#live-tags-shortcut, #live-notes-shortcut').count() == 0
-        expect(p.locator('#live-send')).to_have_text('Enviar')
+        expect(p.locator('#live-send')).to_have_accessible_name('Enviar mensaje')
         assert p.locator('.live-chat-more').count() == 0
         if movil:
             p.wait_for_function("() => { const h = document.querySelector('.live-chat-header'); return h && !document.getAnimations().some(a => a.playState === 'running' && a.effect?.target?.nodeType === 1 && (a.effect.target.contains(h) || h.contains(a.effect.target))); }", timeout=5000)  # se mide con la entrada del chat ya terminada
@@ -79,13 +84,8 @@ with sync_playwright() as pw:
             assert cabecera.bounding_box()['height'] <= 80
             assert cabecera.locator('h2').bounding_box()['width'] > 80
             for b in cabecera.locator('button:visible, a:visible').all():
-                assert b.evaluate("e => e.offsetHeight - 2 * parseFloat(getComputedStyle(e, '::after').top || 0)") >= 44, b.get_attribute('id')
-        else:
-            foco = cabecera.locator('#live-focus')
-            expect(foco).to_have_text('Ampliar')
-            foco.click()
-            expect(foco).to_have_text('Reducir')
-            foco.click()
+                assert b.evaluate("e => e.offsetHeight - 2 * (parseFloat(getComputedStyle(e, '::after').top) || 0)") >= 44, b.get_attribute('id')
+        assert p.locator('#live-focus').count() == 0
         assert not errores, errores
         ctx.close()
     browser.close()

@@ -309,7 +309,7 @@ function rightCluster() {
     ${internoBotones()}
     <button class="tb-ic" id="b-hist" type="button" aria-haspopup="true" aria-expanded="false" title="Historial de lo que has visto">${icon('history')}</button>
     <span class="tb-notif-slot" id="tb-notif-right">${ME ? `<button class="tb-ic tb-notif" id="b-notif" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="notif-panel" title="Notificaciones" aria-label="${notifEtiqueta()}"><span class="tb-notif-ic" aria-hidden="true">${icon('bell')}<span class="notif-n" ${NOTIF.n ? '' : 'hidden'}>${NOTIF.n > 99 ? '99+' : NOTIF.n}</span></span><span class="tb-notif-new" ${NOTIF.n ? '' : 'hidden'}>Notificación nueva</span></button>` : ''}</span>
-    <button class="tb-ath" id="b-ath" type="button" aria-expanded="false" aria-controls="athena-options" title="Atenea y ayuda" aria-label="Atenea y ayuda">${athenaAvatar()}<span>Atenea</span></button>
+    <button class="tb-ath" id="b-ath" type="button" aria-expanded="false" aria-controls="athena-options" title="Atenea y ayuda" aria-label="Atenea y ayuda"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3 1-1.3 2"/><path d="M12 16.8h.01"/></svg><span>Ayuda</span></button>
     ${ME ? `<a class="tb-you${bloqueada ? ' is-off' : ''}" id="b-acct" href="${href('/perfil')}"${R.view === 'perfil' ? ' aria-current="page"' : ''} title="Tu perfil y opciones">Tú</a>` : ''}`;
 }
 

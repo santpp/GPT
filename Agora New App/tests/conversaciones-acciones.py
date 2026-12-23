@@ -47,50 +47,44 @@ with sync_playwright() as pw:
             Path(OUT).mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(Path(OUT) / 'tutorial.png'))
         tour.get_by_role('button', name='Siguiente').click()
-        expect(tour.get_by_role('heading', name='Recordatorio')).to_be_visible()
+        expect(tour.get_by_role('heading', name='Más acciones')).to_be_visible()
         tour.get_by_role('button', name='Siguiente').click()
         expect(tour.get_by_role('heading', name='Plantillas de WhatsApp')).to_be_visible()
         tour.get_by_role('button', name='Terminar').click()
         expect(tour).to_be_hidden()
         header = page.locator('.live-chat-header')
         expect(header.get_by_role('heading', name='Lucía Fernández')).to_be_visible(timeout=20000)
-        expect(header.locator('.live-chat-avatar img')).to_have_attribute('src', PHOTO, timeout=15000)
-        expect(header.locator('.live-chat-avatar img')).to_have_attribute('referrerpolicy', 'no-referrer')
+        expect(header.locator('.contact-avatar img')).to_have_attribute('src', PHOTO, timeout=15000)
+        expect(header.locator('.contact-avatar img')).to_have_attribute('referrerpolicy', 'no-referrer')
         expect(header.locator('#live-call')).to_have_attribute('href', 'tel:+584140000000')
-        expect(header.locator('#live-call')).to_be_visible()  # Llamar sigue en el chat también en el teléfono (2.46.46)
-        # 2.50.1 · cabecera del colega: Volver, contacto, ganada, perdida, Recordar, Ampliar y Ficha.
+        if width == 390:  # 2.50.9 · en el teléfono, llamada y videollamada comparten un botón
+            header.locator('#live-contactar').click()
+        expect(header.locator('#live-call')).to_be_visible()
+        page.keyboard.press('Escape')
+        # 2.50.9 · Volver, contacto (abre la ficha), Contactar y Etiquetas arriba; el resto en el botón «+».
         assert header.locator('button[id]').evaluate_all('(buttons) => buttons.map(button => button.id)') == [
-            'live-back', 'live-won', 'live-lost', 'live-recordar', 'live-focus', 'live-contact-toggle']
-        for boton in ['¿Venta ganada?', 'Lead perdido', 'Recordatorio de seguimiento', 'Ficha del contacto: editar y agregar observaciones']:
-            expect(header.get_by_role('button', name=boton)).to_be_visible()
-        focus = header.locator('#live-focus')
-        if width == 390:
-            expect(focus).to_be_hidden()
-        else:
-            expect(focus).to_be_visible()
-            focus.click()
-            expect(focus).to_have_attribute('aria-pressed', 'true')
-            expect(focus).to_have_text('Reducir')
-            focus.click()
-            expect(focus).to_have_attribute('aria-pressed', 'false')
-            expect(focus).to_have_text('Ampliar')
+            'live-back', 'live-contact-toggle', 'live-contactar', 'live-tags']
+        page.locator('#live-mas').click()
+        for boton in ['Venta ganada', 'Venta perdida', 'Recordatorio', 'Nota interna', 'Etiquetas']:
+            expect(page.locator('#live-mas-menu').get_by_role('menuitem', name=boton)).to_be_visible()
+        page.keyboard.press('Escape')
+        expect(page.locator('#live-mas-menu')).to_be_hidden()
         assert page.locator('.live-chat-header').bounding_box()['width'] <= page.viewport_size['width']
         channel = page.locator('.channel-current')
         template = page.locator('#live-template-toggle')
         send = page.locator('#live-send')
         expect(channel).to_be_visible()
-        expect(send).to_have_text('Enviar')
-        expect(page.locator('#live-channel-name')).to_have_text('WhatsApp')
+        expect(send).to_have_accessible_name('Enviar mensaje')
+        expect(page.locator('.channel-list .selected')).to_contain_text('WhatsApp')
         hint = page.locator('#live-window-hint')
-        expect(hint).to_contain_text('plantilla aprobada')
-        expect(hint).to_contain_text('cuando la persona te responda por WhatsApp')
+        expect(hint).to_contain_text('solo con plantilla')
         assert template.bounding_box()['x'] < send.bounding_box()['x']
         template.click()
         expect(page.locator('#tpl-close')).to_be_visible()
         page.locator('#tpl-close').click()
         expect(template).to_be_visible()
         if width == 390:
-            assert channel.bounding_box()['height'] >= 44
+            assert channel.evaluate("e => e.offsetHeight - 2 * (parseFloat(getComputedStyle(e, '::after').top) || 0)") >= 44
             page.set_viewport_size({'width': 320, 'height': 820})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             page.set_viewport_size({'width': 390, 'height': 850})
@@ -104,7 +98,7 @@ with sync_playwright() as pw:
         for key, label in [('IG', 'Instagram'), ('FB', 'Messenger')]:
             channel.click()
             page.locator(f'.channel-list [data-channel="{key}"]').click()
-            expect(hint).to_contain_text(f'la persona tiene que escribirte de nuevo por {label}')
+            expect(hint).to_contain_text(f'espera a que te escriba por {label}')
             expect(hint).not_to_contain_text('plantilla')
         channel.click()
         page.locator('.channel-list [data-channel="WhatsApp"]').click()
@@ -130,8 +124,8 @@ with sync_playwright() as pw:
             expect(volver).to_be_hidden()  # 2.50.1 · en escritorio la lista sigue a la vista
         page.locator('[data-live-id="c1"]').click()
         expect(tour).to_be_hidden()
-        expect(header.locator('.live-chat-avatar > span').first).to_have_text('MO')
-        expect(header.locator('.live-chat-avatar img')).to_have_count(0)
+        expect(header.locator('.contact-avatar > span').first).to_have_text('MO')
+        expect(header.locator('.contact-avatar img')).to_have_count(0)
         page.goto(BASE + '/contactos')
         page.locator('#ag-entrada').wait_for(state='hidden', timeout=25000)
         search = page.get_by_role('searchbox', name='Buscar contactos')

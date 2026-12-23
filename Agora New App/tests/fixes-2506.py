@@ -45,26 +45,25 @@ with sync_playwright() as pw:
         fila.wait_for(timeout=20000)
         p.locator('#ag-entrada').wait_for(state='detached', timeout=25000)
         assert p.locator('.live-sidebar .search > span svg').count() == 1          # lupa dibujada, no el símbolo
-        expect(p.locator('#live-limit')).to_have_value('25')                        # antes quedaba en blanco
-        assert p.locator('.live-sidebar .search').evaluate('e => getComputedStyle(e).borderTopColor') == 'rgb(134, 134, 139)'
-        canal, orden, asesor = (caja(p.locator(s)) for s in ('#live-channel-select', '#live-orden', '#live-advisor'))
-        assert abs(canal['y'] - orden['y']) <= 3 and asesor['y'] > canal['y'] + 20, (canal, orden, asesor)
+        p.locator('#live-filtrar').click()  # 2.50.9 · canal, asesor y orden en el botón de filtros
+        for x in ('#live-channel-select', '#live-orden', '#live-advisor'):
+            expect(p.locator(x)).to_be_visible()
+        p.locator('#live-filtrar').click()
         if not movil:
             tu = p.locator('#tb .tb-you')
             assert tu.evaluate("""e => {const r = document.createRange(); r.selectNodeContents(e); const a = r.getBoundingClientRect(), b = e.getBoundingClientRect();
                 return Math.abs((a.top + a.bottom) - (b.top + b.bottom)) / 2}""") <= 2
         fila.click()
-        p.locator('#live-log .is-outbound .msg-auto svg').first.wait_for(timeout=20000)
+        p.locator('#live-log .is-outbound .msg-por-auto').first.wait_for(timeout=20000)
         p.wait_for_timeout(900)
         assert p.locator('#live-bubbles button.live-sender-contact').count() == 0   # sin avatar en píldora junto a cada burbuja
-        assert p.locator('#live-bubbles .bubble > .msg-por').count() == 0
-        expect(p.locator('#live-bubbles .bubble time .msg-por').first).to_contain_text('Automatización')
-        assert p.locator('#live-bubbles .bubble:not(.out)').first.evaluate('e => getComputedStyle(e).borderRadius') == '4px 12px 12px'
+        expect(p.locator('#live-bubbles .bubble > .msg-por').first).to_contain_text('Automatización')
+        assert p.locator('#live-bubbles .bubble:not(.out)').first.evaluate('e => getComputedStyle(e).borderRadius') == '11px'
         if movil:
             assert caja(p.locator('.live-chat-header'))['height'] <= 80
             arriba = [caja(b) for b in p.locator('.live-chat-header :is(button, a):visible').all()]
             assert max(b['y'] for b in arriba) - min(b['y'] for b in arriba) <= 3 and all(b['x'] + b['width'] <= w for b in arriba), arriba
-            assert len(arriba) == 6, len(arriba)
+            assert len(arriba) == 3, len(arriba)
             assert caja(p.locator('.live-chat-header h2'))['width'] >= 40
         else:
             a, b = caja(p.locator('.live-sidebar')), caja(p.locator('#live-messages'))

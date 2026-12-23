@@ -2,10 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.8 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.9 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
 
+- **2.50.9 · Conversaciones.** `public_html/assets/conversaciones.css` va de última en `index.html` y manda sobre las hojas anteriores del chat (`#view#view#view.ag .cv`). Todo color sale de las variables `--cv-*` (claro y oscuro). Vidrio solo en cabecera, barra de escribir y grabadora del teléfono. Menús del chat con `data-cv-menu` + `abrirMenuCv`. Un solo reproductor (`VOZ`); la onda es decorativa. `--cv-pie` reserva el alto de la barra flotante. Animación solo en el mensaje enviado.
 - **2.50.8 · Entrada.** El video de bienvenida está apagado con `CON_VIDEO` en `bienvenida.js` (usuario: dura mucho, apartado por ahora). Queda «Hola, nombre».
 - **2.50.7 · Suspensión.** Toda la regla está en `Services/Suspension.php` y depende solo de `agora_tenants.status`. Una ruta que deba funcionar suspendida se agrega a `PERMITIDO`. Un proceso nuevo del cron por subcuenta debe omitir las `inactiva`. Cambiar el estado siempre pasa por `alCambiar()`. En pantalla se dice «Suspendida»; en la base sigue `inactiva`. Al reactivar, `GhlGateway::soltarEsperas()` quita la espera propia; el tope de esa espera es `ESPERA_PROPIA` (30 s, menor que `ESPERA_MAX` de `diagnostico.js`). Un 429 o la cuota diaria agotada nunca se sueltan.
 - **2.50.6 · Conversaciones del colega, completa.** `assets/pulido.js` da el alto exacto (`.pf-fijo`) solo a `.live-inbox-layout`. Burbuja con `.msg-who` dentro y `.msg-por` en la línea de la hora; `[data-chat-sender]` es `.live-chat-identity` de la cabecera. Teléfono: cabecera de una línea, botones de 34 px con `::after` para una zona de toque de 44 px. Bloque 2.50.6 al final de `agora-new.css`. `bienvenida.js`: el video se prepara en `click` (un `pointerdown` táctil no autoriza el sonido) y se repite en cada entrada. Prueba `tests/fixes-2506.py`.

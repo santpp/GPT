@@ -479,6 +479,7 @@ function accionesAplicar() {
   // contacto dentro de la Bandeja, «Editar» es de Contactos (antes lo escondía «Reasignar» de la Bandeja, que los ejecutivos no tienen).
   const modDe = b => {
     if (b.id === 'rec-editar') return 'tareas';
+    if (b.id === 'live-assign') return 'bandeja'; // 2.50.9: el botón de la ficha del chat dice «Cambiar»
     if (!b.closest('.live-contact-panel, #contact-record, .live-contact-form')) return k;
     const t = (b.textContent || '').trim();
     if (/oportunidad/i.test(t)) return 'oportunidades';
@@ -491,7 +492,7 @@ function accionesAplicar() {
   }
   // La Bandeja: sin «Responder» no hay cuadro para escribir; sin editar oportunidades, no hay «ganada» ni «perdido».
   if (!puedeMod('bandeja', 'crear')) document.querySelectorAll('#live-composer').forEach(x => { x.hidden = true; });
-  if (!puedeMod('tareas', 'editar')) document.querySelectorAll('#live-recordar, #rec-editar').forEach(x => { x.hidden = true; });
+  if (!puedeMod('tareas', 'editar')) document.querySelectorAll('#live-recordar, #rec-editar, [data-fi="recordar"]').forEach(x => { x.hidden = true; });
   if (!puedeMod('oportunidades', 'editar')) { document.querySelectorAll('#live-won, #live-lost').forEach(x => { x.hidden = true; }); document.querySelectorAll('.op-etapa select').forEach(x => { x.disabled = true; x.classList.add('op-solo'); }); } // 2.42.0: la etapa se ve, pero no se cambia
 }
 (() => { let t = null; const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(accionesAplicar, 60); }); const go = () => mo.observe(document.body, {childList: true, subtree: true}); if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); })();

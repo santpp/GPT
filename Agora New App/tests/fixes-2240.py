@@ -78,7 +78,7 @@ try:
                 tt=pg.evaluate("[...document.querySelectorAll('.live-contact-panel .section-label')].map(e=>getComputedStyle(e).textTransform)")
                 ok(tt and all(x=='none' for x in tt),f'{w}px Bandeja: títulos en tipo oración')
                 ok(pg.evaluate("(()=>{const h=document.querySelector('.live-contact-panel .lp-quien h2');return h.scrollWidth<=h.clientWidth+1})()"),f'{w}px Bandeja: el nombre no se corta')
-                ok(pg.locator('.live-contact-panel .live-profile-controls button',has_text='Asignar').count()==1,f'{w}px Bandeja: «Asignar» sigue en la ficha')
+                ok(pg.locator('.live-contact-panel .fi-resp button',has_text='Cambiar').count()==1,f'{w}px Bandeja: «Cambiar» responsable está en la ficha')
                 pr=pg.evaluate("(()=>{const p=document.querySelector('.live-contact-panel').getBoundingClientRect();return [p.left,p.right]})()")
                 ok(pr[0]>=-1 and pr[1]<=w+1 and pg.evaluate('document.documentElement.scrollWidth')<=w,f'{w}px Bandeja: la ficha cabe en la pantalla {pr}')
                 if w==390:pg.screenshot(path=SHOT+'/ficha-bandeja-tel.png')

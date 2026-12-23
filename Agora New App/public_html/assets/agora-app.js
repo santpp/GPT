@@ -801,7 +801,7 @@ function rightCluster() {
     ${internoBotones()}
     <button class="tb-ic" id="b-hist" type="button" aria-haspopup="true" aria-expanded="false" title="Historial de lo que has visto">${icon('history')}</button>
     <span class="tb-notif-slot" id="tb-notif-right">${ME ? `<button class="tb-ic tb-notif" id="b-notif" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="notif-panel" title="Notificaciones" aria-label="${notifEtiqueta()}"><span class="tb-notif-ic" aria-hidden="true">${icon('bell')}<span class="notif-n" ${NOTIF.n ? '' : 'hidden'}>${NOTIF.n > 99 ? '99+' : NOTIF.n}</span></span><span class="tb-notif-new" ${NOTIF.n ? '' : 'hidden'}>Notificación nueva</span></button>` : ''}</span>
-    <button class="tb-ath" id="b-ath" type="button" aria-expanded="false" aria-controls="athena-options" title="Atenea y ayuda" aria-label="Atenea y ayuda">${athenaAvatar()}<span>Atenea</span></button>
+    <button class="tb-ath" id="b-ath" type="button" aria-expanded="false" aria-controls="athena-options" title="Atenea y ayuda" aria-label="Atenea y ayuda"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3 1-1.3 2"/><path d="M12 16.8h.01"/></svg><span>Ayuda</span></button>
     ${ME ? `<a class="tb-you${bloqueada ? ' is-off' : ''}" id="b-acct" href="${href('/perfil')}"${R.view === 'perfil' ? ' aria-current="page"' : ''} title="Tu perfil y opciones">Tú</a>` : ''}`;
 }
 
@@ -3038,7 +3038,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.8').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.9').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -7142,6 +7142,7 @@ function accionesAplicar() {
   // contacto dentro de la Bandeja, «Editar» es de Contactos (antes lo escondía «Reasignar» de la Bandeja, que los ejecutivos no tienen).
   const modDe = b => {
     if (b.id === 'rec-editar') return 'tareas';
+    if (b.id === 'live-assign') return 'bandeja'; // 2.50.9: el botón de la ficha del chat dice «Cambiar»
     if (!b.closest('.live-contact-panel, #contact-record, .live-contact-form')) return k;
     const t = (b.textContent || '').trim();
     if (/oportunidad/i.test(t)) return 'oportunidades';
@@ -7154,7 +7155,7 @@ function accionesAplicar() {
   }
   // La Bandeja: sin «Responder» no hay cuadro para escribir; sin editar oportunidades, no hay «ganada» ni «perdido».
   if (!puedeMod('bandeja', 'crear')) document.querySelectorAll('#live-composer').forEach(x => { x.hidden = true; });
-  if (!puedeMod('tareas', 'editar')) document.querySelectorAll('#live-recordar, #rec-editar').forEach(x => { x.hidden = true; });
+  if (!puedeMod('tareas', 'editar')) document.querySelectorAll('#live-recordar, #rec-editar, [data-fi="recordar"]').forEach(x => { x.hidden = true; });
   if (!puedeMod('oportunidades', 'editar')) { document.querySelectorAll('#live-won, #live-lost').forEach(x => { x.hidden = true; }); document.querySelectorAll('.op-etapa select').forEach(x => { x.disabled = true; x.classList.add('op-solo'); }); } // 2.42.0: la etapa se ve, pero no se cambia
 }
 (() => { let t = null; const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(accionesAplicar, 60); }); const go = () => mo.observe(document.body, {childList: true, subtree: true}); if (document.body) go(); else document.addEventListener('DOMContentLoaded', go); })();

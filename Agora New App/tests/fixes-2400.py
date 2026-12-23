@@ -49,7 +49,7 @@ try:
             def abrir(cv):
                 pg.locator(f'[data-live-id="{cv}"]').click();pg.wait_for_selector('#live-log .bubble',timeout=20000);pg.wait_for_timeout(1200)
                 ok(pg.locator('#live-hilo, #live-messages .hl-barra').count()==0,f'{nom} {cv}: nada nuevo arriba del chat (no invade la conversación)')
-                pg.click('#live-contact-toggle');pg.wait_for_selector('.live-profile-controls #live-hilo-abrir',timeout=15000)
+                pg.click('#live-contact-toggle');pg.wait_for_selector('#live-hilo-abrir',timeout=15000)
                 ok(pg.locator('#live-hilo-abrir').inner_text().strip()=='Recorrido' and pg.locator('#live-hilo-abrir').is_visible(),f'{nom} {cv}: botón «Recorrido» en la ficha')
                 pg.click('#live-hilo-abrir');pg.wait_for_selector('#action-dialog[open] .hl-pasos',timeout=10000);pg.wait_for_timeout(900)
                 ok('Recorrido de la conversación' in pg.locator('#dialog-content h2').inner_text(),f'{nom} {cv}: se abre en ventana')

@@ -96,7 +96,8 @@ with sync_playwright() as pw:
 
             recientes.first.click()
             page.wait_for_url('**/bandeja')
-            comprobar(page.locator('#live-limit, #live-search, [data-live-filter]:visible, #live-channel-select'), 36)  # 2.50.6: compactos, como los del colega
+            comprobar(page.locator('#live-search, [data-live-filter]:visible'), 36)
+            page.locator('#live-filtrar').click()  # 2.50.6: compactos, como los del colega
             expect(page.locator('#live-channel-select')).to_be_visible(timeout=20000)
             comprobar(page.locator('#live-channel-select'), 36)
             page.get_by_role('button', name='No leídas').click()

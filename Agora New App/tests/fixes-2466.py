@@ -63,29 +63,31 @@ with sync_playwright() as pw:
         assert re.fullmatch(r'\+?\d{6,15}', telefono)
         llamada = p.locator('#live-call')
         expect(llamada).to_have_attribute('href', 'tel:' + telefono)
+        p.locator('#live-contactar').click()
         expect(llamada).to_be_visible()
+        p.keyboard.press('Escape')
         p.locator('#live-bubbles .bubble').first.wait_for()
         p.wait_for_timeout(600)  # la entrada animada del chat termina antes de medir
-        # 2.50.1 · cabecera del colega: Volver, Llamar, ganada, perdida, Recordar y Ficha
+        # 2.50.9 · Volver, contacto y Contactar
         m = p.evaluate('''() => {
           const h = document.querySelector('.live-chat-header');
           const vis = [...h.querySelectorAll('button, a')].filter(b => b.offsetParent);
           return { ids: vis.map(b => b.id || b.className), alto: Math.min(...vis.map(b => b.getBoundingClientRect().height)),
-            toque: Math.min(...vis.map(b => b.offsetHeight - 2 * parseFloat(getComputedStyle(b, '::after').top || 0))),
+            toque: Math.min(...vis.map(b => b.offsetHeight - 2 * (parseFloat(getComputedStyle(b, '::after').top) || 0))),
             composer: document.querySelector('#live-send').getBoundingClientRect().bottom, viewport: visualViewport.height,
             messages: document.querySelector('#live-log').getBoundingClientRect().height, scrollWidth: document.documentElement.scrollWidth,
             scale: visualViewport.scale, font: getComputedStyle(document.querySelector('#live-reply')).fontSize };
         }''')
-        assert m['ids'] == ['live-back', 'live-call', 'live-won', 'live-lost', 'live-recordar', 'live-contact-toggle'], m
+        assert m['ids'] == ['live-back', 'live-contact-toggle', 'live-contactar'], m
         assert m['alto'] >= 34 and m['toque'] >= 44, m  # 2.50.6: 34 px a la vista, 44 px de zona de toque
         assert m['composer'] <= m['viewport'] + 1 and m['messages'] > height / 3, m
         assert m['scrollWidth'] == width and m['scale'] == 1 and m['font'] == '16px', m
         assert p.locator('#tabbar').is_hidden()
-        assert p.locator('#live-focus').is_hidden()
         if OUT:
             p.screenshot(path=Path(OUT) / f'chat-erp-{width}.png', animations='disabled')
         if width == 390:
             for sel, form in (('#live-won', '.vgw-form'), ('#live-lost', '.lost-form')):
+                p.locator('#live-mas').click()
                 boton = p.locator(sel)
                 assert boton.is_visible() and boton.bounding_box()['height'] >= 34, sel  # la zona de toque se midió arriba
                 boton.click()
@@ -95,7 +97,7 @@ with sync_playwright() as pw:
                 dialog.wait_for(state='hidden')
         p.locator('#live-contact-toggle').evaluate('el => el.click()')
         panel = p.locator('#live-contact-panel')
-        expect(panel).to_have_css('animation-name', 'agora-ficha-in')
+        expect(panel).to_be_visible()
         p.locator('#live-profile-close').wait_for()
         expect(panel.get_by_role('link', name='Llamar al contacto')).to_have_attribute('href', 'tel:' + telefono)
         if width == 390:
@@ -136,11 +138,11 @@ with sync_playwright() as pw:
     p.evaluate("document.getElementById('layer')?.replaceChildren()")
     rows.first.click()
     p.locator('#live-bubbles .bubble').first.wait_for()
-    assert p.locator('.live-phone-top').is_hidden() and p.locator('#live-phone-pages').is_hidden()
+    assert p.locator('.live-phone-top').is_hidden()
     assert rows.first.is_visible() and p.locator('.live-chat-header').is_visible()
     assert p.locator('#live-messages').evaluate("(el) => getComputedStyle(el).position") != 'fixed'
     p.locator('#live-contact-toggle').click()
-    expect(p.locator('#live-contact-panel')).to_have_css('animation-name', 'agora-ficha-in')
+    expect(p.locator('#live-contact-panel')).to_be_visible()
     p.locator('#live-profile-close').click()
     expect(p.locator('#live-contact-panel')).to_be_hidden()
     # La actividad muestra el error junto al formulario y permite reintentar.
@@ -160,7 +162,7 @@ with sync_playwright() as pw:
     p.reload()
     p.locator('#live-list .live-conversation').first.click()
     p.locator('#live-contact-toggle').click()
-    p.get_by_text('+ Agregar observación', exact=True).click()
+    p.get_by_text('Agregar observación', exact=True).click()
     p.locator('#live-note-body').fill('Observación de prueba')
     p.locator('#live-note-form button').click()
     expect(p.locator('#live-activity-status')).to_have_attribute('data-state', 'error')

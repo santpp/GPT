@@ -60,13 +60,15 @@ with sync_playwright() as pw:
         pagina.locator('#ag-entrada').wait_for(state='hidden', timeout=25000)
         campana = pagina.locator('#b-notif')
         etiqueta = campana.get_by_text('Notificación nueva', exact=True)
-        expect(etiqueta).to_be_visible()
+        ancha = pagina.viewport_size['width'] > 600  # 2.50.9 · en el teléfono queda el número en la campana
+        expect(etiqueta).to_be_visible(visible=ancha)
         expect(campana).to_have_accessible_name('Notificaciones, 2 sin leer')
-        assert etiqueta.bounding_box()['x'] > campana.locator('.tb-notif-ic').bounding_box()['x']
+        if ancha:
+            assert etiqueta.bounding_box()['x'] > campana.locator('.tb-notif-ic').bounding_box()['x']
         if movil:
             expect(pagina.locator('#tb-notif-left #b-notif')).to_be_visible()
         assert pagina.evaluate('document.documentElement.scrollWidth <= innerWidth')
-        etiqueta.click()
+        (etiqueta if ancha else campana).click()
         panel = pagina.get_by_role('region', name='Notificaciones')
         expect(panel.get_by_role('heading', name='Notificaciones')).to_be_visible()
         expect(panel.locator('.ntf-i.nueva')).to_have_count(2)

@@ -45,20 +45,23 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.locator('#ag-entrada').wait_for(state='hidden', timeout=25000)
     page.locator('[data-live-id="c0"]').click()
     expect(page.locator('#live-messages h2')).to_have_text('Lucía Fernández', timeout=20000)
-    mic = page.get_by_role('button', name='Mensaje de Voz del Ejecutivo')
+    mic = page.locator('#live-mic')
     expect(mic).to_be_visible(timeout=20000)
-    assert mic.bounding_box()['height'] >= 44  # 2.50.1: botones del chat de 44 px (vista del colega)
-    for action in ['Descartar', 'Enviar audio']:
+    assert mic.bounding_box()['height'] >= 44
+    state, clock = page.locator('#live-voice-state'), page.locator('#live-voice-time')
+    pause, player = page.locator('#live-voice-pause'), page.locator('#live-voice-preview')
+    out = os.environ.get('SCREENSHOT_DIR')
+    # 2.50.9 · grabar, pausar, escuchar lo que va, seguir y descartar o enviar en cualquier momento
+    for action in ['Descartar', 'Enviar']:
         mic.click()
-        stop = page.get_by_role('button', name='Detener')
-        expect(stop).to_be_visible()
+        expect(state).to_have_text('Grabando')
         wave = page.locator('#live-voice-wave')
         expect(wave).to_be_visible()
-        expect(page.locator('#live-voice-time')).not_to_have_text('0:00')
+        expect(clock).not_to_have_text('0:00')
         drawn = wave.evaluate("""c => new Promise(resolve => {
             const end = performance.now() + 4000;
             const check = () => {
-                const pixels = c.getContext('2d').getImageData(0, 0, c.width, 13).data;
+                const pixels = c.getContext('2d').getImageData(0, 0, c.width, c.height / 3).data;
                 if (pixels.some((value, i) => i % 4 === 3 && value > 0)) resolve(true);
                 else if (performance.now() > end) resolve(false);
                 else requestAnimationFrame(check);
@@ -66,28 +69,26 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             check();
         })""")
         assert drawn, (action, page.evaluate('window.meterTest'))
-        if action == 'Enviar audio':
-            out = os.environ.get('SCREENSHOT_DIR')
-            if out:
-                Path(out).mkdir(parents=True, exist_ok=True)
-                page.screenshot(path=str(Path(out) / 'grabacion-en-vivo.png'))
-        stop.click()
-        player = page.locator('#live-voice-preview')
-        expect(player).to_be_visible()
-        assert player.evaluate("""p => p.readyState >= 1 || new Promise(resolve => {
-            p.addEventListener('loadedmetadata', () => resolve(true), { once: true });
-            p.addEventListener('error', () => resolve(false), { once: true });
-            setTimeout(() => resolve(false), 5000);
-        })""")
-        if action == 'Enviar audio':
-            out = os.environ.get('SCREENSHOT_DIR')
-            if out:
-                Path(out).mkdir(parents=True, exist_ok=True)
-                page.screenshot(path=str(Path(out) / 'nota-de-voz.png'))
-        page.get_by_role('button', name=action, exact=True).click()
+        pause.click()
+        expect(state).to_have_text('En pausa')
+        parado = clock.inner_text()
+        page.wait_for_timeout(1300)
+        expect(clock).to_have_text(parado)  # en pausa no corre el tiempo
+        page.locator('#live-voice-play').click()
+        expect(state).to_have_text('Escuchando')
+        page.wait_for_timeout(500)
+        assert player.evaluate('p => p.currentTime') > .2
+        pause.click()
+        expect(state).to_have_text('Grabando')
+        assert player.evaluate('p => p.paused')
+        expect(clock).not_to_have_text(parado)
+        if out:
+            Path(out).mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(Path(out) / 'grabacion-en-vivo.png'))
+        page.locator('#live-voice-discard' if action == 'Descartar' else '#live-voice-send').click()
         expect(mic).to_be_visible(timeout=20000)
     expect(page.locator('#live-send-status')).to_be_empty()
-    bubble = page.locator('#live-bubbles .bubble.out', has=page.locator('audio'))
+    bubble = page.locator('#live-bubbles .bubble.out', has=page.locator('.voz'))
     # 2.49.6: estados de envío separados; al aceptarlo la cuenta, el audio pasa de «Enviando…» a «En cola del canal»
     expect(bubble.locator('.msg-state')).to_have_text(re.compile('Enviando…|En cola del canal'))
     expect(page.locator('#live-voice-confirmation')).to_contain_text('Esperando confirmación')

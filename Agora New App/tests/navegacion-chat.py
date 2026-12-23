@@ -58,6 +58,7 @@ with sync_playwright() as pw:
     expect(page.locator('#tb-notif-left #b-notif')).to_be_visible()
     expect(page.locator('#b-ayuda')).to_have_count(0)
     expect(page.locator('#b-acct')).to_be_hidden()
+    page.locator('#live-filtrar').click()  # 2.50.9 · el asesor está en el botón de filtros
     advisor = page.get_by_role('combobox', name='Filtrar por asesor')
     expect(advisor).to_be_visible(timeout=20000)
     with page.expect_response(lambda response: '/workspace/inbox?' in response.url and 'advisor=u-paola' in response.url) as received:
@@ -84,7 +85,7 @@ with sync_playwright() as pw:
     expect(incoming).to_be_visible(timeout=25000)
     # 2.50.1 · vista del colega: el remitente va como rótulo sobre la burbuja y «Enviar» en texto.
     expect(page.locator('.live-message-row.is-outbound .bubble').first).to_be_visible()
-    expect(page.locator('#live-send')).to_have_text('Enviar')
+    expect(page.locator('#live-send')).to_have_accessible_name('Enviar mensaje')
     captura(page, 'burbujas-movil.png')
     incoming.click()
     expect(page.locator('#live-contact-toggle')).to_have_attribute('aria-expanded', 'true')
@@ -130,6 +131,7 @@ with sync_playwright() as pw:
     page = desktop.new_page()
     abrir(page, '/bandeja')
     expect(page.locator('[data-live-id="c0"]')).to_be_visible(timeout=25000)
+    page.locator('#live-filtrar').click()
     expect(page.get_by_role('combobox', name='Filtrar por asesor')).to_be_hidden()
     expect(page.locator('#b-acct')).to_have_text('Tú')
     page.locator('#b-acct').click()

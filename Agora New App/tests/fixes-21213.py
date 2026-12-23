@@ -37,7 +37,7 @@ with sync_playwright() as p:
     try:pg.wait_for_selector('#action-dialog[open]',timeout=8000);pg.click('[data-contact-notice-close]');pg.wait_for_timeout(400)  # 2.46.46 · aviso de Atenea al abrir un chat con envíos externos: llega con el historial y taparía el flujo
     except Exception:pass
     pg.wait_for_timeout(300)  # 2.50.1 · «Venta ganada» vuelve a la cabecera
-    pg.locator('#live-won').click();ganar(pg,'conversación')
+    pg.locator('#live-mas').click();pg.locator('#live-won').click();ganar(pg,'conversación')
     pg.goto(B+'/contactos');pg.wait_for_timeout(4500)
     pg.locator('main .record-row').nth(2).click();pg.wait_for_timeout(3000)
     ok('¿Venta ganada?' in pg.evaluate("[...document.querySelectorAll('.record-actions button')].map(b=>b.textContent.trim())"),'la ficha del contacto tiene «¿Venta ganada?»')
