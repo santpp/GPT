@@ -112,7 +112,18 @@ const cargarTareas = async forzar => {
   return DATOS.tareas;
 };
 const tareasPendientes = () => (DATOS.tareas || []).filter(t => t.estado !== 'hecha').length || null;
-const hoyYMD = () => new Date().toISOString().slice(0, 10);
+/* 2.50.16 · El día es el de quien mira. Antes era el universal: en Venezuela «hoy» pasaba a mañana desde las 8 de la noche. */
+const hoyYMD = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
+/** 2.50.16 · Cuántas de las tareas que vencen hoy ya están hechas, y a qué hora es la siguiente. */
+function tareasDia(lista) {
+  if (!lista.length) return '';
+  const d = new Date(), ahora = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const hechas = lista.filter(t => t.estado === 'hecha').length, quedan = lista.length - hechas;
+  const prox = lista.filter(t => t.estado !== 'hecha' && t.hora && t.hora.slice(0, 5) >= ahora).map(t => t.hora.slice(0, 5)).sort()[0];
+  const hora = prox ? new Date('2026-01-01T' + prox).toLocaleTimeString('es-VE', {hour: 'numeric', minute: '2-digit'}) : '';
+  return `<section class="panel mt tr-dia" aria-label="Avance de hoy"><div><b>${int(hechas)} de ${int(lista.length)} ${lista.length === 1 ? 'tarea de hoy hecha' : 'tareas de hoy hechas'}</b><span>${quedan ? `${quedan === 1 ? 'Queda 1' : 'Quedan ' + int(quedan)}${hora ? ` · la próxima, a las ${esc(hora)}` : ''}` : 'Todo lo de hoy está hecho'}</span></div>
+    <span class="kpi-barra" role="progressbar" aria-label="Tareas de hoy hechas" aria-valuemin="0" aria-valuemax="${lista.length}" aria-valuenow="${hechas}"><i style="width:${Math.round(hechas * 100 / lista.length)}%"></i></span></section>`;
+}
 const ORIGEN = {recordatorio: 'Recordatorio de chat', manual: 'Creada a mano', sistema: 'Del sistema', convenio: 'Convenio'};
 
 V.tareas = {
@@ -165,6 +176,7 @@ V.tareas = {
         ${metric('Abiertas', int(abiertas.length), `${int(todas.length)} en total`, {filter: 'abiertas', on: st.estado === 'abiertas'})}
         ${metric('Hechas', int(hechas.length), 'En este periodo', {filter: 'hechas', on: st.estado === 'hechas'})}
       </div>`
+      + tareasDia(todas.filter(t => t.vence === hoy && (!st.resp || t.responsable === st.resp)))
       + `<section class="panel mt"><div class="tools">${searchFld(st.q, 'Tarea, contacto o responsable')}
           <label class="fld">Responsable<select data-f="resp"><option value="">Todos</option>${responsables.map(r => `<option value="${esc(r)}" ${st.resp === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
           ${st.q || st.resp || st.estado ? '<button class="btn clear" type="button" data-clear>Quitar filtros</button>' : ''}</div>

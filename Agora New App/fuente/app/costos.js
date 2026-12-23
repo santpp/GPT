@@ -333,7 +333,7 @@ async function kpiValores(kpis, force) {
     if (ads && ads.estado !== 'sin-conexion') { v.inversionAds = n(ads.mes); v.costoLead = n(ads.costePorLead); v.retornoAds = n(ads.retornoPorCien); }
     if (efic) { v.ticketPromedio = n(efic.ticket) ?? v.ticketPromedio ?? null; v.tasaCierre = n(efic.tasaCierre); v.cicloVenta = n(efic.duracionPromedioDias); }
     if (tareas) {
-      const it = Array.isArray(tareas.items) ? tareas.items : [], hoy = new Date().toISOString().slice(0, 10), abiertas = it.filter(t => !['hecha', 'completada'].includes(t.estado));
+      const it = Array.isArray(tareas.items) ? tareas.items : [], hoy = hoyYMD(), abiertas = it.filter(t => !['hecha', 'completada'].includes(t.estado));
       v.tareasPendientes = n(tareas.resumen?.pendientes) ?? abiertas.length; v.tareasVencidas = n(tareas.resumen?.vencidas) ?? abiertas.filter(t => t.vence && t.vence < hoy).length;
     }
     if (Array.isArray(contratos)) v.conveniosPorFirmar = contratos.filter(c => c.estado === 'ENVIADO').length;
@@ -378,6 +378,19 @@ function kpiFmt(k, v) {
   return KPI_NF.format(r);
 }
 const kpiMetaTxt = k => k.meta == null || k.meta === '' ? 'Sin meta' : `Meta ${kpiFmt(k, k.meta)}${k.periodo && k.periodo !== 'mes' ? ' ' + (KPI_PERIODOS.find(p => p[0] === k.periodo)?.[1] || '').toLowerCase() : ' al mes'}`;
+/** 2.50.16 · Lo que separa la cifra de su meta («Faltan 12», «Sobran US$ 3»). Vacío si ya la cumple. */
+function kpiFalta(k, val, st = kpiEstado(k, val)) {
+  if (!st || st.r >= 100) return '';
+  const meta = Number(k.meta), d = Math.round(Math.abs(meta - val) * 100) / 100; if (!d) return '';
+  const n = k.formato === 'porcentaje' ? `${KPI_NF.format(d)} ${d === 1 ? 'punto' : 'puntos'}` : kpiFmt(k, d);
+  return `${k.sentido === 'menos' ? 'Sobra' : 'Falta'}${d === 1 && k.formato !== 'monto' ? '' : 'n'} ${n}`;
+}
+/** 2.50.16 · Por dónde empezar: el indicador más lejos de su meta, con acceso a su módulo. Si todos la cumplen, no sale nada. */
+function kpiReco(lista, v) {
+  const p = lista.map(k => { const val = kpiValor(k, v), st = kpiEstado(k, val); return {k, val, st}; }).filter(x => x.st && x.st.r < 100).sort((a, b) => a.st.r - b.st.r)[0]; if (!p) return '';
+  const link = kpiHref(p.k), falta = kpiFalta(p.k, p.val, p.st);
+  return `<aside class="kpi-reco" aria-label="Por dónde empezar"><div><b>Empieza por «${esc(p.k.nombre)}»</b><span>Es lo más lejos de su meta: va en ${esc(kpiFmt(p.k, p.val))} (${Math.round(p.st.r)} %).${falta ? ` ${esc(falta)}.` : ''}</span></div>${link ? `<a class="btn" href="${href(link)}">Abrir ${esc(MODS[Object.keys(MODS).find(m => MODS[m].path === link)]?.name || 'módulo')}</a>` : ''}</aside>`;
+}
 /* ---------- Pestaña ---------- */
 function indTab() {
   if (!IND) return `<section class="panel pf-sec">${secH('pie', 'Indicadores', 'Cargando tus indicadores…')}<div class="emb-sk"><span class="sk w80"></span><span class="sk w60"></span></div><div class="pz-acts"><button type="button" class="btn btn-sm" data-ind-reintentar>${icon('refresh')}Reintentar</button></div></section>`;

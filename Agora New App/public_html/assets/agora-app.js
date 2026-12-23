@@ -1,6 +1,6 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
 "use strict";
-/* GENERADO por tools/unir-app.py desde fuente/app/ (nucleo-base.js, nucleo-barra.js, nucleo-sesion.js, nucleo-resumen.js, nucleo-comercial.js, nucleo-puente.js, nucleo-venta-ganada.js, nucleo-tablas.js, agencia.js, contratos.js, personas.js, tablero.js, ventas.js, estudio.js, descargas.js, google.js, gestion.js, costos.js, comunicacion.js, interno.js, aprobaciones.js, finanzas.js, arranque.js). No se edita aquí: se edita la fuente y se vuelve a unir. */
+/* GENERADO por tools/unir-app.py desde fuente/app/ (nucleo-base.js, nucleo-barra.js, nucleo-sesion.js, nucleo-resumen.js, nucleo-comercial.js, nucleo-puente.js, nucleo-venta-ganada.js, nucleo-tablas.js, agencia.js, contratos.js, idioma.js, personas.js, tablero.js, ventas.js, estudio.js, descargas.js, google.js, gestion.js, costos.js, comunicacion.js, interno.js, aprobaciones.js, finanzas.js, arranque.js). No se edita aquí: se edita la fuente y se vuelve a unir. */
 (() => {
 /* =====================================================================================
    Agora Digital App
@@ -1368,7 +1368,7 @@ function responderAthena(texto) {
   }
   if (/tarea|pendiente|recordatorio/.test(q)) {
     const t = (DATOS.tareas || []).filter(x => x.estado !== 'hecha');
-    return `<p>Quedan <b>${int(t.length)}</b> tareas abiertas; ${int(t.filter(x => x.vence && x.vence < new Date().toISOString().slice(0, 10)).length)} están vencidas.</p>${ir('/tareas', 'Ver las tareas')}`;
+    return `<p>Quedan <b>${int(t.length)}</b> tareas abiertas; ${int(t.filter(x => x.vence && x.vence < hoyYMD()).length)} están vencidas.</p>${ir('/tareas', 'Ver las tareas')}`;
   }
   return `<p>De eso todavía no tengo dato. Puedo con el resumen del mes, la bandeja y el tiempo de respuesta, la inversión en anuncios, los convenios y las tareas.</p>`;
 }
@@ -1974,7 +1974,18 @@ const cargarTareas = async forzar => {
   return DATOS.tareas;
 };
 const tareasPendientes = () => (DATOS.tareas || []).filter(t => t.estado !== 'hecha').length || null;
-const hoyYMD = () => new Date().toISOString().slice(0, 10);
+/* 2.50.16 · El día es el de quien mira. Antes era el universal: en Venezuela «hoy» pasaba a mañana desde las 8 de la noche. */
+const hoyYMD = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
+/** 2.50.16 · Cuántas de las tareas que vencen hoy ya están hechas, y a qué hora es la siguiente. */
+function tareasDia(lista) {
+  if (!lista.length) return '';
+  const d = new Date(), ahora = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const hechas = lista.filter(t => t.estado === 'hecha').length, quedan = lista.length - hechas;
+  const prox = lista.filter(t => t.estado !== 'hecha' && t.hora && t.hora.slice(0, 5) >= ahora).map(t => t.hora.slice(0, 5)).sort()[0];
+  const hora = prox ? new Date('2026-01-01T' + prox).toLocaleTimeString('es-VE', {hour: 'numeric', minute: '2-digit'}) : '';
+  return `<section class="panel mt tr-dia" aria-label="Avance de hoy"><div><b>${int(hechas)} de ${int(lista.length)} ${lista.length === 1 ? 'tarea de hoy hecha' : 'tareas de hoy hechas'}</b><span>${quedan ? `${quedan === 1 ? 'Queda 1' : 'Quedan ' + int(quedan)}${hora ? ` · la próxima, a las ${esc(hora)}` : ''}` : 'Todo lo de hoy está hecho'}</span></div>
+    <span class="kpi-barra" role="progressbar" aria-label="Tareas de hoy hechas" aria-valuemin="0" aria-valuemax="${lista.length}" aria-valuenow="${hechas}"><i style="width:${Math.round(hechas * 100 / lista.length)}%"></i></span></section>`;
+}
 const ORIGEN = {recordatorio: 'Recordatorio de chat', manual: 'Creada a mano', sistema: 'Del sistema', convenio: 'Convenio'};
 
 V.tareas = {
@@ -2027,6 +2038,7 @@ V.tareas = {
         ${metric('Abiertas', int(abiertas.length), `${int(todas.length)} en total`, {filter: 'abiertas', on: st.estado === 'abiertas'})}
         ${metric('Hechas', int(hechas.length), 'En este periodo', {filter: 'hechas', on: st.estado === 'hechas'})}
       </div>`
+      + tareasDia(todas.filter(t => t.vence === hoy && (!st.resp || t.responsable === st.resp)))
       + `<section class="panel mt"><div class="tools">${searchFld(st.q, 'Tarea, contacto o responsable')}
           <label class="fld">Responsable<select data-f="resp"><option value="">Todos</option>${responsables.map(r => `<option value="${esc(r)}" ${st.resp === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
           ${st.q || st.resp || st.estado ? '<button class="btn clear" type="button" data-clear>Quitar filtros</button>' : ''}</div>
@@ -3045,7 +3057,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.15').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.16').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -4411,6 +4423,8 @@ window.AgoraHost = {
       categorias: [...(homeId ? [{id: 'general', name: 'General', icon: 'home', c: 'var(--brand)', items: [{...md('centro'), name: 'Inicio de la subcuenta'}]}] : []),
         ...gruposMenu().map(([g, ids]) => ({id: g, name: GRUPOS[g].name, icon: GRUPOS[g].icon, c: GRUPOS[g].c, desc: GRUPOS[g].desc, path: '/modulos/' + GRUPOS[g].slug, items: ids.map(md)})), ...(internoActivo() ? [] : [interno])]};
   },
+  /* 2.50.16 · Deslizar para actualizar (uso.js): vuelve a pedir lo de esta pantalla sin recargar la app ni sumar un paso a «atrás». */
+  actualizar: () => { DATOS.tareas = null; KPI_CFG = null; KPI_VAL = null; DATA.reset(); render(true); },
   ir: p => go(p), abrirSubcuenta: id => abrirCuentaAgencia(id), volverAgencia: () => volverAgencia(), salir: () => salir(), ruta: () => path(), store,
   zona: () => { try { return dashZona('&'); } catch { return ''; } }, moneda: () => ESPACIO?.moneda || 'USD', puedeEditar: () => ['MASTER', 'SUPERADMIN', 'ADMIN', 'SUPERVISOR'].includes(AGORA_ME?.rol || ME?.rol || ''),
 };
@@ -6715,6 +6729,92 @@ function dialogoConfirmarAccionCritica({titulo = 'Confirmar acción crítica', s
     try { await onConfirm(); closeModal(); } catch (x) { busy(ok, false); err.textContent = x.message || 'No se pudo completar la acción.'; }
   };
   return s;
+}/* 2.50.16 · Idea del colega. Solo traduce la pantalla de entrada (y sus pasos: código, clave olvidada e invitación); dentro, Ágora sigue en español.
+   El HTML se escribe siempre en español de Venezuela y aquí se cambian los textos ya puestos, así no hay que tocar cada paso.
+   Lo que no esté en la lista se queda en español. */
+const IDIOMAS = [['es-VE', 'Español (Venezuela)'], ['es-419', 'Español (Latinoamérica)'], ['es-ES', 'Español (España)'], ['en', 'English'], ['pt-BR', 'Português (Brasil)']];
+/* Español → [inglés, portugués]. Los números se escriben como # y vuelven a su sitio. */
+const IDIOMA_TX = {
+  'Hola de nuevo': ['Welcome back', 'Olá de novo'],
+  'Inicia sesión para entrar a tu espacio de trabajo.': ['Sign in to open your workspace.', 'Entre para abrir o seu espaço de trabalho.'],
+  'Usuario o correo': ['Email or username', 'E-mail ou usuário'], 'Clave': ['Password', 'Senha'], 'Mostrar clave': ['Show password', 'Mostrar senha'], 'Ocultar clave': ['Hide password', 'Ocultar senha'],
+  'Recuérdame (# días)': ['Remember me (# days)', 'Lembrar de mim (# dias)'], '¿Olvidaste tu clave?': ['Forgot your password?', 'Esqueceu a senha?'],
+  'Continuar': ['Continue', 'Continuar'], 'Entrar': ['Sign in', 'Entrar'], 'Entrando…': ['Signing in…', 'Entrando…'], 'o continúa con': ['or continue with', 'ou continue com'],
+  'Acceso biométrico': ['Biometrics', 'Biometria'], 'Esperando a Google…': ['Waiting for Google…', 'Aguardando o Google…'], 'Esperando la verificación…': ['Waiting for verification…', 'Aguardando a verificação…'],
+  'Al continuar, confirmas que entiendes y aceptas los': ['By continuing, you confirm that you understand and accept the', 'Ao continuar, você confirma que entende e aceita os'],
+  'Términos y condiciones': ['Terms and conditions', 'Termos e condições'], 'y la': ['and the', 'e a'], 'Política de privacidad': ['Privacy policy', 'Política de privacidade'],
+  'Reembolsos': ['Refunds', 'Reembolsos'], 'Contacto': ['Contact', 'Contato'], '© # Agora Digital. Todos los derechos reservados.': ['© # Agora Digital. All rights reserved.', '© # Agora Digital. Todos os direitos reservados.'],
+  'Idioma': ['Language', 'Idioma'], 'Dentro, Ágora sigue en español.': ['Inside, Ágora is in Spanish.', 'Por dentro, o Ágora continua em espanhol.'],
+  'Escribe tu usuario o correo y tu clave.': ['Enter your email or username and your password.', 'Digite seu e-mail ou usuário e sua senha.'],
+  'Correo o contraseña incorrectos.': ['Incorrect email or password.', 'E-mail ou senha incorretos.'], 'Demasiados intentos. Intenta más tarde.': ['Too many attempts. Try again later.', 'Muitas tentativas. Tente mais tarde.'],
+  'Revisa tu correo': ['Check your email', 'Confira seu e-mail'], 'Te enviamos un código de # dígitos a': ['We sent a #-digit code to', 'Enviamos um código de # dígitos para'], '. Caduca en # minutos.': ['. It expires in # minutes.', '. Expira em # minutos.'],
+  'Código de # dígitos': ['#-digit code', 'Código de # dígitos'], 'Escribe los # dígitos del código.': ['Enter the # digits of the code.', 'Digite os # dígitos do código.'],
+  'Reenviar código': ['Resend code', 'Reenviar código'], 'Reenviar código (# s)': ['Resend code (# s)', 'Reenviar código (# s)'], 'Te enviamos otro código.': ['We sent you another code.', 'Enviamos outro código.'], 'Volver': ['Back', 'Voltar'], 'Volver a iniciar sesión': ['Back to sign in', 'Voltar para entrar'],
+  'Crea tu clave': ['Create your password', 'Crie sua senha'], 'Te invitaron a Ágora. Confirma tu correo y te enviamos un código para crear tu clave.': ['You were invited to Ágora. Confirm your email and we will send you a code to create your password.', 'Você foi convidado para o Ágora. Confirme seu e-mail e enviaremos um código para criar sua senha.'],
+  'Escribe tu correo. Si tienes cuenta, te enviamos un código para elegir una clave nueva.': ['Enter your email. If you have an account, we will send you a code to choose a new password.', 'Digite seu e-mail. Se você tem conta, enviaremos um código para escolher uma senha nova.'],
+  'Correo': ['Email', 'E-mail'], 'Enviar código': ['Send code', 'Enviar código'], 'Enviando…': ['Sending…', 'Enviando…'], 'Escribe tu correo completo.': ['Enter your full email address.', 'Digite seu e-mail completo.'],
+  'Ahora no se pueden enviar códigos. Pide a quien administra tu empresa una clave temporal.': ['Codes cannot be sent right now. Ask your company administrator for a temporary password.', 'Não é possível enviar códigos agora. Peça uma senha temporária a quem administra sua empresa.'],
+  'Pide a quien administra tu empresa que restablezca tu clave desde Usuarios y roles.': ['Ask your company administrator to reset your password.', 'Peça a quem administra sua empresa para redefinir sua senha.'],
+  'Elige tu clave nueva': ['Choose your new password', 'Escolha sua senha nova'], 'Si': ['If', 'Se'], 'tiene cuenta, te llegó un código de # dígitos. Caduca en # minutos.': ['has an account, you received a #-digit code. It expires in # minutes.', 'tem conta, você recebeu um código de # dígitos. Expira em # minutos.'],
+  'Clave nueva': ['New password', 'Senha nova'], 'Clave nueva (mínimo # caracteres)': ['New password (at least # characters)', 'Senha nova (mínimo # caracteres)'], 'Repite la clave': ['Repeat the password', 'Repita a senha'], 'Repite la clave nueva': ['Repeat the new password', 'Repita a senha nova'],
+  'Crear clave': ['Create password', 'Criar senha'], 'Cambiar clave': ['Change password', 'Alterar senha'], 'Pedir otro código': ['Request another code', 'Pedir outro código'], 'Guardando…': ['Saving…', 'Salvando…'],
+  'La clave nueva debe tener al menos # caracteres.': ['The new password must have at least # characters.', 'A senha nova deve ter pelo menos # caracteres.'], 'Las dos claves no coinciden.': ['The two passwords do not match.', 'As duas senhas não coincidem.'],
+  'Listo. Ya puedes entrar con tu clave.': ['Done. You can now sign in with your password.', 'Pronto. Você já pode entrar com sua senha.'], 'Listo. Entra con tu clave nueva.': ['Done. Sign in with your new password.', 'Pronto. Entre com sua senha nova.'],
+  /* Atenea */
+  'Tócame para otro consejo': ['Tap me for another tip', 'Toque para outra dica'], 'Atenea. Tócala para otro consejo': ['Atenea. Tap for another tip', 'Atenea. Toque para outra dica'], 'Lo que Atenea te ayuda a llevar': ['What Atenea helps you manage', 'O que a Atenea ajuda você a cuidar'],
+  'Ventas': ['Sales', 'Vendas'], 'Finanzas': ['Finance', 'Finanças'], 'Operaciones': ['Operations', 'Operações'], 'Marketing': ['Marketing', 'Marketing'], 'Ventas.': ['Sales.', 'Vendas.'], 'Finanzas.': ['Finance.', 'Finanças.'], 'Operaciones.': ['Operations.', 'Operações.'],
+  '¡Buenos días! Soy Atenea.': ['Good morning! I am Atenea.', 'Bom dia! Sou a Atenea.'], '¡Buenas tardes! Soy Atenea.': ['Good afternoon! I am Atenea.', 'Boa tarde! Sou a Atenea.'], '¡Buenas noches! Soy Atenea.': ['Good evening! I am Atenea.', 'Boa noite! Sou a Atenea.'],
+  'Tus datos están protegidos: clave cifrada, sesión segura y auditoría.': ['Your data is protected: encrypted password, secure session and audit log.', 'Seus dados estão protegidos: senha criptografada, sessão segura e auditoria.'],
+  'Hola, soy Atenea.': ['Hi, I am Atenea.', 'Olá, sou a Atenea.'], 'Tus datos están protegidos: clave cifrada, sesión segura y registro de auditoría.': ['Your data is protected: encrypted password, secure session and audit log.', 'Seus dados estão protegidos: senha criptografada, sessão segura e registro de auditoria.'],
+  '¿Equipo compartido?': ['Shared computer?', 'Computador compartilhado?'], 'Deja sin marcar «Recuérdame» y tu sesión se cierra al salir del navegador.': ['Leave “Remember me” unchecked and your session closes with the browser.', 'Deixe «Lembrar de mim» desmarcado e sua sessão termina ao fechar o navegador.'],
+  'Dentro de la app': ['Inside the app', 'Dentro do app'], 'abre los módulos desde el botón Inicio de arriba (Menú en el teléfono); cada uno agrupa sus herramientas.': ['open the modules from the Inicio button at the top (Menú on your phone); each one groups its tools.', 'abra os módulos pelo botão Inicio no topo (Menú no celular); cada um reúne suas ferramentas.'],
+  'Quien administra tu empresa la restablece desde Usuarios y roles.': ['Your company administrator can reset it.', 'Quem administra sua empresa pode redefini-la.'],
+  'Con Google': ['With Google', 'Com o Google'], 'entras más rápido si tu correo ya está creado en Ágora.': ['you sign in faster if your email already exists in Ágora.', 'você entra mais rápido se seu e-mail já existe no Ágora.'],
+  'Finanzas al día:': ['Finance up to date:', 'Finanças em dia:'], 'gastos, caja y cuentas por pagar en el mismo lugar que tus ventas.': ['expenses, cash and payables in the same place as your sales.', 'despesas, caixa e contas a pagar no mesmo lugar que suas vendas.'],
+  'Tasa del día:': ['Today’s rate:', 'Taxa do dia:'], 'toca la tasa de la barra de arriba y usa la calculadora de dólares a bolívares.': ['tap the rate in the top bar to convert dollars to bolívares.', 'toque na taxa da barra superior para converter dólares em bolívares.'],
+  'Ese es el espíritu de Ágora, y el mío.': ['That is the spirit of Ágora, and mine.', 'Esse é o espírito do Ágora, e o meu.'],
+  'ventas registradas, oportunidades, productos y la bandeja de conversaciones en un solo lugar.': ['Recorded sales, opportunities, products and your conversations in one place.', 'Vendas registradas, oportunidades, produtos e conversas em um só lugar.'],
+  'Facturación, gastos, caja, cuentas por pagar y rentabilidad, con la tasa del día.': ['Billing, expenses, cash, payables and profitability, with today’s rate.', 'Faturamento, despesas, caixa, contas a pagar e rentabilidade, com a taxa do dia.'],
+  'Tareas, equipo, contratos y plan de acción con fecha y responsable, para que nada se quede pendiente.': ['Tasks, team, contracts and an action plan with dates and owners, so nothing is left behind.', 'Tarefas, equipe, contratos e plano de ação com data e responsável, para nada ficar pendente.'],
+  'Embudo y publicidad, redes y anuncios: mira de dónde llegan tus clientes y cuánto cuesta cada uno.': ['Funnel, ads and social media: see where your customers come from and what each one costs.', 'Funil, anúncios e redes: veja de onde vêm seus clientes e quanto custa cada um.'],
+};
+let IDIOMA = (() => { try { const v = localStorage.getItem('agora.idioma'); return IDIOMAS.some(x => x[0] === v) ? v : 'es-VE'; } catch { return 'es-VE'; } })();
+function idiomaTx(t) {
+  if (IDIOMA === 'es-VE') return t;
+  const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(t), s = m[2].replace(/\s+/g, ' '); if (!s) return t;
+  if (IDIOMA.startsWith('es')) { // Fuera de Venezuela, «clave» es «contraseña».
+    const r = IDIOMA === 'es-ES' && s === '¿Olvidaste tu clave?' ? '¿Has olvidado tu contraseña?' : s.replace(/\bclave(s?)\b/g, 'contraseña$1').replace(/\bClave(s?)\b/g, 'Contraseña$1');
+    return m[1] + r + m[3];
+  }
+  const col = IDIOMA === 'en' ? 0 : 1, ns = []; let x = IDIOMA_TX[s];
+  if (!x) x = IDIOMA_TX[s.replace(/\d+/g, n => { ns.push(n); return '#'; })];
+  return x ? m[1] + x[col].replace(/#/g, () => ns.shift() ?? '') + m[3] : t;
+}
+/** Traduce lo que hay en la entrada y lo que vaya apareciendo (errores, pasos, consejos). Cambiar de idioma no borra lo escrito. */
+function idiomaEntrada(raiz) {
+  const card = raiz.querySelector('.lg-legal'); if (!card) return;
+  card.insertAdjacentHTML('afterend', `<div class="lg-idioma"><label><span>Idioma</span><select aria-label="Idioma" data-idioma>${IDIOMAS.map(([v, n]) => `<option value="${v}" lang="${v}"${v === IDIOMA ? ' selected' : ''}>${n}</option>`).join('')}</select></label><small hidden>Dentro, Ágora sigue en español.</small></div>`);
+  const textos = new WeakMap(), atributos = new WeakMap(), FUERA = '[data-idioma], .lg-demo, .home-brand, svg';
+  const texto = n => {
+    if (n.parentElement?.closest(FUERA)) return; let o = textos.get(n);
+    if (!o || o.puesto !== n.data) { o = {es: n.data}; textos.set(n, o); } // texto nuevo, escrito en español por la app
+    o.puesto = idiomaTx(o.es); if (n.data !== o.puesto) n.data = o.puesto;
+  };
+  const attr = (e, a) => {
+    if (!e.hasAttribute(a)) return; const v = e.getAttribute(a), t = atributos.get(e) || {}; let o = t[a];
+    if (!o || o.puesto !== v) o = {es: v};
+    o.puesto = idiomaTx(o.es); t[a] = o; atributos.set(e, t); if (v !== o.puesto) e.setAttribute(a, o.puesto);
+  };
+  const pasa = n => {
+    if (n.nodeType === 3) return texto(n); if (n.nodeType !== 1 || (n.closest(FUERA) && !n.matches('[data-idioma]'))) return;
+    for (const e of [n, ...n.querySelectorAll('[placeholder], [aria-label]')]) { attr(e, 'placeholder'); attr(e, 'aria-label'); }
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT); while (w.nextNode()) texto(w.currentNode);
+  };
+  const todo = () => { raiz.lang = IDIOMA; raiz.querySelector('.lg-idioma small').hidden = IDIOMA.startsWith('es'); pasa(raiz); };
+  new MutationObserver(l => { if (IDIOMA === 'es-VE') return; for (const m of l) { if (m.type === 'childList') m.addedNodes.forEach(pasa); else if (m.type === 'characterData') texto(m.target); else attr(m.target, m.attributeName); } })
+    .observe(raiz.firstElementChild, {childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['placeholder', 'aria-label']});
+  raiz.querySelector('[data-idioma]').onchange = e => { IDIOMA = e.target.value; try { localStorage.setItem('agora.idioma', IDIOMA); } catch { /* modo privado */ } todo(); };
+  todo();
 }
 
 /* ---------- Personas ---------- */
@@ -6948,6 +7048,7 @@ V.entrar = {
     const entrado = async () => { try { if (!ME?.suspendida) window.AgoraEntrada?.mostrar('login'); } catch {} /* 2.18.8: entrada al iniciar sesión (2.50.2: video y saludo del colega) */ await Promise.all([bootContratos(), bootAgora()]); if (!esSuperAdmin() && !AGORA_ME?.suspendida) await bootEspacio(); await loadUiTexts(); const back = store.get('volver', ''); store.set('volver', ''); go(esSuperAdmin() ? '/agencia' : (back && back !== '/entrar' ? back : homePath()), {replace: true}); };
     const card = s.querySelector('.lg-card');
     athenaEscena(s.querySelector('.lg-stage'));
+    idiomaEntrada(s); // 2.50.16
     const eye = s.querySelector('.lg-eye'), pw = s.querySelector('#lg-pw');
     eye.onclick = () => { const v = pw.type === 'password'; pw.type = v ? 'text' : 'password'; eye.innerHTML = icon(v ? 'eyeOff' : 'eye'); eye.setAttribute('aria-label', v ? 'Ocultar clave' : 'Mostrar clave'); eye.setAttribute('aria-pressed', String(v)); };
     /* 2.13.0 · Código por correo al entrar y «¿Olvidaste tu clave?» en pasos, dentro de la misma tarjeta. */
@@ -6967,7 +7068,7 @@ V.entrar = {
       const f = card.querySelector('.lg-paso form'), err = f.querySelector('.fld-err'), re = card.querySelector('[data-reenviar]');
       let t = 60; const tic = () => { re.disabled = t > 0; re.textContent = t > 0 ? `Reenviar código (${t} s)` : 'Reenviar código'; if (t-- > 0) setTimeout(tic, 1000); }; tic();
       card.querySelector('[data-volver]').onclick = () => volver();
-      re.onclick = async () => { re.disabled = true; err.textContent = ''; try { await api('login/reenviar', {method: 'POST', body: {desafio: d.desafio}}); toast('Te enviamos otro código.'); t = 60; tic(); } catch (x) { err.textContent = x.message; re.disabled = false; } };
+      re.onclick = async () => { re.disabled = true; err.textContent = ''; try { await api('login/reenviar', {method: 'POST', body: {desafio: d.desafio}}); toast(idiomaTx('Te enviamos otro código.')); t = 60; tic(); } catch (x) { err.textContent = x.message; re.disabled = false; } };
       const inp = f.codigo; inp.focus(); inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); if (inp.value.length === 6) f.requestSubmit(); };
       f.onsubmit = async e => { e.preventDefault(); const bt = f.querySelector('.lg-go'); if (!/^\d{6}$/.test(inp.value)) { err.textContent = 'Escribe los 6 dígitos del código.'; return; }
         busy(bt, true, 'Entrando…'); err.textContent = '';
@@ -7020,7 +7121,7 @@ V.entrar = {
             window.google.accounts.id.prompt(n => { if (n.isNotDisplayed?.() || n.isSkippedMoment?.()) {
               /* Si Google no muestra su ventana (bloqueada o cerrada hace poco), se pone su botón oficial en la tarjeta. */
               const h = s.querySelector('.lg-g-oficial') || (() => { const d = document.createElement('div'); d.className = 'lg-g-oficial'; s.querySelector('.lg-prov').after(d); return d; })();
-              window.google.accounts.id.renderButton(h, {theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(360, h.clientWidth || 320), locale: 'es'});
+              window.google.accounts.id.renderButton(h, {theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(360, h.clientWidth || 320), locale: IDIOMA});
               mal(Object.assign(new Error(''), {silencio: true})); } });
           });
           const d = await api('login/google', {method: 'POST', body: {token, recordar: rec}});
@@ -9209,7 +9310,7 @@ function kpiTarjeta(k, val, cargando) {
   return `<${tag} class="kpi-card ${st ? 'kpi-' + st.e : ''}" data-kpi-card="${esc(k.id)}"><span class="kpi-card-t">${esc(k.nombre)}</span>
     <strong class="kpi-card-v">${cargando ? '<span class="sk w60"></span>' : esc(kpiFmt(k, val))}</strong>
     <span class="kpi-barra" aria-hidden="true"><i style="width:${st ? Math.max(4, Math.min(100, st.r)) : 0}%"></i></span>
-    <span class="kpi-card-d">${cargando ? '<span class="sk w80"></span>' : `${esc(kpiMetaTxt(k))}${st ? ` · <b>${Math.round(st.r)} % · ${esc(KPI_ESTADOS[st.e])}</b>` : ''}`}</span></${link ? 'a' : 'div'}>`;
+    <span class="kpi-card-d">${cargando ? '<span class="sk w80"></span>' : `${esc(kpiMetaTxt(k))}${st ? ` · <b>${Math.round(st.r)} % · ${esc(KPI_ESTADOS[st.e])}</b>` : ''}`}</span>${cargando ? '' : (f => f ? `<span class="kpi-card-d">${esc(f)}</span>` : '')(kpiFalta(k, val, st))}</${link ? 'a' : 'div'}>`;
 }
 async function kpiInicio(root) {
   if (!root || !agoraReady() || root.querySelector('.kpi-inicio')) return;
@@ -9223,6 +9324,7 @@ async function kpiInicio(root) {
   const v = await kpiValores(lista).catch(() => null);
   const box = root.querySelector('.kpi-inicio .kpi-grid'); if (!box || epoch !== NAV_EPOCH) return;
   box.innerHTML = lista.map(k => kpiTarjeta(k, kpiValor(k, v || {}), false)).join('');
+  box.insertAdjacentHTML('afterend', kpiReco(lista, v || {}));
 }
 /** 2.6.1 · llena el resumen de hoy del Inicio con las cifras del tablero (la misma lectura, guardada un minuto).
     2.8.7 · cada persona elige qué cifras ver («Elegir cifras»); solo se pide a la cuenta lo que hace falta. */
@@ -9278,7 +9380,7 @@ function kpiArp(root) {
     const st = KPI_VAL ? kpiEstado(k, kpiValor(k, KPI_VAL)) : null;
     let chip = el.querySelector(':scope > .kpi-chip');
     if (k.meta == null || k.meta === '') { chip?.remove(); return; }
-    const txt = `${kpiMetaTxt(k)}${st ? ` · ${Math.round(st.r)} %` : ''}`, cls = `kpi-chip ${st ? 'kpi-' + st.e : ''}`;
+    const falta = st ? kpiFalta(k, kpiValor(k, KPI_VAL), st) : '', txt = `${kpiMetaTxt(k)}${st ? ` · ${Math.round(st.r)} %` : ''}${falta ? ' · ' + falta.toLowerCase().replace('us$', 'US$') : ''}`, cls = `kpi-chip ${st ? 'kpi-' + st.e : ''}`;
     if (!chip) { chip = document.createElement('span'); el.append(chip); }
     if (chip.className !== cls) chip.className = cls;
     if (chip.textContent !== txt) { chip.textContent = txt; chip.title = st ? KPI_ESTADOS[st.e] : 'Sin dato para comparar'; }
@@ -12909,7 +13011,7 @@ async function kpiValores(kpis, force) {
     if (ads && ads.estado !== 'sin-conexion') { v.inversionAds = n(ads.mes); v.costoLead = n(ads.costePorLead); v.retornoAds = n(ads.retornoPorCien); }
     if (efic) { v.ticketPromedio = n(efic.ticket) ?? v.ticketPromedio ?? null; v.tasaCierre = n(efic.tasaCierre); v.cicloVenta = n(efic.duracionPromedioDias); }
     if (tareas) {
-      const it = Array.isArray(tareas.items) ? tareas.items : [], hoy = new Date().toISOString().slice(0, 10), abiertas = it.filter(t => !['hecha', 'completada'].includes(t.estado));
+      const it = Array.isArray(tareas.items) ? tareas.items : [], hoy = hoyYMD(), abiertas = it.filter(t => !['hecha', 'completada'].includes(t.estado));
       v.tareasPendientes = n(tareas.resumen?.pendientes) ?? abiertas.length; v.tareasVencidas = n(tareas.resumen?.vencidas) ?? abiertas.filter(t => t.vence && t.vence < hoy).length;
     }
     if (Array.isArray(contratos)) v.conveniosPorFirmar = contratos.filter(c => c.estado === 'ENVIADO').length;
@@ -12954,6 +13056,19 @@ function kpiFmt(k, v) {
   return KPI_NF.format(r);
 }
 const kpiMetaTxt = k => k.meta == null || k.meta === '' ? 'Sin meta' : `Meta ${kpiFmt(k, k.meta)}${k.periodo && k.periodo !== 'mes' ? ' ' + (KPI_PERIODOS.find(p => p[0] === k.periodo)?.[1] || '').toLowerCase() : ' al mes'}`;
+/** 2.50.16 · Lo que separa la cifra de su meta («Faltan 12», «Sobran US$ 3»). Vacío si ya la cumple. */
+function kpiFalta(k, val, st = kpiEstado(k, val)) {
+  if (!st || st.r >= 100) return '';
+  const meta = Number(k.meta), d = Math.round(Math.abs(meta - val) * 100) / 100; if (!d) return '';
+  const n = k.formato === 'porcentaje' ? `${KPI_NF.format(d)} ${d === 1 ? 'punto' : 'puntos'}` : kpiFmt(k, d);
+  return `${k.sentido === 'menos' ? 'Sobra' : 'Falta'}${d === 1 && k.formato !== 'monto' ? '' : 'n'} ${n}`;
+}
+/** 2.50.16 · Por dónde empezar: el indicador más lejos de su meta, con acceso a su módulo. Si todos la cumplen, no sale nada. */
+function kpiReco(lista, v) {
+  const p = lista.map(k => { const val = kpiValor(k, v), st = kpiEstado(k, val); return {k, val, st}; }).filter(x => x.st && x.st.r < 100).sort((a, b) => a.st.r - b.st.r)[0]; if (!p) return '';
+  const link = kpiHref(p.k), falta = kpiFalta(p.k, p.val, p.st);
+  return `<aside class="kpi-reco" aria-label="Por dónde empezar"><div><b>Empieza por «${esc(p.k.nombre)}»</b><span>Es lo más lejos de su meta: va en ${esc(kpiFmt(p.k, p.val))} (${Math.round(p.st.r)} %).${falta ? ` ${esc(falta)}.` : ''}</span></div>${link ? `<a class="btn" href="${href(link)}">Abrir ${esc(MODS[Object.keys(MODS).find(m => MODS[m].path === link)]?.name || 'módulo')}</a>` : ''}</aside>`;
+}
 /* ---------- Pestaña ---------- */
 function indTab() {
   if (!IND) return `<section class="panel pf-sec">${secH('pie', 'Indicadores', 'Cargando tus indicadores…')}<div class="emb-sk"><span class="sk w80"></span><span class="sk w60"></span></div><div class="pz-acts"><button type="button" class="btn btn-sm" data-ind-reintentar>${icon('refresh')}Reintentar</button></div></section>`;

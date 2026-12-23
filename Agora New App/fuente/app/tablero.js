@@ -1064,7 +1064,7 @@ function kpiTarjeta(k, val, cargando) {
   return `<${tag} class="kpi-card ${st ? 'kpi-' + st.e : ''}" data-kpi-card="${esc(k.id)}"><span class="kpi-card-t">${esc(k.nombre)}</span>
     <strong class="kpi-card-v">${cargando ? '<span class="sk w60"></span>' : esc(kpiFmt(k, val))}</strong>
     <span class="kpi-barra" aria-hidden="true"><i style="width:${st ? Math.max(4, Math.min(100, st.r)) : 0}%"></i></span>
-    <span class="kpi-card-d">${cargando ? '<span class="sk w80"></span>' : `${esc(kpiMetaTxt(k))}${st ? ` · <b>${Math.round(st.r)} % · ${esc(KPI_ESTADOS[st.e])}</b>` : ''}`}</span></${link ? 'a' : 'div'}>`;
+    <span class="kpi-card-d">${cargando ? '<span class="sk w80"></span>' : `${esc(kpiMetaTxt(k))}${st ? ` · <b>${Math.round(st.r)} % · ${esc(KPI_ESTADOS[st.e])}</b>` : ''}`}</span>${cargando ? '' : (f => f ? `<span class="kpi-card-d">${esc(f)}</span>` : '')(kpiFalta(k, val, st))}</${link ? 'a' : 'div'}>`;
 }
 async function kpiInicio(root) {
   if (!root || !agoraReady() || root.querySelector('.kpi-inicio')) return;
@@ -1078,6 +1078,7 @@ async function kpiInicio(root) {
   const v = await kpiValores(lista).catch(() => null);
   const box = root.querySelector('.kpi-inicio .kpi-grid'); if (!box || epoch !== NAV_EPOCH) return;
   box.innerHTML = lista.map(k => kpiTarjeta(k, kpiValor(k, v || {}), false)).join('');
+  box.insertAdjacentHTML('afterend', kpiReco(lista, v || {}));
 }
 /** 2.6.1 · llena el resumen de hoy del Inicio con las cifras del tablero (la misma lectura, guardada un minuto).
     2.8.7 · cada persona elige qué cifras ver («Elegir cifras»); solo se pide a la cuenta lo que hace falta. */
@@ -1133,7 +1134,7 @@ function kpiArp(root) {
     const st = KPI_VAL ? kpiEstado(k, kpiValor(k, KPI_VAL)) : null;
     let chip = el.querySelector(':scope > .kpi-chip');
     if (k.meta == null || k.meta === '') { chip?.remove(); return; }
-    const txt = `${kpiMetaTxt(k)}${st ? ` · ${Math.round(st.r)} %` : ''}`, cls = `kpi-chip ${st ? 'kpi-' + st.e : ''}`;
+    const falta = st ? kpiFalta(k, kpiValor(k, KPI_VAL), st) : '', txt = `${kpiMetaTxt(k)}${st ? ` · ${Math.round(st.r)} %` : ''}${falta ? ' · ' + falta.toLowerCase().replace('us$', 'US$') : ''}`, cls = `kpi-chip ${st ? 'kpi-' + st.e : ''}`;
     if (!chip) { chip = document.createElement('span'); el.append(chip); }
     if (chip.className !== cls) chip.className = cls;
     if (chip.textContent !== txt) { chip.textContent = txt; chip.title = st ? KPI_ESTADOS[st.e] : 'Sin dato para comparar'; }

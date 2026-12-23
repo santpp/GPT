@@ -234,6 +234,7 @@ V.entrar = {
     const entrado = async () => { try { if (!ME?.suspendida) window.AgoraEntrada?.mostrar('login'); } catch {} /* 2.18.8: entrada al iniciar sesión (2.50.2: video y saludo del colega) */ await Promise.all([bootContratos(), bootAgora()]); if (!esSuperAdmin() && !AGORA_ME?.suspendida) await bootEspacio(); await loadUiTexts(); const back = store.get('volver', ''); store.set('volver', ''); go(esSuperAdmin() ? '/agencia' : (back && back !== '/entrar' ? back : homePath()), {replace: true}); };
     const card = s.querySelector('.lg-card');
     athenaEscena(s.querySelector('.lg-stage'));
+    idiomaEntrada(s); // 2.50.16
     const eye = s.querySelector('.lg-eye'), pw = s.querySelector('#lg-pw');
     eye.onclick = () => { const v = pw.type === 'password'; pw.type = v ? 'text' : 'password'; eye.innerHTML = icon(v ? 'eyeOff' : 'eye'); eye.setAttribute('aria-label', v ? 'Ocultar clave' : 'Mostrar clave'); eye.setAttribute('aria-pressed', String(v)); };
     /* 2.13.0 · Código por correo al entrar y «¿Olvidaste tu clave?» en pasos, dentro de la misma tarjeta. */
@@ -253,7 +254,7 @@ V.entrar = {
       const f = card.querySelector('.lg-paso form'), err = f.querySelector('.fld-err'), re = card.querySelector('[data-reenviar]');
       let t = 60; const tic = () => { re.disabled = t > 0; re.textContent = t > 0 ? `Reenviar código (${t} s)` : 'Reenviar código'; if (t-- > 0) setTimeout(tic, 1000); }; tic();
       card.querySelector('[data-volver]').onclick = () => volver();
-      re.onclick = async () => { re.disabled = true; err.textContent = ''; try { await api('login/reenviar', {method: 'POST', body: {desafio: d.desafio}}); toast('Te enviamos otro código.'); t = 60; tic(); } catch (x) { err.textContent = x.message; re.disabled = false; } };
+      re.onclick = async () => { re.disabled = true; err.textContent = ''; try { await api('login/reenviar', {method: 'POST', body: {desafio: d.desafio}}); toast(idiomaTx('Te enviamos otro código.')); t = 60; tic(); } catch (x) { err.textContent = x.message; re.disabled = false; } };
       const inp = f.codigo; inp.focus(); inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); if (inp.value.length === 6) f.requestSubmit(); };
       f.onsubmit = async e => { e.preventDefault(); const bt = f.querySelector('.lg-go'); if (!/^\d{6}$/.test(inp.value)) { err.textContent = 'Escribe los 6 dígitos del código.'; return; }
         busy(bt, true, 'Entrando…'); err.textContent = '';
@@ -306,7 +307,7 @@ V.entrar = {
             window.google.accounts.id.prompt(n => { if (n.isNotDisplayed?.() || n.isSkippedMoment?.()) {
               /* Si Google no muestra su ventana (bloqueada o cerrada hace poco), se pone su botón oficial en la tarjeta. */
               const h = s.querySelector('.lg-g-oficial') || (() => { const d = document.createElement('div'); d.className = 'lg-g-oficial'; s.querySelector('.lg-prov').after(d); return d; })();
-              window.google.accounts.id.renderButton(h, {theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(360, h.clientWidth || 320), locale: 'es'});
+              window.google.accounts.id.renderButton(h, {theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(360, h.clientWidth || 320), locale: IDIOMA});
               mal(Object.assign(new Error(''), {silencio: true})); } });
           });
           const d = await api('login/google', {method: 'POST', body: {token, recordar: rec}});

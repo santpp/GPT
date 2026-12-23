@@ -1,3 +1,4 @@
+- **ERP 2.50.16 · Últimas mejoras de uso del colega.** Para pruebas.
 - **ERP 2.50.15 · Pipeline de 8 etapas (del colega), opcional, y observaciones en el PDF firmado.** Para pruebas.
 - **ERP 2.49.11 · Observaciones dentro del PDF firmado.** Para producción; en `main` por autorización del usuario.
 - **ERP 2.49.10 · Observaciones después de la firma.** Sobre la versión de producción; incluida en la 2.50.14.

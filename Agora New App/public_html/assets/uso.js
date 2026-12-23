@@ -6,6 +6,7 @@
      4. Al volver atrás, la pantalla queda donde la dejaste.
      5. En el teléfono, las ventanas se cierran deslizando su cabecera hacia abajo.
      6. Formularios: el error de cada campo sale debajo al salir de él, se dice qué falta al guardar y sale el teclado adecuado.
+     7. Deslizar para actualizar en el teléfono, desde el tope de la pantalla (2.50.16).
    Un contenedor con data-sin-uso queda fuera (la venta ganada y otros que ya preguntan por su cuenta). */
 (() => {
   'use strict';
@@ -115,6 +116,37 @@
     } else regresa();
   };
   d.addEventListener('touchend', suelta); d.addEventListener('touchcancel', suelta);
+
+  /* ---------- 7 · Deslizar para actualizar (teléfono) ---------- */
+  const TOPE = 72; let baja = null, ocupado = false, aviso = null;
+  const conScroll = n => { for (; n && n !== d.body; n = n.parentElement) if (/(auto|scroll)/.test(getComputedStyle(n).overflowY) && n.scrollHeight > n.clientHeight + 2) return true; return false; };
+  // Con algo escrito en la pantalla (un formulario, un mensaje) no se actualiza: se perdería.
+  const escrito = () => [...d.querySelectorAll('main#app :is(textarea, input:not([type=search], [type=checkbox], [type=radio], [type=hidden]))')].some(c => c.value !== c.defaultValue && !/busca/i.test(c.placeholder + c.getAttribute('aria-label')) && c.offsetParent);
+  const dice = (t, y) => {
+    if (!aviso) { aviso = d.createElement('div'); aviso.id = 'uso-baja'; aviso.setAttribute('role', 'status'); d.body.append(aviso); }
+    if (aviso.textContent !== t) aviso.textContent = t; aviso.classList.toggle('on', !!t); aviso.style.setProperty('--y', y + 'px');
+  };
+  d.addEventListener('touchstart', e => {
+    baja = null; const t = e.target;
+    if (ocupado || !movil() || e.touches.length !== 1 || scrollY > 0 || !window.AgoraHost?.actualizar || arriba() || d.documentElement.classList.contains('is-auth') || !t.closest?.('main#app') || t.closest('input, select, textarea, [contenteditable], [data-sin-uso], dialog') || conScroll(t) || escrito()) return;
+    baja = {x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0, va: false};
+  }, {passive: true});
+  d.addEventListener('touchmove', e => {
+    if (!baja) return; const dy = e.touches[0].clientY - baja.y, dx = Math.abs(e.touches[0].clientX - baja.x);
+    if (!baja.va) { if (scrollY > 0 || dy < -4 || dx > 12) { baja = null; return; } if (dy < 10) return; baja.va = true; }
+    e.preventDefault(); baja.d = Math.min(110, (dy - 10) * .55); dice(baja.d >= TOPE ? 'Suelta para actualizar' : 'Desliza para actualizar', Math.max(0, baja.d));
+  }, {passive: false});
+  const finBaja = e => {
+    if (!baja) return; const b = baja; baja = null; if (!b.va) return;
+    if (e.type !== 'touchend' || b.d < TOPE) return dice('', 0);
+    ocupado = true; dice('Actualizando…', TOPE); const ini = Date.now(); window.AgoraHost.actualizar();
+    (function espera() {
+      const falta = d.querySelector('main#app :is(.sk, [aria-busy=true])'), ms = Date.now() - ini;
+      if (ms < 600 || (falta && ms < 6000)) return setTimeout(espera, 150);
+      ocupado = false; dice('', 0);
+    })();
+  };
+  d.addEventListener('touchend', finBaja); d.addEventListener('touchcancel', finBaja);
 
   /* ---------- 6 · Formularios ---------- */
   const nombre = c => { const l = c.closest('.fld') || (c.id && d.querySelector(`label[for="${CSS.escape(c.id)}"]`)); const t = l ? [...l.childNodes].filter(n => n.nodeType === 3 || /^(B|SPAN|STRONG)$/.test(n.nodeName)).map(n => n.textContent.trim()).find(Boolean) : ''; return (t || c.getAttribute('aria-label') || c.placeholder || 'este dato').replace(/[*:]+\s*$/, '').slice(0, 60); };

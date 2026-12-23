@@ -193,6 +193,8 @@ window.AgoraHost = {
       categorias: [...(homeId ? [{id: 'general', name: 'General', icon: 'home', c: 'var(--brand)', items: [{...md('centro'), name: 'Inicio de la subcuenta'}]}] : []),
         ...gruposMenu().map(([g, ids]) => ({id: g, name: GRUPOS[g].name, icon: GRUPOS[g].icon, c: GRUPOS[g].c, desc: GRUPOS[g].desc, path: '/modulos/' + GRUPOS[g].slug, items: ids.map(md)})), ...(internoActivo() ? [] : [interno])]};
   },
+  /* 2.50.16 · Deslizar para actualizar (uso.js): vuelve a pedir lo de esta pantalla sin recargar la app ni sumar un paso a «atrás». */
+  actualizar: () => { DATOS.tareas = null; KPI_CFG = null; KPI_VAL = null; DATA.reset(); render(true); },
   ir: p => go(p), abrirSubcuenta: id => abrirCuentaAgencia(id), volverAgencia: () => volverAgencia(), salir: () => salir(), ruta: () => path(), store,
   zona: () => { try { return dashZona('&'); } catch { return ''; } }, moneda: () => ESPACIO?.moneda || 'USD', puedeEditar: () => ['MASTER', 'SUPERADMIN', 'ADMIN', 'SUPERVISOR'].includes(AGORA_ME?.rol || ME?.rol || ''),
 };
