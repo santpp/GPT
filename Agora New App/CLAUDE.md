@@ -6,6 +6,7 @@ La interfaz y la entrega del ERP 2.49.7 se documentan en `../AGENTS.md`, `../doc
 
 ## Historial reciente
 
+- **2.49.12 · Observación única.** `contratos/{uid}/observacion` reemplaza el texto en cualquier estado. Firmado: va en `observacionVigente` (historial en `observacionHistorial`); `observaciones` es lo aceptado y no se toca. `pdf/firmado` usa la vigente sin marca (pedido del usuario); el certificado dice siempre que las observaciones son una nota administrativa. `pdf/original` y la copia pública son lo aceptado.
 - **2.49.11 · Posfirma en el PDF.** `pdf/firmado` lleva `observacionesPosfirma` marcadas; `pdf/original` es lo aceptado (la huella se calcula sobre eso). La copia pública del cliente sigue siendo la original.
 - **2.49.10 · Observaciones posfirma.** `contratos/{uid}/observacion` suma a `observacionesPosfirma`, fuera de la huella. Prueba: `contratos-observaciones.py`.
 - **2.49.9 · Contratos y reactivación.** `contratos/{uid}/cliente` vale hasta la firma: si ya se envió, crea una versión nueva y revoca el enlace. La espera propia de `GhlGateway` no pasa de 30 s y `soltarEsperas()` la quita al reactivar; un 429 se respeta.

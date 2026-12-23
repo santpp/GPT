@@ -44,7 +44,7 @@ final class CertificadoFirma {
   // Nota legal
   $y+=4;$nota=['Este certificado forma parte del documento. La huella SHA-256 identifica el texto exacto que se firmó: cualquier cambio posterior',
    'produce otra huella. Las horas están en hora de Venezuela (UTC-4).'];
-  if(!empty($d['agregadas']))$nota[]='Las observaciones marcadas «Agregada después de la firma» no forman parte de lo que firmó el cliente.';
+  if(!empty($d['observaciones']))$nota[]='Las observaciones son una nota administrativa de quien emite el documento: pueden actualizarse y no cambian las condiciones firmadas.';
   foreach($nota as $j=>$t)$c->texto(self::L,$y+$j*11,[[$t,false]],7.8,self::GRIS);
   // Powered by
   $c->linea(self::L,700,self::R,700,self::LINEA,0.8);
@@ -55,7 +55,7 @@ final class CertificadoFirma {
   else{$t='Powered by Ágora Digital';$c->texto(306-PdfLienzo::ancho($t,true,9)/2,724,[[$t,true]],9,self::AZUL);}
   $u='agoradigital.app';$c->texto(306-PdfLienzo::ancho($u,false,7.5)/2,746,[[$u,false]],7.5,self::GRIS);
  }
- /** Observaciones agregadas después de la firma, en su propia hoja (o las que hagan falta). */
+ /** Observaciones, en su propia hoja (o las que hagan falta). */
  private static function notas(PdfLienzo $c,array $d):void{
   $tam=10.0;$W=self::R-self::L;$y=9999.0;
   foreach(explode("\n",$d['notas']) as $parrafo){
@@ -66,7 +66,7 @@ final class CertificadoFirma {
    }
    foreach([...$lineas,$l] as $t){
     if($y>720){$c->irA($c->pagina());$c->texto(self::L,64,[['Observaciones',true]],20,self::AZUL);$c->texto(self::L,84,[[$d['titulo'].' · '.$d['referencia'],false]],10.5,self::GRIS);$y=114.0;}
-    $m=str_starts_with($parrafo,'Agregada después de la firma');$c->texto(self::L,$y,[[$t,$m]],$tam,$m?self::AZUL:self::TINTA);$y+=15;
+    $c->texto(self::L,$y,[[$t,false]],$tam,self::TINTA);$y+=15;
    }
   }
  }
