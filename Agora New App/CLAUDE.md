@@ -2,10 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.9 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.10 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
 
+- **2.50.10 · Formularios de venta y recordatorio.** Estilos en `public_html/assets/formularios.css` (después de `conversaciones.css`). Las ventanas usan la clase `.vf` y no `.modal`: así no las alcanzan las hojas ni los guiones del colega. Piezas comunes en `nucleo-venta-ganada.js`: `vfCab`, `vfMarco`, `vfOp`, `vfRecibo`, `vfError`; pasos en `VG_PASOS`. Los nombres de campo, validaciones, borrador y cuerpo enviado no cambiaron. Una ventana nueva de este tipo usa esas piezas. Prueba `tests/fixes-25010.py`.
 - **2.50.9 · Conversaciones.** `public_html/assets/conversaciones.css` va de última en `index.html` y manda sobre las hojas anteriores del chat (`#view#view#view.ag .cv`). Todo color sale de las variables `--cv-*` (claro y oscuro). Vidrio solo en cabecera, barra de escribir y grabadora del teléfono. Menús del chat con `data-cv-menu` + `abrirMenuCv`. Un solo reproductor (`VOZ`); la onda es decorativa. `--cv-pie` reserva el alto de la barra flotante. Animación solo en el mensaje enviado.
 - **2.50.8 · Entrada.** El video de bienvenida está apagado con `CON_VIDEO` en `bienvenida.js` (usuario: dura mucho, apartado por ahora). Queda «Hola, nombre».
 - **2.50.7 · Suspensión.** Toda la regla está en `Services/Suspension.php` y depende solo de `agora_tenants.status`. Una ruta que deba funcionar suspendida se agrega a `PERMITIDO`. Un proceso nuevo del cron por subcuenta debe omitir las `inactiva`. Cambiar el estado siempre pasa por `alCambiar()`. En pantalla se dice «Suspendida»; en la base sigue `inactiva`. Al reactivar, `GhlGateway::soltarEsperas()` quita la espera propia; el tope de esa espera es `ESPERA_PROPIA` (30 s, menor que `ESPERA_MAX` de `diagnostico.js`). Un 429 o la cuota diaria agotada nunca se sueltan.

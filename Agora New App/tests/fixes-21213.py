@@ -21,11 +21,11 @@ def entrar(br,vp):
     return pg,errs
 def ganar(pg,tag):
     pg.wait_for_selector('.vgw-form',timeout=15000)
-    ok('Valor' not in pg.locator('.modal').first.inner_text(),f'{tag}: el primer paso solo elige la oportunidad (sin pedir el valor aparte)')
-    pg.select_option('.vgw-form select[name=op]','new');pg.click('.vgw-form [type=submit]')
-    try: pg.wait_for_selector('.modal:has-text("Paso 2 de 5")',timeout=20000)  # el paso 1 ya dice «Faltan 4: cliente, producto y cobro…» (has-text no distingue mayúsculas)
+    ok('Valor' not in pg.locator('.vf').first.inner_text(),f'{tag}: el primer paso solo elige la oportunidad (sin pedir el valor aparte)')
+    pg.check('.vgw-form [name=op][value=new]');pg.click('.vgw-form [type=submit]')
+    try: pg.wait_for_selector('.vg-form .vf-pa.is-on:has-text("Cliente")',timeout=20000)  # el paso 1 ya dice «Faltan 4: cliente, producto y cobro…» (has-text no distingue mayúsculas)
     except Exception: pass
-    t=' '.join(m.inner_text() for m in pg.locator('.modal').all())
+    t=' '.join(m.inner_text() for m in pg.locator('.vf').all())
     ok('Producto y cobro' in t and 'Resumen' in t,f'{tag}: al ganarla se abre el formulario de venta de Ventas, también con «+ Nueva venta» ({t[:900]!r})')
     pg.keyboard.press('Escape');pg.wait_for_timeout(800)
 with sync_playwright() as p:

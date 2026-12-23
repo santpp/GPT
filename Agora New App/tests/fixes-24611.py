@@ -50,8 +50,8 @@ with sync_playwright() as pw:
         p.locator('[data-contact="k0"]').click()
         p.locator('#record-win').click()
         form = p.locator('.vgw-form')
-        elegir = form.locator('[name="op"]')
-        elegir.select_option('new')
+        nueva_venta = form.locator('[name="op"][value="new"]')
+        nueva_venta.check()
         continuar = form.get_by_role('button', name='Continuar con la venta')
         with p.expect_response(lambda r: '/api/workspace/opportunity/new?' in r.url) as respuesta:
             continuar.click()
@@ -70,7 +70,7 @@ with sync_playwright() as pw:
         assert leida.ok, leida.text()
         assert {o['id']: o['status'] for o in leida.json()['items']} == iniciales
         usar.click()
-        expect(elegir).to_have_value('o0')
+        expect(form.locator('[name="op"]:checked')).to_have_value('o0')
         expect(usar).to_be_hidden()
 
         regla('responsable')
@@ -81,7 +81,7 @@ with sync_playwright() as pw:
         assert api(lectura).ok
 
         regla('')
-        elegir.select_option('new')
+        nueva_venta.check()
         form.locator('[name="nombre"]').fill('Venta nueva de prueba')
         with p.expect_response(lambda r: '/api/workspace/ventas/contexto?' in r.url) as contexto:
             with p.expect_response(lambda r: '/api/workspace/opportunity/new?' in r.url) as creada:
@@ -89,7 +89,7 @@ with sync_playwright() as pw:
             assert creada.value.ok, creada.value.text()
             uid = creada.value.json()['id']
         expect(p.locator('.vg-form')).to_be_visible()
-        expect(p.locator('.vg-form .vg-op')).to_contain_text('Venta nueva de prueba')
+        expect(p.locator('.vg-form [data-vg-riel]')).to_contain_text('Venta nueva de prueba')
         assert contexto.value.ok, contexto.value.text()
         datos = contexto.value.json()
         assert datos['oportunidad']['id'] == uid and datos['oportunidad']['status'] == 'won'

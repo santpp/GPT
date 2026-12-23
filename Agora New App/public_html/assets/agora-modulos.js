@@ -2692,28 +2692,37 @@
         const base2 = previo ? new Date(previo.at) : new Date(Date.now() + 864e5);
         const ymd2 = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         const hm = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-        const atajo = (etiqueta, dias, hora) => `<button type="button" class="secondary" data-rec-atajo="${dias}|${hora}">${etiqueta}</button>`;
-        content.innerHTML = `<h2>Recordatorio de seguimiento</h2>
-    <p class="dialog-copy">Elige cuándo le vuelves a escribir a <b>${esc7(name(c))}</b>. Cuando venza, verás el aviso al abrir el chat o si ya está abierto. La conversación sube en la bandeja hasta que envíes el mensaje.</p>
-    <form id="rec-form" class="dialog-form">
-     <div class="rec-atajos">${atajo("Esta tarde", 0, "16:00")}${atajo("Mañana", 1, "09:00")}${atajo("En 3 días", 3, "09:00")}${atajo("La semana que viene", 7, "09:00")}</div>
-     <div class="announce-grid">
-      <label>Día<input type="date" name="dia" required value="${esc7(ymd2(base2))}" min="${esc7(ymd2(/* @__PURE__ */ new Date()))}"></label>
-      <label>Hora<input type="time" name="hora" required value="${esc7(hm(base2))}"></label>
+        /* 2.50.10 · hoja nueva: los atajos dicen el día y la hora exactos. Estilos en formularios.css. */
+        const pila = esc7(name(c).split(" ")[0]);
+        const corto = (d) => { const dia = d.toDateString() === (/* @__PURE__ */ new Date()).toDateString() ? "Hoy" : d.toLocaleDateString("es", { weekday: "short" }).replace(".", "").replace(/^./, (x) => x.toUpperCase()) + " " + d.getDate(); return `${dia}, ${d.toLocaleTimeString("es-VE", { hour: "numeric", minute: "2-digit", hour12: true })}`; };
+        const atajo = (etiqueta, dias, hora) => {
+          const [h, m] = hora.split(":").map(Number), d = /* @__PURE__ */ new Date();
+          d.setDate(d.getDate() + dias);
+          d.setHours(h, m, 0, 0);
+          return `<button type="button" class="vf-atajo" data-rec-atajo="${ymd2(d)}|${hora}" aria-pressed="false" ${d <= Date.now() ? "disabled" : ""}><b>${etiqueta}</b><small>${esc7(corto(d))}</small></button>`;
+        };
+        content.innerHTML = `<div class="vf"><div class="vf-cab"><div><h2>Recordatorio</h2><p>${previo ? esc7(corto(base2)) : `¿Cuándo le vuelves a escribir a ${pila}?`}</p></div></div>
+    <form id="rec-form"><div class="vf-cu">
+     <p class="vf-nota">Te avisamos en el chat y la conversación sube en la bandeja hasta que le escribas.</p>
+     <div class="vf-atajos">${atajo("Esta tarde", 0, "16:00")}${atajo("Mañana", 1, "09:00")}${atajo("En 3 días", 3, "09:00")}${atajo("La semana que viene", 7, "09:00")}</div>
+     <div class="vf-dos">
+      <label class="fld"><span class="fld-l">Día</span><input type="date" name="dia" required value="${esc7(ymd2(base2))}" min="${esc7(ymd2(/* @__PURE__ */ new Date()))}"></label>
+      <label class="fld"><span class="fld-l">Hora</span><input type="time" name="hora" required value="${esc7(previo ? hm(base2) : "09:00")}"></label>
      </div>
-     <label>Nota para ti (opcional)<input name="nota" maxlength="140" value="${esc7(previo?.nota || "")}" placeholder="Quedó en confirmar con su esposo"></label>
-     <div class="dialog-actions"><button class="primary">${previo ? "Guardar el recordatorio" : "Poner el recordatorio"}</button>${previo ? '<button type="button" class="danger" id="rec-quitar">Quitar</button>' : ""}</div>
-     <p id="rec-result" class="dialog-copy" role="status"></p>
-    </form>`;
+     <label class="fld"><span class="fld-l">Nota para ti <em>Opcional</em></span><input name="nota" maxlength="140" value="${esc7(previo?.nota || "")}" placeholder="Quedó en confirmar…" autocomplete="off"></label></div>
+     <p id="rec-result" role="status"></p>
+     <div class="vf-ft">${previo ? '<button type="button" class="vf-b vf-izq" id="rec-quitar">Quitar</button>' : ""}<button class="vf-b vf-p primary">${previo ? "Guardar el recordatorio" : "Poner el recordatorio"}</button></div>
+    </form></div>`;
         if (!dialog2.open) dialog2.showModal();
         const form = content.querySelector("#rec-form");
-        content.querySelectorAll("[data-rec-atajo]").forEach((b) => b.onclick = () => {
-          const [dias, hora] = b.dataset.recAtajo.split("|");
-          const d = /* @__PURE__ */ new Date();
-          d.setDate(d.getDate() + Number(dias));
-          form.elements.dia.value = ymd2(d);
-          form.elements.hora.value = hora;
+        const atajos = [...content.querySelectorAll("[data-rec-atajo]")];
+        const marcarAtajo = () => { const ahora = `${form.elements.dia.value}|${form.elements.hora.value}`; atajos.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.recAtajo === ahora))); };
+        atajos.forEach((b) => b.onclick = () => {
+          [form.elements.dia.value, form.elements.hora.value] = b.dataset.recAtajo.split("|");
+          marcarAtajo();
         });
+        form.addEventListener("input", marcarAtajo);
+        marcarAtajo();
         const quitar = content.querySelector("#rec-quitar");
         const boton = form.querySelector("button.primary"), salida = form.querySelector("#rec-result");
         const saving = (busy) => {
@@ -2780,13 +2789,12 @@
           return;
         }
         const content = document.querySelector("#dialog-content");
-        content.innerHTML = `<h2>Recordatorio pendiente</h2>
-          <p class="dialog-copy">Tienes pendiente el seguimiento de <b>${esc7(name(c))}</b>.</p>
-          ${reminder.nota ? `<p class="dialog-copy">${esc7(reminder.nota)}</p>` : ""}
-          <div class="dialog-actions">
-            <button type="button" class="secondary" data-rec-reschedule>Reprogramar</button>
-            <button type="button" class="primary" data-rec-reply>Volver al chat</button>
-          </div>`;
+        content.innerHTML = `<div class="vf"><div class="vf-cab"><div><h2>Tienes un seguimiento pendiente</h2><p>${esc7(name(c))} · ${esc7(cuandoTexto(reminder.at))}</p></div></div>
+          ${reminder.nota ? `<div class="vf-cu"><p class="vf-frase">${esc7(reminder.nota)}</p></div>` : ""}
+          <div class="vf-ft">
+            <button type="button" class="vf-b" data-rec-reschedule>Reprogramar</button>
+            <button type="button" class="vf-b vf-p" data-rec-reply>Volver al chat</button>
+          </div></div>`;
         content.querySelector("[data-rec-reschedule]").onclick = () => recordatorioDialog(c);
         content.querySelector("[data-rec-reply]").onclick = () => {
           dialog.close();

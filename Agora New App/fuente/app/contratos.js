@@ -167,7 +167,8 @@ function convenioDesdeVenta(b, venta) {
   const datos = {...b, ...venta};
   const obj = esIeso() || esStreamingNet() ? 'contrato' : 'convenio', nombre = datos.cliente?.nombre || 'el cliente';
   setTimeout(() => {
-    const m = openModal(modalHead(`¿Enviar el ${obj}?`) + `<p style="margin:0">La venta quedó registrada. ¿Le enviamos ahora el ${obj} a <b>${esc(nombre)}</b> para que lo firme? Sus datos ya van puestos.</p><div class="form-ft"><button class="btn" type="button" data-close>Ahora no</button><button class="btn btn-cta" type="button" data-ok>Sí, ${can('enviar') ? 'enviarlo' : 'prepararlo'}</button></div>`);
+    const m = openModal(vfCab(`¿Enviar el ${obj}?`, 'La venta quedó registrada') + `<div class="vf-cu"><p class="vf-nota">¿Le enviamos ahora el ${obj} a <b>${esc(nombre)}</b> para que lo firme? Sus datos ya van puestos.</p></div><div class="vf-ft"><button class="vf-b" type="button" data-close autofocus>Ahora no</button><button class="vf-b vf-p" type="button" data-ok>Sí, ${can('enviar') ? 'enviarlo' : 'prepararlo'}</button></div>`, {cls: 'vf vf-hoja'});
+    m.firstElementChild.setAttribute('aria-label', `¿Enviar el ${obj}?`);
     m.querySelector('[data-ok]').onclick = () => ctVentaModal(datos, venta);
   }, 350);
 }

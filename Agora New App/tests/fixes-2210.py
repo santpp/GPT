@@ -42,13 +42,13 @@ with sync_playwright() as pw:
             # Lead perdido: cancelar no cambia nada
             mas();pg.locator('#live-lost').click();pg.wait_for_selector('.lost-form',timeout=15000)
             ok('¿Dar el lead por perdido?' in pg.inner_text('#layer'),f'{w}px: «Lead perdido» pide confirmación')
-            ok(pg.locator('.lost-form select[name=op] option[value="o3"]').count()==1,f'{w}px: la ventana ofrece la oportunidad abierta del contacto')
+            ok(pg.locator('.lost-form [name=op][value="o3"]').count()==1,f'{w}px: la ventana ofrece la oportunidad abierta del contacto')
             if w==1280:pg.locator('#layer .modal, #layer [role=dialog]').first.screenshot(path=SHOT+'/perdido.png')
             pg.locator('.lost-form [data-close]').first.click();pg.wait_for_timeout(600)
             ok(estado('o3')=='open',f'{w}px: al cancelar la oportunidad sigue abierta')
             if w==1280:
                 mas();pg.locator('#live-lost').click();pg.wait_for_selector('.lost-form',timeout=15000)
-                pg.select_option('.lost-form select[name=op]','o3');pg.fill('.lost-form textarea[name=motivo]','Eligió otra opción')
+                pg.check('.lost-form [name=op][value="o3"]');pg.fill('.lost-form textarea[name=motivo]','Eligió otra opción')
                 pg.locator('.lost-form [type=submit]').click();pg.wait_for_selector('.lost-form',state='detached',timeout=15000);pg.wait_for_timeout(800)
                 ok(estado('o3')=='lost','al confirmar, la oportunidad queda perdida en la cuenta')
                 ok('Lead marcado como perdido' in pg.inner_text('#toast'),'avisa «Lead marcado como perdido.»')

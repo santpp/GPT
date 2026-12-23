@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     form.get_by_role('button', name='Mañana').click()
     form.locator('[name=nota]').fill('Confirmar el cupo con el representante')
     form.get_by_role('button', name='Poner el recordatorio').click()
-    due_dialog = page.get_by_role('heading', name='Recordatorio pendiente')
+    due_dialog = page.get_by_role('heading', name='Tienes un seguimiento pendiente')
     expect(form).to_be_hidden()
     expect(due_dialog).to_be_hidden()
     task, = reminder_tasks()
