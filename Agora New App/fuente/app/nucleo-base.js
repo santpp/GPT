@@ -24,6 +24,7 @@ const IC = {"home": "<path d=\"M3 11l9-7 9 7\"/><path d=\"M5 10v10h14V10\"/>", "
 IC.inicio = '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 10h18M10 10v11"/>';
 IC.menu = '<path d="M4 7h16M4 12h16M4 17h16"/>';
 IC.megafono = '<path d="M3.5 10v4h3l7 4.5v-13l-7 4.5z"/><path d="M17 9a4 4 0 0 1 0 6"/><path d="M19.5 6.5a7.5 7.5 0 0 1 0 11"/>'; // 2.48.0 · Buzón (del colega)
+IC.aprob = '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1"/><path d="M8.5 13l2.5 2.5 4.5-5"/>';
 IC.buzon = '<path d="M3.5 13.5l2.6-7.2A2 2 0 0 1 8 5h8a2 2 0 0 1 1.9 1.3l2.6 7.2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 13.5h5l1.5 2.5h4l1.5-2.5h5"/>';
 IC.agenda = '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/>'; // 2.48.0 · Agenda
 IC.msj = '<path d="M4 16.5V6.5A2.5 2.5 0 0 1 6.5 4h9A2.5 2.5 0 0 1 18 6.5v5a2.5 2.5 0 0 1-2.5 2.5H8z"/><path d="M8 18a2.5 2.5 0 0 0 2.5 2H17l3 2.5V11.5A2.5 2.5 0 0 0 18 9"/>';
@@ -151,6 +152,7 @@ const GRUPOS = {
 };
 /* 2.46.63 · Mensajes del equipo sin leer (lo actualiza comunicacion.js); el menú lo muestra como contador. */
 let CHAT_SIN_LEER = 0;
+let APR_PENDIENTES = 0; // 2.50.14 · solicitudes por aprobar (aprobaciones.js)
 let BUZON_SIN_LEER = 0; // 2.48.0 · comunicados sin leer (interno.js)
 const MODS = {
   centro: {g: 'general', fijo: true, view: 'centro', name: 'Inicio', icon: 'home', path: '/centro', c: 'var(--brand)', desc: 'Todos los módulos de tu subcuenta.', ok: () => !!ME || agoraReady()},
@@ -205,6 +207,8 @@ const MODS = {
     desc: 'Avisos de la administración para todo el equipo o algunos roles.', ok: () => !!ME || agoraReady(), n: () => BUZON_SIN_LEER || null},
   agenda: {g: 'interno', view: 'agenda', name: 'Agenda del equipo', icon: 'agenda', path: '/agenda', c: 'var(--mod-azul)',
     desc: 'Reuniones internas con invitados, respuesta y aviso antes de empezar.', ok: () => !!ME || agoraReady()},
+  aprobaciones: {g: 'interno', view: 'aprobaciones', name: 'Aprobaciones', icon: 'aprob', path: '/aprobaciones', c: 'var(--mod-azul)',
+    desc: 'Descuentos especiales, permisos y tareas que necesitan el visto bueno de supervisión o administración.', ok: () => !!ME || agoraReady(), n: () => APR_PENDIENTES || null},
 };
 /** Los módulos a los que llega quien entró, en el orden de los grupos. */
 const ALL = () => Object.keys(GRUPOS).flatMap(g => Object.keys(MODS).filter(k => MODS[k].g === g && !MODS[k].dentro && (esSuperAdmin() || !moduloOculto(k)) && moduleAllowed(k)));
@@ -262,6 +266,8 @@ function route() {
   if (m) return {view: 'comunicacion', mod: 'comunicacion', canal: Number(m[1])};
   m = p.match(/^\/buzon\/(\d{1,15})$/); // 2.48.0 · el aviso de un comunicado lo abre
   if (m) return {view: 'buzon', mod: 'buzon', comunicado: Number(m[1])};
+  m = p.match(/^\/aprobaciones\/(\d{1,15})$/); // 2.50.14 · el aviso de una solicitud la abre
+  if (m) return {view: 'aprobaciones', mod: 'aprobaciones', solicitud: Number(m[1])};
   m = p.match(/^\/agenda\/(\d{1,15})$/); // 2.48.0 · el aviso de una reunión la abre
   if (m) return {view: 'agenda', mod: 'agenda', reunion: Number(m[1])};
   m = p.match(/^\/conversations\/([A-Za-z0-9_-]{1,80})$/);

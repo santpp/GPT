@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.13'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.14'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -143,6 +143,7 @@ final class Api {
   $this->a->workspace(in_array($p,['workspace/branding','admin/maintenance'],true));
   if($p==='workspace/finanzas'||str_starts_with($p,'workspace/finanzas/'))return (new Finanzas($this->db,$this->a))->route($p,$m,$b); // 2.50.0 · Finanzas y operaciones (del colega)
   if($p==='workspace/buzon'||$p==='workspace/buzon/leido')return (new Buzon($this->db,$this->a))->route($p,$m,$b); // 2.48.0 · Buzón de comunicados
+  if($p==='workspace/aprobaciones')return (new Aprobaciones($this->db,$this->a,new \Agora\Services\Records($this->db,$this->a)))->route($m,$b); // 2.50.14
   if($p==='workspace/agenda'||$p==='workspace/agenda/respuesta')return (new Agenda($this->db,$this->a))->route($p,$m,$b); // 2.48.0 · Agenda del equipo
   if(str_starts_with($p,'workspace/chat/'))return (new Comunicacion($this->db,$this->a))->route($p,$m,$b); // 2.46.63 · Comunicación interna (permisos: Modulos::exigir)
   $permission='datos.consultar';
@@ -278,7 +279,7 @@ final class Api {
   if($p==='contratos'&&$m==='GET')return $this->c->listing();
   if($p==='contratos'&&$m==='POST')return $this->c->create($b);
   if($p==='contratos/calculo'&&$m==='POST')return Contracts::calculate($b);
-  if(preg_match('~^contratos/([a-f0-9]{24})(?:/(enviar|enlace|revocar|editar|cliente))?$~D',$p,$match)){if($m==='GET'&&!isset($match[2]))return $this->c->detail($match[1]);if($m==='DELETE'&&!isset($match[2]))return $this->c->mutate($match[1],'delete',$b);if($m==='POST'&&isset($match[2]))return $this->c->mutate($match[1],$match[2],$b);}
+  if(preg_match('~^contratos/([a-f0-9]{24})(?:/(enviar|enlace|revocar|editar|cliente|observacion))?$~D',$p,$match)){if($m==='GET'&&!isset($match[2]))return $this->c->detail($match[1]);if($m==='DELETE'&&!isset($match[2]))return $this->c->mutate($match[1],'delete',$b);if($m==='POST'&&isset($match[2]))return $this->c->mutate($match[1],$match[2],$b);}
   if(preg_match('~^contratos/([a-f0-9]{24})/pdf/(previa|enviado|firmado|administrativo)$~D',$p,$match)&&$m==='GET')$this->c->pdfDe($match[1],$match[2]); // 2.36.0
   if($p==='ghl/contactos/buscar'&&$m==='POST')return $this->buscarContactosContrato($b);
   if($p==='workspace/contacts'&&$m==='GET'){if(trim((string)($_GET['query']??''))!=='')Http::fail('Conecta la subcuenta para buscar contactos.',409);return $this->r->page('contact');}

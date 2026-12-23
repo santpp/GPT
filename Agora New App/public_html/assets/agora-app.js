@@ -1,6 +1,6 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
 "use strict";
-/* GENERADO por tools/unir-app.py desde fuente/app/ (nucleo-base.js, nucleo-barra.js, nucleo-sesion.js, nucleo-resumen.js, nucleo-comercial.js, nucleo-puente.js, nucleo-venta-ganada.js, nucleo-tablas.js, agencia.js, contratos.js, personas.js, tablero.js, ventas.js, estudio.js, descargas.js, google.js, gestion.js, costos.js, comunicacion.js, interno.js, finanzas.js, arranque.js). No se edita aquí: se edita la fuente y se vuelve a unir. */
+/* GENERADO por tools/unir-app.py desde fuente/app/ (nucleo-base.js, nucleo-barra.js, nucleo-sesion.js, nucleo-resumen.js, nucleo-comercial.js, nucleo-puente.js, nucleo-venta-ganada.js, nucleo-tablas.js, agencia.js, contratos.js, personas.js, tablero.js, ventas.js, estudio.js, descargas.js, google.js, gestion.js, costos.js, comunicacion.js, interno.js, aprobaciones.js, finanzas.js, arranque.js). No se edita aquí: se edita la fuente y se vuelve a unir. */
 (() => {
 /* =====================================================================================
    Agora Digital App
@@ -24,6 +24,7 @@ const IC = {"home": "<path d=\"M3 11l9-7 9 7\"/><path d=\"M5 10v10h14V10\"/>", "
 IC.inicio = '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 10h18M10 10v11"/>';
 IC.menu = '<path d="M4 7h16M4 12h16M4 17h16"/>';
 IC.megafono = '<path d="M3.5 10v4h3l7 4.5v-13l-7 4.5z"/><path d="M17 9a4 4 0 0 1 0 6"/><path d="M19.5 6.5a7.5 7.5 0 0 1 0 11"/>'; // 2.48.0 · Buzón (del colega)
+IC.aprob = '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1"/><path d="M8.5 13l2.5 2.5 4.5-5"/>';
 IC.buzon = '<path d="M3.5 13.5l2.6-7.2A2 2 0 0 1 8 5h8a2 2 0 0 1 1.9 1.3l2.6 7.2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 13.5h5l1.5 2.5h4l1.5-2.5h5"/>';
 IC.agenda = '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/>'; // 2.48.0 · Agenda
 IC.msj = '<path d="M4 16.5V6.5A2.5 2.5 0 0 1 6.5 4h9A2.5 2.5 0 0 1 18 6.5v5a2.5 2.5 0 0 1-2.5 2.5H8z"/><path d="M8 18a2.5 2.5 0 0 0 2.5 2H17l3 2.5V11.5A2.5 2.5 0 0 0 18 9"/>';
@@ -151,6 +152,7 @@ const GRUPOS = {
 };
 /* 2.46.63 · Mensajes del equipo sin leer (lo actualiza comunicacion.js); el menú lo muestra como contador. */
 let CHAT_SIN_LEER = 0;
+let APR_PENDIENTES = 0; // 2.50.14 · solicitudes por aprobar (aprobaciones.js)
 let BUZON_SIN_LEER = 0; // 2.48.0 · comunicados sin leer (interno.js)
 const MODS = {
   centro: {g: 'general', fijo: true, view: 'centro', name: 'Inicio', icon: 'home', path: '/centro', c: 'var(--brand)', desc: 'Todos los módulos de tu subcuenta.', ok: () => !!ME || agoraReady()},
@@ -205,6 +207,8 @@ const MODS = {
     desc: 'Avisos de la administración para todo el equipo o algunos roles.', ok: () => !!ME || agoraReady(), n: () => BUZON_SIN_LEER || null},
   agenda: {g: 'interno', view: 'agenda', name: 'Agenda del equipo', icon: 'agenda', path: '/agenda', c: 'var(--mod-azul)',
     desc: 'Reuniones internas con invitados, respuesta y aviso antes de empezar.', ok: () => !!ME || agoraReady()},
+  aprobaciones: {g: 'interno', view: 'aprobaciones', name: 'Aprobaciones', icon: 'aprob', path: '/aprobaciones', c: 'var(--mod-azul)',
+    desc: 'Descuentos especiales, permisos y tareas que necesitan el visto bueno de supervisión o administración.', ok: () => !!ME || agoraReady(), n: () => APR_PENDIENTES || null},
 };
 /** Los módulos a los que llega quien entró, en el orden de los grupos. */
 const ALL = () => Object.keys(GRUPOS).flatMap(g => Object.keys(MODS).filter(k => MODS[k].g === g && !MODS[k].dentro && (esSuperAdmin() || !moduloOculto(k)) && moduleAllowed(k)));
@@ -262,6 +266,8 @@ function route() {
   if (m) return {view: 'comunicacion', mod: 'comunicacion', canal: Number(m[1])};
   m = p.match(/^\/buzon\/(\d{1,15})$/); // 2.48.0 · el aviso de un comunicado lo abre
   if (m) return {view: 'buzon', mod: 'buzon', comunicado: Number(m[1])};
+  m = p.match(/^\/aprobaciones\/(\d{1,15})$/); // 2.50.14 · el aviso de una solicitud la abre
+  if (m) return {view: 'aprobaciones', mod: 'aprobaciones', solicitud: Number(m[1])};
   m = p.match(/^\/agenda\/(\d{1,15})$/); // 2.48.0 · el aviso de una reunión la abre
   if (m) return {view: 'agenda', mod: 'agenda', reunion: Number(m[1])};
   m = p.match(/^\/conversations\/([A-Za-z0-9_-]{1,80})$/);
@@ -792,7 +798,7 @@ function internoBotones() {
     + (moduleAllowed('buzon') ? `<a class="tb-ic tb-int" id="b-buzon" href="${href('/buzon')}" ${R?.view === 'buzon' ? 'aria-current="page"' : ''} title="Buzón de comunicados" aria-label="Buzón de comunicados${b ? `, ${b} sin leer` : ''}">${icon('megafono')}<span class="notif-n" data-buzon-n ${b ? '' : 'hidden'}>${b > 99 ? '99+' : b || ''}</span></a>` : '');
 }
 /* 2.48.0 · El grupo «Comunicación interna» deja de ser «Próximamente» en cuanto la subcuenta tiene uno de sus módulos. */
-const internoActivo = () => ['comunicacion', 'buzon', 'agenda'].some(k => MODS[k] && moduleAllowed(k));
+const internoActivo = () => ['comunicacion', 'buzon', 'agenda', 'aprobaciones'].some(k => MODS[k] && moduleAllowed(k));
 function rightCluster() {
   /* 2.45.0 · El tema (claro u oscuro) vive solo en el menú de Usuario → Apariencia; «Inicio» ya es el botón de la izquierda. */
   const bloqueada = ESPACIO?.bloqueado === true;
@@ -989,7 +995,7 @@ function relojHoyTexto(d = new Date()) {
 }
 setInterval(() => { const t = document.querySelector('[data-reloj-hoy]'); if (!t || document.hidden) return; const d = new Date(); t.textContent = relojHoyTexto(d); t.setAttribute('datetime', d.toISOString()); }, 1000);
 /* 2.47.0 · Insignia «Nuevo» (del colega) en las etiquetas de los submódulos recién llegados: 30 días o hasta que la persona lo abre. */
-const NOVEDADES = {comunicacion: '2026-12-14', buzon: '2026-12-14', agenda: '2026-12-14'};
+const NOVEDADES = {comunicacion: '2026-12-14', buzon: '2026-12-14', agenda: '2026-12-14', aprobaciones: '2026-12-23'};
 const esNuevo = id => { const t0 = Date.parse((NOVEDADES[id] || '') + 'T00:00:00'); return isFinite(t0) && Date.now() - t0 < 30 * 864e5 && !store.get('agora.nuevo.visto', {})?.[id]; };
 function nuevoVisto(id) { if (!NOVEDADES[id]) return; const v = store.get('agora.nuevo.visto', {}) || {}; if (v[id]) return; v[id] = Date.now(); store.set('agora.nuevo.visto', v); }
 V.centro = {
@@ -1150,6 +1156,7 @@ async function notifCargar() {
       msjBadge();
     }
     if (moduleAllowed('buzon') && R?.view !== 'buzon') internoContar(); // 2.48.0
+    if (moduleAllowed('aprobaciones') && R?.view !== 'aprobaciones') APR_PENDIENTES = NOTIF.items.filter(x => x.tipo === 'aprobacion' && !x.leida).length;
   } catch {} finally { NOTIF.enCurso = false; }
 }
 function msjBadge() {
@@ -1202,7 +1209,7 @@ function notifAbrir(id) {
   notifIr(x);
 }
 const NOTIF_ICONOS = {
-  mensaje: 'chat', chat: 'chat', lead: 'user', buzon: 'mail', agenda: 'calendar', tarea: 'check',
+  mensaje: 'chat', chat: 'chat', lead: 'user', buzon: 'mail', aprobacion: 'check', agenda: 'calendar', tarea: 'check',
   reporte: 'warn', 'factura.vista': 'invoice', 'convenio.firmado': 'receipt',
 };
 function notifFilas() {
@@ -3038,7 +3045,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.13').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.14').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -6284,6 +6291,7 @@ V.detalle = {
       if (e !== 'FIRMADO') acts.push(`<button class="btn" type="button" data-act="cliente">${icon('user')}Editar datos del cliente</button>`);
       acts.push(`<button class="btn" type="button" data-act="editar">${icon('edit')}${texto}</button>`);
     }
+    if (e === 'FIRMADO' && can('editar') && puedeMod('convenios', 'editar')) acts.push(`<button class="btn" type="button" data-act="observacion">${icon('plus')}Agregar observación</button>`);
     if (e === 'BORRADOR' && d.version === 1 && can('editar')) acts.push(`<button class="btn btn-danger" type="button" data-act="eliminar">Eliminar borrador</button>`);
     const est = {
       BORRADOR: ['gray', 'edit', sn ? 'Revisa el contrato antes de preparar el enlace de firma.' : 'Revisa el cálculo y el convenio antes de enviar. Al enviar, se genera el enlace de firma para compartirlo con el cliente.'],
@@ -6323,16 +6331,31 @@ V.detalle = {
       + `<div class="grid g2 mt">
         ${panel('Cliente', e === 'BORRADOR' ? 'Puedes corregirlo mientras sea borrador.' : e === 'FIRMADO' ? 'El documento firmado no cambia.' : 'Si lo corriges, el enlace enviado deja de servir y preparas otro.', kv([['Nombre', esc(d.cliente.nombre)], ['Cédula', esc(d.cliente.cedula || '—')], ['Teléfono', esc(d.cliente.telefono || '—')], ['Correo', esc(d.cliente.correo)]]) + (conv.length ? `<p class="f-note">${int(conv.length)} convenio${conv.length === 1 ? '' : 's'} más con este correo · <a href="${href('/con-convenio')}" data-ficha-correo="${esc(d.cliente.correo)}">Ver ficha</a></p>` : ''), e !== 'FIRMADO' && can('editar') && (!sn || puedeMod('convenios', 'editar')) ? `<button class="btn btn-sm" type="button" data-act="cliente">${icon('edit')}Editar datos</button>` : '')}
         ${panel('Enlace de firma', '', enlace)}
-      </div>
+      </div>${notasPosfirma(d)}
       <div class="mt">${panel(sn ? 'Contrato' : 'Convenio', sn ? '' : e === 'BORRADOR' ? 'Así quedará el convenio con los datos de este borrador. Se conserva la versión al preparar su enlace.' : 'El documento de esta versión.', (pdfBtns.length ? `<div class="acts pdf-acts">${pdfBtns.join('')}${pdfSrc ? `<button class="btn btn-sm" type="button" data-pdf-toggle aria-expanded="${state.detalle.verPdf}">${icon(state.detalle.verPdf ? 'eyeOff' : 'eye')}${state.detalle.verPdf ? 'Ocultar vista previa' : 'Ver vista previa'}</button>` : ''}</div>` : '<p class="muted" style="margin:0">Todavía no hay un PDF para este convenio.</p>') + (state.detalle.verPdf && pdfSrc ? `<agora-pdf class="pdf-vista" src="/api/contratos/${d.uid}/pdf/${pdfSrc}?workspace=${encodeURIComponent(ws.current())}&h=${pdfHuella(d)}"></agora-pdf>` : ''))}</div>
       ${sn ? '' : `<div class="mt">${panel('Cuotas', `${int(q.length)} pago${q.length === 1 ? '' : 's'} · ${t.cuotas_por_mes === 1 ? 'una al mes' : t.cuotas_por_mes + ' al mes'}`, table([{k: 'numero', l: 'Cuota', n: 1, f: int}, {k: 'vencimiento', l: 'Vence', f: v => esc(fday(v))}, {k: 'mes', l: 'Mes del curso', n: 1, f: int}, {k: 'monto', l: 'Monto', n: 1, f: v => esc(money(v))}], q, {empty: 'Sin cuotas.'}))}</div>`}`;
   },
 };
 /** 2.39.1 · Huella de los datos del convenio: cambia si se edita el borrador, para no mostrar una vista previa vieja. */
 function pdfHuella(d) {
-  const t = JSON.stringify([d.estado, d.version, d.contractVersion, d.calculo, d.cliente, d.observaciones, d.descuento, d.streamingnet, d.pdfs]);
+  const t = JSON.stringify([d.estado, d.version, d.contractVersion, d.calculo, d.cliente, d.observaciones, d.descuento, d.streamingnet, d.pdfs, d.observacionesPosfirma]);
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
+}
+/* Observaciones agregadas después de la firma: se suman en la ficha (y en la copia administrativa de ASOCIM); el documento firmado no cambia. */
+const notasPosfirma = d => (d.observacionesPosfirma || []).length ? `<div class="mt">${panel('Observaciones después de la firma', d.formato === 'asocim' ? 'También salen en el PDF administrativo sin firma. El PDF firmado no cambia.' : 'Quedan en esta ficha. El PDF firmado no cambia.', `<ul class="notas-posfirma">${d.observacionesPosfirma.map(n => `<li><p>${esc(n.texto).replace(/\n/g, '<br>')}</p><small>${esc(n.por)} · ${esc(fstamp(n.fecha))}</small></li>`).join('')}</ul>`)}</div>` : '';
+function agregarObservacion(d) {
+  const s = openModal(modalHead('Agregar observación', 'Queda con tu nombre y la fecha. El PDF firmado conserva lo que aceptó el cliente.') + `<form class="form" novalidate>
+    <label class="fld">Observación<textarea name="texto" rows="4" maxlength="500" required autofocus></textarea></label><p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Guardar observación</button></div></form>`);
+  const f = s.querySelector('form'), err = f.querySelector('.fld-err');
+  f.onsubmit = async ev => {
+    ev.preventDefault(); const texto = f.texto.value.trim();
+    if (!texto) { err.textContent = 'Escribe la observación.'; f.texto.focus(); return; }
+    const b = f.querySelector('[type=submit]'); busy(b, true, 'Guardando…');
+    try { await api(`contratos/${d.uid}/observacion`, {method: 'POST', body: {texto}}); closeModal(); await loadDetalle(d.uid, true); toast('Observación guardada.'); repaint(); }
+    catch (x) { busy(b, false); err.textContent = x.message; }
+  };
 }
 function editarCalculo(d) {
   if (d.formato === 'streamingnet') return editarStreamingNet(d);
@@ -6442,6 +6465,7 @@ async function accion(act, d) {
   const uid = d.uid, refresh = async () => { DATA.contratos = null; await loadDetalle(uid, true); loadContratos(true).catch(() => {}); repaint(); };
   if (act === 'editar') return editarCalculo(d);
   if (act === 'cliente') return corregirCliente(d);
+  if (act === 'observacion') return agregarObservacion(d);
   if (act === 'enviar') return confirmModal('Preparar enlace para el cliente', `Se congela la versión ${int(d.version)}, se genera el documento y <b>${esc(d.cliente.nombre)}</b> tiene este correo de contacto: <b>${esc(d.cliente.correo)}</b>. Revisa el cálculo y el convenio antes de enviar.`, 'Preparar convenio', async () => {
     const r = await api(`contratos/${uid}/enviar`, {method: 'POST'}); await refresh();
     // 2.20.0: el correo sale de verdad; si no se pudo, se dice por qué y queda el enlace para compartirlo.
@@ -7100,10 +7124,10 @@ const MOD_ACCIONES = {comercial: ['descargar'], inicio: ['descargar'], bandeja: 
   costos: ['editar', 'descargar'], tendencias: ['descargar'], calidad: ['descargar'], facturas: ['crear', 'editar', 'eliminar', 'descargar'],
   libroVentas: ['descargar'], datosFiscales: ['editar', 'eliminar'], tasasBcv: ['editar'], convenios: ['crear', 'editar', 'eliminar', 'descargar'],
   conConvenio: ['descargar'], registro: ['descargar'], auditoria: ['descargar'], configuracion: ['editar'], usuarios: ['crear', 'editar', 'eliminar'],
-  conexiones: ['editar'], personalizar: ['editar'], migracion: ['crear', 'descargar'], comunicacion: ['crear', 'editar', 'eliminar'], buzon: ['crear', 'eliminar'], agenda: ['crear', 'editar', 'eliminar']};
+  conexiones: ['editar'], personalizar: ['editar'], migracion: ['crear', 'descargar'], comunicacion: ['crear', 'editar', 'eliminar'], buzon: ['crear', 'eliminar'], agenda: ['crear', 'editar', 'eliminar'], aprobaciones: ['crear', 'editar']};
 const ACC_NOMBRE = {crear: 'Crear', editar: 'Editar', eliminar: 'Eliminar', descargar: 'Descargar'};
 /* Rótulos más claros donde la acción tiene un nombre propio. */
-const ACC_ROTULO = {bandeja: {crear: 'Responder', editar: 'Reasignar'}, facturas: {eliminar: 'Anular'}, facturacion: {editar: 'Marcar cobros'}, usuarios: {crear: 'Invitar'}, buzon: {crear: 'Publicar', eliminar: 'Retirar de otros'}, agenda: {crear: 'Crear reuniones', editar: 'Cambiar las de otros', eliminar: 'Cancelar las de otros'}, comunicacion: {crear: 'Escribir', editar: 'Crear canales', eliminar: 'Archivar canales'}};
+const ACC_ROTULO = {bandeja: {crear: 'Responder', editar: 'Reasignar'}, facturas: {eliminar: 'Anular'}, facturacion: {editar: 'Marcar cobros'}, usuarios: {crear: 'Invitar'}, aprobaciones: {crear: 'Pedir', editar: 'Aprobar'}, buzon: {crear: 'Publicar', eliminar: 'Retirar de otros'}, agenda: {crear: 'Crear reuniones', editar: 'Cambiar las de otros', eliminar: 'Cancelar las de otros'}, comunicacion: {crear: 'Escribir', editar: 'Crear canales', eliminar: 'Archivar canales'}};
 /* Qué permiso del rol hace falta para entrar al módulo o para la acción (si el rol no lo tiene, no se puede ni encender). */
 const MOD_ROL = {bandeja: 'datos.consultar', contactos: 'datos.consultar', oportunidades: 'datos.consultar', tareas: 'datos.consultar', comercial: 'datos.consultar',
   convenios: 'datos.consultar', conConvenio: 'datos.consultar', usuarios: 'usuarios.administrar', conexiones: 'ajustes.editar', auditoria: 'auditoria.ver', registro: 'auditoria.ver'};
@@ -13678,7 +13702,113 @@ function internoContar() {
   const n = (typeof NOTIF !== 'undefined' && Array.isArray(NOTIF.items)) ? NOTIF.items.filter(x => x.tipo === 'buzon' && !x.leida).length : BUZON_SIN_LEER;
   BUZON_SIN_LEER = n;
   document.querySelectorAll('[data-buzon-n]').forEach(b => { b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n; });
-}/* Agora New App 2.50.0 · Finanzas y operaciones, traído de la versión 2.52.7 del colega (pedido del usuario: «Trae todo»).
+}/* 2.50.14 · Aprobaciones (idea del colega): el equipo pide un descuento especial, un permiso, una tarea u otra cosa
+   y supervisión o administración responde. Servidor: Controllers/Aprobaciones.php. Nace apagado: lo enciende la agencia. */
+const APR = {datos: null, pestana: '', pedido: false};
+const APR_ESTADO = {pendiente: ['Pendiente', 'sc-warn'], aprobada: ['Aprobada', 'sc-ok'], rechazada: ['Rechazada', 'sc-bad'], retirada: ['Retirada', 'sc-gray']};
+const APR_AYUDA = {descuento: 'Descuento en la mensualidad de diciembre', permiso: 'Permiso para una cita médica', tarea: 'Preparar las listas del curso', otro: 'Cambiar el horario de atención'};
+const aprDia = d => { const [a, m, x] = String(d || '').split('-').map(Number); return a ? new Date(a, m - 1, x).toLocaleDateString('es-VE', {day: 'numeric', month: 'short'}).replace('.', '') : ''; };
+const aprMonto = (n, m) => `${{USD: 'US$', VES: 'Bs', EUR: '€'}[m] || m} ${Number(n || 0).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+const aprNumero = v => { const t = String(v || '').replace(/\s/g, ''); return t ? Number(/,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '')) : NaN; };
+const aprListas = () => { const d = APR.datos; return {recibidas: d.recibidas, enviadas: d.enviadas, todas: d.todas || []}; };
+
+async function aprCargar() {
+  const d = APR.datos = await agoraApi('workspace/aprobaciones'); APR_PENDIENTES = d.porAprobar;
+  if (!APR.pestana || APR.pestana === 'todas' && !d.todas) APR.pestana = d.puedeAprobar ? 'recibidas' : 'enviadas';
+}
+function aprItem(s) {
+  const [e, c] = APR_ESTADO[s.estado] || APR_ESTADO.pendiente, pend = s.estado === 'pendiente', d = s.datos;
+  const que = s.tipo === 'descuento' ? `${d.cliente} · ${aprMonto(d.monto, d.moneda)} → ${aprMonto(d.final, d.moneda)}` : s.tipo === 'permiso' ? `Del ${aprDia(d.desde)} al ${aprDia(d.hasta)}` : s.detalle.replace(/\s+/g, ' ').slice(0, 160);
+  return `<li><button type="button" class="bz-it" data-apr="${s.id}"><span class="bz-ic" aria-hidden="true">${icon({descuento: 'invoice', permiso: 'agenda', tarea: 'check'}[s.tipo] || 'aprob')}</span>
+    <span class="bz-tx"><span class="bz-t">${esc(s.titulo)} <span class="sc ${c}">${e}</span>${pend && ['urgente', 'alta'].includes(s.prioridad) ? ` <span class="sc sc-bad">${esc(s.prioridadNombre)}</span>` : ''}</span>
+      ${que ? `<span class="bz-ex">${esc(que)}</span>` : ''}<span class="bz-meta">${esc(s.tipoNombre)} · ${s.mia ? `Para ${esc(s.aprobador)}` : `De ${esc(s.solicitante)}`}</span></span>
+    <span class="bz-f">${pend ? (s.vencida ? `<b class="apr-venc">Venció el ${esc(aprDia(s.vence))}</b>` : `Vence el ${esc(aprDia(s.vence))}`) : esc(chatCuando(s.resuelto || s.fecha))}</span></button></li>`;
+}
+function aprLista() {
+  const l = aprListas()[APR.pestana];
+  if (l.length) return `<ul class="bz-lista" role="list">${l.map(aprItem).join('')}</ul>`;
+  const [t, x] = {recibidas: ['Nada por aprobar', 'Cuando alguien del equipo te pida un descuento o un permiso, llegará aquí y a la campana.'], enviadas: ['Aún no has pedido nada', 'Pide un descuento especial, un permiso u otra cosa y te avisamos cuando respondan.'], todas: ['Sin solicitudes', 'Aquí verás todas las solicitudes de la subcuenta.']}[APR.pestana];
+  return `<div class="panel bz-vacio"><span class="bz-vacio-ic" aria-hidden="true">${icon('aprob')}</span><h2>${t}</h2><p>${x}</p></div>`;
+}
+async function aprGuardada(aviso) { closeModal(); toast(aviso); await aprCargar(); if (R?.view === 'aprobaciones') paint(V.aprobaciones.render()); }
+function aprVer(id) {
+  const s = [...APR.datos.recibidas, ...APR.datos.enviadas, ...(APR.datos.todas || [])].find(x => x.id === id);
+  if (!s) { toast('Esa solicitud ya no está disponible.'); return; }
+  const d = s.datos, [e] = APR_ESTADO[s.estado], f = [];
+  if (s.tipo === 'descuento') f.push(['Cliente', d.cliente], ['Concepto', d.concepto], ['Monto', aprMonto(d.monto, d.moneda)], ['Descuento', `${d.forma === 'porcentaje' ? `${String(d.valor).replace('.', ',')} % · ` : ''}${aprMonto(d.rebaja, d.moneda)}`], ['Queda en', aprMonto(d.final, d.moneda)]);
+  if (s.tipo === 'permiso') f.push(['Desde', aprDia(d.desde)], ['Hasta', aprDia(d.hasta)]);
+  f.push(['Pide', s.solicitante], ['Responde', s.aprobador], ['Prioridad', s.prioridadNombre], ['Vence', aprDia(s.vence)]);
+  if (s.resolvio) f.push([{aprobada: 'Aprobó', rechazada: 'Rechazó'}[s.estado] || 'Retiró', `${s.resolvio} · ${bzFecha(s.resuelto)}`]);
+  if (s.comentario) f.push(['Respuesta', s.comentario]);
+  if (s.resultado) f.push(['Resultado', s.resultado]);
+  const m = openModal(modalHead(esc(s.titulo), `${esc(s.tipoNombre)} · ${esc(bzFecha(s.fecha))} · ${e}`) + `<form class="form apr-form" novalidate>${s.detalle ? `<p class="bz-texto">${esc(s.detalle).replace(/\n/g, '<br>')}</p>` : ''}
+    <dl class="apr-dl" tabindex="-1" autofocus>${f.filter(x => x[1]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    ${s.puedoResolver ? '<label class="fld">Respuesta<textarea name="comentario" rows="2" maxlength="600" placeholder="Obligatoria si la rechazas"></textarea></label>' : ''}<p class="fld-err" role="alert"></p>
+    <div class="form-ft">${s.puedoRetirar ? '<button class="btn" type="button" data-apr-hacer="retirar">Retirar solicitud</button>' : ''}${s.puedoResolver ? '<button class="btn" type="button" data-apr-hacer="rechazar">Rechazar</button><button class="btn btn-cta" type="button" data-apr-hacer="aprobar">Aprobar</button>' : '<button class="btn btn-cta" type="button" data-close>Cerrar</button>'}</div></form>`, {wide: true});
+  const fm = m.querySelector('form'), err = m.querySelector('.fld-err'); fm.onsubmit = ev => ev.preventDefault();
+  m.querySelectorAll('[data-apr-hacer]').forEach(b => b.onclick = async () => {
+    const accion = b.dataset.aprHacer, comentario = fm.comentario?.value.trim() || ''; err.textContent = '';
+    if (accion === 'rechazar' && !comentario) { err.textContent = 'Escribe por qué la rechazas: le llega a quien la pidió.'; fm.comentario.focus(); return; }
+    busy(b, true, 'Guardando…');
+    try { await agoraApi('workspace/aprobaciones', {method: 'PUT', body: {id: s.id, accion, comentario}}); await aprGuardada({aprobar: 'Solicitud aprobada.', rechazar: 'Solicitud rechazada.', retirar: 'Solicitud retirada.'}[accion]); }
+    catch (x) { busy(b, false); err.textContent = x.message; }
+  });
+}
+function aprPedir() {
+  const d = APR.datos, sel = (n, o, v) => `<select name="${n}">${o.map(([k, l]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  if (!d.aprobadores.length) { toast('Todavía no hay nadie en esta subcuenta que pueda aprobar. Pídele a la administración que dé ese permiso en Usuarios.'); return; }
+  const v = new Date(d.hoy + 'T12:00:00'); v.setDate(v.getDate() + 3);
+  const s = openModal(modalHead('Pedir aprobación', 'Le llega a la campana de quien elijas y te avisamos cuando responda.') + `<form class="form apr-form" novalidate>
+    <div class="grid g2"><label class="fld">Qué necesitas${sel('tipo', Object.entries(d.tipos), 'descuento')}</label><label class="fld">Quién aprueba${sel('aprobador', d.aprobadores.map(a => [String(a.id), a.nombre]))}</label></div>
+    <label class="fld">Título<input name="titulo" maxlength="160" required></label>
+    <fieldset class="apr-campos" data-apr-tipo="descuento"><div class="grid g3"><label class="fld">Cliente<input name="cliente" maxlength="160" required></label><label class="fld">Concepto<input name="concepto" maxlength="160" value="Mensualidad"></label>
+      <label class="fld">Monto<input name="monto" inputmode="decimal" placeholder="120,00" required></label><label class="fld">Moneda${sel('moneda', [['USD', 'Dólares'], ['VES', 'Bolívares'], ['EUR', 'Euros']], 'USD')}</label>
+      <label class="fld">Tipo de descuento${sel('forma', [['porcentaje', 'Porcentaje'], ['monto', 'Monto fijo']], 'porcentaje')}</label><label class="fld">Descuento<input name="valor" inputmode="decimal" placeholder="10" required></label></div><p class="apr-calc" aria-live="polite"></p></fieldset>
+    <fieldset class="apr-campos" data-apr-tipo="permiso" hidden disabled><div class="grid g2"><label class="fld">Desde<input type="date" name="desde" value="${d.hoy}" required></label><label class="fld">Hasta<input type="date" name="hasta" value="${d.hoy}" required></label></div></fieldset>
+    <div class="grid g2"><label class="fld">Vence<input type="date" name="vence" min="${d.hoy}" value="${agFechaInput(v)}" required></label><label class="fld">Prioridad${sel('prioridad', Object.entries(d.prioridades), 'normal')}</label></div>
+    <label class="fld">Motivo<textarea name="detalle" rows="3" maxlength="2000"></textarea></label><p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Enviar solicitud</button></div></form>`, {wide: true});
+  const f = s.querySelector('form'), err = f.querySelector('.fld-err'), calc = f.querySelector('.apr-calc');
+  const pinta = () => {
+    f.querySelectorAll('[data-apr-tipo]').forEach(x => { x.hidden = x.disabled = x.dataset.aprTipo !== f.tipo.value; }); f.titulo.placeholder = APR_AYUDA[f.tipo.value];
+    const m = aprNumero(f.monto.value), n = aprNumero(f.valor.value), q = f.forma.value === 'monto' ? n : m * n / 100;
+    calc.textContent = !(m > 0 && n > 0) ? '' : q > m ? 'El descuento es mayor que el monto.' : `Queda en ${aprMonto(m - q, f.moneda.value)}. Descuento de ${aprMonto(q, f.moneda.value)}.`;
+  };
+  f.addEventListener('input', pinta); f.addEventListener('change', pinta); pinta();
+  f.onsubmit = async ev => {
+    ev.preventDefault(); err.textContent = '';
+    const tipo = f.tipo.value, falta = (c, t) => { err.textContent = t; c.focus(); };
+    if (!f.titulo.value.trim()) return falta(f.titulo, 'Escribe un título corto.');
+    let datos = {};
+    if (tipo === 'descuento') {
+      datos = {cliente: f.cliente.value.trim(), concepto: f.concepto.value.trim(), monto: aprNumero(f.monto.value), moneda: f.moneda.value, forma: f.forma.value, valor: aprNumero(f.valor.value)};
+      if (!datos.cliente) return falta(f.cliente, 'Escribe a qué cliente es el descuento.');
+      if (!(datos.monto > 0)) return falta(f.monto, 'Escribe el monto antes del descuento.');
+      if (!(datos.valor > 0)) return falta(f.valor, 'Escribe cuánto es el descuento.');
+    } else if (tipo === 'permiso') datos = {desde: f.desde.value, hasta: f.hasta.value};
+    const b = f.querySelector('[type=submit]'); busy(b, true, 'Enviando…');
+    try { APR.pestana = 'enviadas'; const r = await agoraApi('workspace/aprobaciones', {method: 'POST', body: {tipo, titulo: f.titulo.value.trim(), detalle: f.detalle.value.trim(), aprobador: Number(f.aprobador.value), vence: f.vence.value, prioridad: f.prioridad.value, datos}}); await aprGuardada(`Solicitud enviada a ${r.solicitud.aprobador}.`); }
+    catch (x) { busy(b, false); err.textContent = x.message; }
+  };
+}
+V.aprobaciones = {
+  need: () => aprCargar(),
+  render() {
+    const d = APR.datos, cabeza = head('Comunicación interna', MODS.aprobaciones.name, '', d?.puedePedir ? `<button class="btn btn-cta" type="button" data-apr-pedir>${icon('plus')}Pedir aprobación</button>` : '');
+    if (!d) return cabeza + loading();
+    const t = [...(d.puedeAprobar ? [['recibidas', 'Por aprobar', d.porAprobar || null]] : []), ['enviadas', 'Enviadas'], ...(d.todas ? [['todas', 'Todas']] : [])];
+    return cabeza + `<div class="bz" data-apr-raiz>${t.length > 1 ? seg('apr', t, APR.pestana, 'Solicitudes') : ''}${aprLista()}</div>`;
+  },
+  mounted(root) {
+    if (!root.querySelector('[data-apr-raiz]')) return;
+    root.addEventListener('click', e => {
+      if (e.target.closest('[data-apr-pedir]')) { aprPedir(); return; }
+      const sb = e.target.closest('[data-seg="apr"] .seg-b'); if (sb) { APR.pestana = sb.dataset.v; paint(V.aprobaciones.render()); return; }
+      const it = e.target.closest('[data-apr]'); if (it) aprVer(Number(it.dataset.apr));
+    });
+    if (R.solicitud) { const id = R.solicitud; R.solicitud = 0; aprVer(id); }
+  },
+};/* Agora New App 2.50.0 · Finanzas y operaciones, traído de la versión 2.52.7 del colega (pedido del usuario: «Trae todo»).
    Las dos fechas de abajo vivían en Comunicación interna del colega; aquí son propias del módulo. */
 const finYmd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const finSumarDias = (ymd, n) => { const [y, m, d] = ymd.split('-').map(Number); return finYmd(new Date(y, m - 1, d + n)); };

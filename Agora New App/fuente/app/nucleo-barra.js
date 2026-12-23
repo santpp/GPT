@@ -300,7 +300,7 @@ function internoBotones() {
     + (moduleAllowed('buzon') ? `<a class="tb-ic tb-int" id="b-buzon" href="${href('/buzon')}" ${R?.view === 'buzon' ? 'aria-current="page"' : ''} title="Buzón de comunicados" aria-label="Buzón de comunicados${b ? `, ${b} sin leer` : ''}">${icon('megafono')}<span class="notif-n" data-buzon-n ${b ? '' : 'hidden'}>${b > 99 ? '99+' : b || ''}</span></a>` : '');
 }
 /* 2.48.0 · El grupo «Comunicación interna» deja de ser «Próximamente» en cuanto la subcuenta tiene uno de sus módulos. */
-const internoActivo = () => ['comunicacion', 'buzon', 'agenda'].some(k => MODS[k] && moduleAllowed(k));
+const internoActivo = () => ['comunicacion', 'buzon', 'agenda', 'aprobaciones'].some(k => MODS[k] && moduleAllowed(k));
 function rightCluster() {
   /* 2.45.0 · El tema (claro u oscuro) vive solo en el menú de Usuario → Apariencia; «Inicio» ya es el botón de la izquierda. */
   const bloqueada = ESPACIO?.bloqueado === true;
@@ -497,7 +497,7 @@ function relojHoyTexto(d = new Date()) {
 }
 setInterval(() => { const t = document.querySelector('[data-reloj-hoy]'); if (!t || document.hidden) return; const d = new Date(); t.textContent = relojHoyTexto(d); t.setAttribute('datetime', d.toISOString()); }, 1000);
 /* 2.47.0 · Insignia «Nuevo» (del colega) en las etiquetas de los submódulos recién llegados: 30 días o hasta que la persona lo abre. */
-const NOVEDADES = {comunicacion: '2026-12-14', buzon: '2026-12-14', agenda: '2026-12-14'};
+const NOVEDADES = {comunicacion: '2026-12-14', buzon: '2026-12-14', agenda: '2026-12-14', aprobaciones: '2026-12-23'};
 const esNuevo = id => { const t0 = Date.parse((NOVEDADES[id] || '') + 'T00:00:00'); return isFinite(t0) && Date.now() - t0 < 30 * 864e5 && !store.get('agora.nuevo.visto', {})?.[id]; };
 function nuevoVisto(id) { if (!NOVEDADES[id]) return; const v = store.get('agora.nuevo.visto', {}) || {}; if (v[id]) return; v[id] = Date.now(); store.set('agora.nuevo.visto', v); }
 V.centro = {
@@ -658,6 +658,7 @@ async function notifCargar() {
       msjBadge();
     }
     if (moduleAllowed('buzon') && R?.view !== 'buzon') internoContar(); // 2.48.0
+    if (moduleAllowed('aprobaciones') && R?.view !== 'aprobaciones') APR_PENDIENTES = NOTIF.items.filter(x => x.tipo === 'aprobacion' && !x.leida).length;
   } catch {} finally { NOTIF.enCurso = false; }
 }
 function msjBadge() {
@@ -710,7 +711,7 @@ function notifAbrir(id) {
   notifIr(x);
 }
 const NOTIF_ICONOS = {
-  mensaje: 'chat', chat: 'chat', lead: 'user', buzon: 'mail', agenda: 'calendar', tarea: 'check',
+  mensaje: 'chat', chat: 'chat', lead: 'user', buzon: 'mail', aprobacion: 'check', agenda: 'calendar', tarea: 'check',
   reporte: 'warn', 'factura.vista': 'invoice', 'convenio.firmado': 'receipt',
 };
 function notifFilas() {

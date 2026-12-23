@@ -484,6 +484,7 @@ V.detalle = {
       if (e !== 'FIRMADO') acts.push(`<button class="btn" type="button" data-act="cliente">${icon('user')}Editar datos del cliente</button>`);
       acts.push(`<button class="btn" type="button" data-act="editar">${icon('edit')}${texto}</button>`);
     }
+    if (e === 'FIRMADO' && can('editar') && puedeMod('convenios', 'editar')) acts.push(`<button class="btn" type="button" data-act="observacion">${icon('plus')}Agregar observación</button>`);
     if (e === 'BORRADOR' && d.version === 1 && can('editar')) acts.push(`<button class="btn btn-danger" type="button" data-act="eliminar">Eliminar borrador</button>`);
     const est = {
       BORRADOR: ['gray', 'edit', sn ? 'Revisa el contrato antes de preparar el enlace de firma.' : 'Revisa el cálculo y el convenio antes de enviar. Al enviar, se genera el enlace de firma para compartirlo con el cliente.'],
@@ -523,16 +524,31 @@ V.detalle = {
       + `<div class="grid g2 mt">
         ${panel('Cliente', e === 'BORRADOR' ? 'Puedes corregirlo mientras sea borrador.' : e === 'FIRMADO' ? 'El documento firmado no cambia.' : 'Si lo corriges, el enlace enviado deja de servir y preparas otro.', kv([['Nombre', esc(d.cliente.nombre)], ['Cédula', esc(d.cliente.cedula || '—')], ['Teléfono', esc(d.cliente.telefono || '—')], ['Correo', esc(d.cliente.correo)]]) + (conv.length ? `<p class="f-note">${int(conv.length)} convenio${conv.length === 1 ? '' : 's'} más con este correo · <a href="${href('/con-convenio')}" data-ficha-correo="${esc(d.cliente.correo)}">Ver ficha</a></p>` : ''), e !== 'FIRMADO' && can('editar') && (!sn || puedeMod('convenios', 'editar')) ? `<button class="btn btn-sm" type="button" data-act="cliente">${icon('edit')}Editar datos</button>` : '')}
         ${panel('Enlace de firma', '', enlace)}
-      </div>
+      </div>${notasPosfirma(d)}
       <div class="mt">${panel(sn ? 'Contrato' : 'Convenio', sn ? '' : e === 'BORRADOR' ? 'Así quedará el convenio con los datos de este borrador. Se conserva la versión al preparar su enlace.' : 'El documento de esta versión.', (pdfBtns.length ? `<div class="acts pdf-acts">${pdfBtns.join('')}${pdfSrc ? `<button class="btn btn-sm" type="button" data-pdf-toggle aria-expanded="${state.detalle.verPdf}">${icon(state.detalle.verPdf ? 'eyeOff' : 'eye')}${state.detalle.verPdf ? 'Ocultar vista previa' : 'Ver vista previa'}</button>` : ''}</div>` : '<p class="muted" style="margin:0">Todavía no hay un PDF para este convenio.</p>') + (state.detalle.verPdf && pdfSrc ? `<agora-pdf class="pdf-vista" src="/api/contratos/${d.uid}/pdf/${pdfSrc}?workspace=${encodeURIComponent(ws.current())}&h=${pdfHuella(d)}"></agora-pdf>` : ''))}</div>
       ${sn ? '' : `<div class="mt">${panel('Cuotas', `${int(q.length)} pago${q.length === 1 ? '' : 's'} · ${t.cuotas_por_mes === 1 ? 'una al mes' : t.cuotas_por_mes + ' al mes'}`, table([{k: 'numero', l: 'Cuota', n: 1, f: int}, {k: 'vencimiento', l: 'Vence', f: v => esc(fday(v))}, {k: 'mes', l: 'Mes del curso', n: 1, f: int}, {k: 'monto', l: 'Monto', n: 1, f: v => esc(money(v))}], q, {empty: 'Sin cuotas.'}))}</div>`}`;
   },
 };
 /** 2.39.1 · Huella de los datos del convenio: cambia si se edita el borrador, para no mostrar una vista previa vieja. */
 function pdfHuella(d) {
-  const t = JSON.stringify([d.estado, d.version, d.contractVersion, d.calculo, d.cliente, d.observaciones, d.descuento, d.streamingnet, d.pdfs]);
+  const t = JSON.stringify([d.estado, d.version, d.contractVersion, d.calculo, d.cliente, d.observaciones, d.descuento, d.streamingnet, d.pdfs, d.observacionesPosfirma]);
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
+}
+/* Observaciones agregadas después de la firma: se suman en la ficha (y en la copia administrativa de ASOCIM); el documento firmado no cambia. */
+const notasPosfirma = d => (d.observacionesPosfirma || []).length ? `<div class="mt">${panel('Observaciones después de la firma', d.formato === 'asocim' ? 'También salen en el PDF administrativo sin firma. El PDF firmado no cambia.' : 'Quedan en esta ficha. El PDF firmado no cambia.', `<ul class="notas-posfirma">${d.observacionesPosfirma.map(n => `<li><p>${esc(n.texto).replace(/\n/g, '<br>')}</p><small>${esc(n.por)} · ${esc(fstamp(n.fecha))}</small></li>`).join('')}</ul>`)}</div>` : '';
+function agregarObservacion(d) {
+  const s = openModal(modalHead('Agregar observación', 'Queda con tu nombre y la fecha. El PDF firmado conserva lo que aceptó el cliente.') + `<form class="form" novalidate>
+    <label class="fld">Observación<textarea name="texto" rows="4" maxlength="500" required autofocus></textarea></label><p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Guardar observación</button></div></form>`);
+  const f = s.querySelector('form'), err = f.querySelector('.fld-err');
+  f.onsubmit = async ev => {
+    ev.preventDefault(); const texto = f.texto.value.trim();
+    if (!texto) { err.textContent = 'Escribe la observación.'; f.texto.focus(); return; }
+    const b = f.querySelector('[type=submit]'); busy(b, true, 'Guardando…');
+    try { await api(`contratos/${d.uid}/observacion`, {method: 'POST', body: {texto}}); closeModal(); await loadDetalle(d.uid, true); toast('Observación guardada.'); repaint(); }
+    catch (x) { busy(b, false); err.textContent = x.message; }
+  };
 }
 function editarCalculo(d) {
   if (d.formato === 'streamingnet') return editarStreamingNet(d);
@@ -642,6 +658,7 @@ async function accion(act, d) {
   const uid = d.uid, refresh = async () => { DATA.contratos = null; await loadDetalle(uid, true); loadContratos(true).catch(() => {}); repaint(); };
   if (act === 'editar') return editarCalculo(d);
   if (act === 'cliente') return corregirCliente(d);
+  if (act === 'observacion') return agregarObservacion(d);
   if (act === 'enviar') return confirmModal('Preparar enlace para el cliente', `Se congela la versión ${int(d.version)}, se genera el documento y <b>${esc(d.cliente.nombre)}</b> tiene este correo de contacto: <b>${esc(d.cliente.correo)}</b>. Revisa el cálculo y el convenio antes de enviar.`, 'Preparar convenio', async () => {
     const r = await api(`contratos/${uid}/enviar`, {method: 'POST'}); await refresh();
     // 2.20.0: el correo sale de verdad; si no se pudo, se dice por qué y queda el enlace para compartirlo.

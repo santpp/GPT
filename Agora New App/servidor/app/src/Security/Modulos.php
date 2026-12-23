@@ -24,6 +24,7 @@ final class Modulos {
   'configuracion'=>['editar'],'usuarios'=>['crear','editar','eliminar'],'conexiones'=>['editar'],'personalizar'=>['editar'],'migracion'=>['crear','descargar'],
   'comunicacion'=>['crear','editar','eliminar'],
   'buzon'=>['crear','eliminar'],'agenda'=>['crear','editar','eliminar'], // 2.48.0
+  'aprobaciones'=>['crear','editar'], // 2.50.14
   // 2.50.0 · Finanzas y operaciones (del colega). «eliminar» = anular un movimiento con motivo (nunca se borra).
   'finGastos'=>['crear','editar','eliminar','descargar'],'finInversion'=>['crear','editar','eliminar','descargar'],'finCaja'=>['crear','editar','eliminar','descargar'],
   'finDeudas'=>['editar','descargar'],'finMatriz'=>['editar','descargar'],'finRentabilidad'=>['descargar'],
@@ -36,7 +37,7 @@ final class Modulos {
   */
  private const RUTAS=[
   // 2.48.0 · Buzón y Agenda: basta con ver el módulo; cada controlador decide crear y retirar o cancelar (lo propio siempre se puede retirar o cancelar).
-  'workspace/buzon'=>[['buzon'],'ver'],'workspace/buzon/leido'=>[['buzon'],'ver'],'workspace/agenda'=>[['agenda'],'ver'],'workspace/agenda/respuesta'=>[['agenda'],'ver'],
+  'workspace/aprobaciones'=>[['aprobaciones'],'ver'],'workspace/buzon'=>[['buzon'],'ver'],'workspace/buzon/leido'=>[['buzon'],'ver'],'workspace/agenda'=>[['agenda'],'ver'],'workspace/agenda/respuesta'=>[['agenda'],'ver'],
   'workspace/chat/'=>[['comunicacion'],null],'workspace/chat/mensajes'=>[['comunicacion'],'crear'],'workspace/chat/leido'=>[['comunicacion'],'ver'],'workspace/chat/revision'=>[['comunicacion'],'ver'],'workspace/chat/revisiones'=>[['comunicacion'],'ver'], // 2.46.63
   'workspace/inbox'=>[['bandeja'],'ver'],'workspace/messages'=>[['bandeja'],'ver'],'workspace/automatizaciones'=>[['bandeja'],'ver'],'workspace/conversation'=>[['bandeja'],'ver'],'workspace/read'=>[['bandeja'],'ver'],
   'workspace/pulse'=>[['bandeja'],'ver'],'workspace/templates'=>[['bandeja'],'ver'],'workspace/send'=>[['bandeja'],'crear'],'workspace/adjunto'=>[['bandeja'],'crear'],'workspace/assign'=>[['bandeja'],'editar'],
@@ -103,6 +104,8 @@ final class Modulos {
   // 2.48.0 · Buzón: todos leen; publica Admin y Supervisor; retirar lo ajeno, Admin. Agenda: todos ven las suyas; crean todos menos Consulta y Visor; cambiar o cancelar lo ajeno, Admin y Supervisor / Admin.
   'buzon'=>['ver'=>self::TODOS,'crear'=>self::AS,'eliminar'=>self::A],
   'agenda'=>['ver'=>self::TODOS,'crear'=>['ADMIN','SUPERVISOR','EJECUTIVO','REMITENTE','USUARIO'],'editar'=>self::AS,'eliminar'=>self::A],
+  // 2.50.14 · Aprobaciones: piden todos menos Consulta y Visor; aprueban Admin y Supervisor.
+  'aprobaciones'=>['ver'=>self::TODOS,'crear'=>['ADMIN','SUPERVISOR','EJECUTIVO','REMITENTE','USUARIO'],'editar'=>self::AS],
   // 2.50.0 · Finanzas y operaciones: el dinero lo ven administración y supervisión (Ventas no ve gastos, caja ni inversionistas).
   'finGastos'=>['ver'=>self::AS,'crear'=>self::AS,'editar'=>self::AS,'eliminar'=>self::A,'descargar'=>self::AS],
   'finInversion'=>['ver'=>self::AS,'crear'=>self::AS,'editar'=>self::AS,'eliminar'=>self::A,'descargar'=>self::AS],
@@ -139,7 +142,7 @@ final class Modulos {
  /** 2.35.0 · Contratos, por ahora, solo para ASOCIM (decisión del usuario): una subcuenta sin elección tiene Contratos apagado. */
  public const APAGADOS_POR_DEFECTO=['convenios','conConvenio','registro'];
  /** 2.46.63 · Módulos nuevos que nacen apagados en TODAS las subcuentas, también en las que ya guardaron su lista: se encienden en Agencia → Módulos. */
- public const OPCIONALES=['comunicacion','buzon','agenda'];
+ public const OPCIONALES=['comunicacion','buzon','agenda','aprobaciones'];
  private static array $agencia=[];
  /** 2.35.0 · Módulos que los dueños apagaron para la subcuenta (interruptor de Agencia). Aplican a todos, dueños incluidos. */
  public static function deAgencia(DB $db,int $t):array{
@@ -209,7 +212,7 @@ final class Modulos {
   [$mods,$accion]=$regla;
   if($accion===null)$accion=$method==='GET'?'ver':(self::POST_ES[$path]??($method==='DELETE'?'eliminar':(in_array($method,['PUT','PATCH'],true)?'editar':'crear')));
   // 2.44.0 · Contratos: editar, cambiar el cliente o revocar un convenio es «editar» (antes contaba como «crear»).
-  if($method==='POST'&&preg_match('~^contratos/[a-f0-9]{24}/(editar|cliente|revocar)$~D',$path))$accion='editar';
+  if($method==='POST'&&preg_match('~^contratos/[a-f0-9]{24}/(editar|cliente|revocar|observacion)$~D',$path))$accion='editar';
   if($method==='GET')$accion='ver';
   if($accion!=='ver')$mods=[$mods[0]]; // una escritura la decide el módulo dueño de la ruta; una lectura compartida, cualquiera de ellos
   $e=self::de($db,$u,$t);$ok=false;foreach($mods as $m)if(($e[$m][$accion]??$e[$m]['ver']??false)===true){$ok=true;break;}

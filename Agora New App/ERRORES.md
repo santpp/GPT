@@ -1,5 +1,6 @@
 # Agora New App · lista de errores
 
+- **2.50.14 · Aprobaciones.** 404 si la solicitud es ajena (no se confirma que existe), 409 si ya se resolvió, 403 al aprobar lo propio. En una subcuenta conectada, aprobar una tarea no la crea: cada tarea necesita un contacto.
 - **2.50.13 · Dos botones seguían subrayados.** La 2.50.12 los estilaba dentro de `#view`, que no gana en esas pantallas; ahora la regla cuelga de `main#app`. La prueba `fixes-25012.py` recorre siete pantallas.
 - **2.50.13 · Uso.** Un fallo AG-NAV-900 en Agencia → Errores y reportes viene del navegador de una persona, sin correos ni números largos; el mismo se anota una vez por hora. Las peticiones de más de 1,5 s quedan en `storage/logs/lentas.log` y `php servidor/bin/diagnostico.php` muestra las que más pesan.
 - **2.50.12 · Google.** Al probar, antes de entregar: «Entrar a la sala» salía subrayado; ahora es un botón. Mensajes: «no reconoce ese ID» = ID incompleto; «no acepta ese secreto» = es de otro cliente; «La conexión con Google Meet venció» = se retiró el permiso en Google (o la app de Google sigue en prueba): se vuelve a conectar; «debe estar activada Google Meet REST API» = falta activarla en la Biblioteca de Google Cloud.

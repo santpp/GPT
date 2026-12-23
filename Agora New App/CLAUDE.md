@@ -2,10 +2,12 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.13 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.14 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
 
+- **2.49.10 y 2.50.14 · Observaciones posfirma.** `contratos/{uid}/observacion` suma a `observacionesPosfirma`, fuera de la huella; ASOCIM las lleva al PDF administrativo. Prueba: `contratos-observaciones.py`.
+- **2.50.14 · Aprobaciones.** `Controllers/Aprobaciones.php` (`workspace/aprobaciones`), `fuente/app/aprobaciones.js`, tabla `agora_aprobaciones` (migración 034). Está en `Modulos::OPCIONALES`, así que nace apagado también donde ya había lista guardada. Acciones: `crear` = Pedir, `editar` = Aprobar. Prueba: `aprobaciones.py`.
 - **2.50.13 · Mejoras de uso.** `assets/uso.js` (capa global, va después de `backend-client.js`): avance, sin conexión, cambios sin guardar en `#layer > .scrim`, altura al volver, deslizar para cerrar y errores por campo. Un contenedor con `data-sin-uso` queda fuera; `.vf` y `.adj` también, porque preguntan por su cuenta. `Core/Freno.php` (solo lecturas; estado en `storage/freno/`), `Core/Lentas.php` y `diagnostico/errores` → `Bitacora::pantalla`. Prueba: `fixes-25013.py`.
 - **2.50.12 · Google desde la app.** `Services/GoogleCuenta.php` (todo Google pasa por el servidor) y `fuente/app/google.js`. Datos de la aplicación en `agora_settings(0,'google.app')`, solo MASTER; `google_client_id` de `config.php` queda de respaldo. Meet por subcuenta en `google.meet`: `modo` google (permiso cifrado con TokenVault) o fijo. Rutas `agency/google`, `agency/accounts/meet`, `workspace/meet`, `workspace/meet/sala` y `google/conectar`. Google regresa a `google.html`, que pasa el código por sessionStorage; `state` va firmado, dura 15 minutos y vale solo para quien empezó. Prueba: `fixes-25012.py`.
 - **2.50.11 · Fotos y archivos en el chat.** `assets/adjuntos.js` (se importa con `?v=`) y `servidor/motor/src/Adjuntos.php`. Un mensaje por archivo en WhatsApp, Instagram y Facebook, con el texto en el primero; por correo van juntos. El tipo se comprueba en el servidor. Videos .mov o de más de 16 MB pasan por ffmpeg. Diálogo en `formularios.css` (`dialog.adj`); burbujas en `conversaciones.css`. Prueba: `fixes-25011.py` (`api`, `pantalla`, `390`, `1280`).

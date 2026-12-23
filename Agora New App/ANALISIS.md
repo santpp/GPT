@@ -1,5 +1,7 @@
 # Agora New App · análisis del ERP 2.1.19
 
+**2.50.14.** Aprobaciones usa los estilos del Buzón (`.bz-*`) y el servidor recalcula el monto final; el de la pantalla es solo una vista previa.
+
 **2.50.13.** `uso.js` envuelve `fetch` una vez y escucha en captura; no toca los módulos. Lo guardado con éxito deja de contar como pendiente.
 
 **2.50.12.** `google.js` va antes de `gestion.js` en `orden.json`: `agenciaGooglePintar`, `meetPintar(caja, cuenta?)` y `googleTerminar` (al arrancar). `videollamada()` en `agora-modulos.js` pide la sala y nunca envía sola: escribe en `#live-reply`.

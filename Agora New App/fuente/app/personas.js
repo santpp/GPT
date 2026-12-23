@@ -411,10 +411,10 @@ const MOD_ACCIONES = {comercial: ['descargar'], inicio: ['descargar'], bandeja: 
   costos: ['editar', 'descargar'], tendencias: ['descargar'], calidad: ['descargar'], facturas: ['crear', 'editar', 'eliminar', 'descargar'],
   libroVentas: ['descargar'], datosFiscales: ['editar', 'eliminar'], tasasBcv: ['editar'], convenios: ['crear', 'editar', 'eliminar', 'descargar'],
   conConvenio: ['descargar'], registro: ['descargar'], auditoria: ['descargar'], configuracion: ['editar'], usuarios: ['crear', 'editar', 'eliminar'],
-  conexiones: ['editar'], personalizar: ['editar'], migracion: ['crear', 'descargar'], comunicacion: ['crear', 'editar', 'eliminar'], buzon: ['crear', 'eliminar'], agenda: ['crear', 'editar', 'eliminar']};
+  conexiones: ['editar'], personalizar: ['editar'], migracion: ['crear', 'descargar'], comunicacion: ['crear', 'editar', 'eliminar'], buzon: ['crear', 'eliminar'], agenda: ['crear', 'editar', 'eliminar'], aprobaciones: ['crear', 'editar']};
 const ACC_NOMBRE = {crear: 'Crear', editar: 'Editar', eliminar: 'Eliminar', descargar: 'Descargar'};
 /* Rótulos más claros donde la acción tiene un nombre propio. */
-const ACC_ROTULO = {bandeja: {crear: 'Responder', editar: 'Reasignar'}, facturas: {eliminar: 'Anular'}, facturacion: {editar: 'Marcar cobros'}, usuarios: {crear: 'Invitar'}, buzon: {crear: 'Publicar', eliminar: 'Retirar de otros'}, agenda: {crear: 'Crear reuniones', editar: 'Cambiar las de otros', eliminar: 'Cancelar las de otros'}, comunicacion: {crear: 'Escribir', editar: 'Crear canales', eliminar: 'Archivar canales'}};
+const ACC_ROTULO = {bandeja: {crear: 'Responder', editar: 'Reasignar'}, facturas: {eliminar: 'Anular'}, facturacion: {editar: 'Marcar cobros'}, usuarios: {crear: 'Invitar'}, aprobaciones: {crear: 'Pedir', editar: 'Aprobar'}, buzon: {crear: 'Publicar', eliminar: 'Retirar de otros'}, agenda: {crear: 'Crear reuniones', editar: 'Cambiar las de otros', eliminar: 'Cancelar las de otros'}, comunicacion: {crear: 'Escribir', editar: 'Crear canales', eliminar: 'Archivar canales'}};
 /* Qué permiso del rol hace falta para entrar al módulo o para la acción (si el rol no lo tiene, no se puede ni encender). */
 const MOD_ROL = {bandeja: 'datos.consultar', contactos: 'datos.consultar', oportunidades: 'datos.consultar', tareas: 'datos.consultar', comercial: 'datos.consultar',
   convenios: 'datos.consultar', conConvenio: 'datos.consultar', usuarios: 'usuarios.administrar', conexiones: 'ajustes.editar', auditoria: 'auditoria.ver', registro: 'auditoria.ver'};

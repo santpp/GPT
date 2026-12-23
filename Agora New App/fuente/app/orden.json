@@ -19,6 +19,7 @@
  "costos.js",
  "comunicacion.js",
  "interno.js",
+ "aprobaciones.js",
  "finanzas.js",
  "arranque.js"
 ]
