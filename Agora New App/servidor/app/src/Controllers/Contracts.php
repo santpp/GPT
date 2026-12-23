@@ -34,7 +34,7 @@ final class Contracts {
    'terminos'=>['cuota'=>self::money($monthly),'meses'=>$months,'anio'=>$year,'mes'=>$month,'cuotas_por_mes'=>$per,'viernes'=>$per===4?$viernes:null,'descuento'=>self::money($discount)]];
  }
  public function listing():array{$p=$this->r->page('contract');$rows=array_map(fn($d)=>['uid'=>$d['uid'],'cliente'=>$d['cliente']['nombre'],'correo'=>$d['cliente']['correo'],'estado'=>$d['estado'],'version'=>$d['contractVersion'],'creado_en'=>$d['creado_en'],'visto'=>($d['visto']['version']??0)==$d['contractVersion']?$d['visto']['en']:null],$p['items']);return ['contratos'=>$rows]+$p;}
- public function detail(string $id):array{$d=$this->r->payload($this->r->get('contract',$id));$d['version']=$d['contractVersion'];$d['pdfs']=['enviado'=>$d['estado']!=='BORRADOR','firmado'=>$d['estado']==='FIRMADO','administrativo'=>self::tienePosfirma($d),'original'=>$d['estado']==='FIRMADO'&&!empty($d['observacionesPosfirma'])];$d['enlace']=null;$d['enlace_guardable']=true;
+ public function detail(string $id):array{$d=$this->r->payload($this->r->get('contract',$id));$d['version']=$d['contractVersion'];$d['pdfs']=['enviado'=>$d['estado']!=='BORRADOR','firmado'=>$d['estado']==='FIRMADO','administrativo'=>self::tienePosfirma($d),'original'=>$d['estado']==='FIRMADO'&&(isset($d['observacionVigente'])||!empty($d['observacionesPosfirma']))];$d['observaciones']=self::observacionTexto($d);$d['enlace']=null;$d['enlace_guardable']=true;
   if(isset($d['signature']['imagen'])){$d['signature']['conImagen']=true;unset($d['signature']['imagen']);} // la imagen solo va en el PDF
   return $d;}
  private static function cliente(mixed $c):array{if(!is_array($c))Http::fail('Cliente inválido.');
@@ -48,7 +48,7 @@ final class Contracts {
   $client=self::cliente($b['cliente']??null);$course=$b['curso']??[];if(!is_array($course))Http::fail('Datos del curso inválidos.');$start=Http::period($course['mes_inicio']??'');
   $cargos=is_array($course['cargos']??null)?$course['cargos']:[];if(isset($course['inscripcion'])&&(string)$course['inscripcion']!==''&&(string)$course['inscripcion']!=='0')$cargos=[['concepto'=>'Inscripción','monto'=>$course['inscripcion']],...array_filter($cargos,fn($c)=>is_array($c)&&!preg_match('/^inscripci/i',(string)($c['concepto']??'')))];
   $calc=self::calculate(['cuota'=>$course['cuota_mensual']??0,'meses'=>$course['meses']??0,'anio'=>substr($start,0,4),'mes'=>(int)substr($start,5,2),'cuotas_por_mes'=>$course['cuotas_por_mes']??1,'viernes'=>$course['viernes']??null,'descuento'=>$course['descuento']??'0','cargos'=>$cargos]);
-  $uid=bin2hex(random_bytes(12));$d=['uid'=>$uid,'numero'=>$this->siguienteNumero(),'contractVersion'=>1,'estado'=>'BORRADOR','formato'=>'asocim','cliente'=>$client,'calculo'=>$calc,'descuento'=>$calc['terminos']['descuento'],'observaciones'=>Http::text($b,'observaciones',500,false),'creado_en'=>gmdate('Y-m-d H:i:s'),'creadoPor'=>(string)($this->auth->user['name']??'')];
+  $uid=bin2hex(random_bytes(12));$d=['uid'=>$uid,'numero'=>$this->siguienteNumero(),'contractVersion'=>1,'estado'=>'BORRADOR','formato'=>'asocim','cliente'=>$client,'calculo'=>$calc,'descuento'=>$calc['terminos']['descuento'],'observaciones'=>Http::text($b,'observaciones',self::OBS_MAX,false),'creado_en'=>gmdate('Y-m-d H:i:s'),'creadoPor'=>(string)($this->auth->user['name']??'')];
   if(isset($b['venta'])&&is_string($b['venta'])&&preg_match('/^[A-Za-z0-9_-]{6,64}$/D',$b['venta']))$d['venta']=$b['venta'];
   $this->r->save('contract',$uid,$d,$client['nombre'].' '.$client['correo'],'BORRADOR');$this->auth->audit('convenio.crear','contrato',$uid,['venta'=>$d['venta']??null]);return ['uid'=>$uid];}
  public function mutate(string $id,string $action,array $b):array{
@@ -72,7 +72,7 @@ final class Contracts {
   }
   elseif($action==='editar'){if($d['estado']==='FIRMADO')return $this->editarPosfirma($id,$d,$b);if($d['estado']!=='BORRADOR')$d['contractVersion']++;
    if(self::streamingNet($d))$d['streamingnet']=self::datosStreamingNet(array_replace($d['streamingnet'],$b));
-   elseif(self::ieso($d)){$d['calculo']=self::calculoIeso($b);$d['ieso']=self::iesoDatos($b,(string)($d['numero']??$d['ieso']['numero']??''));}else $d['calculo']=self::calculate($b);$d['descuento']=$d['calculo']['terminos']['descuento'];if(array_key_exists('observaciones',$b))$d['observaciones']=Http::text($b,'observaciones',500,false);$d['estado']='BORRADOR';unset($d['envio']);$this->revoke($id);}
+   elseif(self::ieso($d)){$d['calculo']=self::calculoIeso($b);$d['ieso']=self::iesoDatos($b,(string)($d['numero']??$d['ieso']['numero']??''));}else $d['calculo']=self::calculate($b);$d['descuento']=$d['calculo']['terminos']['descuento'];if(array_key_exists('observaciones',$b))$d['observaciones']=Http::text($b,'observaciones',self::OBS_MAX,false);$d['estado']='BORRADOR';unset($d['envio']);$this->revoke($id);}
   elseif($action==='revocar'){if($d['estado']==='FIRMADO')Http::fail('El convenio ya fue firmado.',409);$this->revoke($id);$d['estado']='REVOCADA';}
   elseif($action==='delete'){if($d['estado']!=='BORRADOR')Http::fail('Solo puedes eliminar borradores.',409);$this->r->delete('contract',$id);return ['ok'=>true];}
   elseif(in_array($action,['enviar','enlace'],true)){
@@ -138,21 +138,39 @@ final class Contracts {
   }
   return ['ok'=>true,'version'=>$d['contractVersion']];
  }
- /** Observaciones que se agregan después de firmar. Van aparte de `observaciones`: ni el documento firmado ni su huella cambian. */
- public const MAX_NOTAS=20;
+ /**
+  * 2.49.12 · La observación es un solo campo, editable antes y después de la firma. Lo que aceptó el cliente (`observaciones`)
+  * no se toca al firmar: la edición posterior va en `observacionVigente`, con lo anterior en el historial.
+  * `observacionesPosfirma` son las que se agregaban por separado hasta 2.49.11; se unen al texto y se conservan.
+  */
+ public const OBS_MAX=4000;
+ private static function observacionTexto(array $d):string{
+  if(isset($d['observacionVigente']))return (string)$d['observacionVigente']['texto'];
+  return implode("\n\n",array_filter([trim((string)($d['observaciones']??'')),...array_map(static fn($n)=>trim((string)$n['texto']),$d['observacionesPosfirma']??[])],static fn($t)=>$t!==''));
+ }
  private function observar(string $id,array $d,array $b):array{
-  if($d['estado']!=='FIRMADO')Http::fail('Esta observación se agrega cuando el documento ya está firmado.',409);
-  $texto=Http::text($b,'texto',500);$l=$d['observacionesPosfirma']??[];
-  if(count($l)>=self::MAX_NOTAS)Http::fail('Este documento ya tiene '.self::MAX_NOTAS.' observaciones.',409);
-  $l[]=['texto'=>$texto,'por'=>(string)($this->auth->user['name']??''),'fecha'=>gmdate('c')];$d['observacionesPosfirma']=$l;
+  $texto=Http::text($b,'texto',self::OBS_MAX,false);$antes=self::observacionTexto($d);
+  if($texto===$antes)return ['ok'=>true,'version'=>$d['contractVersion']];
+  if($d['estado']==='FIRMADO'){
+   $h=$d['observacionHistorial']??[];$v=$d['observacionVigente']??null;
+   $h[]=['texto'=>$antes,'por'=>(string)($v['por']??''),'fecha'=>(string)($v['fecha']??'')];$d['observacionHistorial']=array_slice($h,-20);
+   $d['observacionVigente']=['texto'=>$texto,'por'=>(string)($this->auth->user['name']??''),'fecha'=>gmdate('c')];
+  }else{
+   $huella=self::huella($d);$d['observaciones']=$texto;
+   // Si el texto va en el documento que ya se envió, se crea una versión nueva y su enlace deja de servir.
+   if($d['estado']!=='BORRADOR'&&(self::asocim($d)||self::huella($d)!==$huella)){$d['contractVersion']++;$d['estado']='BORRADOR';unset($d['envio']);$this->revoke($id);}
+  }
   $this->r->save('contract',$id,$d,$d['cliente']['nombre'].' '.$d['cliente']['correo'],$d['estado']);
-  $this->auth->audit('contrato.observacion_posfirma','contract',$id,['numero'=>count($l)]);
+  $this->auth->audit('contrato.observacion','contract',$id,['firmado'=>$d['estado']==='FIRMADO','version'=>$d['contractVersion']]);
   return ['ok'=>true,'version'=>$d['contractVersion']];
  }
- /** Lo agregado después de firmar, con fecha y autor. */
- private static function notasTexto(array $d):string{
-  $t='';foreach($d['observacionesPosfirma']??[] as $n)$t.=($t!==''?"\n\n":'').'Agregada después de la firma el '.(new \DateTimeImmutable($n['fecha']))->setTimezone(new \DateTimeZone('America/Caracas'))->format('d/m/Y').' por '.$n['por'].":\n".$n['texto'];
-  return $t;
+ /**
+  * La observación vigente para el PDF firmado, que se genera de nuevo con la firma cada vez que cambia (sin marca de edición, pedido del usuario).
+  * Mientras no se edite, no se imprime lo que solo era una nota interna de la ficha.
+  */
+ private static function observacionPdf(array $d):string{
+  if(!isset($d['observacionVigente'])&&!(self::asocim($d)&&!empty($d['observacionesEnPdf'])))unset($d['observaciones']);
+  return self::observacionTexto($d);
  }
  private function revoke(string $id):void{$this->db->run('UPDATE agora_signatures SET revoked_at=UTC_TIMESTAMP() WHERE tenant_id=? AND contract_uid=? AND revoked_at IS NULL',[$this->auth->tenant,$id]);}
  /** Documento de los convenios anteriores a 2.36.0 (texto simple). */
@@ -178,7 +196,7 @@ final class Contracts {
   if(!is_array($b['streamingnet']??null))Http::fail('Revisa los datos del contrato.');
   $x=self::datosStreamingNet($b['streamingnet']);$uid=bin2hex(random_bytes(12));
   $d=['uid'=>$uid,'contractVersion'=>1,'estado'=>'BORRADOR','formato'=>'streamingnet','cliente'=>$cliente,
-   'streamingnet'=>$x,'calculo'=>['cuotas'=>[],'cargos'=>[]],'observaciones'=>Http::text($b,'observaciones',500,false),
+   'streamingnet'=>$x,'calculo'=>['cuotas'=>[],'cargos'=>[]],'observaciones'=>Http::text($b,'observaciones',self::OBS_MAX,false),
    'creado_en'=>gmdate('Y-m-d H:i:s'),'creadoPor'=>(string)($this->auth->user['name']??'')];
   if(isset($b['venta'])&&is_string($b['venta'])&&preg_match('/^[A-Za-z0-9_-]{6,64}$/D',$b['venta']))$d['venta']=$b['venta'];
   $this->r->save('contract',$uid,$d,$cliente['nombre'].' '.$cliente['correo'],'BORRADOR');
@@ -203,7 +221,7 @@ final class Contracts {
  private function createIeso(array $b,array $pl):array{
   $client=self::cliente($b['cliente']??null);$calc=self::calculoIeso(is_array($b['ieso']??null)?$b['ieso']:[]);$x=self::iesoDatos(is_array($b['ieso']??null)?$b['ieso']:[]);
   $x['numero']=$this->siguienteNumero();
-  $uid=bin2hex(random_bytes(12));$d=['uid'=>$uid,'numero'=>$x['numero'],'contractVersion'=>1,'estado'=>'BORRADOR','formato'=>'ieso','cliente'=>$client,'calculo'=>$calc,'ieso'=>$x,'observaciones'=>Http::text($b,'observaciones',500,false),'creado_en'=>gmdate('Y-m-d H:i:s'),'creadoPor'=>(string)($this->auth->user['name']??'')];
+  $uid=bin2hex(random_bytes(12));$d=['uid'=>$uid,'numero'=>$x['numero'],'contractVersion'=>1,'estado'=>'BORRADOR','formato'=>'ieso','cliente'=>$client,'calculo'=>$calc,'ieso'=>$x,'observaciones'=>Http::text($b,'observaciones',self::OBS_MAX,false),'creado_en'=>gmdate('Y-m-d H:i:s'),'creadoPor'=>(string)($this->auth->user['name']??'')];
   if(isset($b['venta'])&&is_string($b['venta'])&&preg_match('/^[A-Za-z0-9_-]{6,64}$/D',$b['venta']))$d['venta']=$b['venta'];
   $this->r->save('contract',$uid,$d,$client['nombre'].' '.$client['correo'],'BORRADOR');$this->auth->audit('convenio.crear','contrato',$uid,['venta'=>$d['venta']??null,'plantilla'=>'ieso']);return ['uid'=>$uid];
  }
@@ -287,16 +305,16 @@ final class Contracts {
  }
  /** PDF del convenio. Con $firmado y la firma guardada, lleva la firma del cliente en sus tres lugares. */
  public static function pdf(array $d,bool $firmado=false,string $staff='',?string $logo=null,string $empresa='',bool $conCertificado=true,bool $conNotas=false):string{
-  $notas=$conNotas?self::notasTexto($d):'';
+  $notas=$conNotas?self::observacionPdf($d):'';
   if(!self::conDiseno($d))return self::document($firmado?$d:array_diff_key($d,['signature'=>1]),$notas);
   $img=null;$el='';if($firmado&&isset($d['signature'])){$img=isset($d['signature']['imagen'])?base64_decode((string)$d['signature']['imagen'],true):null;
    $el='Firmado electrónicamente por '.$d['signature']['name'].' el '.(new \DateTimeImmutable($d['signature']['at']))->setTimezone(new \DateTimeZone('America/Caracas'))->format('d/m/Y H:i').' (hora de Caracas)';}
   // 2.38.0 · El PDF firmado termina con el certificado de firma (y «Powered by Ágora Digital»).
   $cert=$firmado&&$conCertificado&&isset($d['signature'])?self::certificado($d,$empresa):null;
-  if($cert!==null&&$notas!==''){
-   $cert['agregadas']=true;
-   // ASOCIM ya tiene su recuadro de Observaciones; las demás plantillas las llevan en una hoja antes del certificado.
-   if(self::asocim($d)){$d['observaciones']=ltrim((!empty($d['observacionesEnPdf'])?(string)($d['observaciones']??''):'')."\n\n".$notas);$d['observacionesEnPdf']=true;}else $cert['notas']=$notas;
+  if($cert!==null){
+   // ASOCIM tiene su recuadro de Observaciones; las demás plantillas las llevan en una hoja antes del certificado.
+   if(self::asocim($d)){if($conNotas){$d['observaciones']=$notas;$d['observacionesEnPdf']=true;}$cert['observaciones']=!empty($d['observacionesEnPdf'])&&($d['observaciones']??'')!=='';}
+   elseif($notas!==''){$cert['notas']=$notas;$cert['observaciones']=true;}
   }
   if(self::streamingNet($d))return StreamingNetPdf::generar($d,$img?:null,$cert);
   if(self::ieso($d))return IesoPdf::generar(self::variablesIeso($d),$img?:null,$el,$logo,$cert);
@@ -343,7 +361,7 @@ final class Contracts {
    echo StreamingNetPdf::generar($d,null,null,true);exit;
   }
   self::cabecerasPdf();header('Content-Disposition: inline; filename="'.(self::streamingNet($d)?'contrato':'convenio').'-'.$id.'.pdf"');
-  // «firmado» lleva las observaciones agregadas después, marcadas como tales; «original» es lo que aceptó el cliente.
+  // «firmado» lleva la observación vigente; «original» es lo que aceptó el cliente.
   echo self::pdf($d,$tipo==='firmado'||$tipo==='original',(string)($this->auth->user['name']??''),Plantillas::logoSubcuenta($this->db,(int)$this->auth->tenant),(string)($this->db->one('SELECT name FROM agora_tenants WHERE id=?',[(int)$this->auth->tenant])['name']??''),true,$tipo==='firmado');exit;
  }
  /** El PDF que el cliente va a firmar, desde su enlace (sin sesión). */

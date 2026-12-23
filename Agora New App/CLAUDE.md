@@ -2,10 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.17 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.18 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
 
+- **2.50.18 · Observación única.** `contratos/{uid}/observacion` reemplaza el texto en cualquier estado. Firmado: va en `observacionVigente` (historial en `observacionHistorial`); `observaciones` es lo aceptado y no se toca. `pdf/firmado` usa la vigente sin marca (pedido del usuario); el certificado dice siempre que las observaciones son una nota administrativa. `pdf/original` y la copia pública son lo aceptado.
 - **2.50.17 · Entrada.** Google y Acceso biométrico siempre visibles; al tocarlos sin configurar dicen qué falta. `agora.bio.pedido` (sesión) hace que `bioAviso` lo ofrezca también en la computadora.
 - **2.50.16 · Mejoras de uso (segunda parte).** Deslizar para actualizar en `uso.js` (`AgoraHost.actualizar`). `tareasDia` (`nucleo-resumen.js`), `kpiFalta` y `kpiReco` (`costos.js`). Idioma de la entrada en `fuente/app/idioma.js`: el HTML se escribe en español y se traduce ya puesto; un texto nuevo de la entrada se agrega a `IDIOMA_TX`. Grises y rosa de los botones en oscuro, al final de `agora-new.css`. Prueba: `mejoras-uso-2.py`.
 - **2.50.15 · Pipeline de 8 etapas.** Clave `etapasPipeline` en `Modulos::OPCIONALES`; no está en `MODS` (interruptor en `AG_MOD_EXTRAS`, `gestion.js`). `Services/EtapasPipeline.php` (mapa, reglas, historial, resumen), `Services/AvisoNoAsistio.php` (trabajo `etapas.no_asistio` del worker), `Controllers/Etapas.php` (`workspace/etapas/*`), `assets/etapas8.js` y ganchos `et8()` en `renderFunnels`; migración 035. Nunca renombra ni mueve etapas. Prueba: `etapas-pipeline.py`.

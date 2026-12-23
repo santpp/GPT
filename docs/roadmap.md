@@ -1,3 +1,4 @@
+- **ERP 2.50.18 · Observación única y editable en los contratos.** Pedido del usuario; el PDF firmado se genera de nuevo con la firma y el original se conserva.
 - **ERP 2.50.17 · Google y Acceso biométrico siempre a la vista en la entrada.** Para pruebas.
 - **ERP 2.50.16 · Últimas mejoras de uso del colega.** Para pruebas.
 - **ERP 2.50.15 · Pipeline de 8 etapas (del colega), opcional, y observaciones en el PDF firmado.** Para pruebas.

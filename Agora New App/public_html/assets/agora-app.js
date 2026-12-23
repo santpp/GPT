@@ -3062,7 +3062,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.17').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.18').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -6109,7 +6109,7 @@ const plContrato = () => ESPACIO?.plantillaContrato || null;
 const esIeso = () => plContrato() === 'ieso';
 const esStreamingNet = () => plContrato() === 'streamingnet';
 const tituloContrato = formato => ({streamingnet: 'Contrato de servicios', ieso: 'Contrato de afiliación'})[formato] || 'Convenio de pago';
-const observacionesConvenio = (texto = '') => `<label class="fld">Observaciones<textarea name="observaciones" rows="3" maxlength="500" placeholder="Opcional. Aparece en el PDF del convenio.">${esc(texto)}</textarea></label>`;
+const observacionesConvenio = (texto = '') => `<label class="fld">Observaciones<textarea name="observaciones" rows="3" maxlength="4000" placeholder="Opcional. Aparece en el PDF del convenio.">${esc(texto)}</textarea></label>`;
 const nuevoContratoTxt = () => esStreamingNet() ? 'Nuevo contrato' : 'Nuevo convenio';
 const snNumeros = [['numero', 'Número de contrato'], ['factura', 'Número de factura o recibo'], ['abonado', 'Número de abonado']];
 const snCampos = (x = {}, soloIdentificadores = false) => {
@@ -6177,7 +6177,7 @@ V.nuevo = {
         <div class="grid g2">${fld('nombre', esStreamingNet() ? 'Razón social o nombre completo' : 'Nombre y apellido')}${fld('cedula', esStreamingNet() ? 'C.I. o R.I.F.' : 'C.I.', {ph: 'V-12345678'})}</div>
         <div class="grid g2">${fld('correo', 'Correo', {type: 'email', hint: 'Por aquí le llega el enlace para firmar.'})}${fld('telefono', 'Teléfono', {type: 'tel', mode: 'tel', ph: '+58 414 0000000'})}</div>
         ${esStreamingNet() ? snCampos(Object.fromEntries(Object.entries(f).filter(([k]) => k.startsWith('sn_')).map(([k, v]) => [k.slice(3), v]))) : iesoCampos(x)}
-        <label class="fld">Observaciones<textarea name="observaciones" rows="2" maxlength="500" placeholder="Opcional. No va en el contrato.">${esc(f.observaciones)}</textarea></label>
+        <label class="fld">Observaciones<textarea name="observaciones" rows="2" maxlength="4000" placeholder="Opcional. No va en el contrato.">${esc(f.observaciones)}</textarea></label>
         <p class="fld-err" role="alert">${esc(s.errorForm)}</p>
         <div class="form-ft"><a class="btn" href="${href('/contratos')}">Cancelar</a><button class="btn btn-cta" type="submit" ${s.guardando ? 'disabled' : ''}>${s.guardando ? '<span class="spin" aria-hidden="true"></span>Creando…' : 'Crear contrato'}</button></div>
       </form>`;
@@ -6310,7 +6310,7 @@ V.detalle = {
       if (e !== 'FIRMADO') acts.push(`<button class="btn" type="button" data-act="cliente">${icon('user')}Editar datos del cliente</button>`);
       acts.push(`<button class="btn" type="button" data-act="editar">${icon('edit')}${texto}</button>`);
     }
-    if (e === 'FIRMADO' && can('editar') && puedeMod('convenios', 'editar')) acts.push(`<button class="btn" type="button" data-act="observacion">${icon('plus')}Agregar observación</button>`);
+    if (puedeObservar()) acts.push(`<button class="btn" type="button" data-act="observacion">${icon('edit')}${d.observaciones ? 'Editar' : 'Agregar'} observación</button>`);
     if (e === 'BORRADOR' && d.version === 1 && can('editar')) acts.push(`<button class="btn btn-danger" type="button" data-act="eliminar">Eliminar borrador</button>`);
     const est = {
       BORRADOR: ['gray', 'edit', sn ? 'Revisa el contrato antes de preparar el enlace de firma.' : 'Revisa el cálculo y el convenio antes de enviar. Al enviar, se genera el enlace de firma para compartirlo con el cliente.'],
@@ -6351,30 +6351,42 @@ V.detalle = {
       + `<div class="grid g2 mt">
         ${panel('Cliente', e === 'BORRADOR' ? 'Puedes corregirlo mientras sea borrador.' : e === 'FIRMADO' ? 'El documento firmado no cambia.' : 'Si lo corriges, el enlace enviado deja de servir y preparas otro.', kv([['Nombre', esc(d.cliente.nombre)], ['Cédula', esc(d.cliente.cedula || '—')], ['Teléfono', esc(d.cliente.telefono || '—')], ['Correo', esc(d.cliente.correo)]]) + (conv.length ? `<p class="f-note">${int(conv.length)} convenio${conv.length === 1 ? '' : 's'} más con este correo · <a href="${href('/con-convenio')}" data-ficha-correo="${esc(d.cliente.correo)}">Ver ficha</a></p>` : ''), e !== 'FIRMADO' && can('editar') && (!sn || puedeMod('convenios', 'editar')) ? `<button class="btn btn-sm" type="button" data-act="cliente">${icon('edit')}Editar datos</button>` : '')}
         ${panel('Enlace de firma', '', enlace)}
-      </div>${notasPosfirma(d)}
+      </div>${panelObservacion(d)}
       <div class="mt">${panel(sn ? 'Contrato' : 'Convenio', sn ? '' : e === 'BORRADOR' ? 'Así quedará el convenio con los datos de este borrador. Se conserva la versión al preparar su enlace.' : 'El documento de esta versión.', (pdfBtns.length ? `<div class="acts pdf-acts">${pdfBtns.join('')}${pdfSrc ? `<button class="btn btn-sm" type="button" data-pdf-toggle aria-expanded="${state.detalle.verPdf}">${icon(state.detalle.verPdf ? 'eyeOff' : 'eye')}${state.detalle.verPdf ? 'Ocultar vista previa' : 'Ver vista previa'}</button>` : ''}</div>` : '<p class="muted" style="margin:0">Todavía no hay un PDF para este convenio.</p>') + (state.detalle.verPdf && pdfSrc ? `<agora-pdf class="pdf-vista" src="/api/contratos/${d.uid}/pdf/${pdfSrc}?workspace=${encodeURIComponent(ws.current())}&h=${pdfHuella(d)}"></agora-pdf>` : ''))}</div>
       ${sn ? '' : `<div class="mt">${panel('Cuotas', `${int(q.length)} pago${q.length === 1 ? '' : 's'} · ${t.cuotas_por_mes === 1 ? 'una al mes' : t.cuotas_por_mes + ' al mes'}`, table([{k: 'numero', l: 'Cuota', n: 1, f: int}, {k: 'vencimiento', l: 'Vence', f: v => esc(fday(v))}, {k: 'mes', l: 'Mes del curso', n: 1, f: int}, {k: 'monto', l: 'Monto', n: 1, f: v => esc(money(v))}], q, {empty: 'Sin cuotas.'}))}</div>`}`;
   },
 };
 /** 2.39.1 · Huella de los datos del convenio: cambia si se edita el borrador, para no mostrar una vista previa vieja. */
 function pdfHuella(d) {
-  const t = JSON.stringify([d.estado, d.version, d.contractVersion, d.calculo, d.cliente, d.observaciones, d.descuento, d.streamingnet, d.pdfs, d.observacionesPosfirma]);
+  const t = JSON.stringify([d.estado, d.version, d.contractVersion, d.calculo, d.cliente, d.observaciones, d.descuento, d.streamingnet, d.pdfs, d.observacionVigente]);
   let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
-/* Observaciones agregadas después de la firma: se suman en la ficha y en el PDF firmado, marcadas. El original que aceptó el cliente se conserva aparte. */
-const notasPosfirma = d => (d.observacionesPosfirma || []).length ? `<div class="mt">${panel('Observaciones después de la firma', 'Salen en el PDF firmado, marcadas como agregadas después de la firma.', `<ul class="notas-posfirma">${d.observacionesPosfirma.map(n => `<li><p>${esc(n.texto).replace(/\n/g, '<br>')}</p><small>${esc(n.por)} · ${esc(fstamp(n.fecha))}</small></li>`).join('')}</ul>`)}</div>` : '';
-function agregarObservacion(d) {
-  const s = openModal(modalHead('Agregar observación', 'Sale en el PDF firmado con tu nombre y la fecha, marcada como agregada después de la firma.') + `<form class="form" novalidate>
-    <label class="fld">Observación<textarea name="texto" rows="4" maxlength="500" required autofocus></textarea></label><p class="fld-err" role="alert"></p>
-    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Guardar observación</button></div></form>`);
+/* 2.49.12 · La observación es un solo campo y se edita en cualquier estado. El PDF que aceptó el cliente se conserva aparte. */
+const puedeObservar = () => can('editar') && puedeMod('convenios', 'editar');
+function panelObservacion(d) {
+  if (!d.observaciones && !d.observacionVigente) return '';
+  const v = d.observacionVigente;
+  return `<div class="mt" data-observacion>${panel('Observación', '', `<div class="notas-posfirma"><p>${esc(d.observaciones || 'Sin observación.').replace(/\n/g, '<br>')}</p>${v ? `<small>Editada después de la firma por ${esc(v.por)} · ${esc(fstamp(v.fecha))}</small>` : ''}${puedeObservar() ? `<div><button class="btn btn-sm" type="button" data-act="observacion">${icon('edit')}Editar</button></div>` : ''}</div>`)}</div>`;
+}
+function editarObservacion(d) {
+  const firmado = d.estado === 'FIRMADO', asocim = d.formato === 'asocim', nueva = asocim && !firmado && d.estado !== 'BORRADOR';
+  const detalle = firmado ? 'Al guardar, el PDF firmado se genera de nuevo con este texto y con la firma. El que aceptó el cliente se conserva aparte.'
+    : nueva ? 'Este convenio ya se envió: al guardar se crea una versión nueva y el enlace anterior deja de servir.'
+    : asocim ? 'Aparece en el PDF del convenio.' : 'Queda en la ficha. No va en el documento que firma el cliente.';
+  const s = openModal(modalHead(d.observaciones ? 'Editar observación' : 'Agregar observación', detalle) + `<form class="form" novalidate>
+    <label class="fld">Observación<textarea name="texto" rows="6" maxlength="4000" autofocus>${esc(d.observaciones || '')}</textarea></label><p class="fld-err" role="alert"></p>
+    <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${nueva ? 'Crear versión nueva' : 'Guardar observación'}</button></div></form>`);
   const f = s.querySelector('form'), err = f.querySelector('.fld-err');
   f.onsubmit = async ev => {
     ev.preventDefault(); const texto = f.texto.value.trim();
-    if (!texto) { err.textContent = 'Escribe la observación.'; f.texto.focus(); return; }
+    if (texto === (d.observaciones || '').trim()) { toast('No hay cambios que guardar.'); return; }
     const b = f.querySelector('[type=submit]'); busy(b, true, 'Guardando…');
-    try { await api(`contratos/${d.uid}/observacion`, {method: 'POST', body: {texto}}); closeModal(); await loadDetalle(d.uid, true); toast('Observación guardada.'); repaint(); }
-    catch (x) { busy(b, false); err.textContent = x.message; }
+    try {
+      const r = await api(`contratos/${d.uid}/observacion`, {method: 'POST', body: {texto}});
+      closeModal(); DATA.contratos = null; await loadDetalle(d.uid, true); loadContratos(true).catch(() => {});
+      toast(nueva ? `Versión ${r.version} creada como borrador.` : firmado ? 'Observación guardada. El PDF firmado ya la trae.' : 'Observación guardada.'); repaint();
+    } catch (x) { busy(b, false); err.textContent = x.message; }
   };
 }
 function editarCalculo(d) {
@@ -6485,7 +6497,7 @@ async function accion(act, d) {
   const uid = d.uid, refresh = async () => { DATA.contratos = null; await loadDetalle(uid, true); loadContratos(true).catch(() => {}); repaint(); };
   if (act === 'editar') return editarCalculo(d);
   if (act === 'cliente') return corregirCliente(d);
-  if (act === 'observacion') return agregarObservacion(d);
+  if (act === 'observacion') return editarObservacion(d);
   if (act === 'enviar') return confirmModal('Preparar enlace para el cliente', `Se congela la versión ${int(d.version)}, se genera el documento y <b>${esc(d.cliente.nombre)}</b> tiene este correo de contacto: <b>${esc(d.cliente.correo)}</b>. Revisa el cálculo y el convenio antes de enviar.`, 'Preparar convenio', async () => {
     const r = await api(`contratos/${uid}/enviar`, {method: 'POST'}); await refresh();
     // 2.20.0: el correo sale de verdad; si no se pudo, se dice por qué y queda el enlace para compartirlo.
