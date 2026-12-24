@@ -25,6 +25,15 @@ P-2507 · Número de control puesto después de emitir la factura siguiente (22 
 (Ninguno: [9], [10], [11] y [13] se resolvieron en 2.12.15.)
 
 
+Vistos al hacer el manual (24 dic 2026):
+- Agenda del equipo, vista Semana en escritorio (también en producción): una reunión con título normal se sale de su día y
+  tapa el siguiente (287 px en una columna de 174). Verlo: Agenda → crear «Revisión de inscripciones» en un día. Idea: la hora
+  arriba y el título debajo, cortado al ancho del día.
+- Barra de arriba a 1280 px con selector de mes: en Gastos, la ubicación, el selector y «Buscar» se enciman. Idea: a ese ancho,
+  «Buscar» solo con la lupa y la ubicación sin el grupo.
+- Gastos a 1280 px: «Registrar pago» tapa «Adjuntos» y «Editar» en la fila. Idea: dejar uno a la vista y el resto en «…».
+- Solo producción (2.49.x): el texto del botón «Tú» de la barra sale pegado arriba. En 2.50.x ya está centrado.
+
 MENORES
 -------
 

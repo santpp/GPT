@@ -30,7 +30,7 @@ La versión 2.50.0 del ERP trae Finanzas y operaciones (gastos, caja, cuentas po
 ## Git y entregas
 
 - Rama de trabajo `ccr-78b82221-4a0crl`. Sube los cambios probados con `git push -u origin ccr-78b82221-4a0crl`. Espera la autorización explícita del usuario antes de actualizar `main`.
-- **Entrega ERP 2.50.18.** La rama de trabajo contiene esta entrega. `main` conserva la entrega autorizada 2.49.11. El paquete instalable está en `Agora New App/`. El estado de Git y el de cada instalación se comprueban por separado. El historial completo está en `docs/roadmap.md`.
+- **Entrega ERP 2.50.19.** La rama de trabajo contiene esta entrega. `main` conserva la entrega autorizada 2.49.13. El paquete instalable está en `Agora New App/`. El estado de Git y el de cada instalación se comprueban por separado. El historial completo está en `docs/roadmap.md`.
 - Los commits terminan con las líneas de atribución que indique el sistema. No pongas el nombre del modelo en código ni documentos.
 - Cada versión se entrega como **ZIP + `.sha256`**, se borra del repo el ZIP anterior (`git rm`) y se envía con SendUserFile. El manual PDF va aparte.
 
@@ -40,7 +40,7 @@ La versión 2.50.0 del ERP trae Finanzas y operaciones (gastos, caja, cuentas po
 |---|---|---|
 | Qué es | App del vendedor (bandeja, contactos, oportunidades, tablero), PWA y Android. **Soporte terminado el 2 dic 2026** | Gestión completa (ventas, facturación, reporte mensual, contratos, agencia). **El producto activo** |
 | Dónde | Ya no sirve: nueva.agoradigital.app abre el ERP (`nueva.sh`; Mobile guardado en `public_html-mobile`) | Producción: mi.agoradigital.app y nueva.agoradigital.app (copia automática). Pruebas: tests.agoradigital.app (CyberPanel + OpenLiteSpeed) |
-| Versión | **1.10.39** | **2.50.18** |
+| Versión | **1.10.39** | **2.50.19** |
 | Código | 23 módulos ES (`public/assets/*.js`), `src/` PHP 8.3 | `fuente/app/*.js` (un archivo por módulo desde 2.46.56; núcleo en ocho desde 2.46.60) unidos en `public_html/assets/agora-app.js` con `tools/unir-app.py`, `agora-modulos.js` (pantallas de Mobile empaquetadas), `servidor/` |
 | Paquete | `python3 deploy/native/package.py "Agora Mobile/agora-update-X.zip" --update` + `deploy/native/UPDATE-X.md`; versión en `src/Installation.php`, pie de `public/index.html` y `tests/integration.php`; `.sha256` con `sha256sum` | `python3 tools/package.py` (revisa secretos, excluye config, storage, pruebas y demos) |
 | Pruebas | `tests/*.php` y `tests/*-ui.py` (servidor :8080) | `Agora New App/tests/*.py` (API :8090) |

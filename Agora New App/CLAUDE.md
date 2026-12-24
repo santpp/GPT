@@ -2,10 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.18 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.19 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
 
+- **2.50.19 · Manual.** Texto en `tools/manual/manual-erp.html`; `tools/make-manual.py` toma las capturas y arma PDF y Ayuda (`--pdf` solo rearma). `tools/manual/datos-demo.py` siembra datos inventados: respalda y restaura la base local. Producción y tests tienen cada una su manual; no corras las dos capturas a la vez sobre la misma base.
 - **2.50.18 · Observación única.** `contratos/{uid}/observacion` reemplaza el texto en cualquier estado. Firmado: va en `observacionVigente` (historial en `observacionHistorial`); `observaciones` es lo aceptado y no se toca. `pdf/firmado` usa la vigente sin marca (pedido del usuario); el certificado dice siempre que las observaciones son una nota administrativa. `pdf/original` y la copia pública son lo aceptado.
 - **2.50.17 · Entrada.** Google y Acceso biométrico siempre visibles; al tocarlos sin configurar dicen qué falta. `agora.bio.pedido` (sesión) hace que `bioAviso` lo ofrezca también en la computadora.
 - **2.50.16 · Mejoras de uso (segunda parte).** Deslizar para actualizar en `uso.js` (`AgoraHost.actualizar`). `tareasDia` (`nucleo-resumen.js`), `kpiFalta` y `kpiReco` (`costos.js`). Idioma de la entrada en `fuente/app/idioma.js`: el HTML se escribe en español y se traduce ya puesto; un texto nuevo de la entrada se agrega a `IDIOMA_TX`. Grises y rosa de los botones en oscuro, al final de `agora-new.css`. Prueba: `mejoras-uso-2.py`.
