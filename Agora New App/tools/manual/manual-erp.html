@@ -20,9 +20,10 @@ body{margin:0;background:#fff;color:var(--ink);font-family:Author,system-ui,sans
 .manual a{color:var(--brand);text-decoration:none}
 .manual b{font-weight:600}
 .manual figure{margin:12px 0 16px;display:grid;justify-items:center;gap:6px;break-inside:avoid}
-.manual figure img{width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
+.manual figure img{width:80%;height:auto;border:1px solid var(--line);border-radius:12px}
 .manual figure.tel img{width:62mm;border-radius:16px}
-.manual figure.dos{grid-template-columns:1fr 1fr;align-items:start;gap:10px}
+.manual figure.dos{grid-template-columns:58mm 58mm;justify-content:center;align-items:start;gap:14px}
+.manual figure.dos img{width:100%}
 .manual figure.dos figcaption{grid-column:1/-1}
 .manual figcaption{color:var(--muted);font-size:8.8pt;text-align:center}
 .manual .manual-cover{padding:8px 0 20px;border-bottom:1px solid var(--line);margin-bottom:10px}
@@ -37,7 +38,7 @@ body{margin:0;background:#fff;color:var(--ink);font-family:Author,system-ui,sans
 .manual th{font-weight:600;background:var(--bg)}
 .manual td.c,.manual th.c{text-align:center}
 .manual dl{margin:0 0 12px}.manual dt{font-weight:600;margin-top:9px}.manual dd{margin:2px 0 0;color:var(--muted)}
-.manual .salto{break-before:page}
+.manual #contratos,.manual #roles{break-before:page}
 .manual kbd{font-family:inherit;font-size:.9em;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff}
 </style>
 </head>
@@ -65,6 +66,7 @@ body{margin:0;background:#fff;color:var(--ink);font-family:Author,system-ui,sans
   <li><a href="#facturacion">Facturación</a></li>
   <li><a href="#resultados">Gestión y resultados</a></li>
   <li><a href="#contratos">Contratos y convenios</a></li>
+  <li><a href="#comunicacion">Comunicación interna</a></li>
   <li><a href="#editar">Editar cifras, Dashboard y widgets</a></li>
   <li><a href="#notificaciones">Notificaciones</a></li>
   <li><a href="#administracion">Administración</a></li>
@@ -74,34 +76,36 @@ body{margin:0;background:#fff;color:var(--ink);font-family:Author,system-ui,sans
 </ol>
 
 <h2 id="empezar">1. Para empezar</h2>
-<p>Ágora es el espacio de trabajo comercial de tu empresa. Reúne en un solo lugar lo que antes estaba repartido: las <b>conversaciones</b> con tus clientes por WhatsApp, SMS, correo y redes; los <b>contactos</b> y sus <b>oportunidades</b>; las <b>ventas</b>, los <b>cobros</b> y las <b>facturas</b>; los <b>convenios</b> de pago con firma en línea; y el <b>reporte del mes</b> con metas y tendencias.</p>
+<p>Ágora es el espacio de trabajo comercial de tu empresa. Reúne en un solo lugar lo que antes estaba repartido: las <b>conversaciones</b> con tus clientes por WhatsApp, correo y redes; los <b>contactos</b> y sus <b>oportunidades</b>; las <b>ventas</b>, los <b>cobros</b> y las <b>facturas</b>; los <b>convenios</b> de pago con firma en línea; y el <b>reporte del mes</b> con metas y tendencias.</p>
 <p>Trabaja sobre <b>la cuenta</b> de tu empresa: lo que respondes, editas, mueves o asignas en Ágora queda guardado en la cuenta al momento, y lo que tu equipo hace en la cuenta aparece en Ágora. No hay que copiar nada dos veces.</p>
-<p>Funciona en el navegador del ordenador y del teléfono. En el ordenador el menú está a la izquierda; en el teléfono hay una barra abajo con <b>Inicio</b>, <b>Bandeja</b>, <b>Contactos</b>, <b>Oportunidades</b> y <b>Más</b> (todos los módulos).</p>
+<p>Funciona en el navegador del ordenador y del teléfono. En el ordenador los módulos se abren desde el botón <b>Inicio</b>, arriba a la izquierda. En el teléfono hay una barra abajo con <b>Conversaciones</b>, <b>Ventas</b>, <b>Inicio</b> (al centro), <b>Tú</b> y <b>Más</b> (todos los módulos).</p>
 <h3>Acceso biométrico</h3>
-<p>En el teléfono, cada vez que entras y el acceso biométrico no está activo en ese equipo, Ágora te pregunta si quieres <b>activarlo</b>. Toca <b>Activar</b> y confirma como desbloqueas tu teléfono. Desde ese momento, en ese teléfono entras con <b>Entrar con acceso biométrico</b>, sin clave ni código. También se activa o se quita desde el menú de tu cuenta → <b>Acceso biométrico</b>, donde ves en qué equipos lo tienes. El tutorial de cada pantalla termina mostrando dónde está.</p>
+<p>En el teléfono, cada vez que entras y el acceso biométrico no está activo en ese equipo, Ágora te pregunta si quieres <b>activarlo</b>. Toca <b>Activar</b> y confirma como desbloqueas tu teléfono. Desde ese momento, en ese teléfono entras con <b>Entrar con acceso biométrico</b>, sin clave ni código. También se activa o se quita en <b>Tú → Acceso biométrico</b>, donde ves en qué equipos lo tienes.</p>
 <div class="tip"><b>Tus datos biométricos no salen del teléfono.</b> Ágora no los ve ni los guarda: el teléfono te reconoce y firma la entrada con una llave propia. Si cambias tu clave, tendrás que activarlo de nuevo.</div>
 <h3 id="instalar">Instalar Ágora (teléfono y computadora, sin tienda)</h3>
 <p>Ágora se instala desde el navegador y se abre como una app, con su ícono y en su propia ventana. No hay nada que descargar de una tienda, y se actualiza sola.</p>
 <p>Si aún no la tienes instalada, al entrar aparece la ventana <b>Instala Ágora</b>. Toca <b>Instalar</b> y confirma en el aviso del navegador. <b>Ahora no</b> la deja para la próxima vez que entres; <b>No volver a preguntar</b> no la muestra más en ese equipo. Si ya está instalada, no aparece.</p>
 <figure><img src="img/02d-instalar.png" alt="Ventana Instala Ágora"><figcaption>La ventana para instalar, al entrar.</figcaption></figure>
 <ul>
-  <li><b>Android y computadora (Chrome o Edge):</b> toca <b>Instalar</b> en la ventana. También desde el menú de tu cuenta → <b>Instalar Ágora en este equipo</b>.</li>
+  <li><b>Android y computadora (Chrome o Edge):</b> toca <b>Instalar</b> en la ventana. También en <b>Tú → Instalar Ágora en este equipo</b>.</li>
   <li><b>iPhone (Safari):</b> toca el botón <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>. Ágora te muestra estos pasos si tocas «Instalar».</li>
 </ul>
 <div class="tip"><b>Lo que ves depende de tu rol.</b> Administración ve todo; Supervisión ve al equipo; quien es Ejecutivo ve lo suyo; Consulta solo mira. Si un módulo de este manual no te aparece, tu rol no lo incluye (ver <a href="#roles">Roles y permisos</a>).</div>
 
 <h2 id="entrar">2. Entrar con tu clave y el código</h2>
 <ol>
-  <li>Abre la dirección de Ágora de tu empresa y escribe tu <b>correo</b> y tu <b>clave</b>.</li>
-  <li>Si tu espacio lo pide, Ágora te envía por correo un <b>código de 6 dígitos</b>. En el teléfono el correo trae un botón para copiarlo. Escríbelo y entras.</li>
-  <li>Si marcas <b>«Recuérdame en este equipo (14 días)»</b>, no tendrás que volver a entrar en ese equipo durante dos semanas. No lo marques en un equipo compartido.</li>
+  <li>Abre la dirección de Ágora de tu empresa, escribe tu <b>correo</b> y tu <b>clave</b> y toca <b>Continuar</b>.</li>
+  <li>Si tu espacio lo pide, Ágora te envía por correo un <b>código de 6 dígitos</b>. Escríbelo y entras.</li>
+  <li>Si marcas <b>Recuérdame (14 días)</b>, no tendrás que volver a entrar en ese equipo durante ese tiempo. No lo marques en un equipo compartido.</li>
 </ol>
-<p>¿Olvidaste la clave? En la pantalla de entrada toca <b>«¿Olvidaste tu clave?»</b>: te llega un enlace para crear una nueva. Para cambiarla estando dentro, abre el menú de tu cuenta (tu foto o iniciales, arriba a la derecha) y elige <b>Cambiar mi clave</b>.</p>
+<p>Si tu agencia activó la entrada con Google, verás también <b>Continuar con Google</b>. En los equipos donde tengas activo el acceso biométrico, aparece su botón.</p>
+
+<p>¿Olvidaste la clave? Toca <b>«¿Olvidaste tu clave?»</b>: te llega un enlace para crear una nueva. Para cambiarla estando dentro, ve a <b>Tú → Contraseña y seguridad</b>.</p>
 <div class="tip ojo"><b>El código es solo tuyo.</b> Nadie de Ágora te lo va a pedir por teléfono ni por mensaje. Si recibes un código que no pediste, avisa a quien administra tu espacio: los intentos fallidos quedan registrados con la hora y la dirección desde donde se hicieron.</div>
 <figure><img src="img/01-entrar.png" alt=""><figcaption>La pantalla de entrada.</figcaption></figure>
 
 <h2 id="inicio">3. El inicio, el menú y la barra de arriba</h2>
-<p>Al entrar llegas al <b>Inicio</b>: todos los módulos de tu espacio, agrupados por proceso. El <b>menú Inicio</b> tiene los mismos grupos:</p>
+<p>Al entrar llegas al <b>Centro de mando</b>: el resumen del día (conversaciones sin leer, las que esperan respuesta y las oportunidades abiertas), lo que abriste hace poco y todos los módulos, agrupados por proceso. El <b>menú Inicio</b> tiene los mismos grupos:</p>
 <table>
   <tr><th>Grupo</th><th>Qué hay dentro</th></tr>
   <tr><td><b>Ventas</b></td><td>Gestión Comercial, Dashboard, Ventas, Productos y servicios (con el Catálogo).</td></tr>
@@ -109,40 +113,40 @@ body{margin:0;background:#fff;color:var(--ink);font-family:Author,system-ui,sans
   <tr><td><b>Clientes y atención</b></td><td>Bandeja de conversaciones, Contactos, Oportunidades y Tareas.</td></tr>
   <tr><td><b>Gestión y resultados</b></td><td>Equipo, Embudo y publicidad, Redes y anuncios, Costos, Tendencias y Calidad de datos.</td></tr>
   <tr><td><b>Contratos</b></td><td>Contratos (convenios), Con convenio y Registro.</td></tr>
+  <tr><td><b>Comunicación interna</b></td><td>Mensajes del equipo, Buzón de comunicados y Agenda del equipo. Aparecen cuando la agencia los enciende.</td></tr>
   <tr><td><b>Administración</b></td><td>Auditoría, Configuración mensual, Usuarios y roles, Personalizar, Migración de datos, Ajustes y Ayuda.</td></tr>
 </table>
-<figure><img src="img/02-inicio.png" alt=""><figcaption>El Inicio con los módulos de tu espacio.</figcaption></figure>
+<figure><img src="img/02-inicio.png" alt=""><figcaption>El Centro de mando: el resumen del día y los módulos.</figcaption></figure>
 <h3>El menú Inicio</h3>
-<p>Para cambiar de módulo, toca el botón <b>Inicio</b> arriba a la izquierda (en el teléfono, <b>Menú</b> en la barra de abajo). Se abre el menú, como el menú Inicio de Windows:</p>
+<p>Para cambiar de módulo, toca el botón <b>Inicio</b> arriba a la izquierda (en el teléfono, <b>Más</b> en la barra de abajo). Se abre el menú, como el menú Inicio de Windows:</p>
 <ul>
   <li><b>Buscar</b>: escribe y salen los módulos que coinciden (también por lo que hace el módulo). <kbd>Enter</kbd> abre el primero.</li>
   <li><b>Anclado</b>: lo que más usas, a un toque. Toca <b>Editar anclados</b> para quitar, ordenar (arrastrando o con «Antes» y «Después») o anclar algo nuevo desde la lista de abajo. Cada persona tiene los suyos.</li>
   <li><b>Recientes</b>: lo último que abriste.</li>
-  <li><b>Todo</b>: cada grupo con su número de submódulos; tócalo para verlos. <b>Comunicación interna</b> sale como «Próximamente».</li>
+  <li><b>Todo</b>: cada grupo con su número de submódulos; tócalo para verlos.</li>
   <li>Abajo están tu nombre y tu foto (tócalos para ir a tu perfil) y <b>Cerrar sesión</b>. Con <kbd>Esc</kbd> el menú se cierra.</li>
 </ul>
 <figure><img src="img/02b-menu.png" alt=""><figcaption>El menú Inicio, abierto desde el botón Inicio.</figcaption></figure>
-<p><b>¿Prefieres el menú siempre a la izquierda?</b> Toca <b>tu cuenta</b> (tus iniciales, arriba a la derecha) y enciende <b>Fijar menú lateral</b>. Para volver al menú Inicio, apágalo. Cada equipo recuerda tu elección.</p>
-<figure><img src="img/02c-usuario.png" alt=""><figcaption>«Fijar menú lateral», en el menú de tu cuenta.</figcaption></figure>
+<p><b>¿Prefieres el menú siempre a la izquierda?</b> Toca <b>Tú</b> (arriba a la derecha) y enciende <b>Fijar menú lateral</b>. Para volver al menú Inicio, apágalo. Cada equipo recuerda tu elección.</p>
+<figure><img src="img/02c-usuario.png" alt=""><figcaption>La página Tú: tu cuenta, las preferencias y los accesos.</figcaption></figure>
 <p>Si tu empresa les puso <b>nombres propios</b> a los módulos (por ejemplo, «Matrículas» en vez de «Ventas»), verás esos nombres en el menú, arriba y en el Inicio. Este manual usa siempre los nombres de Ágora; en <b>Personalizar → Módulos</b> se ve a cuál corresponde cada uno.</p>
-<p>En la barra de arriba tienes, de izquierda a derecha:</p>
+<p>En la barra de arriba tienes:</p>
 <ul>
-  <li><b>Inicio</b>: abre el menú Inicio.</li>
-  <li><b>Dónde estás</b>: el grupo y el módulo abierto (tocar el grupo abre su pantalla).</li>
-  <li><b>Historial</b> (reloj): los módulos que abriste hace poco.</li>
-  <li><b>Ayuda</b> (signo de interrogación): el tutorial de la pantalla, este manual y su PDF.</li>
-  <li><b>Notificaciones</b> (campana): mensajes y leads nuevos que te tocan, convenios firmados y avisos importantes (ver <a href="#notificaciones">Notificaciones</a>).</li>
-  <li><b>Atenea</b>: la asistente de Ágora.</li>
-  <li><b>Tu cuenta</b> (tus iniciales): tema claro u oscuro, <b>Fijar menú lateral</b>, perfil, ajustes, cambiar clave, atajos, ver el tutorial de la pantalla, reportar un problema y cerrar sesión.</li>
+  <li><b>Inicio</b>: abre el menú Inicio. Al lado se lee <b>dónde estás</b>: el grupo y el módulo abierto.</li>
+  <li><b>Buscar</b> (<kbd>Ctrl</kbd> + <kbd>F</kbd>, o <kbd>⌘</kbd> + <kbd>F</kbd> en Mac): escribe el nombre de un módulo y ábrelo. Si repites las teclas, se cierra y puedes usar el buscador del navegador.</li>
+  <li><b>Mensajes del equipo</b> y <b>Buzón de comunicados</b> (megáfono), si tu espacio los tiene, con lo que falta por leer.</li>
+  <li><b>Historial</b> (reloj): lo que abriste hace poco.</li>
+  <li><b>Notificaciones</b> (campana): ver <a href="#notificaciones">Notificaciones</a>.</li>
+  <li><b>Atenea</b>: preguntarle a Atenea, la asistente de Ágora; ver el tutorial; abrir este manual o descargarlo en PDF.</li>
+  <li><b>Tú</b>: tu foto y tus datos, contraseña, avisos en este equipo, acceso biométrico, tema claro u oscuro, menú lateral, instalar Ágora, atajos del teclado, reportar un problema y cerrar sesión.</li>
 </ul>
-<div class="tip"><b>Ir rápido a cualquier parte.</b> Abre el menú Inicio y escribe el nombre del módulo. Con <kbd>?</kbd> ves los atajos del teclado.</div>
 <p><b>El periodo.</b> Los módulos con cifras del mes (Gestión Comercial, Ventas, Cobros, Equipo, Costos…) tienen arriba un selector de mes. El Dashboard tiene el suyo: <b>Ayer</b>, <b>Hoy</b> u <b>Otro periodo</b>.</p>
 
 <h2 id="tutoriales">4. Tutoriales y ayuda</h2>
 <p>La primera vez que entras a la Bandeja, Contactos, Oportunidades, Tareas, el Dashboard, Gestión Comercial, Ventas o Personalizar, Ágora te muestra un <b>recorrido corto</b>: oscurece la pantalla, ilumina una parte y te explica para qué sirve. Avanzas con <b>Siguiente</b>, vuelves con <b>Atrás</b> o lo cierras con <b>Saltar</b> (o la tecla <kbd>Esc</kbd>).</p>
-<p>No vuelve a salir solo. Para repetirlo, toca el ícono de <b>Ayuda</b> (el signo de interrogación, arriba a la derecha) y elige <b>Ver el tutorial de esta pantalla</b>. También está en el menú de tu cuenta.</p>
+<p>No vuelve a salir solo. Para repetirlo, toca <b>Atenea</b>, arriba a la derecha, y elige <b>Tutorial de navegación</b>.</p>
 <figure><img src="img/03-tutorial.png" alt=""><figcaption>El tutorial de la Bandeja señala cada parte de la pantalla.</figcaption></figure>
-<p>El mismo ícono de <b>Ayuda</b> abre este manual dentro de Ágora (módulo Ayuda, en Administración) y permite descargarlo en PDF.</p>
+<p>En ese mismo menú están <b>Ver el manual</b>, que abre esta guía dentro de Ágora, y <b>Descargar el manual (PDF)</b>.</p>
 
 <h2 id="dashboard" class="salto">5. Dashboard</h2>
 <p>El Dashboard dice <b>cómo va tu cuenta hoy</b>. Se actualiza solo mientras lo tienes abierto.</p>
@@ -157,34 +161,39 @@ body{margin:0;background:#fff;color:var(--ink);font-family:Author,system-ui,sans
 <figure><img src="img/04-dashboard.png" alt=""><figcaption>El Dashboard con el periodo arriba y las cifras del día.</figcaption></figure>
 
 <h2 id="bandeja">6. Bandeja de conversaciones</h2>
-<p>Aquí llegan juntos los mensajes de todos los canales: WhatsApp, SMS, correo, Instagram y Facebook. Ves solo las conversaciones que te tocan según tu rol.</p>
+<p>Aquí llegan juntos los mensajes de todos los canales: WhatsApp, correo, Instagram, Messenger y el chat web. Los SMS anteriores se pueden leer, pero desde Ágora no se envían. Quien ve «lo suyo» encuentra los clientes de los que es responsable: si le reasignan uno que ya tenía historial, la conversación aparece completa.</p>
 <h3>Encontrar una conversación</h3>
 <ul>
-  <li><b>Buscar</b> por nombre, teléfono, correo o algo que haya escrito el cliente.</li>
-  <li><b>Todas</b>, <b>No leídas</b> (lo que nadie abrió) y <b>Sin respuesta</b> (el cliente escribió último y espera).</li>
-  <li><b>Canales</b>: solo WhatsApp, solo SMS, solo redes…</li>
-  <li><b>Mostrar</b>: cuántas conversaciones cargar.</li>
+  <li><b>Buscar</b> por nombre, teléfono o algo que haya escrito el cliente.</li>
+  <li><b>Sin respuesta</b> (el cliente escribió último y espera), <b>No leídas</b> (lo que nadie abrió) y <b>Todas</b>.</li>
+  <li><b>Canal</b> y, para Administración, <b>asesor</b>: listas para ver solo un canal o a una persona. <b>Mostrar</b> elige cuántas conversaciones cargar.</li>
+  
 </ul>
 <h3>Dentro de la conversación</h3>
-<p>Arriba están las acciones de la venta:</p>
+<p>Arriba están <b>Llamar</b>, <b>Videollamada</b>, <b>Etiquetas</b>, <b>Ampliar</b> (en el ordenador) y <b>Ficha</b>. El botón <b>+</b>, junto al cuadro de respuesta, abre las acciones de la venta:</p>
 <dl>
-  <dt>¿Venta ganada?</dt><dd>Cuando el cliente compra. Eliges la oportunidad y se abre el formulario de la venta, el mismo de Ventas: monto, forma de cobro y cuotas.</dd>
-  <dt>Lead perdido</dt><dd>Cuando el cliente no va a comprar. Siempre pide confirmación: eliges la oportunidad (o registras una nueva como perdida), escribes el motivo si quieres y tocas <b>Dar por perdido</b>. La oportunidad queda perdida en la cuenta y el motivo como nota del contacto. Se puede recuperar después desde Oportunidades.</dd>
-  <dt>Recordar</dt><dd>Un recordatorio de seguimiento para escribirle más tarde.</dd>
-  <dt>Ficha</dt><dd>Los datos del contacto al lado de la conversación.</dd>
+  <dt>¿Venta ganada?</dt><dd>Cuando el cliente compra. Eliges la oportunidad y se abre el formulario de la venta en cinco pasos: oportunidad, cliente, producto y cobro, detalles y resumen. El nombre que corrijas ahí queda también en la ficha.</dd>
+  <dt>Lead perdido</dt><dd>Cuando el cliente no va a comprar. Siempre pide confirmar: eliges la oportunidad (o registras una nueva como perdida), escribes el motivo si quieres y tocas <b>Dar por perdido</b>. Se puede recuperar después desde Oportunidades.</dd>
+  <dt>Recordatorio de seguimiento</dt><dd>Ágora te avisa a la hora que elijas. También sale en Tareas y, si se venció, al abrir el chat.</dd>
+  <dt>Notas del contacto</dt><dd>Lo que conviene recordar de la persona. El cliente no lo ve.</dd>
 </dl>
-<figure><img src="img/05-bandeja.png" alt=""><figcaption>Una conversación abierta con «¿Venta ganada?», «Lead perdido», «Recordar» y la ficha.</figcaption></figure>
-<figure class="tel"><img src="img/06-perdido.png" alt=""><figcaption>«Lead perdido» siempre pide confirmar.</figcaption></figure>
+
+<figure><img src="img/05-bandeja.png" alt=""><figcaption>Una conversación abierta, con las acciones del botón «+».</figcaption></figure>
+<figure class="dos"><img src="img/06b-ganada.png" alt=""><img src="img/06-perdido.png" alt=""><figcaption>«¿Venta ganada?» y «Lead perdido» en el teléfono.</figcaption></figure>
 <h3>Responder</h3>
-<p>Escribe abajo y elige el canal antes de enviar. Cada mensaje que sale muestra <b>quién lo envió</b>: las iniciales de la persona o un ícono de <b>automatización</b> si salió de un flujo, una campaña o un envío masivo.</p>
+<p>Escribe abajo y pulsa <kbd>Enter</kbd> para enviar (<kbd>Mayús</kbd> + <kbd>Enter</kbd> hace una línea nueva). Junto al cuadro eliges el <b>canal</b>. Cada mensaje que sale muestra <b>quién lo envió</b> y si se entregó.</p>
+<ul>
+  <li><b>Nota de voz</b>: toca el micrófono, graba, escúchala y envíala. Está disponible por WhatsApp mientras la conversación siga abierta.</li>
+  <li><b>Usar plantilla</b>: WhatsApp solo permite escribir libremente durante las 24 horas siguientes al último mensaje del cliente. Después, retoma el contacto con una plantilla aprobada; cuando te responda, podrás volver a escribir normal.</li>
+  <li><b>Videollamada</b>: si tu espacio todavía no la tiene conectada, el botón te lo dice.</li>
+</ul>
 <h3>La ficha y la asignación</h3>
-<p>En la ficha ves teléfono, correo, responsable, etiquetas, campos, oportunidad activa, observaciones y tareas. Desde la ficha puedes <b>Editar</b> el contacto y, si tu rol lo permite, <b>Asignar</b> la conversación a otra persona del equipo.</p>
-<p><b>Cambiar la etapa sin salir de la conversación:</b> en la oportunidad de la ficha, la fila <b>Etapa</b> es una lista. Tócala y elige la nueva etapa: se guarda al momento en la cuenta y la ficha muestra «Etapa cambiada.». Para cambiar el valor, el responsable o el estado, usa <b>Editar oportunidad</b>.</p>
-<div class="tip"><b>Asignar está en la ficha.</b> Desde la versión 2.21.0 el botón «Asignar» ya no está en la cabecera de la conversación: abre la <b>Ficha</b> y tócalo ahí.</div>
+<p>En la ficha ves teléfono, correo, responsable, etiquetas, campos, oportunidad activa, observaciones y tareas. Desde ahí puedes <b>Editar</b> el contacto y, si tu rol lo permite, <b>Asignar</b>lo a otra persona del equipo.</p>
+<p><b>Cambiar la etapa sin salir de la conversación:</b> en la oportunidad de la ficha, la fila <b>Etapa</b> es una lista. Tócala y elige la nueva etapa: se guarda al momento en la cuenta y verás «Etapa cambiada.». Para cambiar el valor, el responsable o el estado, usa <b>Editar oportunidad</b>.</p>
 
 <h2 id="contactos" class="salto">7. Contactos</h2>
 <p>Las fichas de todas las personas de la cuenta. Busca por nombre, correo o teléfono, o filtra por fecha de entrada: <b>Entraron hoy</b>, <b>7 días</b> o <b>30 días</b>. Al tocar una persona se abre su ficha al lado (en el teléfono, en pantalla completa).</p>
-<p>Desde la ficha puedes escribirle, editar sus datos y etiquetas, cambiar la etapa de sus oportunidades, escribir observaciones y marcar <b>¿Venta ganada?</b>. Con <b>Nuevo contacto</b> creas una ficha; también puedes cargar varias desde Excel.</p>
+<p>Desde la ficha puedes escribirle, editar sus datos y etiquetas, cambiar la etapa de sus oportunidades, escribir observaciones y marcar <b>¿Venta ganada?</b>. El botón <b>Llamar</b> abre el marcador con su número. Con <b>Nuevo contacto</b> creas una ficha; también puedes cargar varias desde Excel. Los contactos solo los pueden eliminar los dueños de la cuenta.</p>
 <h3 id="observaciones">Observaciones (notas) del contacto</h3>
 <p>Al final de la ficha está <b>Observaciones</b>: un campo para escribir lo que conviene recordar de la persona («Prefiere que la llamen en la tarde», «Pidió precio del plan anual»).</p>
 <ol>
@@ -202,7 +211,7 @@ body{margin:0;background:#fff;color:var(--ink);font-family:Author,system-ui,sans
   <li>Elige la etapa nueva. Se guarda al momento en la cuenta y verás «Etapa cambiada.».</li>
 </ol>
 <p>Lo mismo se ve en Oportunidades y en el tablero de embudos. Solo cambian la etapa quienes pueden editar oportunidades; los demás la ven como texto. Las oportunidades ganadas, perdidas o abandonadas no cambian de etapa: para ellas, usa <b>¿Venta ganada?</b> o Oportunidades.</p>
-<div class="tip"><b>Si la cuenta pide esperar:</b> cuando se hacen muchos cambios seguidos, la cuenta pide unos segundos entre uno y otro. Ágora espera su turno y vuelve a intentarlo solo; si aun así no se pudo, la etapa vuelve a la anterior y te dice por qué.</div>
+<div class="tip"><b>Si el cambio no se pudo guardar,</b> la etapa vuelve a la anterior y Ágora te dice por qué.</div>
 <figure><img src="img/07-contactos.png" alt=""><figcaption>Contactos con la ficha abierta: la etapa de cada oportunidad se cambia en la misma ficha.</figcaption></figure>
 
 <h2 id="oportunidades">8. Oportunidades</h2>
@@ -239,7 +248,7 @@ body{margin:0;background:#fff;color:var(--ink);font-family:Author,system-ui,sans
   <li><b>Ventas registradas</b>: las que se cargan en Ágora, por ejemplo desde «¿Venta ganada?» o con <b>Agregar manual</b>. Cada una con su plan de cobro (pago único o cuotas).</li>
   <li><b>Reporte del mes</b>: las ventas del reporte importado, hoja por asesora.</li>
 </ul>
-<p>Arriba, el resumen: cuántas ventas, cuánto suman, cuánto falta por cobrar y cuántas tienen número de factura. En la tabla puedes ordenar y filtrar por columna, elegir <b>Columnas</b> y <b>Descargar</b> a Excel. Las ventas cuentan desde el 1 de enero de 2026.</p>
+<p>Arriba, el resumen: cuántas ventas, cuánto suman, cuánto falta por cobrar y cuántas tienen número de factura. En la tabla puedes ordenar y filtrar por columna, elegir <b>Columnas</b> y <b>Descargar</b> a Excel. Las ventas cuentan desde el 1 de enero de 2026; arriba eliges el año y el mes. Una venta queda a nombre de quien la cerró, aunque el contacto tenga otro responsable.</p>
 <figure><img src="img/11-ventas.png" alt=""><figcaption>Ventas del mes.</figcaption></figure>
 <p><b>Productos y servicios</b> es la lista de lo que vendes, con precio y si lleva IVA. El <b>Catálogo</b> está dentro: programas, mensualidad, duración y lo inscrito en cada uno.</p>
 
@@ -265,16 +274,44 @@ body{margin:0;background:#fff;color:var(--ink);font-family:Author,system-ui,sans
 </dl>
 
 <h2 id="contratos" class="salto">14. Contratos y convenios</h2>
-<p><b>Contratos</b> reúne los convenios de pago: estado, firma y documentos. Al abrir uno ves las acciones que permite su estado y tu rol.</p>
+<p><b>Contratos</b> reúne los convenios de pago y contratos: estado, firma y documentos. Cada empresa usa su propia plantilla. Al abrir uno ves las acciones que permite su estado y tu rol.</p>
+<figure><img src="img/13-contratos.png" alt=""><figcaption>Contratos: cuántos hay en cada estado y la lista.</figcaption></figure>
+<h3>Crear y enviar</h3>
 <ol>
-  <li>Crea el convenio con <b>Nuevo convenio</b> (te lleva al generador de contratos).</li>
-  <li>Toca <b>Enviar</b>: el cliente recibe por correo, desde la cuenta de tu empresa, un enlace para leer y <b>firmar en línea</b>.</li>
-  <li>Cuando firma, el convenio cambia de estado y Administración, Supervisión y quien lo creó reciben una notificación.</li>
+  <li>Toca <b>Nuevo convenio</b> y busca el contacto por nombre, correo o teléfono. Si no aparece, escribe sus datos a mano.</li>
+  <li>Revisa los datos y completa el plan de pago: cuota mensual, meses, mes de inicio, cuotas por mes, inscripción y descuento. A la derecha ves el total y cada cuota.</li>
+  <li>Toca <b>Crear convenio</b>. Queda como borrador, con la vista previa del PDF.</li>
+  <li>Toca <b>Preparar enlace para el cliente</b>. Le llega por correo un enlace para leer y <b>firmar en línea</b>; también puedes copiarlo y enviarlo tú.</li>
+  <li>Cuando firma, el convenio pasa a <b>Firmado</b>. El cliente recibe su copia por correo, y Administración, Supervisión y quien lo creó reciben una notificación.</li>
 </ol>
+<h3>Corregir antes de la firma</h3>
+<p>Mientras no esté firmado puedes usar <b>Editar datos del cliente</b> y <b>Editar cálculo</b> para las cuotas (en StreamingNet, <b>Editar contrato</b>). Si ya lo habías enviado, se crea una versión nueva y el enlace anterior deja de servir: prepara otro y envíalo.</p>
+<h3 id="observacion-contrato">La observación</h3>
+<p>Cada contrato tiene <b>una sola observación</b>, y la puedes cambiar siempre, también después de la firma.</p>
+<ol>
+  <li>Abre el contrato y toca <b>Editar observación</b> (o <b>Agregar observación</b>, si todavía no tiene).</li>
+  <li>Corrige el texto que aparece y toca <b>Guardar observación</b>.</li>
+</ol>
+<ul>
+  <li><b>Firmado:</b> el PDF firmado se genera de nuevo con el texto nuevo y con la firma. El que aceptó el cliente se conserva en <b>PDF firmado original</b>.</li>
+  <li><b>Enviado y sin firmar:</b> si la observación sale en el documento, como en ASOCIM, se crea una versión nueva y hay que preparar otro enlace.</li>
+  <li><b>Borrador:</b> se guarda y listo.</li>
+</ul>
+<figure><img src="img/13b-observacion.png" alt=""><figcaption>La observación de un convenio firmado se edita desde su ficha.</figcaption></figure>
+<h3>Con convenio y Registro</h3>
 <p><b>Con convenio</b> lista las personas que tienen un convenio y permite buscarlas. <b>Registro</b> muestra todo lo que pasó con los convenios, con su hora.</p>
-<figure><img src="img/13-contratos.png" alt=""><figcaption>Contratos.</figcaption></figure>
 
-<h2 id="editar">15. Editar cifras, Dashboard y widgets</h2>
+<h2 id="comunicacion" class="salto">15. Comunicación interna</h2>
+<p>Herramientas del equipo dentro de Ágora; los clientes no las ven. La agencia enciende cada una por subcuenta.</p>
+<dl>
+  <dt>Mensajes del equipo</dt><dd>Un canal <b>General</b> para todos, canales que crean Administración o Supervisión y mensajes directos de 2 a 8 personas. <kbd>Enter</kbd> envía. Puedes editar tu mensaje durante 15 minutos o eliminarlo.</dd>
+  <dt>Buzón de comunicados</dt><dd>Administración y Supervisión publican avisos para todo el equipo o para algunos roles. Te llegan al buzón y a la campana; quien publica ve cuántas personas lo leyeron.</dd>
+  <dt>Agenda del equipo</dt><dd>Reuniones por semana. Con <b>Nueva reunión</b> pones día, horas, lugar o enlace e invitados. Cada invitado responde <b>Asistiré</b> o <b>No asistiré</b>, y llega un aviso 15 minutos antes. Si cambia la hora, todos vuelven a confirmar.</dd>
+  
+</dl>
+<figure><img src="img/16-agenda.png" alt=""><figcaption>La Agenda del equipo, con las próximas reuniones.</figcaption></figure>
+
+<h2 id="editar">16. Editar cifras, Dashboard y widgets</h2>
 <p>En todos los módulos se edita igual:</p>
 <ul>
   <li><b>Editar Dashboard</b>, en la cabecera del módulo, elige qué cifras ver y en qué orden. Administración puede guardarlo para todo el equipo.</li>
@@ -284,15 +321,15 @@ body{margin:0;background:#fff;color:var(--ink);font-family:Author,system-ui,sans
   <li><b>Widget de datos</b> (sin fórmulas): eliges qué contar (ventas, cuotas de cobro, oportunidades, contactos, tareas, conversaciones o plantillas de WhatsApp), cómo (contar, sumar, promedio, mínimo o máximo), por qué agruparlo y con qué filtros (vendedor, producto, embudo, etapa, moneda, campos personalizados…). Se muestra como cifra, barras, dona, tabla, <b>ranking</b>, <b>embudo de conversión</b>, <b>meta con barra de avance</b>, <b>mapa de calor</b> por día y hora, o <b>tarjeta con lista</b>. Cada persona ve solo lo que su rol le deja ver, y nunca se suman monedas distintas.</li>
 </ul>
 
-<h2 id="notificaciones">16. Notificaciones</h2>
-<p>La <b>campana</b> de arriba avisa, dentro de Ágora, de lo que te importa: un mensaje nuevo en una conversación tuya, un convenio firmado, un reporte de problema (a quien administra) o intentos de entrada sospechosos (a los dueños). El número rojo dice cuántas no has leído. Toca una para ir directo a lo que avisa; <b>Marcar todas como leídas</b> las limpia.</p>
+<h2 id="notificaciones">17. Notificaciones</h2>
+<p>La <b>campana</b> de arriba avisa, dentro de Ágora, de lo que te importa: un mensaje nuevo en una conversación tuya, un convenio firmado, un reporte de problema (a quien administra) o intentos de entrada sospechosos (a los dueños). El número rojo dice cuántas no has leído. Toca una para ir directo a lo que avisa; <b>Marcar todas como leídas</b> las limpia. Cuando hay algo pendiente, junto a la campana dice <b>Notificación nueva</b>.</p>
 <p><b>Mensajes y leads nuevos</b> le llegan solo a su responsable: la persona que tiene asignada la conversación o el contacto en la cuenta. Si nadie los tiene asignados, le llegan a administración de la subcuenta con «Sin responsable» delante, para que los asigne. Tocar el aviso de un lead abre su ficha.</p>
-<p>Los avisos llegan solos cada pocos segundos mientras tienes Ágora abierta. Además llegan como <b>avisos del sistema</b> al teléfono y a la computadora, aunque Ágora esté cerrada: actívalos cuando Ágora lo pregunte al entrar, o en el menú de tu cuenta → <b>Avisos en este equipo</b> (ahí puedes probarlos y quitar equipos). Tocar un aviso abre lo que avisa. En iPhone llegan solo con Ágora instalada en la pantalla de inicio.</p>
+<p>Los avisos llegan solos cada pocos segundos mientras tienes Ágora abierta. Además llegan como <b>avisos del sistema</b> al teléfono y a la computadora, aunque Ágora esté cerrada: actívalos y pruébalos desde la misma campana, cuando Ágora lo pregunte al entrar o en <b>Tú → Avisos en este equipo</b> (ahí también quitas equipos). Tocar un aviso abre lo que avisa. En iPhone llegan solo con Ágora instalada en la pantalla de inicio.</p>
 <figure><img src="img/14-notificaciones.png" alt=""><figcaption>La campana de notificaciones.</figcaption></figure>
 
-<h2 id="administracion" class="salto">17. Administración</h2>
+<h2 id="administracion" class="salto">18. Administración</h2>
 <dl>
-  <dt>Usuarios y roles</dt><dd>Quién entra, con qué rol, y con qué persona de la cuenta está <b>enlazado</b> (así ve «lo suyo»; si su correo es el mismo en los dos lados, se enlaza solo). En «…» → <b>Permisos individuales</b>: el rol es solo la <b>plantilla</b> con la que empieza la persona; se le puede encender o apagar cualquier cosa de cada módulo. <b>Ver</b> es el permiso general (si se apaga, la persona no entra a ese módulo) y debajo van sus acciones (crear, editar, eliminar, descargar). También se elige si ve solo lo asignado a ella o todo el equipo. Los dueños tienen además <b>Entrar como</b>: ven Ágora como esa persona, solo para mirar, con una franja arriba para salir. También el logo y los colores del espacio.</dd>
+  <dt>Usuarios y roles</dt><dd>Quién entra, con qué rol, y con qué persona de la cuenta está <b>enlazado</b> (así ve «lo suyo»; si su correo es el mismo en los dos lados, se enlaza solo). En «…» → <b>Permisos individuales</b>: el rol es solo la <b>plantilla</b> con la que empieza la persona; se le puede encender o apagar cualquier cosa de cada módulo. <b>Ver</b> es el permiso general (si se apaga, la persona no entra a ese módulo) y debajo van sus acciones (crear, editar, eliminar, descargar). También se elige si ve solo lo asignado a ella o todo el equipo. Los dueños tienen además <b>Entrar como</b>: trabajan con el rol y los permisos de esa persona, con una franja arriba para volver a su cuenta. Lo que cambien queda en Auditoría a nombre del dueño. Al eliminar a alguien, se pueden repartir por turnos sus leads de los últimos 14 días. También el logo y los colores del espacio.</dd>
   <dt>Configuración mensual</dt><dd>Metas, umbrales y costos manuales de cada mes.</dd>
   <dt>Personalizar</dt><dd>Adapta Ágora a tu negocio: las cifras del Inicio (Indicadores), cómo llama tu negocio a una oportunidad y a un contacto y sus etiquetas (CRM), los campos propios, los rubros y productos, y el <b>nombre de cada módulo y de cada grupo</b> (Módulos). Ver <a href="#nombres">Nombres propios de los módulos</a>.</dd>
   <dt>Migración de datos</dt><dd>Cargar datos de otro sistema desde Excel.</dd>
@@ -321,7 +358,7 @@ body{margin:0;background:#fff;color:var(--ink);font-family:Author,system-ui,sans
 </ol>
 <p>Ágora nunca pone ni genera claves. Si alguien necesita una clave nueva, en <b>Opciones</b> toca <b>Enviar enlace para crear una clave nueva</b>: le llega un correo y la crea con un código; su clave actual sigue sirviendo hasta entonces. Desde Agencia también se invita igual.</p>
 <p>Si cambias su rol, sus permisos en la cuenta cambian también. Si la suspendes o la eliminas, en la cuenta se le quitan los permisos pero no se borra, así sus conversaciones no quedan sin dueño; al reactivarla se le devuelven.</p>
-<h2 id="roles">18. Roles y permisos</h2>
+<h2 id="roles">19. Roles y permisos</h2>
 <table>
   <tr><th>Puede…</th><th class="c">Administración</th><th class="c">Supervisión</th><th class="c">Ejecutivo</th><th class="c">Consulta</th></tr>
   <tr><td>Ver conversaciones, contactos y oportunidades</td><td class="c">Todas</td><td class="c">Todas</td><td class="c">Las suyas</td><td class="c">Las suyas</td></tr>
@@ -335,22 +372,24 @@ body{margin:0;background:#fff;color:var(--ink);font-family:Author,system-ui,sans
 </table>
 <p>Ágora comprueba los permisos en el servidor en cada acción: aunque alguien escriba una dirección a mano, no ve ni cambia lo que su rol no permite.</p>
 
-<h2 id="problemas" class="salto">19. Si algo falla</h2>
+<h2 id="problemas" class="salto">20. Si algo falla</h2>
 <ul>
   <li><b>Una pantalla no carga</b>: toca <b>Reintentar</b> o vuelve al Inicio. Revisa tu conexión a internet.</li>
   <li><b>Un mensaje de error</b> trae un <b>código</b> como <b>AG-CTA-422</b>. La primera parte dice dónde pasó (CTA es la cuenta, VEN ventas, FAC facturación…) y el número qué tipo de problema fue. Anótalo.</li>
   <li><b>Enviar reporte</b>: si el mensaje de error trae al lado el botón <b>Enviar reporte</b>, tócalo y listo. Se envía solo, con el código del error, la pantalla y la versión; no tienes que escribir nada. Cambia a «Reporte enviado» con su referencia.</li>
-  <li><b>Reportar un problema</b>: en el menú de tu cuenta, para contarlo con tus palabras. Escribe qué pasó; Ágora agrega sola la pantalla, la versión y los últimos errores. Nunca envía claves ni datos de clientes. Lo recibe quien administra Ágora, que puede ver a qué error del servidor corresponde.</li>
+  <li><b>Reportar un problema</b>: en <b>Tú</b>, para contarlo con tus palabras. Escribe qué pasó; Ágora agrega sola la pantalla, la versión y los últimos errores. Nunca envía claves ni datos de clientes. Lo recibe quien administra Ágora, que puede ver a qué error del servidor corresponde.</li>
   <li><b>Si el error es de la cuenta</b> (código <b>AG-CTA</b>): la conexión con la cuenta de tu empresa tardó o se cortó. Espera un momento y repite; si sigue, avisa a Administración (en Ajustes se ve el estado de la conexión).</li>
 </ul>
 
-<h2 id="preguntas">20. Preguntas frecuentes</h2>
+<h2 id="preguntas">21. Preguntas frecuentes</h2>
 <dl>
   <dt>¿Lo que hago en Ágora se ve en la cuenta?</dt><dd>Sí. Respuestas, cambios de ficha, etiquetas, tareas, oportunidades movidas, ganadas o perdidas se guardan en la cuenta al momento.</dd>
-  <dt>No veo una conversación que esperaba.</dt><dd>Si tu rol ve «lo suyo», esa conversación no está asignada a ti. Pide a Supervisión que te la asigne.</dd>
+  <dt>No veo una conversación que esperaba.</dt><dd>Si tu rol ve «lo suyo», ese contacto no está asignado a ti: pide a Supervisión que te lo asigne.</dd>
+  <dt>¿Puedo cambiar la observación de un contrato ya firmado?</dt><dd>Sí. Abre el contrato y toca <b>Editar observación</b>. Ver <a href="#observacion-contrato">La observación</a>.</dd>
+  <dt>El cliente dice que su enlace para firmar no abre.</dt><dd>Puede haber vencido o el convenio tuvo una corrección después. Abre el contrato y envíale uno nuevo.</dd>
   <dt>Me equivoqué y marqué un lead como perdido.</dt><dd>Ve a Oportunidades, busca la oportunidad y cámbiala de estado o de etapa.</dd>
   <dt>¿Por qué una venta no aparece en Gestión Comercial?</dt><dd>Revisa que tenga monto y fecha desde el 1/1/2026. Calidad de datos te dice cuáles faltan.</dd>
-  <dt>¿Cómo vuelvo a ver un tutorial?</dt><dd>Ícono de <b>Ayuda</b> (arriba a la derecha) → <b>Ver el tutorial de esta pantalla</b>.</dd>
+  <dt>¿Cómo vuelvo a ver un tutorial?</dt><dd><b>Atenea</b> (arriba a la derecha) → <b>Tutorial de navegación</b>.</dd>
   <dt>¿El cliente necesita una cuenta para firmar o ver su factura?</dt><dd>No. Recibe un enlace por correo que solo sirve para su documento.</dd>
   <dt>¿Puedo usar Ágora en el teléfono?</dt><dd>Sí. Se usa desde el navegador o se instala como app desde el mismo navegador (ver «Para empezar»). La antigua dirección nueva.agoradigital.app lleva aquí.</dd>
 </dl>

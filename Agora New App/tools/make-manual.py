@@ -2,8 +2,9 @@
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
 """2.21.0 · Manual «Agora Digital App - ERP» (pedido del usuario: desde cero, con el formato del manual de Mobile).
 Toma las capturas en el ERP local (datos de prueba inventados, subcuenta ASOCIM con la cuenta simulada) y arma el PDF
-a partir de tools/manual/manual-erp.html. Uso, con la API local en :8090:
-    python3 tools/make-manual.py
+a partir de tools/manual/manual-erp.html. Uso, con la API local en :8090 (u otra: ERP=http://127.0.0.1:8091):
+    python3 tools/make-manual.py [--pdf]
+Antes, tools/manual/datos-demo.py deja ventas, convenios, gastos y reuniones inventados (modifica la base local: respáldala).
 Deja las capturas en tools/manual/img/ y el PDF en manual-erp.pdf (se entrega aparte, no va en el ZIP)."""
 import os,re,sys,time,datetime,json,urllib.request,http.cookiejar
 from playwright.sync_api import sync_playwright
@@ -40,52 +41,63 @@ def ir(pg,ruta,esperar=None):
     pg.wait_for_timeout(1500)
     for _ in range(3):
         if pg.locator('#layer .scrim').count():pg.keyboard.press('Escape');pg.wait_for_timeout(400)
+def chat(pg,i):
+    ir(pg,'/bandeja','[data-live-filter=all]');pg.click('[data-live-filter=all]');pg.wait_for_selector(f'[data-live-id="{i}"]')
+    pg.locator(f'[data-live-id="{i}"]').first.click();pg.wait_for_selector('#live-lost',state='attached');pg.wait_for_timeout(1200)
+def mas(pg):  # el «+» del chat
+    pg.locator('#live-mas,[aria-label*="ás acciones"]').last.click();pg.wait_for_selector('#live-lost',state='visible')
 with sync_playwright() as pw:
     br=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
-    # Entrada (sin sesión)
-    ctx=contexto(br,1280,800);pg=ctx.new_page();pg.goto(B+'/entrar');pg.wait_for_selector('input[type=password]');pg.wait_for_timeout(1800);foto(pg,'01-entrar.png');pg.close()
-    pg=entrar(ctx)
-    ir(pg,'/centro');foto(pg,'02-inicio.png')
-    # 2.41.1 · Menú de módulos (desplegable por defecto) y «Fijar menú lateral» en el menú de la cuenta
-    pg.evaluate("()=>{try{localStorage.removeItem('agora_menuModo')}catch{}}")
-    ir(pg,'/ventas','.tw');pg.mouse.move(5,795);pg.click('#b-start');pg.wait_for_selector('#mi-panel');pg.mouse.move(5,795);foto(pg,'02b-menu.png');pg.keyboard.press('Escape')
-    pg.click('#b-acct');pg.wait_for_selector('.ap-fijar');foto(pg,'02c-usuario.png');pg.keyboard.press('Escape')
-    # 2.44.0 · Ventana «Instala Ágora» (se simula el aviso del navegador: en una sesión automática solo sale con agora.instalar.auto)
-    pg.evaluate("()=>{try{localStorage.removeItem('agora.instalar.no');localStorage.setItem('agora.instalar.auto','1');sessionStorage.removeItem('agora.instalar.preguntado')}catch{}}")
-    pg.goto(B+'/centro');pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000)
-    pg.evaluate("()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=()=>{};e.userChoice=Promise.resolve({});dispatchEvent(e)}")
-    pg.wait_for_selector('.inst-prompt',timeout=20000);foto(pg,'02d-instalar.png',900,pg.locator('.inst-prompt'));pg.keyboard.press('Escape')
-    pg.evaluate("()=>{try{localStorage.setItem('agora.instalar.no','1');localStorage.removeItem('agora.instalar.auto')}catch{}}")
-    # 2.41.1 · Personalizar → Módulos con un nombre propio (se guarda para la foto y se quita después)
-    def pz_nombre(v):
-        ir(pg,'/personalizar','.pz-tabs');pg.click('.pz-tabs [data-pz-tab="modulos"]');pg.wait_for_selector('[data-pz-nombre="nombres|ventas"]')
-        pg.fill('[data-pz-nombre="nombres|ventas"]',v);pg.click('[data-pz-guardar]');pg.wait_for_timeout(1500)
-    pz_nombre('Matrículas');ir(pg,'/personalizar','.pz-tabs');pg.click('.pz-tabs [data-pz-tab="modulos"]');pg.wait_for_selector('.pz-mods')
-    pg.locator('.pz-mods').scroll_into_view_if_needed();pg.evaluate("scrollBy(0,-170)");foto(pg,'15-personalizar.png')
-    pz_nombre('')
-    ir(pg,'/comercial','#dashboard-body');foto(pg,'04-dashboard.png')
-    ir(pg,'/bandeja','[data-live-id="c0"]');pg.locator('[data-live-id="c0"]').first.click();pg.wait_for_selector('#live-lost',state='visible');foto(pg,'05-bandeja.png')
-    ir(pg,'/contactos','.record-row');(pg.locator('[data-contact="k0"]') if pg.locator('[data-contact="k0"]').count() else pg.locator('.record-row').first).click()
-    try:pg.wait_for_selector('#record-ops :is(.live-opportunity,.muted:not(:text("Cargando")))',timeout=12000)  # 2.42.0: con sus oportunidades
-    except Exception:pass
-    pg.wait_for_timeout(600);foto(pg,'07-contactos.png')
-    ir(pg,'/oportunidades','.kanban');foto(pg,'08-oportunidades.png')
-    ir(pg,'/tareas','.tw');foto(pg,'09-tareas.png')
-    ir(pg,'/inicio');foto(pg,'10-gestion.png')
-    ir(pg,'/ventas','.tw');foto(pg,'11-ventas.png')
-    ir(pg,'/facturas');foto(pg,'12-facturas.png')
-    ir(pg,'/contratos');foto(pg,'13-contratos.png')
-    ir(pg,'/comercial','#dashboard-body');pg.locator('#b-notif').click();pg.wait_for_timeout(1200);foto(pg,'14-notificaciones.png')
-    errs=list(pg.errs);ctx.close()
-    # Tutorial de la Bandeja (primera visita)
-    ctx=contexto(br,1280,800,tutorial=True);pg=entrar(ctx);pg.evaluate("localStorage.setItem('agora.tutorial.auto','1')")
-    ir(pg,'/bandeja');pg.wait_for_selector('#ag-tour .tour-card',timeout=20000);pg.locator('#ag-tour .tour-sig').click();pg.wait_for_timeout(700);foto(pg,'03-tutorial.png')
-    errs+=pg.errs;ctx.close()
-    # «Lead perdido» en el teléfono
-    ctx=br.new_context(viewport={'width':390,'height':844},device_scale_factor=2,service_workers='block',locale='es-ES');pg=entrar(ctx)
-    ir(pg,'/bandeja','[data-live-id="c3"]');pg.locator('[data-live-id="c3"]').first.click();pg.wait_for_selector('#live-lost',state='visible')
-    pg.locator('#live-lost').click();pg.wait_for_selector('.lost-form');foto(pg,'06-perdido.png',ancho=600)
-    errs+=pg.errs;ctx.close()
+    errs=[]
+    if '--pdf' not in sys.argv: # --pdf: solo rearma el documento con las capturas que ya hay
+        # Entrada (sin sesión)
+        ctx=contexto(br,1280,800);pg=ctx.new_page();pg.goto(B+'/entrar');pg.wait_for_selector('input[type=password]');pg.wait_for_timeout(1800);foto(pg,'01-entrar.png');pg.close()
+        pg=entrar(ctx)
+        ir(pg,'/centro');foto(pg,'02-inicio.png')
+        # 2.41.1 · Menú de módulos (desplegable por defecto) y «Fijar menú lateral» en el menú de la cuenta
+        pg.evaluate("()=>{try{localStorage.removeItem('agora_menuModo')}catch{}}")
+        ir(pg,'/ventas','.tw');pg.mouse.move(5,795);pg.click('#b-start');pg.wait_for_selector('#mi-panel');pg.mouse.move(5,795);foto(pg,'02b-menu.png');pg.keyboard.press('Escape')
+        pg.click('#b-acct');pg.wait_for_selector('.ap-fijar');foto(pg,'02c-usuario.png')
+        # 2.44.0 · Ventana «Instala Ágora» (se simula el aviso del navegador: en una sesión automática solo sale con agora.instalar.auto)
+        pg.evaluate("()=>{try{localStorage.removeItem('agora.instalar.no');localStorage.setItem('agora.instalar.auto','1');sessionStorage.removeItem('agora.instalar.preguntado')}catch{}}")
+        pg.goto(B+'/centro');pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000)
+        pg.evaluate("()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=()=>{};e.userChoice=Promise.resolve({});dispatchEvent(e)}")
+        pg.wait_for_selector('.inst-prompt',timeout=20000);foto(pg,'02d-instalar.png',900,pg.locator('.inst-prompt'));pg.keyboard.press('Escape')
+        pg.evaluate("()=>{try{localStorage.setItem('agora.instalar.no','1');localStorage.removeItem('agora.instalar.auto')}catch{}}")
+        # 2.41.1 · Personalizar → Módulos con un nombre propio (se guarda para la foto y se quita después)
+        def pz_nombre(v):
+            ir(pg,'/personalizar','.pz-tabs');pg.click('.pz-tabs [data-pz-tab="modulos"]');pg.wait_for_selector('[data-pz-nombre="nombres|ventas"]')
+            pg.fill('[data-pz-nombre="nombres|ventas"]',v);pg.click('[data-pz-guardar]');pg.wait_for_timeout(1500)
+        pz_nombre('Matrículas');ir(pg,'/personalizar','.pz-tabs');pg.click('.pz-tabs [data-pz-tab="modulos"]');pg.wait_for_selector('.pz-mods')
+        pg.locator('.pz-mods').scroll_into_view_if_needed();pg.evaluate("scrollBy(0,-170)");foto(pg,'15-personalizar.png')
+        pz_nombre('')
+        ir(pg,'/comercial','#dashboard-body');foto(pg,'04-dashboard.png')
+        chat(pg,'c0');mas(pg);foto(pg,'05-bandeja.png')
+        ir(pg,'/contactos','.record-row');(pg.locator('[data-contact="k0"]') if pg.locator('[data-contact="k0"]').count() else pg.locator('.record-row').first).click()
+        try:pg.wait_for_selector('#record-ops :is(.live-opportunity,.muted:not(:text("Cargando")))',timeout=12000)  # 2.42.0: con sus oportunidades
+        except Exception:pass
+        pg.wait_for_timeout(600);foto(pg,'07-contactos.png')
+        ir(pg,'/oportunidades','.kanban');foto(pg,'08-oportunidades.png')
+        ir(pg,'/tareas','.tw');foto(pg,'09-tareas.png')
+        ir(pg,'/inicio');foto(pg,'10-gestion.png')
+        ir(pg,'/ventas','.tw');foto(pg,'11-ventas.png')
+        ir(pg,'/facturas');foto(pg,'12-facturas.png')
+        ir(pg,'/contratos','tbody tr');foto(pg,'13-contratos.png')
+        pg.locator('tbody tr').first.click();pg.wait_for_selector('[data-observacion] [data-act=observacion]',timeout=20000);pg.locator('[data-observacion]').scroll_into_view_if_needed();pg.evaluate("scrollBy(0,-90)")
+        pg.locator('[data-observacion] [data-act=observacion]').click();pg.wait_for_selector('#layer [name=texto]');foto(pg,'13b-observacion.png');pg.keyboard.press('Escape')
+        ir(pg,'/agenda');pg.get_by_text('Próximas',exact=True).first.click();foto(pg,'16-agenda.png')
+        if os.path.exists(os.path.join(RAIZ,'fuente/app/finanzas.js')):pg.set_viewport_size({'width':1520,'height':950});ir(pg,'/gastos');foto(pg,'17-gastos.png');pg.set_viewport_size({'width':1280,'height':800})
+        ir(pg,'/comercial','#dashboard-body');pg.locator('#b-notif').click();pg.wait_for_timeout(1200);foto(pg,'14-notificaciones.png')
+        errs+=pg.errs;ctx.close()
+        # Tutorial de la Bandeja (primera visita)
+        ctx=contexto(br,1280,800,tutorial=True);pg=entrar(ctx);pg.evaluate("localStorage.setItem('agora.tutorial.auto','1')")
+        ir(pg,'/bandeja');pg.wait_for_selector('#ag-tour .tour-card',timeout=20000);pg.locator('#ag-tour .tour-sig').click();pg.wait_for_timeout(700);foto(pg,'03-tutorial.png')
+        errs+=pg.errs;ctx.close()
+        # «Lead perdido» en el teléfono
+        ctx=br.new_context(viewport={'width':390,'height':844},device_scale_factor=2,service_workers='block',locale='es-ES');pg=entrar(ctx)
+        for boton,listo,nombre in (('#live-lost','.lost-form','06-perdido.png'),('#live-won','#layer form,.vf','06b-ganada.png')):
+            chat(pg,'c3');mas(pg);pg.locator(boton).click();pg.wait_for_selector(listo);foto(pg,nombre,ancho=600)
+        errs+=pg.errs;ctx.close()
     # PDF
     html=open(os.path.join(AQUI,'manual','manual-erp.html'),encoding='utf-8').read().replace('{{VERSION}}',VER).replace('{{FECHA}}',FECHA)
     tmp=os.path.join(AQUI,'manual','.manual-listo.html');open(tmp,'w',encoding='utf-8').write(html)

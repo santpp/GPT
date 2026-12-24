@@ -1,3 +1,4 @@
+- **ERP 2.49.13 · Manual al día.** Texto y capturas de esta versión. Pedido del usuario.
 - **ERP 2.49.12 · Observación única y editable en los contratos.** Pedido del usuario; el PDF firmado se genera de nuevo con la firma y el original se conserva.
 - **ERP 2.49.11 · Observaciones en el PDF firmado.** Pedido del usuario; el original se conserva aparte.
 - **ERP 2.49.10 · Observaciones después de la firma.** Pedido del usuario sobre la versión de producción.
