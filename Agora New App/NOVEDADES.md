@@ -1,5 +1,8 @@
 # Agora New App · novedades por versión
 
+- **2.50.23 · Avisos de tareas encendidos.** Cada persona recibe en la campana (y en su teléfono, si activó los avisos) las tareas que otra persona le asigna, las de hoy y las vencidas.
+  - Las de hoy y las vencidas salen desde las 7:00 a. m. de Caracas, no de madrugada. Más de 3 juntas salen en un solo aviso.
+  - Solo a quien puede abrir Tareas en su subcuenta. La primera vez, quien tenga muchas vencidas recibe un único resumen.
 - **2.50.22 · La campana muestra todos tus avisos.** «Nuevo lead» y «Nuevo mensaje» desaparecían de la campana un momento después de abrirla cuando la persona no podía crear en la pantalla abierta. Ahora se quedan.
   - Un lead o un mensaje sin leer se ve aunque haya más de 30 avisos más recientes.
   - Si se juntan más de 3 tareas vencidas (o para hoy), sale un solo aviso: «Tienes 12 tareas vencidas». Solo cuenta donde los avisos de tareas estén encendidos; vienen apagados.

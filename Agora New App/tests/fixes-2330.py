@@ -52,12 +52,13 @@ cron()
 m1=avisos(e1,'mensaje');ma=avisos(ad,'mensaje');ms=avisos(sp,'mensaje')
 ok(any(x['texto']=='Mensaje 2330 c0' for x in m1) and not any(x['texto']=='Mensaje 2330 c0' for x in ma+ms),'el mensaje de una conversación asignada le llega solo a su responsable')
 ok(any(x['texto']=='Mensaje 2330 c3' and x['titulo'].startswith('Sin responsable · ') for x in ma) and not any(x['texto']=='Mensaje 2330 c3' for x in ms+m1),'el de una conversación sin asignar: solo a administración, marcado «Sin responsable» (ya no a supervisión)')
-# ---- tareas (preparado, apagado)
+# ---- tareas: se pueden apagar con el ajuste; encendidas por defecto desde 2.50.23
+db("replace into agora_settings(tenant_id,setting_key,data) values(0,'notif.tareas','{\"activo\":false}')")
 hoy=time.strftime('%Y-%m-%d',time.gmtime(time.time()-4*3600));ayer=time.strftime('%Y-%m-%d',time.gmtime(time.time()-28*3600))
 st,r=ad.call('workspace/tareas','POST',{'titulo':'Llamar a Andrea 2330','vence':hoy,'responsableId':4,'contactId':'k0','contacto':'Lucía Fernández'})
 ok(st==200,f'se crea una tarea para el ejecutivo ({st} {str(r)[:90]})')
 cron();ok(not avisos(e1,'tarea'),'apagado: ni la tarea asignada ni la del día avisan')
-db("insert into agora_settings(tenant_id,setting_key,data) values(0,'notif.tareas','{\"activo\":true}') on duplicate key update data='{\"activo\":true}'")
+db("insert into agora_settings(tenant_id,setting_key,data) values(0,'notif.tareas','{\"activo\":true,\"desde\":0}') on duplicate key update data='{\"activo\":true,\"desde\":0}'")
 try:
     cron();db("delete from agora_settings where setting_key='notif.tareas.prox'") # 2.50.22: lo vencido de la base local sale antes, en su resumen
     st,r2=ad.call('workspace/tareas','POST',{'titulo':'Enviar propuesta 2330','vence':ayer,'responsableId':4,'contactId':'k0','contacto':'Lucía Fernández'})

@@ -25,7 +25,7 @@ final class Workspace {
   }
   $id=$cuentaId!==''?\Agora\Core\MotorMobile::uidTarea($cuentaId):bin2hex(random_bytes(12));$d=['cuentaTareaId'=>$cuentaId?:null,'contacto'=>$conectada?Http::text($b,'contacto',190,false):null,'id'=>$id,'titulo'=>$title,'detalle'=>Http::text($b,'detalle',2000,false),'vence'=>$date?:null,'hora'=>$hour,'estado'=>'pendiente','responsable'=>$owner===(int)$this->auth->user['id']?$this->auth->user['name']:(string)($this->db->one('SELECT name FROM agora_users WHERE id=?',[$owner])['name']??''),'responsableId'=>$owner,'origen'=>'manual','contactId'=>$contact,'conversationId'=>$conv];
   $this->records->save('task',$id,$d,$title,'pendiente',substr($date,0,7),$owner);
-  \Agora\Services\Notificaciones::tareaAsignada($this->db,(int)$this->auth->tenant,$owner,(int)$this->auth->user['id'],(string)($this->auth->user['name']??''),$d); // 2.33.0 · preparado (apagado hasta el módulo nuevo de Tareas)
+  \Agora\Services\Notificaciones::tareaAsignada($this->db,(int)$this->auth->tenant,$owner,(int)$this->auth->user['id'],(string)($this->auth->user['name']??''),$d); // encendido desde 2.50.23
   return ['ok'=>true,'id'=>$id];
  }
  public function reports():array{

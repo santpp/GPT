@@ -88,10 +88,6 @@ Permisos · botones escondidos por su texto (26 dic 2026)
 - Cómo verlo: entrar como ejecutivo o consulta y buscar [data-pm-oculto] en cada pantalla.
 - Idea: marcar los botones de acción con su permiso (data-accion) en vez de adivinarlo por el texto.
 
-Avisos de tareas (26 dic 2026) · decisión del usuario
-- «Tarea vencida», «Tarea para hoy» y «Nueva tarea para ti» están hechos y agrupados, pero apagados desde 2.33.0 (ajuste notif.tareas)
-  y ninguna pantalla los enciende. Falta que el usuario diga si los quiere encendidos.
-
 Pruebas en copias a la vez (26 dic 2026)
 - Los bloqueos GET_LOCK son de todo el servidor MariaDB, no de cada base: las copias con la misma conexión se estorban y dan falsos
   429 y «Hay un envío en curso». Repetir sola la que falle. fixes-2330.py va sin motor-puente.py antes (este le asigna la conversación c3).

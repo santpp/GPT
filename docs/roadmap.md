@@ -1,3 +1,4 @@
+- **ERP 2.50.23 · Avisos de tareas encendidos para todos (26 dic 2026).** Pedido del usuario. Asignadas al momento; las de hoy y vencidas desde las 7:00 de Caracas; solo a quien puede abrir Tareas.
 - **ERP 2.50.22 · La campana muestra todos los avisos (26 dic 2026).** Pedido del usuario: «Sí, arregla la campana en Main y en tests». «Nuevo lead» y «Nuevo mensaje» ya no se esconden por permisos ni quedan debajo de otros avisos; las tareas vencidas se juntan en un resumen.
 - **ERP 2.50.21 · Formulario de Venta ganada por subcuenta y clientes de StreamingNet (26 dic 2026).** General (el de ASOCIM) y StreamingNet (general más su planilla), y la migración de esa planilla desde Agencia. Pedido del usuario.
 - **ERP 2.49.14 · Usuarios más seguro (en `main`, 26 dic 2026).** Nadie administra a alguien con un rol superior ni reparte permisos que no tiene. Es la guarda de la 2.50.20 llevada a producción; autorizada por el usuario.
