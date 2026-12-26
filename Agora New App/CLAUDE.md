@@ -6,6 +6,7 @@ La interfaz y la entrega del ERP 2.49.7 se documentan en `../AGENTS.md`, `../doc
 
 ## Historial reciente
 
+- **2.49.15 · Formato de venta y clientes de StreamingNet.** Portado de la 2.50.21, con las cajas del formulario de esta versión en lugar de `.vf`. Los pasos salen de `vgPasosDe`; ajuste `ventas.formato`. La venta guarda `formato:{id,datos}` y editar la conserva; la contraseña va cifrada aparte (`venta_clave`, `workspace/ventas/clave`, auditada). Sin elegir formato, manda la plantilla de contrato.
 - **2.49.13 · Manual.** Texto en `tools/manual/manual-erp.html`; `tools/make-manual.py` toma las capturas y arma PDF y Ayuda (`--pdf` solo rearma). `tools/manual/datos-demo.py` siembra datos inventados: respalda y restaura la base local. Producción y tests tienen cada una su manual; no corras las dos capturas a la vez sobre la misma base.
 - **2.49.12 · Observación única.** `contratos/{uid}/observacion` reemplaza el texto en cualquier estado. Firmado: va en `observacionVigente` (historial en `observacionHistorial`); `observaciones` es lo aceptado y no se toca. `pdf/firmado` usa la vigente sin marca (pedido del usuario); el certificado dice siempre que las observaciones son una nota administrativa. `pdf/original` y la copia pública son lo aceptado.
 - **2.49.11 · Posfirma en el PDF.** `pdf/firmado` lleva `observacionesPosfirma` marcadas; `pdf/original` es lo aceptado (la huella se calcula sobre eso). La copia pública del cliente sigue siendo la original.

@@ -9,6 +9,7 @@
  "nucleo-tablas.js",
  "agencia.js",
  "contratos.js",
+ "formato-venta.js",
  "personas.js",
  "tablero.js",
  "ventas.js",

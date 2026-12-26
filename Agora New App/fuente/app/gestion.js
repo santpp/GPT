@@ -1251,6 +1251,7 @@ V.agencyAccount = {
             agenciaModulosResumen(a),
             `<div class="row"><button type="button" class="btn btn-sm" data-acc-modulos>${icon('edit')}Elegir módulos</button>
               <button type="button" class="btn btn-sm" data-acc-flujo-firma>Automatización de firma</button></div>`)}
+          ${a.formatoVenta === 'streamingnet' ? seccion('upload', 'Clientes de StreamingNet', 'Trae su planilla de clientes. Los que ya están se completan, sin duplicarlos ni borrar nada.', '', `<button type="button" class="btn btn-sm" data-acc-clientes-sn>${icon('upload')}Migrar clientes</button>`) : ''}
           ${seccion('team', 'Personas', 'Quién entra a esta subcuenta y con qué rol.',
             `<div class="acc-stats"><div><b>${NI.format(usuarios)}</b><small>${usuarios === 1 ? 'usuario' : 'usuarios'}</small></div><div><b>${NI.format(activos)}</b><small>con acceso</small></div><div><b>${NI.format(Math.max(0, usuarios - activos))}</b><small>sin acceso</small></div></div>`,
             `<button type="button" class="btn btn-sm" data-acc-personas>${icon('users')}Administrar usuarios</button>`)}
@@ -1276,6 +1277,7 @@ V.agencyAccount = {
     root.querySelector('[data-acc-tipo]')?.addEventListener('click', () => perfilEditar(a));
     root.querySelector('[data-acc-personas]')?.addEventListener('click', () => agenciaUsuarios(a.id, AGENCY_ACCOUNTS || []));
     root.querySelector('[data-acc-modulos]')?.addEventListener('click', () => agenciaModulosEditar(a));
+    root.querySelector('[data-acc-clientes-sn]')?.addEventListener('click', () => agenciaClientesStreamingNet(a)); // 2.49.15
     root.querySelector('[data-acc-flujo-firma]')?.addEventListener('click', () => agenciaFlujoFirma(a));
     root.querySelector('[data-acc-estado]')?.addEventListener('click', () => agenciaCambiarEstado(a, agenciaEstado(a) === 'activa' ? 'inactiva' : 'activa'));
     root.querySelector('[data-acc-borrar]')?.addEventListener('click', () => agenciaBorrarSubcuenta(a));
@@ -1314,7 +1316,10 @@ function agenciaModulosEditar(a) {
     pl.querySelector('select').onchange = plPintar;
   };
   const plVer = () => { pl.hidden = !conv?.checked; };
-  agoraApi('agency/accounts/modulos?id=' + a.id).then(r => { PL = {plantilla: r.plantilla || null, plantillas: r.plantillas || []}; plPintar(); }).catch(() => { pl.innerHTML = '<p class="bx-help">No se pudo leer la plantilla de contrato.</p>'; });
+  // 2.49.15 · Formulario de «Venta ganada» de esta subcuenta.
+  const ven = s.querySelector('[data-agm="ventas"]'), fv = document.createElement('div'); fv.className = 'agm-pl'; ven?.closest('label')?.after(fv);
+  const fvPintar = r => { fv.innerHTML = `<label class="fld">Formulario de venta ganada<select data-agm-formato>${(r.formatosVenta || []).map(x => `<option value="${esc(x.id)}" ${x.id === r.formatoVenta ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label><p class="bx-help">Los datos que se piden al registrar una venta en esta subcuenta.</p>`; fv.querySelector('select').onchange = e => { e.target.dataset.cambio = '1'; }; };
+  agoraApi('agency/accounts/modulos?id=' + a.id).then(r => { PL = {plantilla: r.plantilla || null, plantillas: r.plantillas || []}; plPintar(); fvPintar(r); }).catch(() => { pl.innerHTML = '<p class="bx-help">No se pudo leer la plantilla de contrato.</p>'; });
   s.querySelectorAll('[data-agm]').forEach(h => h.onchange = () => { sync(); plVer(); });
   s.querySelectorAll('[data-agm-grupo]').forEach(gs => gs.addEventListener('change', plVer));
   sync(); plVer();
@@ -1326,6 +1331,7 @@ function agenciaModulosEditar(a) {
       if (!id) { err.textContent = 'Elige la plantilla de contrato que usará esta subcuenta.'; pl.querySelector('select')?.focus(); return; }
       body.plantilla = {id, datos: Object.fromEntries([...pl.querySelectorAll('[data-agm-dato]')].map(i => [i.dataset.agmDato, i.value.trim()]))};
     }
+    const fmt = fv.querySelector('[data-agm-formato]'); if (fmt?.dataset.cambio) body.formatoVenta = fmt.value;
     busy(b, true, 'Guardando…');
     try {
       const r = await agoraApi('agency/accounts/modulos', {method: 'PUT', body});

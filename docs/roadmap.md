@@ -1,3 +1,4 @@
+- **ERP 2.49.15 · Formulario de Venta ganada por subcuenta y clientes de StreamingNet (26 dic 2026).** En `main` por pedido del usuario: «Necesito que la migración esta nueva esté en lo que está en Main también» y «El formulario debe estar en Main también».
 - **ERP 2.49.14 · Usuarios más seguro.** Nadie administra a alguien con un rol superior ni reparte permisos que no tiene. Portado de la 2.50.20.
 - **ERP 2.49.13 · Manual al día.** Texto y capturas de esta versión. Pedido del usuario.
 - **ERP 2.49.12 · Observación única y editable en los contratos.** Pedido del usuario; el PDF firmado se genera de nuevo con la firma y el original se conserva.
