@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.49.13'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.49.14'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -183,7 +183,7 @@ final class Api {
    return ['conectada'=>$conectada,'items'=>$items,'sincronizado'=>$items?max(array_column($items,'sincronizado')):null];
   }
   if($p==='workspace/usuarios/enlace'&&$m==='POST'){
-   $this->a->manage();$id=Http::integer($b['id']??0,1,PHP_INT_MAX);$ext=trim((string)($b['enlace']??''));
+   $this->a->manage();$id=Http::integer($b['id']??0,1,PHP_INT_MAX);$this->a->puedeCon($this->db->one('SELECT role FROM agora_users WHERE id=? AND local_tenant_id=? AND id<>?',[$id,(int)$this->a->tenant,(int)$this->a->user['id']]));$ext=trim((string)($b['enlace']??''));
    $e=(new \Agora\Services\UserLinks($this->db))->set((int)$this->a->tenant,$id,$ext);
    $this->a->audit('usuario.enlace','usuario',(string)$id,['conUsuarioDeLaCuenta'=>$ext!=='']);return ['ok'=>true,'enlace'=>$e];
   }
@@ -195,6 +195,7 @@ final class Api {
    if(!$u)Http::fail('Usuario no encontrado en esta subcuenta.',404);
    if((int)$u['id']===(int)$this->a->user['id'])Http::fail('Tu propia clave se cambia en Mi perfil.',403);
    if($this->a->user['role']==='ADMIN'&&$u['role']==='ADMIN')Http::fail('Solo los dueños pueden crear una clave temporal para alguien de Administración.',403);
+   $this->a->puedeCon($u,null,true);
    $this->a->rate('clave-temporal:'.$this->a->user['id'],20,3600);
    $c=\Agora\Services\ClaveTemporal::poner($this->db,$u);$this->a->audit('usuario.clave_temporal','usuario',(string)$u['id']);return ['ok'=>true,'clave'=>$c];}
   if($p==='workspace/usuarios/invitacion'&&$m==='POST'){
@@ -203,12 +204,14 @@ final class Api {
    if(in_array($u['role'],['MASTER','SUPERADMIN'],true))Http::fail('La clave de una cuenta de dueño se cambia solo desde la terminal del servidor.',403);
    if(!(int)$u['active'])Http::fail('Esta persona está suspendida. Reactívala primero.',409);
    // 2.24.0 · Sin clave todavía: se reenvía la invitación. Con clave: se le manda el enlace para crear una nueva (no se le genera ninguna).
+   if((int)$u['id']!==(int)$this->a->user['id'])$this->a->puedeCon($u);
    $this->a->rate('invitacion:'.$u['id'],5,3600);$tipo=$u['password_hash']===self::INVITACION?'invitacion':'clave';
    return ['ok'=>true,'tipo'=>$tipo,'invitacion'=>$this->invitar($u,$tipo)];
   }
   if($p==='workspace/usuarios/cuenta'&&$m==='POST'){
    $this->a->manage();$t=(int)$this->a->tenant;$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=?',[Http::integer($b['id']??0,1,PHP_INT_MAX),$t]);
    if(!$u)Http::fail('Usuario no encontrado en esta subcuenta.',404);
+   if((int)$u['id']!==(int)$this->a->user['id'])$this->a->puedeCon($u);
    if(!\Agora\Core\MotorMobile::conectada($this->db,$t))Http::fail('Esta subcuenta todavía no está conectada con su cuenta.',409);
    $r=(new \Agora\Services\UsuariosCuenta($this->db,$this->config))->crear($t,$u,null,($b['sinCorreo']??true)!==false);
    if(!$r['ok'])Http::fail($r['mensaje'],422);
@@ -330,7 +333,7 @@ final class Api {
  /** 2.22.0 · Invitar a una persona a la subcuenta activa ($this->a->tenant): sin clave, con invitación por correo y, si se pide, en la cuenta. */
  private function invitarPersona(array $b):array{
    $t=(int)$this->a->tenant;
-   $rol=(string)($b['rol']??'EJECUTIVO');if(!in_array($rol,['ADMIN','SUPERVISOR','EJECUTIVO','REMITENTE','USUARIO','CONSULTA','VISOR'],true))Http::fail('Rol no asignable.',403);
+   $rol=(string)($b['rol']??'EJECUTIVO');if(!in_array($rol,['ADMIN','SUPERVISOR','EJECUTIVO','REMITENTE','USUARIO','CONSULTA','VISOR'],true))Http::fail('Rol no asignable.',403);$this->a->puedeCon(null,$rol);
    $nombre=Http::text($b,'nombre',120);$correo=mb_strtolower(Http::email($b));
    if($this->db->one('SELECT id FROM agora_users WHERE email=?',[$correo]))Http::fail('Ya hay una persona con ese correo en Ágora.',409);
    $externo=trim((string)($b['enlace']??''));if($externo!==''&&!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$externo))Http::fail('Usuario de la cuenta inválido.');

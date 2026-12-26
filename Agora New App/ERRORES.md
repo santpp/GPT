@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.49.14 · Usuarios.** El permiso «Usuarios» bastaba para generar la clave de alguien de Administración: solo se comparaba Administración con Administración. Toda acción sobre otra persona pasa ahora por `Auth::puedeCon`.
+
 - **2.49.7 · Chat activo.** Acorta el intervalo del historial que seguía retrasando la llegada de mensajes con la conversación abierta.
 
 - **2.49.6.** El historial ya se actualiza mientras se envía un mensaje. Un mensaje aceptado que sigue pendiente aparece en cola del canal. El producto dejó de ser obligatorio en Venta ganada.

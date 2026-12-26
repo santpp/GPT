@@ -38,6 +38,17 @@ final class Auth {
  }
  public function requireUser():array{if(!$this->user)Http::fail('Debes iniciar sesión.',401);return $this->user;}
  public function agency():void{$u=$this->requireUser();if(!in_array($u['role'],['MASTER','SUPERADMIN'],true))Http::fail('Acceso exclusivo de agencia.',403);}
+ /* 2.49.14 · Una sola puerta para tocar a otra persona. Los dueños pueden con todos; los demás, con quien tenga su rol o uno
+    menor. La clave, el correo y la baja de alguien con el mismo rol las decide quien está por encima. */
+ private const NIVEL=['MASTER'=>9,'SUPERADMIN'=>8,'ADMIN'=>5,'SUPERVISOR'=>3];
+ public static function nivel(string $rol):int{return self::NIVEL[$rol]??1;}
+ public function puedeCon(?array $u,?string $rolNuevo=null,bool $acceso=false):void{
+  $yo=$this->requireUser();$mio=self::nivel($yo['role']);if($mio>=8)return;
+  if($rolNuevo!==null&&self::nivel($rolNuevo)>$mio)Http::fail('No puedes dar un rol por encima del tuyo.',403);
+  if(!$u)return;$suyo=self::nivel($u['role']);
+  if($suyo>$mio)Http::fail('No puedes administrar a alguien con un rol por encima del tuyo.',403);
+  if($acceso&&$suyo===$mio)Http::fail($mio===5?'Solo los dueños pueden cambiar el acceso de alguien de Administración.':'El acceso de alguien con tu mismo rol lo cambia Administración.',403);
+ }
  public function master():void{if($this->requireUser()['role']!=='MASTER')Http::fail('Solo el dueño Master.',403);}
  public function manage():void{if(Modulos::$ruta&&$this->user)return; /* 2.30.0: la ruta ya la permitieron los permisos de la persona */if(!in_array($this->requireUser()['role'],['MASTER','SUPERADMIN','ADMIN'],true))Http::fail('Requiere administración.',403);}
  public function write():void{if(Modulos::$ruta&&$this->user)return;if(in_array($this->requireUser()['role'],['USUARIO','CONSULTA','VISOR'],true))Http::fail('Tu rol es de consulta.',403);}
