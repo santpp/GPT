@@ -1,3 +1,4 @@
+- **ERP 2.49.14 · Usuarios más seguro (en `main`, 26 dic 2026).** Nadie administra a alguien con un rol superior ni reparte permisos que no tiene. Es la guarda de la 2.50.20 llevada a producción; autorizada por el usuario.
 - **ERP 2.50.20 · Venta ganada automática y revisión de todos los módulos.** Oportunidad tomada o abierta sola, y los fallos encontrados por la revisión. Pedido del usuario.
 - **ERP 2.50.19 · Manual al día.** Texto y capturas de esta versión. Pedido del usuario.
 - **ERP 2.50.18 · Observación única y editable en los contratos.** Pedido del usuario; el PDF firmado se genera de nuevo con la firma y el original se conserva.
