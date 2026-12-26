@@ -649,7 +649,7 @@ async function notifCargar() {
     const d = await agoraApi('notificaciones' + (NOTIF.listo ? `?desde=${NOTIF.ultimo}` : ''));
     const nuevas = (d.items || []).filter(x => x.id > NOTIF.ultimo);
     if (NOTIF.listo && nuevas.length) { const x = nuevas[0]; toast(nuevas.length > 1 ? `${x.titulo} (y ${nuevas.length - 1} más)` : x.titulo); }
-    NOTIF.items = [...nuevas, ...NOTIF.items.filter(x => !nuevas.some(y => y.id === x.id))].slice(0, 30);
+    NOTIF.items = [...nuevas, ...NOTIF.items.filter(x => !nuevas.some(y => y.id === x.id))].filter((x, i) => i < 30 || (i < 80 && !x.leida && x.tipo !== 'tarea')); // 2.50.22: los leads sin leer no salen de la lista
     NOTIF.ultimo = Math.max(NOTIF.ultimo, ...(d.items || []).map(x => x.id), 0); NOTIF.n = d.noLeidas || 0; NOTIF.listo = true;
     notifBadge();
     /* 2.47.0 · Contador de Mensajes de la cabecera, fuera del módulo (dentro lo lleva chatTick). */
@@ -741,7 +741,7 @@ function notifPop() {
     <button type="button" class="ntf-cerrar" data-ntf-cerrar aria-label="Cerrar notificaciones">${icon('plus')}</button>
     <button type="button" class="ntf-todas" data-ntf-todas ${NOTIF.n ? '' : 'hidden'}>${icon('check')}Marcar todas como leídas</button>
   </div>
-  <div class="ntf-l" aria-label="Avisos recientes">${notifFilas()}</div>
+  <div class="ntf-l" data-pm-no aria-label="Avisos recientes">${notifFilas()}</div>
   ${equipo ? `<footer class="ntf-equipo"><div class="ntf-equipo-info"><span class="ntf-equipo-ic" aria-hidden="true">${icon('bell')}</span><div><b>Avisos en este equipo</b><p class="ntf-equipo-estado" data-ntf-estado role="status">Comprobando avisos…</p></div></div>
     <div class="ntf-equipo-acciones">
       <button type="button" class="btn btn-sm btn-tint" data-ntf-push hidden>Activar avisos</button>

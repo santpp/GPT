@@ -59,6 +59,7 @@ ok(st==200,f'se crea una tarea para el ejecutivo ({st} {str(r)[:90]})')
 cron();ok(not avisos(e1,'tarea'),'apagado: ni la tarea asignada ni la del día avisan')
 db("insert into agora_settings(tenant_id,setting_key,data) values(0,'notif.tareas','{\"activo\":true}') on duplicate key update data='{\"activo\":true}'")
 try:
+    cron();db("delete from agora_settings where setting_key='notif.tareas.prox'") # 2.50.22: lo vencido de la base local sale antes, en su resumen
     st,r2=ad.call('workspace/tareas','POST',{'titulo':'Enviar propuesta 2330','vence':ayer,'responsableId':4,'contactId':'k0','contacto':'Lucía Fernández'})
     st3,r3=e1.call('workspace/tareas','POST',{'titulo':'Mi propia tarea 2330','vence':hoy,'contactId':'k0','contacto':'Lucía Fernández'})
     t1=avisos(e1,'tarea')
@@ -70,7 +71,7 @@ try:
     ok(not any('2330' in x['titulo'] for x in avisos(ad,'tarea')+avisos(e2,'tarea')),'las tareas de otro no le avisan a nadie más')
     cnt=len(t1);cron();ok(len(avisos(e1,'tarea'))==cnt,'una vez por tarea y día')
 finally:
-    db("delete from agora_settings where tenant_id=0 and setting_key in ('notif.tareas','notif.tareas.prox')")
+    db("delete from agora_settings where setting_key in ('notif.tareas','notif.tareas.prox','notif.tareas.vistas')")
     db("delete from agora_records where kind='task' and label like '%2330%'")
     # 2.50.4: con las tareas que acumula la base local salían ~30 avisos de tareas y la campana (30 más recientes) dejaba fuera el lead
     db("delete from agora_notifications where tipo='tarea'")

@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.50.22 · Campana.** `accionesAplicar` (permisos) esconde los botones que empiezan por «Nuevo», «Editar»… sin permiso para esa acción, y los avisos de la campana son botones: «Nuevo lead: …» se ocultaba. La lista lleva `data-pm-no`. Toda lista de datos hecha con botones debe llevarlo.
+
 - **2.50.20 · «1.500» se guardaba como 1,5.** Un punto con tres cifras detrás es de miles. Para leer un monto escrito, `finNum`, `aprNumero` o `agenciaLeerMonto`; solo las tasas aceptan punto decimal con tres cifras (`{tasa:true}`).
 - **2.50.20 · «Guardar» borraba lo que la pantalla no mostraba.** Los formularios de ficha y oportunidad comparan con lo que el campo mostraba al abrir (`alAbrir`) y mandan solo lo cambiado. Un valor que ya no está en la lista se agrega como opción.
 - **2.50.20 · Un error deshace todo lo guardado en esa petición.** `api/index.php` abre una transacción por escritura: guardar algo y luego responder con error lo pierde. Para guardar y avisar se responde 200 con el aviso (`revisar` en facturas).

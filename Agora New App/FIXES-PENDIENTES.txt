@@ -81,12 +81,18 @@ Queda, con su motivo:
     los que esconden un fallo real; revisar uno por uno.
 Los puntos 7b, 8 y 11 dependen del rediseño que se está estudiando (24 dic 2026).
 
-Avisos · la campana muestra solo los 30 más recientes (26 dic 2026, visto al probar la 2.49.15 de main; igual en 2.50.21)
-- Qué pasa: si a una persona se le vencen más de 30 tareas el mismo día, sus avisos empujan fuera de la lista un lead nuevo sin leer.
-- Por qué importa: el contador lo cuenta, pero no se ve en la campana. El lead sigue en Contactos y Conversaciones.
-- Cómo verlo: tests/fixes-2330.py con la base de pruebas llena de tareas vencidas (62 avisos por encima del lead).
-- Idea: juntar las tareas vencidas del día en un solo aviso, o mostrar siempre los leads y mensajes sin leer.
+Permisos · botones escondidos por su texto (26 dic 2026)
+- Qué pasa: accionesAplicar esconde cualquier botón que empiece por «Nuevo», «Crear», «Editar», «Quitar»… sin permiso para esa acción.
+  En la campana escondía «Nuevo lead» (arreglado en 2.50.22 / 2.49.16 con data-pm-no). Otra lista de datos hecha con botones podría
+  tener lo mismo si el nombre empieza así (p. ej. un cliente «Nueva Esperanza»).
+- Cómo verlo: entrar como ejecutivo o consulta y buscar [data-pm-oculto] en cada pantalla.
+- Idea: marcar los botones de acción con su permiso (data-accion) en vez de adivinarlo por el texto.
+
+Avisos de tareas (26 dic 2026) · decisión del usuario
+- «Tarea vencida», «Tarea para hoy» y «Nueva tarea para ti» están hechos y agrupados, pero apagados desde 2.33.0 (ajuste notif.tareas)
+  y ninguna pantalla los enciende. Falta que el usuario diga si los quiere encendidos.
 
 Pruebas en copias a la vez (26 dic 2026)
 - Los bloqueos GET_LOCK son de todo el servidor MariaDB, no de cada base: las copias con la misma conexión se estorban y dan falsos
   429 y «Hay un envío en curso». Repetir sola la que falle. fixes-2330.py va sin motor-puente.py antes (este le asigna la conversación c3).
+- Desde el 26 dic cada copia lleva su propio MariaDB y ya no se estorban.

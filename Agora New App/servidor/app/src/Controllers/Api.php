@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.21'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.22'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -108,6 +108,8 @@ final class Api {
   // 2.20.0 · Notificaciones de cada persona (la campana de arriba). GET ?desde=id trae las nuevas; POST notificaciones/leidas las marca.
   if($p==='notificaciones'&&$m==='GET'){$u=$this->a->requireUser();$desde=max(0,(int)($_GET['desde']??0));
    $rows=$this->db->all('SELECT id,tipo,titulo,texto,enlace,tenant_id,created_at,leida_at FROM agora_notifications WHERE user_id=? AND id>? ORDER BY id DESC LIMIT 30',[$u['id'],$desde]);
+   // 2.50.22 · Un lead o un mensaje sin leer no se pierde debajo de otros avisos: se suman aunque no estén entre los 30 últimos (primero los leads).
+   if(count($rows)===30){$rows=array_merge($rows,$this->db->all("SELECT id,tipo,titulo,texto,enlace,tenant_id,created_at,leida_at FROM agora_notifications WHERE user_id=? AND id>? AND id<? AND leida_at IS NULL AND tipo<>'tarea' ORDER BY (tipo='lead') DESC,id DESC LIMIT 20",[$u['id'],$desde,(int)$rows[29]['id']]));usort($rows,fn($x,$y)=>(int)$y['id']<=>(int)$x['id']);}
    $n=(int)($this->db->one('SELECT COUNT(*) n FROM agora_notifications WHERE user_id=? AND leida_at IS NULL',[$u['id']])['n']??0);
    return ['items'=>array_map(fn($r)=>['id'=>(int)$r['id'],'tipo'=>$r['tipo'],'titulo'=>$r['titulo'],'texto'=>$r['texto'],'enlace'=>$r['enlace'],'subcuenta'=>$r['tenant_id']?(int)$r['tenant_id']:null,'fecha'=>gmdate('c',strtotime($r['created_at'].' UTC')),'leida'=>$r['leida_at']!==null],$rows),'noLeidas'=>$n];}
   if($p==='notificaciones/leidas'&&$m==='POST'){$u=$this->a->requireUser();

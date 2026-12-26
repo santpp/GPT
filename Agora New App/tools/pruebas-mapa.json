@@ -49,7 +49,7 @@
     "servidor/app/src/Security/Biometria.php": {"claves": ["biometria"]},
     "servidor/app/src/Security/Modulos.php": {"grupo": "nucleo", "claves": ["permisos", "agency/accounts/modulos"]},
     "servidor/app/src/Services/FlujoFirma.php": {"claves": ["flujo-firma", "flujo"]},
-    "servidor/app/src/Services/Notificaciones.php": {"claves": ["notificaciones", "agora_notifications"]},
+    "servidor/app/src/Services/Notificaciones.php": {"pruebas": ["fixes-25022.py", "fixes-2330.py"], "claves": ["notificaciones", "agora_notifications"]},
     "servidor/app/src/Services/Suspension.php": {"pruebas": ["fixes-2507.py", "entrar-como.py"]},
     "servidor/app/src/Services/Push.php": {"claves": ["push"]},
     "servidor/app/src/Widgets/": {"claves": ["widgets", "formulas", "consultas"]},

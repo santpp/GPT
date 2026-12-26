@@ -7,7 +7,7 @@ config.php real, storage y cualquier archivo con aspecto de clave. El ZIP de dem
 (agora-cyberpanel-2.1.19-demo.zip)."""
 import hashlib,pathlib,re,sys,zipfile
 ROOT=pathlib.Path(__file__).resolve().parent.parent
-version=sys.argv[1] if len(sys.argv)>1 else '2.50.21'
+version=sys.argv[1] if len(sys.argv)>1 else '2.50.22'
 out=ROOT/f'agora-new-app-{version}.zip'
 # 2.46.56 · Refactorización, paso 1: la fuente del navegador vive en fuente/app/ y agora-app.js se arma con tools/unir-app.py.
 import subprocess
@@ -34,7 +34,7 @@ with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
 names=zipfile.ZipFile(out).namelist()
 for must in ('public_html/api/index.php','servidor/bootstrap.php','servidor/app/database/migrations/004_ghl_conexion.sql','servidor/app/database/migrations/005_enlaces.sql','servidor/app/src/Services/UserLinks.php','servidor/motor/src/OperationsReport.php','servidor/app/src/Services/Redes.php','servidor/app/src/Services/Campanas.php','public_html/assets/agora-new.css','servidor/motor/src/live-inbox.php','servidor/motor/database/schema.sql','servidor/bin/crear-dueno.php','servidor/bin/cambiar-clave.php','public_html/assets/motor/consumption.js','servidor/app/src/Core/MotorMobile.php'):
     assert must in names,must
-# 2.50.21 · La versión que recuerda la entrada tiene que ser la de version.json: si no, recarga cada pestaña nueva y pierde el enlace de invitación.
+# 2.50.22 · La versión que recuerda la entrada tiene que ser la de version.json: si no, recarga cada pestaña nueva y pierde el enlace de invitación.
 import re as _re,json as _json
 _raiz=pathlib.Path(__file__).resolve().parents[1]/'public_html'
 _v=_json.loads((_raiz/'version.json').read_text())['version'];_i=_re.search(r"var V='([^']+)'",(_raiz/'index.html').read_text()).group(1)

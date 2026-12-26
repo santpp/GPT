@@ -1,5 +1,8 @@
 # Agora New App · novedades por versión
 
+- **2.50.22 · La campana muestra todos tus avisos.** «Nuevo lead» y «Nuevo mensaje» desaparecían de la campana un momento después de abrirla cuando la persona no podía crear en la pantalla abierta. Ahora se quedan.
+  - Un lead o un mensaje sin leer se ve aunque haya más de 30 avisos más recientes.
+  - Si se juntan más de 3 tareas vencidas (o para hoy), sale un solo aviso: «Tienes 12 tareas vencidas». Solo cuenta donde los avisos de tareas estén encendidos; vienen apagados.
 - **2.50.21 · Formulario de Venta ganada por subcuenta y clientes de StreamingNet.** Cada subcuenta usa su formulario de «Venta ganada», que se elige en Agencia → Subcuenta → Módulos. Hay dos:
   - **General:** el de siempre, el que usa ASOCIM. No cambia.
   - **StreamingNet:** el general más los datos de su planilla, en seis pasos: Cliente, Dirección, Servicio y cobro, Equipo, Contrato y Resumen. Todo es obligatorio menos los números de contrato físico, factura o recibo, abonado y abonado anterior. «No tiene más teléfonos» y «El equipo todavía no está instalado» permiten registrar la venta y completar esos datos después. La subcuenta que usa el contrato de StreamingNet lo toma sola. Al emitir el contrato, sus datos salen ya puestos.
