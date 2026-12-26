@@ -144,19 +144,47 @@ final class Notificaciones {
   $vence=(string)($tarea['vence']??'');
   self::crear($db,$responsable,$tenant,'tarea','Nueva tarea para ti: '.mb_substr((string)($tarea['titulo']??'Tarea'),0,120),trim(($nombreQuien!==''?'Te la asignó '.$nombreQuien:'').($vence!==''?' · vence el '.date('d/m',strtotime($vence)):'')),'/tareas','tarea-asig:'.$id.':'.$responsable);
  }
+/**
+  * 2.49.16 · Más de RESUMEN_TAREAS tareas nuevas para la misma persona en una pasada → un solo aviso («Tienes 12 tareas vencidas»): antes salía
+  * uno por tarea y en la campana tapaban los leads. notif.tareas.vistas (uid → «v» vencida o el día que tocaba, y a quién) evita repetir lo que ya
+  * salió en un resumen; lo avisado antes de esta versión se reconoce por su clave.
+  */
+ public const RESUMEN_TAREAS=3;
  public static function tareasDelDia(DB $db):int{
   if(!self::tareasActivas($db))return 0;
   $st=$db->setting(0,'notif.tareas.prox',['t'=>0]);if(time()<(int)($st['t']??0))return 0;
   $db->saveSetting(0,'notif.tareas.prox',['t'=>time()+300]);
-  $hoy=(new \DateTimeImmutable('now',new \DateTimeZone('America/Caracas')))->format('Y-m-d');$n=0;
+  $hoy=(new \DateTimeImmutable('now',new \DateTimeZone('America/Caracas')))->format('Y-m-d');$n=0;$porCuenta=[];
   $rows=$db->all("SELECT tenant_id,uid,owner_id,data FROM agora_records WHERE kind='task' AND status<>'hecha' AND owner_id IS NOT NULL LIMIT 5000");
   foreach($rows as $r){
    $d=json_decode((string)$r['data'],true);if(!is_array($d)||($d['estado']??'')==='hecha')continue;
    $v=(string)($d['vence']??'');if(!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$v)||$v>$hoy)continue;
-   $titulo=mb_substr((string)($d['titulo']??'Tarea'),0,120);
-   if($v===$hoy)self::crear($db,(int)$r['owner_id'],(int)$r['tenant_id'],'tarea','Tarea para hoy: '.$titulo,trim((string)($d['hora']??''))!==''?'A las '.$d['hora']:'','/tareas','tarea-hoy:'.$r['uid'].':'.$hoy);
-   else self::crear($db,(int)$r['owner_id'],(int)$r['tenant_id'],'tarea','Tarea vencida: '.$titulo,'Vencía el '.date('d/m',strtotime($v)),'/tareas','tarea-vencida:'.$r['uid']);
+   $porCuenta[(int)$r['tenant_id']][]=['uid'=>(string)$r['uid'],'quien'=>(int)$r['owner_id'],'vence'=>$v,'titulo'=>mb_substr((string)($d['titulo']??'Tarea'),0,120),'hora'=>trim((string)($d['hora']??''))];
    $n++;
+  }
+  foreach($porCuenta as $t=>$tareas){
+   $claves=array_flip(array_column($db->all("SELECT CONCAT(user_id,'|',clave) clave FROM agora_notifications WHERE tenant_id=? AND tipo='tarea' AND (clave LIKE 'tarea-vencida:%' OR clave LIKE ?)",[$t,'tarea-hoy:%:'.$hoy]),'clave'));
+   $antes=(array)$db->setting($t,'notif.tareas.vistas',[]);$vistas=[];$grupos=[];
+   foreach($tareas as $x){
+    $marca=$x['vence']===$hoy?$hoy:'v';$clave=$marca==='v'?'tarea-vencida:'.$x['uid']:'tarea-hoy:'.$x['uid'].':'.$hoy;
+    if(($antes[$x['uid']]??'')===$marca.':'.$x['quien']||isset($claves[$x['quien'].'|'.$clave])){$vistas[$x['uid']]=$marca.':'.$x['quien'];continue;}
+    $grupos[$x['quien'].'|'.$marca][]=$x+['clave'=>$clave,'marca'=>$marca];
+   }
+   // Guardado ahora o ya guardado antes con esa clave: en los dos casos la persona ya lo tiene.
+   $avisar=fn(int $u,string $ti,string $tx,string $c)=>self::crear($db,$u,$t,'tarea',$ti,$tx,'/tareas',$c)||$db->one('SELECT id FROM agora_notifications WHERE user_id=? AND clave=?',[$u,$c]);
+   foreach($grupos as $g){
+    $venc=$g[0]['marca']==='v';$quien=$g[0]['quien'];
+    if(count($g)>self::RESUMEN_TAREAS){
+     usort($g,fn($a,$b)=>strcmp($b['vence'],$a['vence']));$c=count($g);
+     $texto=implode(' · ',array_map(fn($x)=>mb_substr($x['titulo'],0,60),array_slice($g,0,3))).' y '.($c-3).' más';
+     if($avisar($quien,'Tienes '.$c.' tareas '.($venc?'vencidas':'para hoy'),$texto,'tareas-resumen:'.md5($quien.'|'.implode(',',array_column($g,'clave')))))foreach($g as $x)$vistas[$x['uid']]=$x['marca'].':'.$quien;
+    }else foreach($g as $x){
+     $ok=$venc?$avisar($quien,'Tarea vencida: '.$x['titulo'],'Vencía el '.date('d/m',strtotime($x['vence'])),$x['clave'])
+      :$avisar($quien,'Tarea para hoy: '.$x['titulo'],$x['hora']!==''?'A las '.$x['hora']:'',$x['clave']);
+     if($ok)$vistas[$x['uid']]=$x['marca'].':'.$quien;
+    }
+   }
+   if($vistas!=$antes)$db->saveSetting($t,'notif.tareas.vistas',$vistas); // solo las pendientes de hoy: no crece
   }
   return $n;
  }

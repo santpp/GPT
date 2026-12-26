@@ -1,3 +1,4 @@
+- **ERP 2.49.16 · La campana muestra todos los avisos (26 dic 2026).** Pedido del usuario: «Sí, arregla la campana en Main y en tests». «Nuevo lead» y «Nuevo mensaje» ya no se esconden por permisos ni quedan debajo de otros avisos; las tareas vencidas se juntan en un resumen.
 - **ERP 2.49.15 · Formulario de Venta ganada por subcuenta y clientes de StreamingNet (26 dic 2026).** En `main` por pedido del usuario: «Necesito que la migración esta nueva esté en lo que está en Main también» y «El formulario debe estar en Main también».
 - **ERP 2.49.14 · Usuarios más seguro.** Nadie administra a alguien con un rol superior ni reparte permisos que no tiene. Portado de la 2.50.20.
 - **ERP 2.49.13 · Manual al día.** Texto y capturas de esta versión. Pedido del usuario.

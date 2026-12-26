@@ -1,5 +1,7 @@
 # Agora New App · lista de errores
 
+- **2.49.16 · Campana.** `accionesAplicar` (permisos) esconde los botones que empiezan por «Nuevo», «Editar»… sin permiso para esa acción, y los avisos de la campana son botones: «Nuevo lead: …» se ocultaba. La lista lleva `data-pm-no`. Toda lista de datos hecha con botones debe llevarlo.
+
 - **2.49.14 · Usuarios.** El permiso «Usuarios» bastaba para generar la clave de alguien de Administración: solo se comparaba Administración con Administración. Toda acción sobre otra persona pasa ahora por `Auth::puedeCon`.
 
 - **2.49.7 · Chat activo.** Acorta el intervalo del historial que seguía retrasando la llegada de mensajes con la conversación abierta.
