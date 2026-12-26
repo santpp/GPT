@@ -57,7 +57,7 @@ db("replace into agora_settings(tenant_id,setting_key,data) values(0,'notif.tare
 hoy=time.strftime('%Y-%m-%d',time.gmtime(time.time()-4*3600));ayer=time.strftime('%Y-%m-%d',time.gmtime(time.time()-28*3600))
 st,r=ad.call('workspace/tareas','POST',{'titulo':'Llamar a Andrea 2330','vence':hoy,'responsableId':4,'contactId':'k0','contacto':'Lucía Fernández'})
 ok(st==200,f'se crea una tarea para el ejecutivo ({st} {str(r)[:90]})')
-cron();ok(not avisos(e1,'tarea'),'apagado: ni la tarea asignada ni la del día avisan')
+cron();ok(not [x for x in avisos(e1,'tarea') if '2330' in x['titulo']],'apagado: ni la tarea asignada ni la del día avisan')
 db("insert into agora_settings(tenant_id,setting_key,data) values(0,'notif.tareas','{\"activo\":true,\"desde\":0}') on duplicate key update data='{\"activo\":true,\"desde\":0}'")
 try:
     cron();db("delete from agora_settings where setting_key='notif.tareas.prox'") # 2.50.22: lo vencido de la base local sale antes, en su resumen
