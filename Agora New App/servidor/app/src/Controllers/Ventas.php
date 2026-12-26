@@ -50,6 +50,7 @@ final class Ventas {
    if($m==='PUT')return $this->editar($b);
   }
   if($p==='workspace/ventas/contexto'&&$m==='GET')return $this->contexto();
+  if($p==='workspace/ventas/clave'&&$m==='GET')return $this->clave();
   if($p==='workspace/ventas/cobro'&&$m==='POST')return $this->cobro($b);
   if($p==='workspace/ventas/pendiente'&&$m==='POST')return $this->pendiente($b);
   if($p==='workspace/ventas/alumno'&&$m==='POST')return $this->alumno($b);
@@ -150,7 +151,7 @@ final class Ventas {
     $pend[]=['id'=>$g['ghl_id'],'name'=>$g['nombre']?:'Oportunidad','contactId'=>$g['contacto_id']??'','contactName'=>$g['contacto_nombre'],'monetaryValue'=>(float)$g['valor'],'wonAt'=>$g['ganada_en']?str_replace(' ','T',$g['ganada_en']).'Z':null,'enCuenta'=>true];
    }
   }else foreach($this->db->all($sql.' ORDER BY seq DESC LIMIT 2000',$args) as $r){$d=json_decode($r['data'],true);if(is_array($d)&&!empty($d['ventaPendiente'])&&empty($d['ventaId']))$pend[]=['id'=>$r['uid'],'name'=>$d['name']??'Oportunidad','contactId'=>$d['contactId']??'','monetaryValue'=>$d['monetaryValue']??null,'wonAt'=>$d['wonAt']??null];}
-  return ['items'=>$items,'total'=>count($items),'resumen'=>$res,'proximos'=>array_slice($proximos,0,60),
+  return ['items'=>$items,'formato'=>$this->formato(),'total'=>count($items),'resumen'=>$res,'proximos'=>array_slice($proximos,0,60),
    'vinculos'=>array_map(fn($v)=>['ventaId'=>$v['id'],'oportunidadId'=>$v['oportunidadId']??'','contactoId'=>$v['contactoId']??'','estado'=>$v['estado']],$todas),
    'pendientes'=>$pend,'canEdit'=>$this->puedeEscribir(),'restricted'=>$this->auth->assignedOnly()];
  }
@@ -201,7 +202,7 @@ final class Ventas {
   $op=['id'=>$opId,'name'=>(string)($o['name']??''),'contactId'=>$cid,'contactName'=>$nombre!==''?$nombre:(string)($o['contact']['name']??''),'monetaryValue'=>$o['monetaryValue']??0,'status'=>(string)($o['status']??''),'ownerId'=>$owner,'enCuenta'=>true];
   $contacto=$ct?['id'=>$cid,'name'=>$nombre,'firstName'=>$ct['firstName']??'','lastName'=>$ct['lastName']??'','email'=>$ct['email']??'','phone'=>$ct['phone']??'','address1'=>$ct['address1']??'','city'=>$ct['city']??'','companyName'=>$ct['companyName']??'','documento'=>'']:null;
   $catalogo=$this->db->setting($t,'catalogo.productos',['rubros'=>[],'productos'=>[]]);
-  return ['oportunidad'=>$op,'contacto'=>$contacto,'venta'=>$venta,'enCuenta'=>true,'puedeRenombrarContacto'=>$this->puedeRenombrarContacto($ct),'catalogo'=>['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]],
+  return ['formato'=>$this->formato(),'oportunidad'=>$op,'contacto'=>$contacto,'venta'=>$venta,'enCuenta'=>true,'puedeRenombrarContacto'=>$this->puedeRenombrarContacto($ct),'catalogo'=>['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]],
    'perfil'=>$this->db->setting($t,'cuenta.perfil',null),'vendedores'=>$this->vendedores(),'yo'=>(int)$this->auth->user['id'],'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()&&!$this->auth->assignedOnly()];
  }
  private function crearCuenta(array $b,string $opId):array{
@@ -240,7 +241,7 @@ final class Ventas {
    \Agora\Core\MotorMobile::ganarEnCuenta($this->db,$this->auth->config,$t,$opId,(float)$venta['monto'],$o,$responsable);
    $venta['tareas']=$this->tareas($venta,$ctId);
    $venta['estado']=self::estadoDe($venta);
-   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').($venta['producto']!==''?' · '.$venta['producto']:''),$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']);
+   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').($venta['producto']!==''?' · '.$venta['producto']:''),$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']);$this->guardarClave($id,$v);
    (new \Agora\Services\Espejo($this->db,$t))->enlazarVenta($opId,$id);
    $this->auth->audit('venta.ganada','ventas',$id,['oportunidad'=>$opId,'contacto'=>$ctId,'enCuenta'=>true,'producto'=>$venta['producto'],'monto'=>$venta['monto'],'moneda'=>$venta['moneda'],'cobro'=>$venta['cobro'],'cobros'=>count($venta['plan'])]);
    return ['ok'=>true,'venta'=>$venta];
@@ -271,7 +272,7 @@ final class Ventas {
    $catalogo=$this->db->setting((int)$this->auth->tenant,'catalogo.productos',['rubros'=>[],'productos'=>[]]);
    $own=$this->db->one("SELECT owner_id FROM agora_records WHERE tenant_id=? AND kind='venta' AND uid=?",[$this->auth->tenant,$ventaId]);
    $op=['id'=>'','name'=>'','contactName'=>(string)($venta['cliente']['nombre']??''),'monetaryValue'=>(float)($venta['monto']??0),'ownerId'=>$own&&$own['owner_id']!==null?(int)$own['owner_id']:null];
-   return ['oportunidad'=>$op,'contacto'=>null,'venta'=>$venta,'sinOportunidad'=>true,'catalogo'=>['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]],
+   return ['formato'=>$this->formato(),'oportunidad'=>$op,'contacto'=>null,'venta'=>$venta,'sinOportunidad'=>true,'catalogo'=>['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]],
     'perfil'=>$this->db->setting((int)$this->auth->tenant,'cuenta.perfil',null),'vendedores'=>$this->vendedores(),'yo'=>(int)$this->auth->user['id'],
     'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()&&!$this->auth->assignedOnly()];
   }
@@ -285,7 +286,7 @@ final class Ventas {
   $catalogo=$this->db->setting((int)$this->auth->tenant,'catalogo.productos',['rubros'=>[],'productos'=>[]]);
   $owner=$this->db->one("SELECT owner_id FROM agora_records WHERE tenant_id=? AND kind='opportunity' AND uid=?",[$this->auth->tenant,$opId]);
   $op['ownerId']=$owner?(int)$owner['owner_id']:null;
-  return ['oportunidad'=>$op,'contacto'=>$contacto,'venta'=>$venta,'catalogo'=>['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]],
+  return ['formato'=>$this->formato(),'oportunidad'=>$op,'contacto'=>$contacto,'venta'=>$venta,'catalogo'=>['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]],
    'perfil'=>$this->db->setting((int)$this->auth->tenant,'cuenta.perfil',null),'vendedores'=>$this->vendedores(),'yo'=>(int)$this->auth->user['id'],
    'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()&&!$this->auth->assignedOnly()];
  }
@@ -315,7 +316,7 @@ final class Ventas {
    $venta['tareas']=$this->tareas($venta,$ctId);
    // 1. Registro venta.
    $venta['estado']=self::estadoDe($venta);
-   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').($venta['producto']!==''?' · '.$venta['producto']:''),$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']);
+   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').($venta['producto']!==''?' · '.$venta['producto']:''),$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']);$this->guardarClave($id,$v);
    // 2. Oportunidad.
    $this->actualizarOportunidad($opRow,$op,$venta,$v['vendedorId']);
    // 3. Contacto.
@@ -351,7 +352,7 @@ final class Ventas {
    elseif($opId!==''){try{$opRow=$this->records->get('opportunity',$opId,true);$this->actualizarOportunidad($opRow,$this->records->payload($opRow),$venta,(int)($v['vendedorId']??0));}catch(\Agora\Core\HttpError $e){if($e->getCode()!==404)throw $e;}}
    $ct=empty($venta['oportunidadEnCuenta'])?(string)($venta['contactoId']??''):'';
    if($ct!==''){try{$this->actualizarContacto($this->records->get('contact',$ct,true),$venta);}catch(\Agora\Core\HttpError $e){if($e->getCode()!==404)throw $e;}}
-   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').($venta['producto']!==''?' · '.$venta['producto']:''),$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']??($row['owner_id']!==null?(int)$row['owner_id']:null));
+   $this->records->save('venta',$id,$venta,($venta['cliente']['nombre']??'').($venta['producto']!==''?' · '.$venta['producto']:''),$venta['estado'],substr($venta['fecha'],0,7),$v['vendedorId']??($row['owner_id']!==null?(int)$row['owner_id']:null));$this->guardarClave($id,$v);
    $cambios=[];foreach(['monto','moneda','cobro','frecuencia','cuotas','fechaInicio','diaCobro','productoId','vendedor','notas'] as $k)if(($antes[$k]??null)!==($venta[$k]??null))$cambios[$k]=['antes'=>$antes[$k]??null,'despues'=>$venta[$k]??null];
    if(($antes['cliente']??null)!==$venta['cliente'])$cambios['cliente']='actualizado';
    $this->auth->audit('venta.editada','ventas',$id,['cambios'=>$cambios]);
@@ -474,11 +475,24 @@ final class Ventas {
   $custom=array_values($custom);
   $plan=self::plan($cobro,$monto,(string)$frecuencia,$cobro==='recurrente'?($cuotas??self::SIN_FIN):$cuotas,$inicio,$diaCobro);
   $total=round(array_sum(array_column($plan,'monto')),2);
-  return ['fechaVenta'=>$fechaVenta,'vendedorId'=>$vid?:null,'plan'=>$plan,'total'=>$total,'sinFin'=>$cobro==='recurrente'&&$cuotas===null,
-   'datos'=>['cliente'=>$cliente,'documento'=>$cliente['documento'],'correo'=>$cliente['correo'],'telefono'=>$cliente['telefono'],
+  $datos=['cliente'=>$cliente,'documento'=>$cliente['documento'],'correo'=>$cliente['correo'],'telefono'=>$cliente['telefono'],
     'productoId'=>$pid,'producto'=>(string)$prod['nombre'],'codigo'=>(string)($prod['codigo']??''),'rubro'=>$rubro,'cantidad'=>$cantidad,
     'monto'=>$monto,'moneda'=>$moneda,'cobro'=>$cobro,'frecuencia'=>$frecuencia,'cuotas'=>$cuotas,'fechaInicio'=>$inicio,'diaCobro'=>$diaCobro,
-    'vendedorId'=>$vid?:null,'vendedor'=>($vid===0&&$antes)?$vendedorTexto:$this->nombreDe($vid),'notas'=>Http::text($b,'notas',2000,false),'observacionesConvenio'=>Http::text($b+['observacionesConvenio'=>$antes['observacionesConvenio']??''],'observacionesConvenio',500,false),'customFields'=>$custom]];
+    'vendedorId'=>$vid?:null,'vendedor'=>($vid===0&&$antes)?$vendedorTexto:$this->nombreDe($vid),'notas'=>Http::text($b,'notas',2000,false),'observacionesConvenio'=>Http::text($b+['observacionesConvenio'=>$antes['observacionesConvenio']??''],'observacionesConvenio',500,false),'customFields'=>$custom];
+  // 2.50.21 · Datos propios del formulario de esta subcuenta.
+  $clave=null;$f=$this->formato();
+  if($f['id']==='streamingnet'){$x=\Agora\Services\FormatosVenta::leer($b['formato']??null,$datos,$antes);$clave=$x['clave'];$datos['formato']=['id'=>$f['id'],'datos'=>$x['datos']];}
+  return ['fechaVenta'=>$fechaVenta,'vendedorId'=>$vid?:null,'plan'=>$plan,'total'=>$total,'sinFin'=>$cobro==='recurrente'&&$cuotas===null,'claveEquipo'=>$clave,'datos'=>$datos];
+ }
+ private ?array $formatoCache=null;
+ private function formato():array{return $this->formatoCache??=\Agora\Services\FormatosVenta::publico($this->db,(int)$this->auth->tenant);}
+ private function guardarClave(string $venta,array $v):void{if($v['claveEquipo']!==null)\Agora\Services\FormatosVenta::guardarClave($this->db,$this->auth->config,(int)$this->auth->tenant,$venta,$v['claveEquipo']);}
+ /** 2.50.21 · Contraseña del equipo: solo quien edita ventas, y queda anotado quién la vio. */
+ private function clave():array{
+  $id=(string)($_GET['id']??'');if(!preg_match(self::ID,$id))Http::fail('Venta inválida.');
+  if(!$this->auth->modulo('ventas','editar'))Http::fail('No tienes permiso para ver esta contraseña.',403);
+  $this->records->get('venta',$id);$c=\Agora\Services\FormatosVenta::leerClave($this->db,$this->auth->config,(int)$this->auth->tenant,$id);
+  $this->auth->audit('venta.clave.vista','ventas',$id);return ['clave'=>$c];
  }
 
  /**

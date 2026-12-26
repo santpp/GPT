@@ -1,6 +1,6 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
 "use strict";
-/* GENERADO por tools/unir-app.py desde fuente/app/ (nucleo-base.js, nucleo-barra.js, nucleo-sesion.js, nucleo-resumen.js, nucleo-comercial.js, nucleo-puente.js, nucleo-venta-ganada.js, nucleo-tablas.js, agencia.js, contratos.js, idioma.js, personas.js, tablero.js, ventas.js, estudio.js, descargas.js, google.js, gestion.js, costos.js, comunicacion.js, interno.js, aprobaciones.js, finanzas.js, arranque.js). No se edita aquí: se edita la fuente y se vuelve a unir. */
+/* GENERADO por tools/unir-app.py desde fuente/app/ (nucleo-base.js, nucleo-barra.js, nucleo-sesion.js, nucleo-resumen.js, nucleo-comercial.js, nucleo-puente.js, nucleo-venta-ganada.js, formato-venta.js, nucleo-tablas.js, agencia.js, contratos.js, idioma.js, personas.js, tablero.js, ventas.js, estudio.js, descargas.js, google.js, gestion.js, costos.js, comunicacion.js, interno.js, aprobaciones.js, finanzas.js, arranque.js). No se edita aquí: se edita la fuente y se vuelve a unir. */
 (() => {
 /* =====================================================================================
    Agora Digital App
@@ -3073,7 +3073,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.20').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.21').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -3549,20 +3549,20 @@ function usuarioBorrar(u, {cuentaId, alTerminar} = {}) {
 /** 2.50.10 · Piezas de los formularios nuevos (Venta ganada, Venta perdida y la pregunta del convenio). Estilos en formularios.css. */
 const VG_PASOS = [['Cliente', 'Datos de quien compra'], ['Producto y cobro', 'Qué compró y cómo paga'], ['Detalles', 'Vendedor, notas y campos'], ['Resumen', 'Revisar y registrar']];
 /** Avance del teléfono: «2 de 4 · Producto y cobro», «Sigue: detalles». */
-function vgCuenta(actual, total) {
-  const pasos = VG_PASOS.slice(VG_PASOS.length - total), sigue = pasos[actual]?.[0];
+function vgCuenta(actual, total, lista = VG_PASOS) {
+  const pasos = lista.slice(lista.length - total), sigue = pasos[actual]?.[0];
   return `<div class="vg-cuenta-b" aria-hidden="true">${Array.from({length: total}, (_, i) => `<span class="${i < actual ? 'on' : ''}"></span>`).join('')}</div>
     <p><b>${actual} de ${total} · ${esc(pasos[actual - 1][0])}</b><span>${sigue ? `Sigue: ${esc(sigue.toLowerCase())}` : 'Último paso'}</span></p>`;
 }
 const VF_VISTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5.500 12.500 4.300 4.300 8.700-9.300"/></svg>';
 /** Pasos de la izquierda en el escritorio. `valores[i]` es lo ya llenado; `ir[i]` el número de paso del formulario (null = no se puede volver). */
-const vgRiel = (actual, total, valores = [], ir = []) => VG_PASOS.slice(VG_PASOS.length - total).map(([t, pista], i) => `<li><button type="button" class="vf-pa ${i === actual ? 'is-on' : i < actual ? 'is-done' : ''}" ${ir[i] == null ? 'disabled' : `data-ir="${ir[i]}"`} ${i === actual ? 'aria-current="step"' : ''}><i aria-hidden="true">${i < actual ? VF_VISTO : i + 1}</i><span><b>${t}</b><small>${esc(valores[i] || pista)}</small></span></button></li>`).join('');
+const vgRiel = (actual, total, valores = [], ir = [], lista = VG_PASOS) => lista.slice(lista.length - total).map(([t, pista], i) => `<li><button type="button" class="vf-pa ${i === actual ? 'is-on' : i < actual ? 'is-done' : ''}" ${ir[i] == null ? 'disabled' : `data-ir="${ir[i]}"`} ${i === actual ? 'aria-current="step"' : ''}><i aria-hidden="true">${i < actual ? VF_VISTO : i + 1}</i><span><b>${t}</b><small>${esc(valores[i] || pista)}</small></span></button></li>`).join('');
 const vfX = `<button class="vf-x" type="button" data-close aria-label="Cerrar">${icon('plus')}</button>`;
 const vfCab = (t, sub = '') => `<header class="vf-cab"><div><h2>${t}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${vfX}</header>`;
 /** Marco de la venta: pasos a la izquierda (escritorio) y avance arriba (teléfono). */
-const vfMarco = ({titulo, sub = '', actual = 0, total = 4, valores, ir, cerrar = 'Cancelar', nota = '', cuerpo, pie = ''}) => `<aside class="vf-riel"><h2>${titulo}</h2><p>${sub}</p><ol data-vg-riel>${vgRiel(actual, total, valores, ir)}</ol>${nota ? `<p class="vf-nota vf-pie">${nota}</p>` : ''}</aside>
-  <div class="vf-cuerpo"><header class="vf-cab"><div><h2 class="vf-tel">${titulo}</h2><p class="vf-tel">${sub}</p><h3 class="vf-pc" data-vg-titulo tabindex="-1">${VG_PASOS.slice(VG_PASOS.length - total)[actual][0]}</h3></div><button class="vf-b vf-s vf-tel" type="button" data-close>${cerrar}</button><button class="vf-x vf-pc" type="button" data-close aria-label="Cerrar">${icon('plus')}</button></header>
-    <div class="vg-cuenta" data-vg-cuenta>${vgCuenta(actual + 1, total)}</div>
+const vfMarco = ({titulo, sub = '', actual = 0, pasos = vgPasosDe(ESPACIO?.formatoVenta), total = pasos.length, valores, ir, cerrar = 'Cancelar', nota = '', cuerpo, pie = ''}) => `<aside class="vf-riel"><h2>${titulo}</h2><p>${sub}</p><ol data-vg-riel>${vgRiel(actual, total, valores, ir, pasos)}</ol>${nota ? `<p class="vf-nota vf-pie">${nota}</p>` : ''}</aside>
+  <div class="vf-cuerpo"><header class="vf-cab"><div><h2 class="vf-tel">${titulo}</h2><p class="vf-tel">${sub}</p><h3 class="vf-pc" data-vg-titulo tabindex="-1">${pasos.slice(pasos.length - total)[actual][0]}</h3></div><button class="vf-b vf-s vf-tel" type="button" data-close>${cerrar}</button><button class="vf-x vf-pc" type="button" data-close aria-label="Cerrar">${icon('plus')}</button></header>
+    <div class="vg-cuenta" data-vg-cuenta>${vgCuenta(actual + 1, total, pasos)}</div>
     <div class="vf-cu">${cuerpo}</div>${pie}</div>`;
 const VF_ESPERA = '<span class="vf-esq c"></span><span class="vf-esq"></span><span class="vf-esq"></span><span class="vf-esq"></span>';
 const vfError = m => `<p class="fld-err" role="alert">${esc(m)}</p><div class="vf-ft"><button class="vf-b" type="button" data-close>Cerrar</button></div>`;
@@ -3782,7 +3782,7 @@ function vgCampoHtml(c, valor) {
 async function vgAbrir(oportunidadId, {nueva = false, ventaId = null, via = null} = {}) {
   if (!oportunidadId && !ventaId && !via) return;
   const titulo = ventaId ? 'Editar venta' : 'Venta ganada', viene = !!(modal && modal.querySelector('.vg-cargando')), salir = nueva && !via ? 'Completar después' : 'Cancelar';
-  const espera = cuerpo => `<div class="vf-in">${vfMarco({titulo, sub: '', actual: 0, total: 4, cerrar: salir, cuerpo, pie: ''})}</div>`;
+  const espera = cuerpo => `<div class="vf-in">${vfMarco({titulo, sub: '', actual: 0, cerrar: salir, cuerpo, pie: ''})}</div>`;
   const s = openModal(`<div class="vg-cargando vf-in" aria-busy="true">${espera(VF_ESPERA)}</div>`, {cls: 'vf vf-venta vg-modal'}), ventana = s.firstElementChild;
   ventana.setAttribute('aria-label', titulo); s.classList.toggle('vf-sigue', viene);
   let guardada = false, ctx, campos;
@@ -3827,22 +3827,26 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
   const fld = (name, label, value, {req, type = 'text', ph = '', max = 190, modo = '', ayuda = '', cls = '', si = ''} = {}) => `<label class="fld ${cls}" ${si ? `data-si="${si}"` : ''}><span class="fld-l">${label}${req ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span><input name="${name}" type="${type}" maxlength="${max}" ${modo ? `inputmode="${modo}"` : ''} value="${esc(value ?? '')}" placeholder="${esc(ph)}" ${req ? 'required' : ''} autocomplete="off">${ayuda ? `<small class="vg-ayuda">${ayuda}</small>` : ''}<small class="vg-err" data-err="${name}"></small></label>`;
   const sel = (name, label, opciones, {cls = '', si = '', attr = '', ayuda = ''} = {}) => `<label class="fld ${cls}" ${si ? `data-si="${si}"` : ''}><span class="fld-l">${label}</span><select name="${name}" ${attr}>${opciones}</select>${ayuda ? `<small class="vg-ayuda">${ayuda}</small>` : ''}</label>`;
   const pie = nueva && via ? (op.id ? 'La oportunidad se marca ganada al registrar la venta.' : 'Al registrar la venta se abre la oportunidad y queda ganada.') : nueva ? 'Si lo dejas para después, la oportunidad sigue ganada y te queda una tarea para completarla.' : 'Los cobros ya pagados se conservan.';
-  const total = 4, indices = [0, 1, 2, 3], titulo = ventaId ? 'Editar venta' : 'Venta ganada', cerrar = nueva && !via ? 'Completar después' : 'Cancelar', cambiar = !v && via?.abiertas.length > 1;
+  // 2.50.21 · Cada subcuenta tiene su formulario: el general o el de StreamingNet (general + datos de su planilla).
+  const sn = ctx.formato?.id === 'streamingnet' ? snFormato({campos: ctx.formato.campos, v, ct, c, fld}) : null, pasos = vgPasosDe(ctx.formato?.id);
+  const total = pasos.length, ult = total - 1, indices = pasos.map((_, i) => i), nCobro = sn ? 2 : 1, nDetalles = ult - 1, titulo = ventaId ? 'Editar venta' : 'Venta ganada', cerrar = nueva && !via ? 'Completar después' : 'Cancelar', cambiar = !v && via?.abiertas.length > 1;
 
+  const oport = `${op.name ? `<div class="vf-oport"><p class="vf-nota">Oportunidad <b>${esc(op.name)}</b>${v ? `. Venta registrada el ${esc(vgFecha(v.fecha))}.` : op.status === 'won' ? ', ganada.' : ''}</p>${cambiar ? '<button type="button" class="vf-b vf-s" data-vg-otra>Cambiar</button>' : ''}</div>${cambiar ? `<div class="vf-ops" data-vg-ops hidden role="radiogroup" aria-label="Oportunidad">${via.abiertas.map(o => vfOportunidad(o, o.id === op.id)).join('')}</div>` : ''}` : ''}`;
+  const renombrar = puedeRenombrar ? '<label class="vf-ck"><input type="checkbox" name="actualizarNombreContacto" checked><span>Actualizar el nombre en la ficha del contacto<small>Desmárcalo si la venta es de un titular o representante distinto.</small></span></label>' : '';
   const cuerpo = `<section class="vf-paso-c" data-paso="0">
-      ${op.name ? `<div class="vf-oport"><p class="vf-nota">Oportunidad <b>${esc(op.name)}</b>${v ? `. Venta registrada el ${esc(vgFecha(v.fecha))}.` : op.status === 'won' ? ', ganada.' : ''}</p>${cambiar ? '<button type="button" class="vf-b vf-s" data-vg-otra>Cambiar</button>' : ''}</div>${cambiar ? `<div class="vf-ops" data-vg-ops hidden role="radiogroup" aria-label="Oportunidad">${via.abiertas.map(o => vfOportunidad(o, o.id === op.id)).join('')}</div>` : ''}` : ''}
-      ${fld('nombre', 'Nombre y apellido', c.nombre, {req: true, ph: 'Nombre del cliente'})}
-      ${puedeRenombrar ? '<label class="vf-ck"><input type="checkbox" name="actualizarNombreContacto" checked><span>Actualizar el nombre en la ficha del contacto<small>Desmárcalo si la venta es de un titular o representante distinto.</small></span></label>' : ''}
+      ${sn ? sn.cliente(oport, renombrar) : `${oport}${fld('nombre', 'Nombre y apellido', c.nombre, {req: true, ph: 'Nombre del cliente'})}
+      ${renombrar}
       <div class="vf-dos">${fld('documento', 'Cédula o RIF', c.documento, {ph: 'V-12345678', max: 40})}${fld('telefono', 'Teléfono', c.telefono, {ph: '+58 414 0000000', max: 40, modo: 'tel'})}</div>
       ${fld('correo', 'Correo', c.correo, {type: 'email', ph: 'nombre@correo.com', max: 254, modo: 'email'})}
       ${fld('direccion', 'Dirección', c.direccion, {max: 254, ph: 'Calle, ciudad'})}
-      ${fld('empresa', 'Empresa', c.empresa, {ph: 'Opcional'})}
+      ${fld('empresa', 'Empresa', c.empresa, {ph: 'Opcional'})}`}
       <p class="vf-nota vf-chica">${ct.id ? `Datos iniciales de la ficha de <b>${esc(ct.name || 'el contacto')}</b>.` : 'Se guardan en la ficha del contacto.'}</p>
       <p class="vf-nota vf-chica vf-tel">${pie}</p>
     </section>
-    <section class="vf-paso-c" data-paso="1" hidden>
+    ${sn ? `<section class="vf-paso-c" data-paso="1" hidden>${sn.direccion}</section>` : ''}
+    <section class="vf-paso-c" data-paso="${nCobro}" hidden>
       <div class="vf-prod">${productos.length ? `<label class="fld"><span class="fld-l">Producto del catálogo</span><select name="productoId"><option value="">Sin producto de catálogo</option>${opcionesProd}</select><small class="vg-ayuda" data-prod-info></small></label>` : ''}
-      <div data-producto-libre ${p0 ? 'hidden' : ''}>${fld('producto', 'Nombre del producto o servicio <em>Opcional</em>', v && !p0 ? v.producto : '', {ph: 'Puedes dejarlo en blanco'})}</div></div>
+      <div data-producto-libre ${p0 ? 'hidden' : ''}>${sn ? fld('producto', 'Nombre del servicio', v && !p0 ? v.producto : '', {req: true, ph: 'INTERNET 300 Mbps'}) : fld('producto', 'Nombre del producto o servicio <em>Opcional</em>', v && !p0 ? v.producto : '', {ph: 'Puedes dejarlo en blanco'})}</div></div>
       <div><div class="vf-seg" role="radiogroup" aria-label="Sistema de cobro">${['recurrente', 'unico', 'venta'].map(id => `<label><input type="radio" name="cobro" value="${id}" ${ini.cobro === id ? 'checked' : ''}><span>${VG_COBRO[id][0]}</span></label>`).join('')}</div><small class="vg-ayuda" data-cobro-ayuda></small></div>
       <div class="vf-cobro">${fld('monto', 'Monto', ini.monto !== '' && ini.monto != null ? NF.format(Number(ini.monto)) : '', {req: true, ph: '0,00', modo: 'decimal', max: 16, ayuda: '<span data-monto-ayuda></span>', cls: 'vf-monto'})}
         ${sel('moneda', 'Moneda', ['USD', 'VES', 'EUR'].map(m => `<option ${m === ini.moneda ? 'selected' : ''}>${m}</option>`).join(''), {cls: 'vf-mon'})}
@@ -3851,17 +3855,19 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
         ${fld('cantidad', 'Cantidad', ini.cantidad || 1, {modo: 'numeric', max: 6, si: 'venta'})}<span class="vf-stock" data-stock data-si="venta"></span></div>
       ${valorOp && !ctx.sinOportunidad ? `<div class="vf-valor"><span>Valor de la oportunidad: <b>${esc(vgMonto(valorOp, ini.moneda))}</b></span><button type="button" class="vf-b vf-s" data-usar-valor>Usar este valor</button></div>` : ''}
       <div class="vf-fin"><div class="vf-dos">${fld('fechaInicio', 'Fecha de inicio', ini.fechaInicio, {req: true, type: 'date', max: 10})}${fld('diaCobro', 'Día de cobro', ini.diaCobro ?? '', {modo: 'numeric', max: 2, ph: '1 a 28', ayuda: perfil.diaCobro ? `El de la subcuenta es el ${esc(perfil.diaCobro)}.` : ''})}</div>
-      <div data-eq role="status"></div></div>
+      <div data-eq role="status"></div></div>${sn ? sn.servicio : ''}
     </section>
-    <section class="vf-paso-c" data-paso="2" hidden>
+    ${sn ? `<section class="vf-paso-c" data-paso="3" hidden>${sn.equipo}</section>` : ''}
+    <section class="vf-paso-c" data-paso="${nDetalles}" hidden>
+      ${sn ? sn.contrato : ''}
       <div class="vf-dos vf-vend">${sel('vendedorId', 'Vendedor', (sinVend ? `<option value="" selected>${esc(v.vendedor || 'Sin vendedor')} · como vino del Excel</option>` : '') + (vendedores.map(u => `<option value="${esc(u.id)}" ${String(u.id) === String(ini.vendedorId) ? 'selected' : ''}>${esc(u.name)}</option>`).join('') || '<option value="">Tú</option>'), {attr: ctx.puedeCambiarVendedor ? '' : 'disabled', ayuda: ctx.puedeCambiarVendedor ? '' : 'Es quien tiene la oportunidad.'})}
-        ${fld('fecha', 'Fecha de la venta', ini.fecha || vgHoy(), {type: 'date', max: 10, req: true})}</div>
-      <label class="fld"><span class="fld-l">Notas</span><textarea name="notas" rows="2" maxlength="2000" placeholder="Acuerdos, condiciones especiales, cómo pagará…">${esc(ini.notas || '')}</textarea></label>
+        ${fld('fecha', sn ? 'Fecha de contrato' : 'Fecha de la venta', ini.fecha || vgHoy(), {type: 'date', max: 10, req: true})}</div>
+      <label class="fld"><span class="fld-l">${sn ? 'Observaciones <span class="req" aria-hidden="true">*</span>' : 'Notas'}</span><textarea name="notas" rows="2" maxlength="2000" placeholder="${sn ? 'Referencia del pago, factibilidad, instalación, coordenadas…' : 'Acuerdos, condiciones especiales, cómo pagará…'}">${esc(ini.notas || '')}</textarea><small class="vg-err" data-err="notas"></small></label>
       ${conObservacionesConvenio ? `<label class="fld"><span class="fld-l">Observación para el convenio</span><textarea name="observacionesConvenio" rows="2" maxlength="500" placeholder="Opcional. Aparece en el PDF del convenio.">${esc(ini.observacionesConvenio || '')}</textarea></label>` : ''}
       ${campos.length ? `<p class="vf-ti">Campos de la venta</p><div class="vf-dos">${campos.map(x => vgCampoHtml(x, cf[x.clave])).join('')}</div>` : `<p class="vf-nota vf-chica">Esta subcuenta no tiene campos propios para ventas.${typeof esAdmin === 'function' && esAdmin() ? ' Puedes crearlos en Ajustes → Campos.' : ''}</p>`}
     </section>
-    <section class="vf-paso-c" data-paso="3" hidden><div data-resumen></div></section>`;
-  const html = `<form class="vg-form vf-in" novalidate>${vfMarco({titulo, sub: esc(c.nombre || op.contactName || ''), actual: 0, total, ir: indices, cerrar, nota: pie, cuerpo,
+    <section class="vf-paso-c" data-paso="${ult}" hidden><div data-resumen></div></section>`;
+  const html = `<form class="vg-form vf-in" novalidate>${vfMarco({titulo, sub: esc(c.nombre || op.contactName || ''), actual: 0, pasos, ir: indices, cerrar, nota: pie, cuerpo,
     pie: `<p class="fld-err" role="alert"></p><div class="vf-ft"><button class="vf-b vf-pc vf-izq" type="button" data-close>${cerrar}</button><button class="vf-b" type="button" data-atras hidden>Atrás</button><button class="vf-b vf-p" type="button" data-siguiente>Siguiente</button><button class="vf-b vf-p" type="submit" data-guardar hidden>${ventaId ? 'Guardar cambios' : 'Registrar venta'}</button></div>`})}</form>`;
   s.firstElementChild.innerHTML = html;
   const f = s.querySelector('form'), err = s.querySelector('.fld-err');
@@ -3888,10 +3894,13 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
   };
   for (const x of campos) if (x.requerido) REGLAS['cf__' + x.clave] = () => { const el = f.elements.namedItem('cf__' + x.clave); return el && el.type !== 'checkbox' && !String(el.value).trim() ? `Completa ${x.nombre}.` : ''; };
   const PASO_CAMPOS = [['nombre', 'documento', 'correo', 'telefono'], ['monto', 'cuotas', 'cantidad', 'fechaInicio', 'diaCobro'], ['fecha', ...campos.filter(x => x.requerido).map(x => 'cf__' + x.clave)], []];
+  const extra = sn?.montar(f, {val, prod, REGLAS});
+  if (sn) { sn.pasos[2].push(...PASO_CAMPOS[1]); sn.pasos[4].push(...PASO_CAMPOS[2]); PASO_CAMPOS.splice(0, 4, ...sn.pasos, []); }
   const tocados = new Set();
   const validar = (lista, mostrar = true) => { let ok = true; for (const n of lista) { const m = REGLAS[n]?.() || ''; if (m) ok = false; if (mostrar || tocados.has(n)) ponErr(n, m); } return ok; };
   const plan = () => { const m = leerMonto(val('monto')) || 0, c = cobro(); return vgPlan(c, m, c === 'venta' ? '' : val('frecuencia'), c === 'recurrente' ? (cuotasN() ?? 12) : c === 'unico' ? (cuotasN() || 1) : 1, val('fechaInicio'), val('diaCobro') ? +val('diaCobro') : null); };
   const sync = () => {
+    extra?.sync();
     const c = cobro(), p = prod(), mon = val('moneda'), q = cuotasN();
     f.querySelectorAll('[data-si]').forEach(x => { x.hidden = x.dataset.si === 'venta' ? c !== 'venta' : c === 'venta'; });
     const ql = f.querySelector('[data-cuotas-l]'); if (ql) ql.textContent = c === 'unico' ? 'Cuotas' : 'Número de cobros';
@@ -3933,12 +3942,13 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
   const valores = () => {
     const c = cobro(), m = leerMonto(val('monto')) || 0, mon = val('moneda'), q = cuotasN(), vend = vendedores.find(u => String(u.id) === val('vendedorId'))?.name || (sinVend ? v.vendedor : '');
     const cobroTxt = !(m > 0) ? '' : c === 'recurrente' ? `${vgMonto(m, mon)} / ${VG_FREC_CADA[val('frecuencia')] || 'mes'}` : c === 'unico' && q > 1 ? `${q} cuotas de ${vgMonto(m / q, mon)}` : vgMonto(m, mon);
-    return [val('nombre'), cobroTxt, vend ? `Vende ${vend}` : ''].map((x, i) => i < visto ? x : '');
+    const propios = extra?.valores(); if (propios) propios[2] = cobroTxt;
+    return [...(propios || [val('nombre'), cobroTxt]), vend ? `Vende ${vend}` : ''].map((x, i) => i < visto ? x : '');
   };
   const pintarPasos = () => {
-    f.querySelector('[data-vg-cuenta]').innerHTML = vgCuenta(paso + 1, total);
-    f.querySelector('[data-vg-riel]').innerHTML = vgRiel(paso, total, valores(), indices);
-    f.querySelector('[data-vg-titulo]').textContent = VG_PASOS[paso][0];
+    f.querySelector('[data-vg-cuenta]').innerHTML = vgCuenta(paso + 1, total, pasos);
+    f.querySelector('[data-vg-riel]').innerHTML = vgRiel(paso, total, valores(), indices, pasos);
+    f.querySelector('[data-vg-titulo]').textContent = pasos[paso][0];
   };
   const ir = n => {
     if (n > paso && !validar(PASO_CAMPOS[paso])) {
@@ -3946,11 +3956,11 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
       f.querySelector(`[data-paso="${paso}"] [aria-invalid="true"]`)?.focus();
       return;
     }
-    if (n === 3) for (let i = 0; i < 3; i++) if (!validar(PASO_CAMPOS[i])) { paso = i; err.textContent = 'Falta revisar algo en este paso.'; return ir(i); }
+    if (n === ult) for (let i = 0; i < ult; i++) if (!validar(PASO_CAMPOS[i])) { paso = i; err.textContent = 'Falta revisar algo en este paso.'; return ir(i); }
     err.textContent = ''; paso = n; visto = Math.max(visto, n);
     f.querySelectorAll('[data-paso]').forEach(x => { x.hidden = +x.dataset.paso !== n; }); pintarPasos();
-    f.querySelector('[data-atras]').hidden = n === 0; f.querySelector('[data-siguiente]').hidden = n === 3; f.querySelector('[data-guardar]').hidden = n !== 3;
-    if (n === 3) f.querySelector('[data-resumen]').innerHTML = resumen();
+    f.querySelector('[data-atras]').hidden = n === 0; f.querySelector('[data-siguiente]').hidden = n === ult; f.querySelector('[data-guardar]').hidden = n !== ult;
+    if (n === ult) f.querySelector('[data-resumen]').innerHTML = resumen();
     f.querySelector('.vf-cu').scrollTop = 0;
     // Con el dedo no se abre el teclado en cada paso; con teclado, el foco va al primer campo.
     const tactil = window.matchMedia?.('(pointer: coarse)').matches;
@@ -3970,11 +3980,16 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
     f.elements.namedItem('cuotas').value = p.cobro === 'recurrente' ? (p.duracion || '') : 1;
   });
   f.addEventListener('input', e => { if (e.target.name) tocados.add(e.target.name); sync(); validar([...tocados], false); });
-  f.addEventListener('change', e => { if (e.target.name) tocados.add(e.target.name); sync(); validar([...tocados], false); });
+  f.addEventListener('change', e => {
+    if (e.target.name) tocados.add(e.target.name); sync(); validar([...tocados], false);
+    // Una respuesta puede quitar la obligación de otra («No tiene más teléfonos»): se repasa lo que estaba marcado.
+    if (extra) validar(PASO_CAMPOS[paso].filter(k => f.elements.namedItem(k)?.getAttribute?.('aria-invalid') === 'true'));
+    if (!f.querySelector(`[data-paso="${paso}"] [aria-invalid="true"]`)) err.textContent = '';
+  });
   pintarPasos();
   f.addEventListener('focusout', e => { const n = e.target.name; if (n && REGLAS[n]) { tocados.add(n); validar([n]); } });
   // Enter no envía a mitad del formulario: avanza.
-  f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && paso < 3) { e.preventDefault(); ir(paso + 1); } });
+  f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && paso < ult) { e.preventDefault(); ir(paso + 1); } });
   // Con varias abiertas: elegir otra recarga el formulario con esa oportunidad.
   f.querySelector('[data-vg-otra]')?.addEventListener('click', e => { const l = f.querySelector('[data-vg-ops]'); l.hidden = !l.hidden; e.target.setAttribute('aria-expanded', String(!l.hidden)); if (!l.hidden) l.querySelector(':checked')?.focus({preventScroll: true}); });
   f.querySelectorAll('[data-vg-ops] [name=op]').forEach(r => r.addEventListener('click', e => { if (e.detail && r.value !== op.id) vgAbrir(r.value, {nueva: true, via}); }));
@@ -3985,8 +4000,8 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
   sync();
   f.onsubmit = async e => {
     e.preventDefault(); err.textContent = '';
-    if (paso !== 3) { ir(paso + 1); return; }
-    for (let i = 0; i < 3; i++) if (!validar(PASO_CAMPOS[i])) { ir(i); err.textContent = 'Falta revisar algo en este paso.'; return; }
+    if (paso !== ult) { ir(paso + 1); return; }
+    for (let i = 0; i < ult; i++) if (!validar(PASO_CAMPOS[i])) { ir(i); err.textContent = 'Falta revisar algo en este paso.'; return; }
     const c = cobro();
     const body = {
       oportunidadId: op.id, contactoId: ct.id || op.contactId || '',
@@ -4001,6 +4016,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
       const actualizar = f.elements.actualizarNombreContacto.checked;
       if (!actualizar || body.cliente.nombre !== String(ct.name || c.nombre || '').trim()) body.actualizarNombreContacto = actualizar;
     }
+    if (extra) body.formato = extra.leer();
     if (conObservacionesConvenio) body.observacionesConvenio = val('observacionesConvenio');
     if (ventaId) { body.id = ventaId; body.version = v?.version; }
     const b = f.querySelector('[data-guardar]'); busy(b, true, ventaId ? 'Guardando…' : 'Registrando…');
@@ -4150,6 +4166,158 @@ function fcCorregir(d, a) {
   };
 }
 
+/* ---------- 2.50.21 · Formulario «Venta ganada» de cada subcuenta ----------
+   El general (el de ASOCIM) vive en nucleo-venta-ganada.js. StreamingNet usa ese mismo formulario más los datos de su planilla.
+   Los campos los define el servidor (Services/FormatosVenta.php): aquí solo se dibujan y se revisan antes de enviar. */
+const SN_PASOS = [['Cliente', 'Datos de quien contrata'], ['Dirección', 'Dónde se instala'], ['Servicio y cobro', 'Plan, tarifa y saldo'], ['Equipo', 'Lo instalado en el sitio'], ['Contrato', 'Números, vendedor y notas'], ['Resumen', 'Revisar y registrar']];
+const vgPasosDe = formato => formato === 'streamingnet' ? SN_PASOS : VG_PASOS;
+const SN_EQUIPO = ['serial', 'mac', 'ip', 'vlan', 'usuario', 'clave'];
+const SN_SUGERIDOS = {marca: ['TP-Link', 'ACL Fiber'], modelo: ['XC220-G3 (Wi-Fi 5)', 'ACLF628 (Wi-Fi 6)'], tipoServicio: ['INTERNET'], cuadrilla: ['CUADRILLA INSTALADA', 'CUADRILLA EXT.']};
+/** Valores con los que abre: lo guardado; en una venta nueva, lo que casi siempre es igual. */
+function snInicial(v, ct, c) {
+  const doc = String(c.documento || ''), letra = (/^\s*([VEJGP])/i.exec(doc) || [])[1]?.toUpperCase(), d = v?.formato?.datos || {};
+  const base = {nombres: v ? c.nombre : ct.firstName || c.nombre, apellidos: v ? '' : ct.lastName || '', tipoDocumento: letra || (v ? '' : 'V'), tipoCliente: letra ? (/[JG]/.test(letra) ? 'Jurídico' : 'Natural') : v ? '' : 'Natural'};
+  const nueva = v ? {} : {grupoAfinidad: 'Hogar', estado: 'ARAGUA', municipio: 'SANTIAGO MARIÑO', tipoServicio: 'INTERNET', saldo: '0', fechaSaldo: vgHoy(), franquicia: 'STREAMINGNET, C.A.', estatus: 'Activo'};
+  return {...base, ...nueva, cedula: doc.replace(/\D/g, ''), ...d};
+}
+/** Piezas del formulario de StreamingNet: secciones propias, reglas, lectura y lo que se oculta según las respuestas. */
+function snFormato({campos, v, ct, c, fld}) {
+  const ini = snInicial(v, ct, c), def = Object.fromEntries(campos.map(x => [x.clave, x])), n = k => 'fv_' + k;
+  const campo = (k, extra = {}) => {
+    const x = def[k], req = x.req, l = `${extra.nombre || x.nombre}${x.req ? '' : ' <em>Opcional</em>'}`;
+    if (x.tipo === 'lista') return `<label class="fld"><span class="fld-l">${l}${req ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span><select name="${n(k)}">${ini[k] ? '' : '<option value="">Elige…</option>'}${x.opciones.map(o => `<option ${o === ini[k] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select><small class="vg-err" data-err="${n(k)}"></small></label>`;
+    return fld(n(k), l, ini[k] ?? '', {req, type: x.tipo === 'fecha' ? 'date' : 'text', max: x.max, modo: {numero: 'decimal', telefono: 'tel'}[x.tipo] || '', ...extra});
+  };
+  const marca = (k, t, ayuda) => `<label class="vf-ck"><input type="checkbox" name="${n(k)}" ${ini[k] ? 'checked' : ''}><span>${t}<small>${ayuda}</small></span></label>`;
+  const dos = (...x) => `<div class="vf-dos">${x.join('')}</div>`;
+  const listas = Object.entries(SN_SUGERIDOS).map(([k, l]) => `<datalist id="sn-l-${k}">${l.map(o => `<option value="${esc(o)}">`).join('')}</datalist>`).join('');
+  return {
+    cliente: (oport, renombrar) => `${oport}<input type="hidden" name="nombre" value="${esc(c.nombre)}"><input type="hidden" name="documento" value="${esc(c.documento || '')}"><input type="hidden" name="empresa" value="${esc(c.empresa || '')}">
+      ${dos(campo('tipoCliente'), campo('grupoAfinidad'))}
+      ${dos(campo('nombres'), campo('apellidos'))}${renombrar}
+      ${dos(`<div class="sn-doc">${campo('tipoDocumento', {nombre: 'Documento'})}${fld('cedula', 'Número', ini.cedula, {req: true, max: 15, modo: 'numeric', ph: '12345678'})}</div>`, fld('telefono', 'Teléfono celular', c.telefono, {req: true, ph: '0424-1234567', max: 40, modo: 'tel'}))}
+      ${fld('correo', 'Correo electrónico', c.correo, {req: true, type: 'email', ph: 'nombre@correo.com', max: 254, modo: 'email'})}
+      <div class="vf-dos" data-sn-tel>${campo('telefono1')}${campo('telefono2')}</div>
+      ${marca('sinTelefonos', 'No tiene más teléfonos', 'Los que dejes vacíos no se piden.')}`,
+    direccion: `${dos(campo('estado'), campo('municipio'))}${dos(campo('sector'), campo('barrio'))}
+      ${fld('direccion', 'Dirección fiscal', c.direccion, {req: true, max: 254, ph: 'Calle, casa, edificio o piso'})}${campo('referencia', {ph: 'Cerca de qué queda'})}`,
+    servicio: dos(campo('tipoServicio'), campo('saldo'), campo('fechaSaldo')),
+    equipo: `${dos(campo('marca'), campo('modelo'))}${marca('equipoPendiente', 'El equipo todavía no está instalado', 'Registra la venta ahora y completa estos datos al instalarlo.')}
+      <div class="vf-dos" data-sn-equipo>${campo('serial')}${campo('mac', {ph: 'AA:BB:CC:DD:EE:FF'})}${campo('ip', {ph: '192.168.0.10'})}${campo('vlan')}${campo('usuario')}${campo('clave', {ayuda: ini.clave ? 'Ya hay una guardada. Escribe otra solo para cambiarla.' : 'Se guarda cifrada.'})}</div>${listas}`,
+    contrato: `${dos(campo('franquicia'), campo('estatus'), campo('contratoFisico'), campo('factura'), campo('abonado'), campo('abonadoAnterior'), campo('cuadrilla'))}`,
+    pasos: [[...['tipoCliente', 'grupoAfinidad', 'nombres', 'apellidos', 'tipoDocumento'].map(n), 'cedula', 'telefono', 'correo', n('telefono1'), n('telefono2')], ['direccion', ...['estado', 'municipio', 'sector', 'barrio', 'referencia'].map(n)],
+      ['producto', ...['tipoServicio', 'saldo', 'fechaSaldo'].map(n)], ['marca', 'modelo', ...SN_EQUIPO].map(n), ['notas', ...['franquicia', 'estatus', 'contratoFisico', 'factura', 'abonado', 'abonadoAnterior', 'cuadrilla'].map(n)]],
+    montar(f, {val, prod, REGLAS}) {
+      const on = k => !!f.elements.namedItem(n(k))?.checked, juridico = () => val(n('tipoCliente')) === 'Jurídico';
+      const aplica = k => k === 'apellidos' ? !juridico() : /^telefono[12]$/.test(k) ? !on('sinTelefonos') : SN_EQUIPO.includes(k) ? !on('equipoPendiente') : true;
+      // En una venta anterior o migrada, lo que ya faltaba puede seguir faltando; lo que estaba lleno no se vacía.
+      const exige = antes => !v || !!String(antes ?? '').trim();
+      for (const x of campos) REGLAS[n(x.clave)] = () => {
+        const t = val(n(x.clave)), tel = x.tipo === 'telefono'; if (!aplica(x.clave) && !(tel && t)) return '';
+        if (!t) return x.req && exige(ini[x.clave]) ? `Completa: ${x.clave === 'nombres' && juridico() ? 'Razón social' : x.nombre}.` : '';
+        if (x.tipo === 'telefono' && !/^[0-9+() .-]{7,40}$/.test(t)) return 'Revisa el teléfono: solo números, espacios, +, guion y paréntesis.';
+        if (x.tipo === 'mac' && t.replace(/[^0-9a-f]/gi, '').length !== 12) return 'La MAC lleva 12 letras y números. Ej.: AA:BB:CC:DD:EE:FF.';
+        if (x.tipo === 'ip' && !/^(\d{1,3}\.){3}\d{1,3}$/.test(t) && !/^[0-9a-f:]+:[0-9a-f:]*$/i.test(t)) return 'Revisa la IP. Ej.: 192.168.0.10.';
+        if (x.tipo === 'numero' && !/^-?\d{1,9}([.,]\d{1,2})?$/.test(t)) return 'Escribe solo el número. Usa 0 si no debe nada.';
+        return '';
+      };
+      const mas = (k, antes, m) => { const r = REGLAS[k]; REGLAS[k] = () => !val(k) && exige(antes) ? m : r?.() || ''; };
+      mas('cedula', ini.cedula, 'Escribe el número de cédula o RIF.'); mas('telefono', c.telefono, 'Escribe el teléfono celular.'); mas('correo', c.correo, 'Escribe el correo.'); mas('direccion', c.direccion, 'Escribe la dirección fiscal.'); mas('notas', v?.notas, 'Escribe las observaciones: referencia del pago, factibilidad o instalación.');
+      const ced = REGLAS.cedula; REGLAS.cedula = () => ced() || (val('cedula') && !/^\d{5,10}$/.test(val('cedula').replace(/\D/g, '')) ? 'Revisa el número: van solo los dígitos.' : '');
+      REGLAS.producto = () => !prod() && !val('producto') && exige(v?.producto) ? 'Elige el servicio o escribe su nombre.' : '';
+      for (const k of Object.keys(SN_SUGERIDOS)) f.elements.namedItem(n(k))?.setAttribute('list', 'sn-l-' + k);
+      f.elements.namedItem(n('tipoDocumento')).addEventListener('change', e => { f.elements.namedItem(n('tipoCliente')).value = /[JG]/.test(e.target.value) ? 'Jurídico' : 'Natural'; });
+      return {
+        sync() {
+          const j = juridico(), ap = f.elements.namedItem(n('apellidos')).closest('label'), nom = f.elements.namedItem(n('nombres'));
+          ap.hidden = j; nom.closest('label').classList.toggle('bx-wide-f', j); nom.closest('label').querySelector('.fld-l').firstChild.textContent = j ? 'Razón social' : 'Nombres';
+          f.querySelector('[data-sn-equipo]').hidden = on('equipoPendiente');
+          const nombre = [val(n('nombres')), j ? '' : val(n('apellidos'))].filter(Boolean).join(' '), num = val('cedula').replace(/\D/g, '');
+          f.elements.nombre.value = nombre; f.elements.documento.value = num ? `${val(n('tipoDocumento')) || 'V'}-${num}` : ''; if (j) f.elements.empresa.value = nombre;
+        },
+        valores: () => [val('nombre'), val(n('sector')), '', on('equipoPendiente') ? 'Por instalar' : [val(n('marca')), val(n('modelo'))].filter(Boolean).join(' ')],
+        leer: () => ({datos: {...Object.fromEntries(campos.filter(x => aplica(x.clave) || x.tipo === 'telefono').map(x => [x.clave, val(n(x.clave))])), sinTelefonos: on('sinTelefonos'), equipoPendiente: on('equipoPendiente')}}),
+      };
+    },
+  };
+}
+/** Datos del formulario propio para el detalle de la venta. */
+const vgFormatoFilas = v => (VG.datos?.formato?.campos || []).filter(x => !['nombres', 'apellidos', 'tipoDocumento'].includes(x.clave) && v.formato?.datos?.[x.clave])
+  .map(x => [esc(x.nombre), x.clave === 'clave' ? `<span data-vg-clave>Guardada</span>${puedeMod('ventas', 'editar') ? ' <button type="button" class="btn btn-sm" data-vg-ver-clave>Ver</button>' : ''}` : esc(x.tipo === 'fecha' ? vgFecha(v.formato.datos[x.clave]) : v.formato.datos[x.clave])])
+  .concat(v.formato?.datos?.equipoPendiente ? [['Equipo', 'Por instalar']] : []);
+
+/* ---------- Agencia → StreamingNet: clientes desde su planilla (solo dueños) ---------- */
+const SN_RUTA = 'agency/accounts/clientes-streamingnet';
+function agenciaClientesStreamingNet(a) {
+  const m = openModal(modalHead('Migrar clientes de StreamingNet', esc(a.nombre || a.name || '')) + '<div data-snm></div>', {wide: true}), caja = m.querySelector('[data-snm]');
+  const st = {archivo: '', cab: [], filas: [], rev: null, dec: {}};
+  const inicio = (msg = '') => {
+    caja.innerHTML = `<p class="bx-help">Sube la planilla de clientes. Los que ya están en Ágora se completan: no se duplican, no se borra nada y sus cobros quedan igual. Antes de guardar ves qué pasa con cada uno.</p>
+      <label class="mg-drop" tabindex="0"><input type="file" accept=".xlsx" hidden><span class="mg-drop-ic" aria-hidden="true">${icon('upload')}</span><b>Arrastra la planilla aquí o toca para elegirla</b><small>Excel (.xlsx)</small></label>
+      <p class="fld-err" role="alert">${esc(msg)}</p>`;
+    const d = caja.querySelector('.mg-drop'), i = d.querySelector('input');
+    i.onchange = () => i.files[0] && leer(i.files[0]);
+    d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); i.click(); } };
+    d.ondragover = e => { e.preventDefault(); d.classList.add('is-over'); }; d.ondragleave = () => d.classList.remove('is-over');
+    d.ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) leer(e.dataTransfer.files[0]); };
+  };
+  const espera = t => { caja.innerHTML = `<p class="bx-help" role="status">${t}</p>`; };
+  const enviar = body => agoraApi(SN_RUTA, {method: 'POST', body: {id: a.id, cabeceras: st.cab, filas: st.filas, ...body}});
+  const leer = async file => {
+    espera('Leyendo la planilla…');
+    try {
+      const hojas = await AgoraExcel.leer(file), h = hojas.find(x => x.filas.some(r => r.some(c => migNorm(c) === 'nombrescliente')));
+      if (!h) throw new Error('Este archivo no es la planilla de clientes de StreamingNet.');
+      const i = h.filas.findIndex(r => r.some(c => migNorm(c) === 'nombrescliente'));
+      st.archivo = file.name; st.base = i; st.cab = Array.from(h.filas[i], x => String(x ?? '')); st.filas = h.filas.slice(i + 1).map(r => Array.from(st.cab, (_, j) => r?.[j] ?? ''));
+      while (st.filas.length && st.filas[st.filas.length - 1].every(c => c === '')) st.filas.pop(); // las hojas suelen traer filas vacías al final
+      st.dec = {};
+      await revisar();
+    } catch (x) { if (m.isConnected) inicio(x.message); }
+  };
+  const revisar = async () => {
+    let r, pagina = 1, fallos = 0;
+    // Los contactos de la cuenta se leen por páginas; si la cuenta pide esperar, se reintenta y al final se sigue con lo leído.
+    for (;;) {
+      espera(pagina > 1 ? `Leyendo los contactos de la cuenta: ${int((pagina - 1) * 100)}${r?.cuenta.total ? ' de ' + int(r.cuenta.total) : ''}…` : 'Comparando con los clientes que ya están…');
+      r = await enviar({modo: 'revisar', pagina, deTodosModos: fallos >= 5}); if (!m.isConnected) return;
+      if (r.filas) break;
+      fallos = r.cuenta.fallo && r.cuenta.pagina === pagina ? fallos + 1 : 0; pagina = r.cuenta.pagina;
+      if (r.cuenta.fallo) await new Promise(z => setTimeout(z, 3000));
+    }
+    st.rev = r; for (const f of r.filas) st.dec[f.n] = f.destino.tipo === 'duda' ? {tipo: 'omitir'} : {tipo: f.destino.tipo, id: f.destino.id};
+    pintar();
+  };
+  const grupoDe = f => f.destino.tipo === 'venta' ? (f.llena.length ? 'completar' : 'igual') : f.destino.tipo;
+  const GRUPOS_SN = [['duda', 'Decide tú', 'Se parecen a alguien que ya está, pero no es seguro. Si no eliges, quedan fuera.'], ['completar', 'Ya están: se completan', 'Solo se llenan los datos vacíos.'], ['contacto', 'Ya son contactos: se agrega su venta', 'El contacto no cambia.'], ['nueva', 'Nuevos', 'No aparecen en Ágora ni en la cuenta. Se registra su venta; el contacto no se crea en la cuenta.'], ['igual', 'Ya están completos', 'No hay nada que agregar.'], ['omitir', 'Quedan fuera', 'Corrige estos datos en la planilla y súbela otra vez: los demás no se repiten.']];
+  const lista = (l, max = 4) => l.length > max ? `${l.slice(0, max).join(', ')} y ${l.length - max} más` : l.join(', ');
+  const detalle = f => [f.destino.motivo, f.ya && norm(f.ya) !== norm(f.nombre) ? `Está como ${f.ya}.` : '', f.llena?.length ? `Se llena: ${lista(f.llena)}.` : '', f.distintos?.length ? `Distinto en la planilla, se deja como está: ${lista(f.distintos)}.` : '', f.malos?.length ? `No se entiende: ${lista(f.malos)}.` : '', f.faltan?.length ? `Por completar: ${lista(f.faltan)}.` : ''].filter(Boolean);
+  const pintar = () => {
+    const por = Object.fromEntries(GRUPOS_SN.map(([k]) => [k, st.rev.filas.filter(f => grupoDe(f) === k)]));
+    caja.innerHTML = `<p class="bx-help"><b>${esc(st.archivo)}</b> · ${int(st.rev.filas.length)} clientes. Todavía no se guardó nada.</p>
+      ${st.rev.cuenta.fallo ? `<p class="fc-aviso is-warn">${icon('warn')}<span>No se pudieron leer todos los contactos de la cuenta. Alguno podría salir como nuevo sin serlo. <button type="button" class="btn btn-sm" data-snm-otra>Leer otra vez</button></span></p>` : ''}
+      ${GRUPOS_SN.filter(([k]) => por[k].length).map(([k, t, d]) => `<section class="snm-g"><h3>${t} <span>${int(por[k].length)}</span></h3><p class="bx-help">${d}</p><ul>${por[k].map(f => `<li><div><b>${esc(f.nombre || 'Sin nombre')}</b><small>Fila ${st.base + f.n + 2}${f.documento ? ' · ' + esc(f.documento) : ''}${f.producto ? ' · ' + esc(f.producto) : ''}${f.monto ? ' · ' + esc(vgMonto(f.monto, 'USD')) : ''}</small>${detalle(f).map(x => `<p>${esc(x)}</p>`).join('')}</div>
+        ${k === 'duda' ? `<select data-snm-d="${f.n}" aria-label="Qué hacer con ${esc(f.nombre)}"><option value="omitir">Dejar fuera</option>${f.destino.opciones.map((o, i) => `<option value="${i}">Es ${esc(o.texto)}</option>`).join('')}${f.destino.puedeCrear ? '<option value="nueva">Es otra persona: crear aparte</option>' : ''}</select>` : ''}</li>`).join('')}</ul></section>`).join('')}
+      <p class="fld-err" role="alert"></p><div class="form-ft"><button class="btn" type="button" data-snm-volver>Elegir otra planilla</button><button class="btn btn-cta" type="button" data-snm-ok></button></div>`;
+    const ok = caja.querySelector('[data-snm-ok]');
+    const contar = () => { const n = st.rev.filas.filter(f => st.dec[f.n].tipo !== 'omitir' && grupoDe(f) !== 'igual').length; ok.textContent = n ? `Migrar ${int(n)} ${n === 1 ? 'cliente' : 'clientes'}` : 'Nada que migrar'; ok.disabled = !n; };
+    caja.querySelectorAll('[data-snm-d]').forEach(s => { s.onchange = () => { const f = st.rev.filas.find(x => x.n === +s.dataset.snmD), o = f.destino.opciones[s.value]; st.dec[f.n] = o ? {tipo: o.tipo, id: o.id, otra: true} : {tipo: s.value, otra: true}; contar(); }; });
+    caja.querySelector('[data-snm-volver]').onclick = () => inicio(); caja.querySelector('[data-snm-otra]')?.addEventListener('click', () => revisar().catch(x => inicio(x.message)));
+    ok.onclick = async () => {
+      busy(ok, true, 'Migrando…');
+      try { fin(await enviar({modo: 'guardar', decisiones: st.dec})); }
+      catch (x) { busy(ok, false); caja.querySelector('.fld-err').textContent = x.message; }
+    };
+    contar();
+  };
+  const fin = r => {
+    vgInvalidar();
+    caja.innerHTML = `<section class="snm-g"><h3>Listo</h3><ul><li><div><b>${int(r.completados)} ${r.completados === 1 ? 'cliente completado' : 'clientes completados'}</b><p>Ya estaban y se llenó lo que les faltaba.</p></div></li><li><div><b>${int(r.creados)} ${r.creados === 1 ? 'venta agregada' : 'ventas agregadas'}</b><p>Están en Ventas registradas de la subcuenta.</p></div></li>${r.avisos.map(x => `<li><div><b>${esc(x.nombre || 'Sin nombre')}</b><small>Fila ${st.base + x.fila}</small><p>${esc(x.mensaje)}</p></div></li>`).join('')}</ul></section>
+      <div class="form-ft"><button class="btn btn-cta" type="button" data-close>Cerrar</button></div>`;
+    toast('Migración terminada.');
+  };
+  inicio();
+}
 /* =====================================================================================
    Menú de cada columna (el botón ⋮ del encabezado)
    ===================================================================================== */
@@ -5947,7 +6115,7 @@ function ctVentaModal(b, venta) {
   const fld = (k, l, {type = 'text', hint = '', mode = '', ph = ''} = {}) => `<label class="fld">${l}<input name="${k}" type="${type}" value="${esc(f[k])}" ${mode ? `inputmode="${mode}"` : ''} placeholder="${esc(ph)}" autocomplete="off">${hint ? `<small class="hint">${hint}</small>` : ''}</label>`;
   const sel = (k, l, opts) => `<label class="fld">${l}<select name="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(v) === String(f[k]) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   const viernes = () => `<fieldset class="nv-viernes" data-ctv-viernes ${f.cuotasPorMes === '4' ? '' : 'hidden'}><legend>Viernes del mes</legend><div class="nv-v">${[1, 2, 3, 4, 5].map(n => `<label><input type="checkbox" name="viernes" value="${n}" ${f.viernes.includes(n) ? 'checked' : ''}><span>${['1.º', '2.º', '3.º', '4.º', '5.º'][n - 1]} viernes</span></label>`).join('')}</div><small class="hint">Elige cuatro.</small></fieldset>`;
-  const plan = esStreamingNet() ? snCampos({direccion: c.direccion, mensualidad: cuotaMensual}) : esIeso()
+  const plan = esStreamingNet() ? snCampos({direccion: String(c.direccion || '').slice(0, 140), mensualidad: cuotaMensual, fecha: b.formato?.datos ? b.fecha : '', numero: b.formato?.datos?.contratoFisico, factura: b.formato?.datos?.factura, abonado: b.formato?.datos?.abonado}) : esIeso()
     ? iesoCampos({plan: f.plan, af: [], cuota: f.cuota, afiliacion: f.afiliacion, inicio: f.inicio})
     : `<p class="h4" style="margin:6px 0 0">Plan de pago</p>
       <div class="grid g2">${fld('cuota', 'Cuota mensual ($)', {mode: 'decimal', ph: '150,00'})}${fld('meses', 'Meses', {type: 'number', mode: 'numeric', ph: '12', hint: 'De 1 a 20 meses.'})}</div>
@@ -9982,10 +10150,11 @@ function vgDetalle(id) {
   const v = VG.datos?.items?.find(x => x.id === id); if (!v) return;
   const puede = VG.datos.canEdit;
   const s = openModal(modalHead(esc(v.cliente?.nombre || 'Venta'), `${esc(v.producto || 'Sin producto')} · ${esc(VG_COBRO[v.cobro]?.[0] || v.cobro)} · vendida el ${esc(vgFecha(v.fecha))}`) + `<div class="vg-det">
-    <div class="vg-det-datos">${kv([['Monto', esc(vgMonto(v.monto, v.moneda)) + (v.cobro === 'recurrente' ? ` / ${esc(VG_FREC_CADA[v.frecuencia] || 'mes')}` : '')], ['Total', v.sinFin ? 'Sin fecha de fin' : esc(vgMonto(v.total, v.moneda))], ['Documento', esc(v.cliente?.documento || '—')], ['Correo', esc(v.cliente?.correo || '—')], ['Teléfono', esc(v.cliente?.telefono || '—')], ['Vendedor', esc(v.vendedor || '—')], ['Día de cobro', v.diaCobro ? esc(v.diaCobro) : '—'], ...(v.customFields || []).map(x => [esc(x.nombre), esc(x.valor || '—')]), ['Notas', esc(v.notas || '—')]])}</div>
+    <div class="vg-det-datos">${kv([['Monto', esc(vgMonto(v.monto, v.moneda)) + (v.cobro === 'recurrente' ? ` / ${esc(VG_FREC_CADA[v.frecuencia] || 'mes')}` : '')], ['Total', v.sinFin ? 'Sin fecha de fin' : esc(vgMonto(v.total, v.moneda))], ['Documento', esc(v.cliente?.documento || '—')], ['Correo', esc(v.cliente?.correo || '—')], ['Teléfono', esc(v.cliente?.telefono || '—')], ['Vendedor', esc(v.vendedor || '—')], ['Día de cobro', v.diaCobro ? esc(v.diaCobro) : '—'], ...(v.customFields || []).map(x => [esc(x.nombre), esc(x.valor || '—')]), ...vgFormatoFilas(v), ['Notas', esc(v.notas || '—')]])}</div>
     <div class="vg-det-plan"><p class="vg-r-l">Plan de cobros</p><div class="tw"><table><thead><tr><th>N.º</th><th>Fecha</th><th class="n">Monto</th><th>Estado</th></tr></thead><tbody>${(v.plan || []).map(c => { const venc = c.estado !== 'pagado' && c.fecha < vgHoy(); return `<tr><td>${c.n}</td><td>${esc(vgFecha(c.fecha))}</td><td class="n">${esc(vgMonto(c.monto, v.moneda))}</td><td>${puede ? `<button type="button" class="sc ${c.estado === 'pagado' ? 'sc-ok' : venc ? 'sc-warn' : 'sc-gray'} vg-cobro-b" data-cobro="${c.n}" data-pagado="${c.estado === 'pagado' ? 0 : 1}" title="${c.estado === 'pagado' ? 'Marcar como pendiente' : 'Marcar como pagado'}">${c.estado === 'pagado' ? 'Pagado' : venc ? 'Vencido' : 'Pendiente'}</button>` : `<span class="sc ${c.estado === 'pagado' ? 'sc-ok' : 'sc-gray'}">${c.estado === 'pagado' ? 'Pagado' : 'Pendiente'}</span>`}</td></tr>`; }).join('')}</tbody></table></div><p class="bx-help">${puede ? 'Toca el estado de un cobro para marcarlo pagado o pendiente. Su tarea se cierra sola.' : ''}</p></div>
   </div><div class="bx-foot"><p class="bx-help"></p><div class="acts"><button class="btn" type="button" data-close>Cerrar</button>${puede ? `<button class="btn btn-cta" type="button" data-editar>${icon('edit')}Editar venta</button>` : ''}</div></div>`, {wide: true});
   s.querySelector('[data-editar]')?.addEventListener('click', () => vgAbrir(null, {ventaId: v.id}));
+  s.querySelector('[data-vg-ver-clave]')?.addEventListener('click', async e => { const b = e.currentTarget; busy(b, true, 'Abriendo…'); try { s.querySelector('[data-vg-clave]').textContent = (await agoraApi('workspace/ventas/clave?id=' + encodeURIComponent(v.id))).clave; b.remove(); } catch (x) { busy(b, false); toast(x.message); } });
   s.querySelectorAll('[data-cobro]').forEach(b => b.onclick = async () => {
     busy(b, true, '…');
     try { await agoraApi('workspace/ventas/cobro', {method: 'POST', body: {ventaId: v.id, n: +b.dataset.cobro, pagado: b.dataset.pagado === '1'}}); vgInvalidar(); await vgCargar(true); vgDetalle(v.id); repaint(); toast(b.dataset.pagado === '1' ? 'Cobro marcado como pagado.' : 'Cobro marcado como pendiente.'); }
@@ -12473,6 +12642,7 @@ V.agencyAccount = {
             agenciaModulosResumen(a),
             `<div class="row"><button type="button" class="btn btn-sm" data-acc-modulos>${icon('edit')}Elegir módulos</button>
               <button type="button" class="btn btn-sm" data-acc-flujo-firma>Automatización de firma</button></div>`)}
+          ${a.formatoVenta === 'streamingnet' ? seccion('upload', 'Clientes de StreamingNet', 'Trae su planilla de clientes. Los que ya están se completan, sin duplicarlos ni borrar nada.', '', `<button type="button" class="btn btn-sm" data-acc-clientes-sn>${icon('upload')}Migrar clientes</button>`) : ''}
           ${seccion('video', 'Videollamadas', 'Google Meet para el botón de videollamada del chat.', '<div data-meet-caja><p class="bx-help" role="status">Cargando…</p></div>')}
           ${seccion('team', 'Personas', 'Quién entra a esta subcuenta y con qué rol.',
             `<div class="acc-stats"><div><b>${NI.format(usuarios)}</b><small>${usuarios === 1 ? 'usuario' : 'usuarios'}</small></div><div><b>${NI.format(activos)}</b><small>con acceso</small></div><div><b>${NI.format(Math.max(0, usuarios - activos))}</b><small>sin acceso</small></div></div>`,
@@ -12500,6 +12670,7 @@ V.agencyAccount = {
     root.querySelector('[data-acc-tipo]')?.addEventListener('click', () => perfilEditar(a));
     root.querySelector('[data-acc-personas]')?.addEventListener('click', () => agenciaUsuarios(a.id, AGENCY_ACCOUNTS || []));
     root.querySelector('[data-acc-modulos]')?.addEventListener('click', () => agenciaModulosEditar(a));
+    root.querySelector('[data-acc-clientes-sn]')?.addEventListener('click', () => agenciaClientesStreamingNet(a)); // 2.50.21
     root.querySelector('[data-acc-flujo-firma]')?.addEventListener('click', () => agenciaFlujoFirma(a));
     root.querySelector('[data-acc-estado]')?.addEventListener('click', () => agenciaCambiarEstado(a, agenciaEstado(a) === 'activa' ? 'inactiva' : 'activa'));
     root.querySelector('[data-acc-borrar]')?.addEventListener('click', () => agenciaBorrarSubcuenta(a));
@@ -12541,7 +12712,10 @@ function agenciaModulosEditar(a) {
     pl.querySelector('select').onchange = plPintar;
   };
   const plVer = () => { pl.hidden = !conv?.checked; };
-  agoraApi('agency/accounts/modulos?id=' + a.id).then(r => { PL = {plantilla: r.plantilla || null, plantillas: r.plantillas || []}; plPintar(); }).catch(() => { pl.innerHTML = '<p class="bx-help">No se pudo leer la plantilla de contrato.</p>'; });
+  // 2.50.21 · Formulario de «Venta ganada» de esta subcuenta.
+  const ven = s.querySelector('[data-agm="ventas"]'), fv = document.createElement('div'); fv.className = 'agm-pl'; ven?.closest('label')?.after(fv);
+  const fvPintar = r => { fv.innerHTML = `<label class="fld">Formulario de venta ganada<select data-agm-formato>${(r.formatosVenta || []).map(x => `<option value="${esc(x.id)}" ${x.id === r.formatoVenta ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></label><p class="bx-help">Los datos que se piden al registrar una venta en esta subcuenta.</p>`; fv.querySelector('select').onchange = e => { e.target.dataset.cambio = '1'; }; };
+  agoraApi('agency/accounts/modulos?id=' + a.id).then(r => { PL = {plantilla: r.plantilla || null, plantillas: r.plantillas || []}; plPintar(); fvPintar(r); }).catch(() => { pl.innerHTML = '<p class="bx-help">No se pudo leer la plantilla de contrato.</p>'; });
   s.querySelectorAll('[data-agm]').forEach(h => h.onchange = () => { sync(); plVer(); });
   s.querySelectorAll('[data-agm-grupo]').forEach(gs => gs.addEventListener('change', plVer));
   sync(); plVer();
@@ -12553,6 +12727,7 @@ function agenciaModulosEditar(a) {
       if (!id) { err.textContent = 'Elige la plantilla de contrato que usará esta subcuenta.'; pl.querySelector('select')?.focus(); return; }
       body.plantilla = {id, datos: Object.fromEntries([...pl.querySelectorAll('[data-agm-dato]')].map(i => [i.dataset.agmDato, i.value.trim()]))};
     }
+    const fmt = fv.querySelector('[data-agm-formato]'); if (fmt?.dataset.cambio) body.formatoVenta = fmt.value;
     busy(b, true, 'Guardando…');
     try {
       const r = await agoraApi('agency/accounts/modulos', {method: 'PUT', body});

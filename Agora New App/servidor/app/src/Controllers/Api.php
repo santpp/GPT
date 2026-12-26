@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.20'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.21'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -86,15 +86,19 @@ final class Api {
   }
   // 2.35.0 · Interruptor de módulos por subcuenta (solo dueños). PUT {id, apagados:[ids]}.
   if($p==='agency/accounts/modulos'&&in_array($m,['GET','PUT'],true)){$this->a->agency();$id=Http::integer($b['id']??$_GET['id']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id,true);
-   if($m==='GET')return ['id'=>$id,'apagados'=>\Agora\Security\Modulos::deAgencia($this->db,$id),'fijos'=>\Agora\Security\Modulos::FIJOS,'plantilla'=>\Agora\Services\Plantillas::de($this->db,$id),'plantillas'=>\Agora\Services\Plantillas::opciones()];
+   if($m==='GET')return ['id'=>$id,'apagados'=>\Agora\Security\Modulos::deAgencia($this->db,$id),'fijos'=>\Agora\Security\Modulos::FIJOS,'plantilla'=>\Agora\Services\Plantillas::de($this->db,$id),'plantillas'=>\Agora\Services\Plantillas::opciones(),'formatoVenta'=>\Agora\Services\FormatosVenta::id($this->db,$id),'formatosVenta'=>\Agora\Services\FormatosVenta::opciones()];
    // 2.37.0 · Con Contratos encendido, la subcuenta necesita su plantilla de contrato.
    $pl=array_key_exists('plantilla',$b)?\Agora\Services\Plantillas::limpiar($b['plantilla']):\Agora\Services\Plantillas::de($this->db,$id);
    if(is_array($b['apagados']??null)&&!in_array('convenios',$b['apagados'],true)&&!$pl)Http::fail('Elige la plantilla de contrato que usará esta subcuenta.',422);
    $antes=\Agora\Security\Modulos::deAgencia($this->db,$id);$l=\Agora\Security\Modulos::guardarAgencia($this->db,$id,$b['apagados']??null);
    if(array_key_exists('plantilla',$b)){$this->db->saveSetting($id,'contratos.plantilla',$pl);}
+   if(array_key_exists('formatoVenta',$b))$this->db->saveSetting($id,\Agora\Services\FormatosVenta::AJUSTE,\Agora\Services\FormatosVenta::limpiar($b['formatoVenta'])); // 2.50.21
    $this->db->run('UPDATE agora_tenants SET revision=revision+1 WHERE id=?',[$id]);$this->a->tenant=$id;
    $this->a->audit('agencia.modulos','agencia',(string)$id,['apagados'=>array_values(array_diff($l,$antes)),'encendidos'=>array_values(array_diff($antes,$l))]);
-   return ['ok'=>true,'id'=>$id,'apagados'=>$l,'plantilla'=>\Agora\Services\Plantillas::de($this->db,$id)];}
+   return ['ok'=>true,'id'=>$id,'apagados'=>$l,'plantilla'=>\Agora\Services\Plantillas::de($this->db,$id),'formatoVenta'=>\Agora\Services\FormatosVenta::id($this->db,$id)];}
+  // 2.50.21 · Clientes de StreamingNet desde su planilla: solo dueños y solo en la subcuenta con ese formulario de venta.
+  if($p==='agency/accounts/clientes-streamingnet'&&in_array($m,['GET','POST'],true)){$this->a->agency();$id=Http::integer($b['id']??$_GET['id']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id,true);$this->a->tenant=$id;
+   return (new MigracionStreamingNet($this->db,$this->a,$this->r))->route($m,$b);}
   if($p==='agency/accounts'&&in_array($m,['GET','POST','PUT']))return $this->ag->accounts($m,$b);
   if($p==='agency/billing'&&$m==='PUT')return $this->ag->billing($b);
   if($p==='agency/accounts/conexion/probar'&&$m==='POST')return $this->ag->ghlTest($b);
