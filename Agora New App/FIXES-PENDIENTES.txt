@@ -80,3 +80,13 @@ Queda, con su motivo:
 12. «catch» vacíos: la mayoría son intencionales (almacenamiento del navegador, limpieza de copias). Anotar en la bitácora solo
     los que esconden un fallo real; revisar uno por uno.
 Los puntos 7b, 8 y 11 dependen del rediseño que se está estudiando (24 dic 2026).
+
+Avisos · la campana muestra solo los 30 más recientes (26 dic 2026, visto al probar la 2.49.15 de main; igual en 2.50.21)
+- Qué pasa: si a una persona se le vencen más de 30 tareas el mismo día, sus avisos empujan fuera de la lista un lead nuevo sin leer.
+- Por qué importa: el contador lo cuenta, pero no se ve en la campana. El lead sigue en Contactos y Conversaciones.
+- Cómo verlo: tests/fixes-2330.py con la base de pruebas llena de tareas vencidas (62 avisos por encima del lead).
+- Idea: juntar las tareas vencidas del día en un solo aviso, o mostrar siempre los leads y mensajes sin leer.
+
+Pruebas en copias a la vez (26 dic 2026)
+- Los bloqueos GET_LOCK son de todo el servidor MariaDB, no de cada base: las copias con la misma conexión se estorban y dan falsos
+  429 y «Hay un envío en curso». Repetir sola la que falle. fixes-2330.py va sin motor-puente.py antes (este le asigna la conversación c3).
