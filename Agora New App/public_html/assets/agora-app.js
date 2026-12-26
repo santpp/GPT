@@ -3968,6 +3968,8 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
   };
   f.querySelector('[data-vg-riel]').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) ir(+b.dataset.ir); });
   f.querySelector('[data-siguiente]').onclick = () => ir(paso + 1);
+  // 2.50.21 · Al salir de un campo puede aparecer su error y mover el botón: sin esto, ese clic se perdía.
+  f.querySelector('[data-siguiente]').onmousedown = e => e.preventDefault();
   f.querySelector('[data-atras]').onclick = () => ir(paso - 1);
   f.querySelector('[data-usar-valor]')?.addEventListener('click', () => { f.elements.namedItem('monto').value = NF.format(valorOp); sync(); validar(['monto']); });
   f.elements.namedItem('productoId')?.addEventListener('change', () => {

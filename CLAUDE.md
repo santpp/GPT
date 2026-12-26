@@ -30,7 +30,7 @@ La versión 2.50.0 del ERP trae Finanzas y operaciones (gastos, caja, cuentas po
 ## Git y entregas
 
 - Rama de trabajo `ccr-78b82221-4a0crl`. Sube los cambios probados con `git push -u origin ccr-78b82221-4a0crl`. Espera la autorización explícita del usuario antes de actualizar `main`.
-- **Entrega ERP 2.50.21.** La rama de trabajo contiene esta entrega. `main` conserva la entrega autorizada 2.49.14. El paquete instalable está en `Agora New App/`. El estado de Git y el de cada instalación se comprueban por separado. El historial completo está en `docs/roadmap.md`.
+- **Entrega ERP 2.50.21.** La rama de trabajo contiene esta entrega. `main` lleva la entrega autorizada 2.49.15 (formulario y migración de StreamingNet con el aspecto de esa versión). El paquete instalable está en `Agora New App/`. El estado de Git y el de cada instalación se comprueban por separado. El historial completo está en `docs/roadmap.md`.
 - Los commits terminan con las líneas de atribución que indique el sistema. No pongas el nombre del modelo en código ni documentos.
 - Cada versión se entrega como **ZIP + `.sha256`**, se borra del repo el ZIP anterior (`git rm`) y se envía con SendUserFile. El manual PDF va aparte.
 
