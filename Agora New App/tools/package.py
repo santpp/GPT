@@ -36,7 +36,7 @@ for must in ('public_html/api/index.php','servidor/bootstrap.php','servidor/app/
     assert must in names,must
 # 2.50.21 · La versión que recuerda la entrada tiene que ser la de version.json: si no, recarga cada pestaña nueva y pierde el enlace de invitación.
 import re as _re,json as _json
-_raiz=Path(__file__).resolve().parents[1]/'public_html'
+_raiz=pathlib.Path(__file__).resolve().parents[1]/'public_html'
 _v=_json.loads((_raiz/'version.json').read_text())['version'];_i=_re.search(r"var V='([^']+)'",(_raiz/'index.html').read_text()).group(1)
 assert _v==_i,f'index.html dice {_i} y version.json {_v}'
 for never in ('servidor/datos-sinteticos/LEEME.md','public_html/assets/demo.js','servidor/config/config.php','servidor/storage/motor-vault.key'):
