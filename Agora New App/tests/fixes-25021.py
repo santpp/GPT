@@ -129,6 +129,8 @@ with sync_playwright() as pw:
         s,r=du('agency/accounts/clientes-streamingnet',{'id':T,'modo':'revisar','cabeceras':['Hola','Mundo'],'filas':[['a','b']]});ok(s==422,'otra planilla se rechaza')
         # ---- 4. detalle de la venta y contrato
         c,_=entrar('admin.asocim@agora.test');pg=pag(c)
+        pg.goto(B+'/ventas');pg.wait_for_selector('[data-vg-tab=registradas],[data-vg-ver]',state='attached');[x.click() for x in pg.locator('[data-vg-tab=registradas]').all()];b=pg.locator(f'[data-vg-ver="{nv["id"]}"]').first;b.wait_for(state='attached',timeout=20000);b.evaluate('e=>e.click()');pg.wait_for_selector('.vg-det-datos');z=pg.inner_text('.vg-det-datos')
+        ok('Serial' in z and 'S9' in z and 'Guardada' in z and 'Router-9' not in z,'el detalle de la venta muestra los datos de la planilla');foto(pg,'detalle');pg.click('[data-vg-ver-clave]');pg.wait_for_function("document.querySelector('[data-vg-clave]').textContent==='Router-9'");ok(True,'«Ver» muestra la contraseña del equipo')
         fr=pg.evaluate("document.body.innerText");ok(not any(z in fr for z in ('GoHighLevel','undefined','NaN')),'sin textos técnicos')
         # ---- 5. el general no cambia
         ok(pone('general')[0]==200,'vuelve al formulario general');pg.reload();pg.wait_for_selector('#ag-entrada',state='detached',timeout=25000)
