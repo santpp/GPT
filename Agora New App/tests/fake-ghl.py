@@ -450,6 +450,8 @@ class H(BaseHTTPRequestHandler):
             return self.out(200,{'ok':True})
         if p=='/opportunities/search':
             items=[o for o in OPPS if (q.get('status') in(None,'all') or o['status']==q.get('status')) and ('assigned_to' not in q or o['assignedTo']==q['assigned_to']) and ('contact_id' not in q or o['contactId']==q['contact_id'])]
+            lim=int(q.get('limit') or 0)
+            if q.get('contact_id') and lim:items=items[-lim:]  # como la cuenta real: respeta «limit»
             return self.out(200,{'opportunities':items,'meta':{'total':len(items)}})
         if p in('/opportunities/','/opportunities') and m=='POST':
             regla=getattr(H,'regla_oportunidades','')

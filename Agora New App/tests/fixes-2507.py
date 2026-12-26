@@ -36,7 +36,7 @@ try:
     # ---- 1 · La que ya estaba suspendida antes de actualizar
     antes=huella();db(f"update agora_tenants set status='inactiva' where id={T}")  # como la dejó la versión anterior: estado cambiado y sesiones abiertas
     ok(int(db(SES))>=2,'antes de actualizar: suspendida y con sesiones abiertas')
-    db("delete from agora_schema where version='033_suspension.sql'");publico('session/csrf')
+    db("delete from agora_schema where version='033_suspension.sql' or version=(select v from (select max(version) v from agora_schema where version like '0%') x)");publico('session/csrf')
     ok(db("select count(*) from agora_schema where version='033_suspension.sql'")=='1','la actualización se aplica sola')
     ok(db(SES)=='0' and a.call('me')[0]==401,'y cierra las sesiones que seguían abiertas en la suspendida')
     ok(otra.call('me')[0]==200 and du.call('me')[0]==200,'las de otras subcuentas y las de los dueños siguen')

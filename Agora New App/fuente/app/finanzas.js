@@ -158,8 +158,9 @@ function finKpi(ym) {
 }
 const finMesesHasta = (ym, n) => Array.from({length: n}, (_, i) => mesSuma(ym, i - n + 1));
 function finAguanta(ym) {
-  const saldo = finSaldo(ym), consumo = finMesesHasta(ym, 3).map(m => { const l = finLibro(m); return l.sal - l.ent; });
-  const prom = consumo.reduce((t, v) => t + v, 0) / 3;
+  // 2.50.20 · Promedia solo los meses que la caja tiene: con dos meses, dividir entre tres inflaba lo que aguanta.
+  const con = finMesesHasta(ym, 3).filter(m => m >= finInicio()), saldo = finSaldo(ym), consumo = con.map(m => { const l = finLibro(m); return l.sal - l.ent; });
+  const prom = consumo.reduce((t, v) => t + v, 0) / (con.length || 1);
   return {saldo, prom, meses: prom > 0 ? saldo / prom : null};
 }
 function finPresup(ym) { const y = ym.slice(0, 4); return FIN.d?.presupuesto?.[y] || {}; }
@@ -197,7 +198,7 @@ const finTabla = (cols, filas, {pie = null, vacio = '', cls = '', nombre = ''} =
 const finMesTxt = ym => mesNombre(ym);
 const finNoCarga = titulo => FIN.err ? finHead(titulo, '') + `<section class="panel"><p class="empty"><b>No se pudieron leer las finanzas</b>${esc(FIN.err)}<br><button class="btn btn-cta" type="button" data-fin="recargar">Volver a intentar</button></p></section>` : loading(titulo);
 const finBtn = (act, txt, {cls = '', ic = '', id = '', extra = ''} = {}) => `<button type="button" class="btn ${cls}" data-fin="${act}"${id !== '' ? ` data-id="${esc(id)}"` : ''} ${extra}>${ic ? icon(ic) : ''}${txt}</button>`;
-const finAccBtn = (act, txt, id, cls = '') => `<button type="button" class="icon-btn con-tx ${cls}" data-fin="${act}" data-id="${esc(id)}">${txt}</button>`;
+const finAccBtn = (act, txt, id, cls = '') => `<button type="button" class="btn btn-sm ${cls}" data-fin="${act}" data-id="${esc(id)}">${txt}</button>`;
 /** Columnas por mes (SVG propio, sin bibliotecas): barras agrupadas y una línea opcional. */
 function finColumnas(labels, series, linea = null, {alto = 200, fmt = finUsd0} = {}) {
   const W = 640, H = alto, pl = 56, pb = 26, pt = 12, n = labels.length; if (!n) return '';
@@ -222,10 +223,11 @@ const finFld = (label, control, {req = false, cls = '', ayuda = ''} = {}) => `<l
 const finIn = (name, val = '', {ph = '', max = 160, type = 'text', mode = '', req = false, extra = ''} = {}) => `<input name="${name}" type="${type}" ${mode ? `inputmode="${mode}"` : ''} maxlength="${max}" value="${esc(val ?? '')}" ${ph ? `placeholder="${esc(ph)}"` : ''} ${req ? 'required' : ''} ${extra}>`;
 const finSel = (name, opts, val = '', extra = '') => `<select name="${name}" ${extra}>${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 const finMontoTxt = v => v == null || v === '' ? '' : NF.format(Number(v));
-/** «1.234,56», «1234.56» o «25,5» → número; null si no es válido. */
-function finNum(t, {vacio = null} = {}) {
+/** «1.234,56», «1.500», «1234.56» o «25,5» → número; null si está vacío. 2.50.20: un punto con tres cifras detrás separa miles
+    («1.500» se guardaba como 1,50); en las tasas (`tasa`) el punto sigue siendo decimal, porque llevan tres o más. */
+function finNum(t, {vacio = null, tasa = false} = {}) {
   let s = String(t ?? '').trim().replace(/\s|US\$|\$/g, ''); if (s === '') return vacio;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if ((s.match(/\./g) || []).length > 1 || (!tasa && /^-?[1-9]\d{0,2}\.\d{3}$/.test(s))) s = s.replace(/\./g, '');
   return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
 }
 /** Tasa sugerida (unidades de la moneda por 1 US$) con las tasas del día que ya trae el cintillo. */
@@ -243,14 +245,14 @@ const finDineroCampos = (v, et = 'Monto') => `<div class="bx-row">${finFld(et, f
 function finDineroMontar(f) {
   const eq = f.querySelector('[data-fin-eq]'), caja = f.querySelector('[data-fin-tasa]'); if (!eq) return;
   const sync = () => {
-    const mon = f.moneda.value, m = finNum(f.monto.value), t = mon === 'USD' ? 1 : finNum(f.tasa.value);
+    const mon = f.moneda.value, m = finNum(f.monto.value), t = mon === 'USD' ? 1 : finNum(f.tasa.value, {tasa: true});
     caja.hidden = mon === 'USD';
     eq.textContent = m == null ? '' : isNaN(m) ? 'Revisa el monto: usa solo números, con coma para los decimales.' : mon === 'USD' ? '' : !(t > 0) ? 'Escribe la tasa: cuántos ' + mon + ' vale 1 US$.' : `Equivale a ${finUsd(m / t)}.`;
   };
   f.moneda.addEventListener('change', () => { if (!f.tasa.value) { const s = finTasaSugerida(f.moneda.value); if (s) f.tasa.value = String(s).replace('.', ','); } sync(); });
   f.monto.addEventListener('input', sync); f.tasa.addEventListener('input', sync); sync();
 }
-const finDineroLeer = (f, out) => { out.monto = finNum(f.monto.value); out.moneda = f.moneda.value; out.tasa = out.moneda === 'USD' ? 1 : finNum(f.tasa.value); if (out.monto == null || isNaN(out.monto) || out.monto <= 0) throw new Error('Escribe el monto (mayor que cero).'); if (out.moneda !== 'USD' && !(out.tasa > 0)) throw new Error('Escribe la tasa de cambio: cuánto vale 1 US$ en ' + out.moneda + '.'); return out; };
+const finDineroLeer = (f, out) => { out.monto = finNum(f.monto.value); out.moneda = f.moneda.value; out.tasa = out.moneda === 'USD' ? 1 : finNum(f.tasa.value, {tasa: true}); if (out.monto == null || isNaN(out.monto) || out.monto <= 0) throw new Error('Escribe el monto (mayor que cero).'); if (out.moneda !== 'USD' && !(out.tasa > 0)) throw new Error('Escribe la tasa de cambio: cuánto vale 1 US$ en ' + out.moneda + '.'); return out; };
 const finPagoCampos = (v, {req = false} = {}) => `<div class="bx-row">${finFld('Método de pago', finSel('metodo', [['', 'Elige…'], ...Object.entries(FIN_METODOS)], v.metodo || ''), {req})}${finFld('Referencia', finIn('referencia', v.referencia, {ph: 'N.º de operación', max: 60}))}</div>`;
 /**
  * Ventana con formulario. onSubmit(f) devuelve la promesa del guardado (o lanza un Error con el mensaje para la persona).
@@ -436,6 +438,8 @@ function finReciboForm(tipo, refId, sugerido = 0, periodo = '') {
     const ref = Number(f.ref.value), x = finPor(ref);
     const d = finDineroLeer(f, {tipoRecibo: tipo, ref, beneficiario: finNombre(x), concepto: f.concepto.value.trim(), fecha: f.fecha.value, metodo: f.metodo.value, referencia: f.referencia.value.trim(), periodo});
     if (!d.metodo) throw new Error('Elige el método de pago.');
+    const debe = tipo === 'utilidad' ? null : finInversionista(ref).deuda, usd = Math.round(d.monto / (d.tasa || 1) * 100) / 100, llave = `${ref}|${usd}`;
+    if (debe !== null && usd > debe + 0.004 && f.dataset.pasa !== llave) { f.dataset.pasa = llave; throw new Error(`Se le deben ${finUsd(debe)} y vas a pagarle ${finUsd(usd)}. Si es correcto, toca «Emitir recibo» otra vez.`); }
     const res = await finApi('', 'POST', {tipo: 'recibo', datos: d}); setTimeout(() => { const it = res.item; if (it) finReciboVer(it); }, 400); return `Recibo ${res.item?.numero || ''} emitido.`;
   }, {wide: true, montar: finDineroMontar});
 }
@@ -557,6 +561,8 @@ const finFilaEgreso = (r, mod) => `<tr class="${r.anulado ? 'is-off' : ''}"><td>
   <td class="n">${finUsd(r.usd)}${r.datos.moneda && r.datos.moneda !== 'USD' ? `<small>${esc(NF.format(r.datos.monto))} ${esc(r.datos.moneda)}</small>` : ''}</td>
   <td>${finEstadoEgreso(r)}</td><td class="n">${finAccEgreso(r, mod)}</td></tr>`;
 const FIN_COL_EGRESO = [{l: 'Fecha'}, {l: 'Concepto'}, {l: 'Categoría'}, {l: 'Monto', n: 1}, {l: 'Estado'}, {l: '<span class="sr-only">Acciones</span>', n: 1}];
+/* 2.50.20 · Cada módulo con su filtro: una categoría de Gastos dejaba Inversión vacía. */
+function finFiltroDe(clase) { if (FIN.gasDe !== clase) { FIN.gasDe = clase; FIN.f.gas = {estado: '', cat: '', q: ''}; } }
 function finFiltrosEgreso(clase) {
   const f = FIN.f.gas;
   return `<div class="tools fin-tools"><label class="fld">Estado${finSel('estado', [['', 'Todos'], ['pagado', 'Pagados'], ['por_pagar', 'Por pagar'], ['anulado', 'Anulados']], f.estado, 'data-fin-f="gas.estado"')}</label>
@@ -567,14 +573,15 @@ const finFiltrarEgresos = l => { const f = FIN.f.gas, q = norm(f.q); return l.fi
 
 /* ---------- Gastos ---------- */
 V.finGastos = {need: () => finCargar(), render() {
+  finFiltroDe('gasto');
   if (!FIN.d) return finNoCarga('Gastos');
   const p = PERIODO, k = finKpi(p), mes = finMesTxt(p), cats = finCats('gasto');
-  const pres = cats.reduce((t, c) => t + (finPrev('cat:' + c.id, p) || 0), 0), ej = pres ? k.gasto / pres * 100 : null;
+  const pres = cats.reduce((t, c) => t + (finPrev('cat:' + c.id, p) || 0), 0), gastado = k.gasto + k.comisiones, ej = pres ? gastado / pres * 100 : null; // 2.50.20 · con las comisiones, igual que la tabla
   const pp = finPorPagar('gasto'), ppV = pp.filter(r => r.datos.vence < finHoy());
   const acts = `${finAcc('finGastos', 'crear') ? finBtn('egreso-nuevo', 'Registrar egreso', {cls: 'btn-cta', ic: 'plus', extra: 'data-clase="gasto"'}) : ''}`;
   const tarj = [
     finTarj('', 'receipt', 'Gasto total del mes', finUsd(k.gasto), pres ? `Presupuesto ${finUsd0(pres)}` : 'Sin presupuesto para el mes', 'Todo lo gastado en el mes, pagado o por pagar.'),
-    finTarj(ej == null ? '' : ej > 100 ? 'is-bad' : ej > 90 ? 'is-warn' : 'is-ok', 'pie', 'Gasto contra presupuesto', finPct(ej, 0), ej == null ? 'Define el presupuesto en la Matriz económica' : ej > 100 ? `Te pasaste ${finUsd0(k.gasto - pres)}` : `Quedan ${finUsd0(pres - k.gasto)}`, 'Más de 100 % significa que te pasaste del presupuesto.'),
+    finTarj(ej == null ? '' : ej > 100 ? 'is-bad' : ej > 90 ? 'is-warn' : 'is-ok', 'pie', 'Gasto contra presupuesto', finPct(ej, 0), ej == null ? 'Define el presupuesto en la Matriz económica' : ej > 100 ? `Te pasaste ${finUsd0(gastado - pres)}` : `Quedan ${finUsd0(pres - gastado)}`, 'Más de 100 % significa que te pasaste del presupuesto.'),
     finTarj(ppV.length ? 'is-bad' : pp.length ? 'is-warn' : 'is-ok', 'deuda', 'Gastos por pagar', finUsd(pp.reduce((t, r) => t + r.usd, 0)), pp.length ? `${int(pp.length)} por pagar · ${int(ppV.length)} vencidos` : 'Nada pendiente', 'No salen de la caja hasta registrar el pago.'),
     finTarj('', 'team', 'Costo de atender a los clientes', finUsd(k.cogs), `Incluye ${finUsd0(k.comisiones)} de comisiones`, 'Comisiones, materiales y plataformas.'),
     finTarj('', 'gear', 'Gasto operativo', finUsd(k.opex), 'Nómina, sede, herramientas, publicidad…', 'Lo que cuesta operar cada mes.'),
@@ -603,6 +610,7 @@ V.finGastos = {need: () => finCargar(), render() {
 
 /* ---------- Inversión ---------- */
 V.finInversion = {need: () => finCargar(), render() {
+  finFiltroDe('inversion');
   if (!FIN.d) return finNoCarga('Inversión');
   const p = PERIODO, mes = finMesTxt(p), k = finKpi(p), ini = FIN.d.config?.inicio || (finRegs('egreso').map(r => finMesDe(r.fecha)).sort()[0] || p);
   const desde = []; for (let m = ini; m <= p && desde.length < 120; m = mesSuma(m, 1)) desde.push(m);
@@ -789,9 +797,10 @@ function finEstadoCuenta(x) {
     ...s.rc.map(r => ({f: r.fecha, t: 'Se le pagó', c: `${r.datos.concepto} · recibo ${r.numero || ''}`, v: -r.usd, e: 'Devuelto', cls: 'sc-ok', r}))].sort((a, b) => String(a.f).localeCompare(b.f));
   const s2 = openModal(modalHead('Estado de cuenta', `${esc(finNombre(x))}${x.datos.documento ? ' · ' + esc(x.datos.documento) : ''}`) + `<div class="fin-ec">
     <dl class="fin-ec-r"><div><dt>Aportó en total</dt><dd>${finUsd(s.aportado)}</dd></div><div><dt>Se le ha devuelto</dt><dd>${finUsd(s.devuelto)}</dd></div><div><dt>Se le debe hoy</dt><dd><b>${finUsd(s.deuda)}</b></dd></div></dl>
-    ${movs.length ? `<div class="tw full"><table class="fin-t"><thead><tr><th>Fecha</th><th>Movimiento</th><th>Concepto</th><th class="n">Monto</th><th>Efecto</th><th class="n"><span class="sr-only">Recibo</span></th></tr></thead><tbody>${movs.map(m => `<tr><td>${finFecha(m.f)}</td><td>${esc(m.t)}</td><td>${esc(m.c)}</td><td class="n ${m.v < 0 ? 'txt-ok' : ''}">${m.v < 0 ? '−' : ''}${finUsd(Math.abs(m.v))}</td><td>${finSc(m.e, m.cls)}</td><td class="n">${m.r.tipo === 'recibo' ? `<button type="button" class="icon-btn con-tx" data-ec-recibo="${m.r.id}">Recibo</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="src">Todavía no tiene movimientos.</p>'}</div>
+    ${movs.length ? `<div class="tw full"><table class="fin-t"><thead><tr><th>Fecha</th><th>Movimiento</th><th>Concepto</th><th class="n">Monto</th><th>Efecto</th><th class="n"><span class="sr-only">Recibo</span></th></tr></thead><tbody>${movs.map(m => `<tr><td>${finFecha(m.f)}</td><td>${esc(m.t)}</td><td>${esc(m.c)}</td><td class="n ${m.v < 0 ? 'txt-ok' : ''}">${m.v < 0 ? '−' : ''}${finUsd(Math.abs(m.v))}</td><td>${finSc(m.e, m.cls)}</td><td class="n">${m.r.tipo === 'recibo' ? `<button type="button" class="icon-btn con-tx" data-ec-recibo="${m.r.id}">Recibo</button>` : m.r.tipo === 'aporte' && finAcc('finInversionistas', 'eliminar') ? `<button type="button" class="btn btn-sm" data-ec-anular="${m.r.id}">Anular</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="src">Todavía no tiene movimientos.</p>'}</div>
     <div class="bx-foot"><p class="bx-help">Préstamos y gastos que pagó de su bolsillo se le deben; los aportes de capital y los bienes no se devuelven.</p><div class="acts"><button class="btn" type="button" data-close>Cerrar</button></div></div>`, {wide: true});
   s2.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal());
+  s2.querySelectorAll('[data-ec-anular]').forEach(b => b.onclick = () => { const r = finPor(Number(b.dataset.ecAnular)); closeModal(); if (r) setTimeout(() => finAnular(r), 0); }); // 2.50.20 · un aporte mal escrito se corrige anulándolo
   s2.querySelectorAll('[data-ec-recibo]').forEach(b => b.onclick = () => { const r = finPor(Number(b.dataset.ecRecibo)); closeModal(); if (r) setTimeout(() => finReciboVer(r), 0); });
 }
 V.finInversionistas = {need: () => finCargar(), render() {
@@ -981,9 +990,9 @@ function finMontar(root) {
       case 'mx-modo': FIN.f.mx.modo = b.dataset.modo; repaint(); break;
       case 'mx-descartar': FIN.mxEdit = {}; repaint(); break;
       case 'mx-guardar': {
-        const celdas = {}; for (const [k, v] of Object.entries(FIN.mxEdit)) { const n = finNum(v); if (n != null && (isNaN(n) || n < 0)) { toast('Revisa los montos: solo números positivos, con coma para los decimales.'); return; } celdas[k] = n == null ? '' : n; }
-        const anio = Number(FIN.f.mx.anio || finHoy().slice(0, 4)); b.disabled = true; b.setAttribute('aria-busy', 'true');
-        finApi('/presupuesto', 'PUT', {anio, celdas}).then(() => { FIN.mxEdit = {}; toast('Presupuesto guardado.'); return finRecargar(); }).catch(x => { toast(x.message); b.disabled = false; b.removeAttribute('aria-busy'); });
+        const celdas = {}; for (const [k, v] of Object.entries(FIN.mxEdit)) { const n = finNum(v); if (n != null && (isNaN(n) || n < 0)) { toast('Revisa los montos: solo números positivos, con coma para los decimales.'); return; } const y = k.split('|')[1].slice(0, 4); (celdas[y] ||= {})[k] = n == null ? '' : n; } // por año: antes, cambiar de año bloqueaba el guardado
+        b.disabled = true; b.setAttribute('aria-busy', 'true');
+        Object.entries(celdas).reduce((p, [y, c]) => p.then(() => finApi('/presupuesto', 'PUT', {anio: Number(y), celdas: c})), Promise.resolve()).then(() => { FIN.mxEdit = {}; toast('Presupuesto guardado.'); return finRecargar(); }).catch(x => { toast(x.message); b.disabled = false; b.removeAttribute('aria-busy'); });
         break;
       }
     }

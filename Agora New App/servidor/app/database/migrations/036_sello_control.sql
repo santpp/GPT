@@ -1,0 +1,2 @@
+-- 2.50.20 · Sello propio del número de control de la imprenta. La columna agora_fiscal_documents.control_hash y su disparador
+-- los crea Esquema (columnas e instalar), que comprueba antes si ya están. Aquí solo queda anotada la versión.

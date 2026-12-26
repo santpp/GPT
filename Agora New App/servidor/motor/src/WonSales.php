@@ -23,10 +23,11 @@ final class WonSales {
         $id=(int)$connection['id'];$key='won:'.$period;
         $row=query('SELECT payload,UNIX_TIMESTAMP(fetched_at) AS at FROM directory_cache WHERE connection_id=? AND cache_key=?',[$id,$key])->fetch();
         if($row&&time()-(int)$row['at']<self::TTL){$cached=json_decode((string)$row['payload'],true);if(is_array($cached)&&isset($cached['records']))return $cached;}
-        $start=DateTimeImmutable::createFromFormat('Y-m-d H:i:s',$period.'-01 00:00:00',new DateTimeZone('UTC'));
+        $start=DateTimeImmutable::createFromFormat('Y-m-d H:i:s',$period.'-01 00:00:00',new DateTimeZone('America/Caracas'));
         // La referencia no dice a qué fecha se aplica el filtro (creación o cambio de estado): se pide desde 90 días antes y se
         // descarta lo que no cambió a ganada dentro del mes, según el cambio de estado que la cuenta informa en cada oportunidad.
-        $from=$start->modify('-90 days')->format('m-d-Y');$to=$start->modify('last day of this month')->format('m-d-Y');
+        $from=$start->modify('-90 days')->format('m-d-Y');$to=$start->modify('first day of next month')->format('m-d-Y'); // un día más: la cuenta corta en hora universal
+       
         $monthStart=$start->getTimestamp();$monthEnd=$start->modify('+1 month')->getTimestamp();
         [$records,$partial]=$this->gateway->execute($connection,function(GhlClient $client)use($connection,$from,$to,$monthStart,$monthEnd):array {
             $out=[];$partial=false;
@@ -116,7 +117,8 @@ final class WonSales {
      * y las que no tienen responsable, más el resumen del equipo. `escalate` dice si alguna lleva ya los días fijados.
      */
     public function alert(array $connection,array $membership,?int $now=null):array {
-        $now??=time();$period=gmdate('Y-m',$now);
+        $now??=time();$period=(new DateTimeImmutable('@'.$now))->setTimezone(new DateTimeZone('America/Caracas'))->format('Y-m'); // Agora New App 2.50.20
+       
         $data=$this->month($connection,$period);
         $all=self::seesAll($membership);$self=$membership['self_id']??null;
         $names=self::names((int)$connection['id']);

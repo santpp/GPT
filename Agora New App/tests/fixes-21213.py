@@ -20,13 +20,12 @@ def entrar(br,vp):
     pg.locator('input').first.fill('admin.asocim@agora.test');pg.locator('input[type=password]').fill('Agora-Pruebas-2026!');pg.keyboard.press('Enter');pg.wait_for_timeout(3000)
     return pg,errs
 def ganar(pg,tag):
-    pg.wait_for_selector('.vgw-form',timeout=15000)
-    ok('Valor' not in pg.locator('.vf').first.inner_text(),f'{tag}: el primer paso solo elige la oportunidad (sin pedir el valor aparte)')
-    pg.check('.vgw-form [name=op][value=new]');pg.click('.vgw-form [type=submit]')
+    pg.wait_for_selector('.vg-form',timeout=20000)  # 2.50.20 · entra directo: ya no se elige la oportunidad
+    ok(pg.locator('.vgw-form').count()==0,f'{tag}: no pregunta qué oportunidad se ganó')
     try: pg.wait_for_selector('.vg-form .vf-pa.is-on:has-text("Cliente")',timeout=20000)  # el paso 1 ya dice «Faltan 4: cliente, producto y cobro…» (has-text no distingue mayúsculas)
     except Exception: pass
     t=' '.join(m.inner_text() for m in pg.locator('.vf').all())
-    ok('Producto y cobro' in t and 'Resumen' in t,f'{tag}: al ganarla se abre el formulario de venta de Ventas, también con «+ Nueva venta» ({t[:900]!r})')
+    ok('Producto y cobro' in t and 'Resumen' in t,f'{tag}: se abre el formulario de venta de Ventas ({t[:900]!r})')
     pg.keyboard.press('Escape');pg.wait_for_timeout(800)
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])

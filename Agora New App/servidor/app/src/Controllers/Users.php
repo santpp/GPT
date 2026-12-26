@@ -63,9 +63,11 @@ final class Users {
   if($u&&in_array($u['role'],['MASTER','SUPERADMIN'],true)&&isset($b['clave']))Http::fail('La clave de una cuenta de dueño se cambia solo desde la terminal del servidor: php servidor/bin/cambiar-clave.php correo',403); // 2.13.1 · claves de dueño solo por terminal
   if($agency&&!$update)Http::fail('Las cuentas de dueño (Superadmin) se crean solo desde la terminal del servidor: servidor/bin/crear-dueno.php.',403);
   $role=$b['rol']??$u['role']??'USUARIO';$allowed=$agency?['SUPERADMIN']:['ADMIN','SUPERVISOR','EJECUTIVO','REMITENTE','USUARIO','CONSULTA','VISOR'];if(!in_array($role,$allowed,true))Http::fail('Rol no asignable.',403);
+  if(!$agency)$this->auth->puedeCon($u,$role,isset($b['clave'])||(isset($b['correo'])&&mb_strtolower(trim((string)$b['correo']))!==mb_strtolower((string)($u['email']??''))));
   $name=isset($b['nombre'])?Http::text($b,'nombre'):($u['name']??Http::text($b,'nombre'));$email=isset($b['correo'])?Http::email($b):($u['email']??Http::email($b));
   if(isset($b['estado'])&&!in_array($b['estado'],['activo','inactivo'],true))Http::fail('Estado inválido.');$active=isset($b['estado'])?($b['estado']==='activo'):($b['activo']??($u['active']??true));$hash=$u['password_hash']??null;if(isset($b['clave']))$hash=password_hash(Http::password($b['clave']),PASSWORD_DEFAULT);if(!$hash)Http::fail('La contraseña inicial es obligatoria.');
-  if($u){$this->db->run('UPDATE agora_users SET name=?,email=?,role=?,active=?,password_hash=?,auth_version=auth_version+1 WHERE id=?',[$name,$email,$role,(int)(bool)$active,$hash,$u['id']]);$id=(int)$u['id'];if(!$active)$this->db->run('DELETE FROM agora_sessions WHERE user_id=?',[$id]);}
+  if($this->db->one('SELECT id FROM agora_users WHERE email=? AND id<>?',[$email,(int)($u['id']??0)]))Http::fail('Ya hay una persona con ese correo en Ágora.',409);
+  if($u){$this->db->run('UPDATE agora_users SET name=?,email=?,role=?,active=?,password_hash=?,auth_version=auth_version+? WHERE id=?',[$name,$email,$role,(int)(bool)$active,$hash,(int)($email!==$u['email']||$role!==$u['role']||(bool)$active!==(bool)$u['active']||$hash!==$u['password_hash']),$u['id']]);$id=(int)$u['id'];if(!$active)$this->db->run('DELETE FROM agora_sessions WHERE user_id=?',[$id]);}
   else{$this->db->run('INSERT INTO agora_users(name,email,role,active,password_hash,local_tenant_id) VALUES(?,?,?,?,?,?)',[$name,$email,$role,(int)(bool)$active,$hash,$agency?null:$this->auth->tenant]);$id=(int)$this->db->pdo->lastInsertId();}
   if($agency){$ids=$b['tenants']??[];if(!is_array($ids)||!count($ids)||count($ids)>1000)Http::fail('Selecciona subcuentas válidas.');$this->db->run('DELETE FROM agora_assignments WHERE user_id=?',[$id]);foreach(array_unique($ids) as $t){$t=Http::integer($t,1,PHP_INT_MAX);$this->auth->authorizeTenant($t,true);$this->db->run('INSERT INTO agora_assignments(user_id,tenant_id) VALUES(?,?)',[$id,$t]);}}
   if(!$agency&&array_key_exists('enlace',$b)){(new \Agora\Services\UserLinks($this->db))->set((int)$this->auth->tenant,$id,trim((string)($b['enlace']??'')));$this->auth->audit('usuario.enlace','usuario',(string)$id,['conUsuarioDeLaCuenta'=>trim((string)($b['enlace']??''))!=='']);}
@@ -74,7 +76,7 @@ final class Users {
  /** Revoca el acceso de un usuario local de la subcuenta activa: lo desactiva e invalida sus sesiones. */
  public function revoke(int $id):array{
   $this->auth->manage();$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=? FOR UPDATE',[$id,$this->auth->tenant]);
-  if(!$u)Http::fail('Usuario no encontrado en esta subcuenta.',404);if($u['role']==='MASTER'||(int)$u['id']===(int)$this->auth->user['id'])Http::fail('Este acceso está protegido.',403);
+  if(!$u)Http::fail('Usuario no encontrado en esta subcuenta.',404);if($u['role']==='MASTER'||(int)$u['id']===(int)$this->auth->user['id'])Http::fail('Este acceso está protegido.',403);$this->auth->puedeCon($u,null,true);
   $this->db->run('UPDATE agora_users SET active=0,auth_version=auth_version+1 WHERE id=?',[$id]);$this->db->run('DELETE FROM agora_sessions WHERE user_id=?',[$id]);
   $this->auth->audit('usuario.revocado','usuario',(string)$id,['antes'=>$u['active']?'activo':'inactivo','despues'=>'revocado','correo'=>$u['email']]);return ['ok'=>true,'id'=>$id];
  }
@@ -86,12 +88,15 @@ final class Users {
    foreach($roles as $role=>$rules){if(!in_array($role,['ADMIN','SUPERVISOR','EJECUTIVO','CONSULTA','REMITENTE','USUARIO','VISOR'])||!is_array($rules))Http::fail('Rol inválido.');$this->validateRules($role,$rules);}
    $this->db->saveSetting($t,'permissions.roles',$roles);
   }else{
-   if($method!=='POST')Http::fail('Método no permitido.',405);$id=Http::integer($b['id']??0,1,PHP_INT_MAX);$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=? FOR UPDATE',[$id,$t]);if(!$u||(int)$id===(int)$this->auth->user['id'])Http::fail('Usuario protegido o fuera de alcance.',403);// 2.29.0 · Permisos por módulo: llegan en «modulos» y reemplazan a las restricciones viejas que tienen su equivalente; las demás se conservan.
+   if($method!=='POST')Http::fail('Método no permitido.',405);$id=Http::integer($b['id']??0,1,PHP_INT_MAX);$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=? FOR UPDATE',[$id,$t]);if(!$u||(int)$id===(int)$this->auth->user['id'])Http::fail('Usuario protegido o fuera de alcance.',403);$this->auth->puedeCon($u);// 2.29.0 · Permisos por módulo: llegan en «modulos» y reemplazan a las restricciones viejas que tienen su equivalente; las demás se conservan.
    if(array_key_exists('modulos',$b)){if(in_array($u['role'],['MASTER','SUPERADMIN'],true))Http::fail('Los dueños tienen todo: no llevan permisos individuales.',403);$mods=\Agora\Security\Modulos::limpiar($b['modulos'],$u['role']);
     $prev=$this->db->setting($t,'permissions.user.'.$id,[]);$rules=[];foreach((array)$prev as $k=>$v)if($k!=='modulos'&&!isset(\Agora\Security\Modulos::ANTES[$k])&&isset(Auth::POLICY[$k])&&is_bool($v))$rules[$k]=$v;
     if($mods)$rules['modulos']=$mods;
     // 2.30.0 · alcance: ver solo lo asignado o todo el equipo (se guarda solo si difiere de la plantilla del rol)
     $al=$b['alcance']??null;if($al!==null){if(!in_array($al,['propio','todo'],true))Http::fail('Alcance inválido.');if(($al==='propio')!==in_array($u['role'],\Agora\Security\Modulos::SOLO_PROPIO,true))$rules['alcance']=$al;}
+    // 2.50.20 · nadie reparte lo que no tiene (los dueños y Administración, sí)
+    if(Auth::nivel($this->auth->user['role'])<5){$antes=\Agora\Security\Modulos::efectivos($u['role'],$prev);foreach(\Agora\Security\Modulos::efectivos($u['role'],$rules) as $mod=>$acc)foreach((array)$acc as $ac=>$si)if($si===true&&($antes[$mod][$ac]??false)!==true&&!$this->auth->modulo((string)$mod,(string)$ac))Http::fail('No puedes dar un permiso que tú no tienes.',403);
+     if($al==='todo'&&$this->auth->assignedOnly())Http::fail('No puedes dar un permiso que tú no tienes.',403);}
     $this->db->saveSetting($t,'permissions.user.'.$id,$rules);\Agora\Security\Modulos::olvidar();}
    else{$rules=$b['permisos']??null;if(!is_array($rules))Http::fail('Permisos inválidos.');$this->validateRules($u['role'],$rules);$this->db->saveSetting($t,'permissions.user.'.$id,$rules);}
   }$this->auth->audit('permisos.actualizados','usuario',(string)($b['id']??'roles'));return ['ok'=>true];

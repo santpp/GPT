@@ -29,11 +29,8 @@ with sync_playwright() as pw:
         mot.fill('Vuelve en marzo');ch('Sin presupuesto');ok(mot.input_value()=='Sin presupuesto. Vuelve en marzo',f'{w}px: el motivo rápido conserva lo escrito')
         ch('No respondió');ok(mot.input_value()=='No respondió. Vuelve en marzo',f'{w}px: se cambia por otro');ch('No respondió');ok(mot.input_value()=='Vuelve en marzo',f'{w}px: y se quita')
         cabe('Venta perdida');pg.keyboard.press('Escape');pg.wait_for_timeout(400)
-        # Venta ganada, paso 1
-        mas();pg.locator('#live-won').click();pg.wait_for_selector('.vgw-form');pg.check('.vgw-form [name=op][value=new]')
-        ok(pg.locator('.vgw-form [name=nombre]').is_visible(),f'{w}px: «Nueva venta» pide el nombre');cabe('Oportunidad');pg.keyboard.press('Escape');pg.wait_for_timeout(500)
         # La venta completa
-        pg.evaluate("window.agoraVentaGanada('o3',{desdeGanar:true})");pg.wait_for_selector('.vg-form')
+        pg.evaluate("window.agoraVentaGanada('o3',{})");pg.wait_for_selector('.vg-form')
         hay=set(pg.evaluate("[...document.querySelector('.vg-form').elements].map(e=>e.name).filter(Boolean)"))
         faltan={'nombre','actualizarNombreContacto','documento','telefono','correo','direccion','empresa','productoId','producto','cobro','monto','moneda','frecuencia','cuotas','cantidad','fechaInicio','diaCobro','vendedorId','fecha','notas','observacionesConvenio'}-hay
         ok(not faltan,f'{w}px: siguen todos los datos de la venta {faltan or ""}')

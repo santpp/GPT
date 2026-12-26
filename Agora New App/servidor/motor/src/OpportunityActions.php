@@ -58,10 +58,11 @@ final class OpportunityActions {
      */
     public function update(array $connection,string $opportunityId,array $membership,array $input):array {
         $ganada=($input['status']??null)==='won';
-        $soloCierre=$ganada&&!array_intersect(['name','pipelineId','pipelineStageId','assignedTo'],array_keys($input));
+        $cierre=$ganada||($input['status']??null)==='lost'; // Agora New App 2.50.20: perdida con el mismo criterio que ganada
+        $soloCierre=$cierre&&!array_intersect(['name','pipelineId','pipelineStageId','assignedTo'],array_keys($input));
         $current=$this->record($connection,$opportunityId);
         $contactId=$current['contactId']??($current['contact']['id']??null);
-        $contacto=$ganada&&self::identifier($contactId)!==null?(new ContactProfile($this->gateway))->get($connection,$contactId,true):[];
+        $contacto=$cierre&&self::identifier($contactId)!==null?(new ContactProfile($this->gateway))->get($connection,$contactId,true):[];
         $yo=$membership['external_user_id']??null;
         if(($membership['capabilities']['assignedDataOnly']??false)===true
             &&(!$yo||($current['assignedTo']??null)!==$yo)&&!($yo&&$soloCierre&&($current['status']??null)==='open'&&($contacto['assignedTo']??null)===$yo))
@@ -148,7 +149,7 @@ final class OpportunityActions {
     private function record(array $connection,string $opportunityId,array $membership=[]):array {
         if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$opportunityId))throw new ActionProblem('invalid_opportunity',422,'Selecciona una oportunidad válida.');
         try {$response=$this->gateway->execute($connection,fn(GhlClient $client)=>$client->opportunity($opportunityId),false);}
-        catch(GhlCooldown $e){throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);}
+        catch(GhlCooldown $e){throw new ActionProblem('action_paused',429,'La cuenta tarda en responder. El cambio todavía no se aplicó: vuelve a intentarlo en un momento.',$e->retryAfter);}
         catch(GhlApiException $e){throw new ActionProblem('unknown_opportunity',404,'Esa oportunidad no está disponible en esta cuenta.');}
         $record=$response['opportunity']??null;
         if(!is_array($record)||!is_string($record['id']??null)||$record['id']!==$opportunityId)throw new ActionProblem('invalid_opportunity_response',424,'La oportunidad recibida no tiene el formato esperado.');
@@ -161,7 +162,7 @@ final class OpportunityActions {
     private function directory(array $connection):array {
         $directory=$this->pipelines??new PipelineDirectory();
         try {$names=$directory->get($connection);}
-        catch(GhlCooldown $e){throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);}
+        catch(GhlCooldown $e){throw new ActionProblem('action_paused',429,'La cuenta tarda en responder. El cambio todavía no se aplicó: vuelve a intentarlo en un momento.',$e->retryAfter);}
         catch(Throwable $e){throw new ActionProblem('pipelines_unavailable',424,'No se pudieron leer los embudos de la cuenta. Inténtalo de nuevo.');}
         if($names===[])throw new ActionProblem('pipelines_unavailable',424,'Esta cuenta no tiene embudos disponibles.');
         return $names;
@@ -205,6 +206,8 @@ final class OpportunityActions {
         $lock='agora-opportunity:'.$id.':'.substr(hash('sha256',$subject),0,32);
         if((int)query('SELECT GET_LOCK(?,0)',[$lock])->fetchColumn()!==1)throw new ActionProblem('action_busy',409,'Hay una acción en curso sobre esta oportunidad. Espera antes de repetir.',2);
         try {
+            // Agora New App 2.50.20: un intento sin confirmar deja de bloquear a los 5 minutos (antes, para siempre).
+            query("DELETE FROM opportunity_action_attempts WHERE connection_id=? AND subject_id=? AND request_hash=? AND state IN ('running','unknown') AND created_at<CURRENT_TIMESTAMP-INTERVAL 5 MINUTE",[$id,$subject,$hash]);
             $attempt=query('SELECT * FROM opportunity_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request])->fetch();
             if($attempt) {
                 if(!hash_equals($attempt['request_hash'],$hash))throw new ActionProblem('request_conflict',409,'Este identificador corresponde a otra acción.');
@@ -231,7 +234,7 @@ final class OpportunityActions {
                 return ['state'=>'accepted','id'=>$result,'requestId'=>$request];
             } catch(GhlCooldown $e) {
                 query('DELETE FROM opportunity_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);
-                throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);
+                throw new ActionProblem('action_paused',429,'La cuenta tarda en responder. El cambio todavía no se aplicó: vuelve a intentarlo en un momento.',$e->retryAfter);
             } catch(GhlApiException $e) {
                 if($e->status===429){
                     query('DELETE FROM opportunity_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);
@@ -262,7 +265,7 @@ final class OpportunityActions {
         query("UPDATE opportunity_action_attempts SET state='unknown',error_code='unconfirmed' WHERE connection_id=? AND request_id=?",[$id,$request]);
     }
     private function unknown():ActionProblem {
-        return new ActionProblem('action_unconfirmed',409,'No se pudo confirmar la acción. Actualiza la pantalla antes de repetirla: repetir lo mismo está bloqueado para evitar duplicados.');
+        return new ActionProblem('action_unconfirmed',409,'No se pudo confirmar la acción. Actualiza la pantalla para ver si quedó hecha. Si no, podrás repetirla en unos minutos.');
     }
 
     private static function state(mixed $value):string {

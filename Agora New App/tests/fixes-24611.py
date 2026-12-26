@@ -2,6 +2,7 @@
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
 """Venta ganada desde la ficha de Contactos, con las reglas de embudo de la cuenta simulada."""
 import os
+import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -32,8 +33,12 @@ with sync_playwright() as pw:
         headers = {'X-Workspace-ID': str(ws)}
         if datos is not None:
             headers['X-CSRF-Token'] = ctx.request.get(BASE + '/api/session/csrf').json()['csrf']
-        return ctx.request.fetch(BASE + '/api/' + ruta, method='POST' if datos is not None else 'GET',
-                                 data=datos, headers=headers)
+        for _ in range(6):  # la cuenta pide esperar entre acciones; la pantalla repite sola
+            r = ctx.request.fetch(BASE + '/api/' + ruta, method='POST' if datos is not None else 'GET', data=datos, headers=headers)
+            if r.status != 429:
+                break
+            time.sleep(3)
+        return r
 
     nueva = f'workspace/opportunity/new?connectionId={ws}&contactId=k0'
     lectura = f'workspace/opportunities?connectionId={ws}&contactId=k0'
@@ -49,30 +54,19 @@ with sync_playwright() as pw:
         p.get_by_role('searchbox', name='Buscar contactos').fill('Lucía Fernández')
         p.locator('[data-contact="k0"]').click()
         p.locator('#record-win').click()
-        form = p.locator('.vgw-form')
-        nueva_venta = form.locator('[name="op"][value="new"]')
-        nueva_venta.check()
-        continuar = form.get_by_role('button', name='Continuar con la venta')
-        with p.expect_response(lambda r: '/api/workspace/opportunity/new?' in r.url) as respuesta:
-            continuar.click()
-        denegada = respuesta.value
+        # 2.50.20: entra directo con la oportunidad abierta y no crea otra.
+        form = p.locator('.vg-form')
+        expect(form.locator('.vf-oport')).to_contain_text(next(o['name'] for o in antes.json()['items'] if o['id'] == 'o0'))
+        expect(p.locator('.vgw-form')).to_have_count(0)
+        cuerpo = {'name': 'Repetida', 'pipelineId': 'p1', 'status': 'open', 'requestId': uuid4().hex}
+        denegada = api(nueva, cuerpo)
         assert denegada.status == 422 and denegada.json()['code'] == 'opportunity_duplicate', denegada.text()
         assert 'existingId' not in denegada.json()
-        error = form.get_by_role('alert')
-        expect(error).to_contain_text('El contacto ya tiene una oportunidad en este embudo.')
-        usar = form.get_by_role('button', name='Usar oportunidad existente')
-        expect(usar).to_be_visible()
-        if OUT:
-            p.screenshot(path=Path(OUT) / 'venta-ganada-oportunidad-existente.png', animations='disabled')
-        repetida = api(nueva, denegada.request.post_data_json)
+        repetida = api(nueva, cuerpo)
         assert repetida.status == 422 and repetida.json()['code'] == 'opportunity_duplicate', repetida.text()
         leida = api(lectura)
         assert leida.ok, leida.text()
         assert {o['id']: o['status'] for o in leida.json()['items']} == iniciales
-        usar.click()
-        expect(form.locator('[name="op"]:checked')).to_have_value('o0')
-        expect(usar).to_be_hidden()
-
         regla('responsable')
         rechazo = api(nueva, {'name': 'Prueba de permisos', 'pipelineId': 'p1', 'status': 'won',
                               'assignedTo': 'u-admin', 'requestId': uuid4().hex})
@@ -81,23 +75,13 @@ with sync_playwright() as pw:
         assert api(lectura).ok
 
         regla('')
-        nueva_venta.check()
-        form.locator('[name="nombre"]').fill('Venta nueva de prueba')
-        with p.expect_response(lambda r: '/api/workspace/ventas/contexto?' in r.url) as contexto:
-            with p.expect_response(lambda r: '/api/workspace/opportunity/new?' in r.url) as creada:
-                continuar.click()
-            assert creada.value.ok, creada.value.text()
-            uid = creada.value.json()['id']
-        expect(p.locator('.vg-form')).to_be_visible()
-        expect(p.locator('.vg-form [data-vg-riel]')).to_contain_text('Venta nueva de prueba')
-        assert contexto.value.ok, contexto.value.text()
-        datos = contexto.value.json()
-        assert datos['oportunidad']['id'] == uid and datos['oportunidad']['status'] == 'won'
-        assert datos['contacto']['id'] == 'k0' and not datos['venta']
-        ganada = control.get(FAKE + f'/opportunities/{uid}').json()['opportunity']
-        assert ganada['status'] == 'won' and ganada['assignedTo'] == 'u-paola'
-        if OUT:
-            p.screenshot(path=Path(OUT) / 'venta-ganada-responsable.png', animations='disabled')
+        creada = api(nueva, {'name': 'Venta nueva de prueba', 'pipelineId': 'p1', 'status': 'open', 'requestId': uuid4().hex})
+        assert creada.ok, creada.text()
+        uid = creada.json()['id']
+        contexto = api(f'workspace/ventas/contexto?oportunidadId={uid}')
+        assert contexto.ok, contexto.text()
+        datos = contexto.json()
+        assert datos['oportunidad']['id'] == uid and datos['contacto']['id'] == 'k0' and not datos['venta']
     finally:
         regla('')
         if uid:
@@ -105,4 +89,4 @@ with sync_playwright() as pw:
                 {'status': 'abandoned', 'requestId': uuid4().hex})
         browser.close()
 
-print('PASS Venta ganada: duplicado, recuperación desde la ficha, acceso al embudo y apertura del paso 2 para una venta nueva.')
+print('PASS Venta ganada: abre con la oportunidad del contacto, duplicado y acceso al embudo.')

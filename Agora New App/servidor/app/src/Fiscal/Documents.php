@@ -198,6 +198,16 @@ final class Documents
         $appId = isset($cl['app_id']) && preg_match('/^[A-Za-z0-9_.-]{1,40}$/', (string) $cl['app_id']) ? (string) $cl['app_id'] : null;
         $clientId = null;
         $due = isset($d['vence']) && $d['vence'] !== '' && $d['vence'] !== null ? (Validator::date($d['vence']) ?? throw HttpError::badRequest('La fecha de vencimiento no es válida.')) : null;
+        // 2.50.20 · Antes se corregían en silencio y la factura salía distinta de lo escrito.
+        if ($due !== null && strcmp($due, Clock::today()) < 0) {
+            throw HttpError::badRequest('La fecha de vencimiento ya pasó. Elige hoy o una fecha posterior.');
+        }
+        if (trim((string) ($cl['correo'] ?? '')) !== '' && !Validator::email($cl['correo'])) {
+            throw HttpError::badRequest('Revisa el correo del cliente.');
+        }
+        if (isset($d['venta']) && is_string($d['venta']) && $d['venta'] !== '') {
+            $this->sinFacturaPrevia($orgId, $d['venta']);
+        }
         return [
             'currency' => $currency, 'client_id' => $clientId !== null ? (int) $clientId : null, 'client_app_id' => $appId, 'client_name' => $name, 'client_rif' => (string) $rif,
             'client_address' => Validator::clean($cl['direccion'] ?? '', 400), 'client_email' => isset($cl['correo']) && $cl['correo'] !== '' ? Validator::email($cl['correo']) : null,
@@ -233,6 +243,44 @@ final class Documents
     private function profileOrDefault(int $orgId): array
     {
         return $this->profile($orgId) ?? ['iva_general_bp' => 1600, 'iva_reduced_bp' => 800, 'iva_luxury_bp' => 1500, 'igtf_bp' => 300, 'igtf_enabled' => 0, 'series' => '', 'issuance_mode' => 'IMPRENTA_DIGITAL'];
+    }
+
+    /** 2.50.20 · Un cobro se factura una sola vez. Se puede repetir si la anterior se anuló o se acreditó por completo. */
+    private function sinFacturaPrevia(int $orgId, ?string $ref): void
+    {
+        if (!$ref) {
+            return;
+        }
+        $previa = $this->db->one("SELECT d.number_text FROM agora_fiscal_documents d WHERE d.org_id = ? AND d.sale_ref = ? AND d.doc_type IN ('FAC','SIM') AND d.status = 'EMITIDA' AND d.total_cents > (SELECT COALESCE(SUM(n.total_cents), 0) FROM agora_fiscal_documents n WHERE n.org_id = d.org_id AND n.affected_document_id = d.id AND n.doc_type = 'NC' AND n.status = 'EMITIDA') LIMIT 1", [$orgId, $ref]);
+        if ($previa) {
+            throw new HttpError(409, 'YA_FACTURADO', 'Ese cobro ya tiene la factura N.° ' . $previa['number_text'] . '. Para corregirla, anúlala o emite una nota de crédito.');
+        }
+    }
+
+    /**
+     * 2.50.20 · Un borrador con precios en dólares o euros guarda la tasa del día en que se hizo. Si la vigente cambió, se
+     * actualizan sus montos en bolívares. Devuelve true si cambió algo (quien emite debe revisarlo antes).
+     */
+    public function actualizarTasa(int $orgId, string $uid, float $tasa, string $fecha): bool
+    {
+        return (bool) $this->db->transaction(function () use ($orgId, $uid, $tasa, $fecha) {
+            $doc = $this->row($orgId, $uid, true);
+            $ref = $doc['ref_json'] ? json_decode((string) $doc['ref_json'], true) : null;
+            if ($doc['status'] !== 'BORRADOR' || !is_array($ref) || !is_array($ref['precios'] ?? null) || abs((float) ($ref['tasa'] ?? 0) - $tasa) < 0.0000005) {
+                return false;
+            }
+            $rows = $this->db->all('SELECT * FROM agora_fiscal_lines WHERE document_id = ? ORDER BY line_no', [(int) $doc['id']]);
+            if (count($rows) !== count($ref['precios'])) {
+                return false;
+            }
+            $lines = [];
+            foreach ($rows as $i => $l) {
+                $lines[] = ['descripcion' => $l['description'], 'codigo' => $l['product_code'], 'cantidad' => (int) $l['quantity_milli'] / 1000, 'precio' => round((float) $ref['precios'][$i] * $tasa + 1e-9, 2), 'descuento' => (int) $l['discount_cents'] / 100, 'impuesto' => $l['tax_code'], 'recurrente' => (bool) $l['recurring']];
+            }
+            $t = $this->writeLines((int) $doc['id'], Calculator::lines($lines), $this->profileOrDefault($orgId), (bool) $doc['foreign_payment'], (string) $doc['currency']);
+            $this->db->update('agora_fiscal_documents', self::totalsColumns($t) + ['ref_json' => json_encode(['tasa' => $tasa, 'fecha' => $fecha] + $ref, JSON_THROW_ON_ERROR), 'updated_at' => Clock::ts()], ['id' => (int) $doc['id']]);
+            return true;
+        });
     }
 
     public function createDraft(int $orgId, array $d, int $userId): array
@@ -323,6 +371,9 @@ final class Documents
         }
         if (!$simple && mb_strlen(trim((string) $doc['client_address'])) < 3) {
             throw HttpError::badRequest('Falta el domicilio fiscal del cliente.');
+        }
+        if (in_array($doc['doc_type'], ['FAC', 'SIM'], true)) {
+            $this->sinFacturaPrevia($orgId, $doc['sale_ref'] ?? null);
         }
         $lines = $this->db->all('SELECT * FROM agora_fiscal_lines WHERE document_id = ? ORDER BY line_no', [(int) $doc['id']]);
         if (!$lines) {
@@ -416,6 +467,12 @@ final class Documents
         return hash_hmac('sha256', $prev . '|' . $snapJson . '|' . ($control ?? '') . '|' . ($assignedAt ?? ''), Env::secret('AUDIT_KEY'));
     }
 
+    /** 2.50.20 · Sello propio del número de control que se pone después de emitir: el sello de emisión, que usa la cadena, no cambia. */
+    public static function signControl(string $emision, string $control, string $assignedAt): string
+    {
+        return hash_hmac('sha256', 'control|' . $emision . '|' . $control . '|' . $assignedAt, Env::secret('AUDIT_KEY'));
+    }
+
     /** Siguiente número correlativo (sin saltos: si la transacción se deshace, el número vuelve) */
     private function nextNumber(int $orgId, string $type, string $series): int
     {
@@ -496,7 +553,7 @@ final class Documents
             }
             $snap = json_decode((string) $doc['fiscal_snapshot'], true) ?: [];
             $this->db->update('agora_fiscal_documents', [
-                'control_number' => $control, 'control_assigned_at' => $at, 'hash' => self::sign((string) $doc['prev_hash'], (string) $doc['fiscal_snapshot'], $control, $at),
+                'control_number' => $control, 'control_assigned_at' => $at, 'control_hash' => self::signControl((string) $doc['hash'], $control, $at),
                 'representation_html' => Representation::render($snap, ['estado' => 'EMITIDA', 'control' => $control, 'control_asignado' => $at]), 'updated_at' => Clock::ts(),
             ], ['id' => (int) $doc['id']]);
             $this->audit->log($orgId, $actor, 'facturacion', 'registró el número de control ' . $control . ' de la imprenta digital para el documento N.° ' . $doc['number_text'], 'documento_fiscal', $uid);
@@ -532,6 +589,12 @@ final class Documents
             }
             if ((int) $this->db->value("SELECT COUNT(*) FROM agora_fiscal_documents WHERE org_id = ? AND affected_document_id = ? AND status = 'EMITIDA'", [$orgId, (int) $doc['id']]) > 0) {
                 throw new HttpError(409, 'TIENE_NOTAS', 'Ese documento tiene notas de crédito o débito emitidas.');
+            }
+            if ($doc['doc_type'] === 'ND' && $doc['affected_document_id']) { // 2.50.20 · lo acreditado no puede pasar de lo facturado
+                $s = $this->db->one("SELECT SUM(IF(doc_type = 'NC', 0, total_cents)) f, SUM(IF(doc_type = 'NC', total_cents, 0)) c FROM agora_fiscal_documents WHERE org_id = ? AND status = 'EMITIDA' AND id <> ? AND (id = ? OR affected_document_id = ?)", [$orgId, (int) $doc['id'], (int) $doc['affected_document_id'], (int) $doc['affected_document_id']]);
+                if ((int) $s['c'] > (int) $s['f']) {
+                    throw new HttpError(409, 'TIENE_NOTAS', 'Una nota de crédito posterior cuenta con esta nota de débito. Anula primero la de crédito.');
+                }
             }
             $snap = json_decode((string) $doc['fiscal_snapshot'], true) ?: [];
             $now = Clock::ts();
@@ -761,30 +824,41 @@ final class Documents
     public function verifyChain(int $orgId): array
     {
         $chains = [];
-        foreach ($this->db->all("SELECT id, uid, doc_type, series, number, number_text, fiscal_snapshot, control_number, control_assigned_at, prev_hash, hash FROM agora_fiscal_documents WHERE org_id = ? AND legacy = 0 AND status <> 'BORRADOR' ORDER BY doc_type, series, number", [$orgId]) as $r) {
+        foreach ($this->db->all("SELECT id, uid, doc_type, series, number, number_text, fiscal_snapshot, control_number, control_assigned_at, control_hash, prev_hash, hash FROM agora_fiscal_documents WHERE org_id = ? AND legacy = 0 AND status <> 'BORRADOR' ORDER BY doc_type, series, number", [$orgId]) as $r) {
             $chains[$r['doc_type'] . '|' . $r['series']][] = $r;
         }
-        $problems = [];
+        $problems = $avisos = [];
         $count = 0;
         foreach ($chains as $key => $docs) {
-            $prev = str_repeat('0', 64);
+            // Sellos válidos del documento anterior y de todos los de antes en la serie.
+            $prev = [str_repeat('0', 64)];
+            $antes = $prev;
             $lastNum = null;
             foreach ($docs as $r) {
                 $count++;
-                if ($r['prev_hash'] !== $prev) {
+                // Antes de 2.50.7, dos facturas emitidas a la vez podían enlazarse con una anterior a la inmediata: es de origen, no una alteración
+                // (el enlace va firmado en su sello y la numeración sigue completa), así que se dice como aviso.
+                if (!in_array($r['prev_hash'], $prev, true) && in_array($r['prev_hash'], $antes, true)) {
+                    $avisos[] = ['documento' => $r['number_text'], 'tipo' => $r['doc_type'], 'aviso' => 'se emitió a la vez que otra y quedó enlazada con una anterior; su contenido está intacto'];
+                } elseif (!in_array($r['prev_hash'], $prev, true)) {
                     $problems[] = ['documento' => $r['number_text'], 'tipo' => $r['doc_type'], 'problema' => 'el eslabón con el documento anterior no coincide'];
                 }
-                if (!hash_equals(self::sign((string) $r['prev_hash'], (string) $r['fiscal_snapshot'], $r['control_number'], $r['control_assigned_at']), (string) $r['hash'])) {
+                $emision = self::sign((string) $r['prev_hash'], (string) $r['fiscal_snapshot'], null, null);
+                $aparte = $r['control_hash'] !== null;
+                $sello = $aparte ? $emision : self::sign((string) $r['prev_hash'], (string) $r['fiscal_snapshot'], $r['control_number'], $r['control_assigned_at']);
+                if (!hash_equals($sello, (string) $r['hash']) || ($aparte && !hash_equals(self::signControl((string) $r['hash'], (string) $r['control_number'], (string) $r['control_assigned_at']), (string) $r['control_hash']))) {
                     $problems[] = ['documento' => $r['number_text'], 'tipo' => $r['doc_type'], 'problema' => 'el contenido no coincide con su sello'];
                 }
                 if ($lastNum !== null && (int) $r['number'] !== $lastNum + 1) {
                     $problems[] = ['documento' => $r['number_text'], 'tipo' => $r['doc_type'], 'problema' => 'salto en la numeración después del N.° ' . str_pad((string) $lastNum, 8, '0', STR_PAD_LEFT)];
                 }
-                $prev = (string) $r['hash'];
+                // Hasta 2.50.19 el número de control cambiaba el sello: la siguiente pudo enlazarse con el de emisión, que se puede recalcular.
+                $prev = $aparte ? [(string) $r['hash']] : [(string) $r['hash'], $emision];
+                array_push($antes, ...$prev);
                 $lastNum = (int) $r['number'];
             }
         }
-        return ['integro' => !$problems, 'documentos' => $count, 'problemas' => array_slice($problems, 0, 50)];
+        return ['integro' => !$problems, 'documentos' => $count, 'problemas' => array_slice($problems, 0, 50), 'avisos' => array_slice($avisos, 0, 50)];
     }
 
     private function bump(int $orgId): void

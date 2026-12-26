@@ -9,7 +9,7 @@ namespace Agora\Fiscal;
  */
 final class Esquema
 {
-    public const NOMBRES = ["trg_afdoc_before_update", "trg_afdoc_before_delete", "trg_afline_before_insert", "trg_afline_before_update", "trg_afline_before_delete"];
+    public const NOMBRES = ["trg_afdoc_before_update", "trg_afdoc_sello", "trg_afdoc_before_delete", "trg_afline_before_insert", "trg_afline_before_update", "trg_afline_before_delete"];
 
     /** @return array{ok:bool,faltan:list<string>,error:?string} */
     public static function instalar(\PDO $pdo): array
@@ -72,6 +72,16 @@ BEGIN
   END IF;
 END
 SQL,
+        // 2.50.20 · El sello de emisión ya no cambia nunca; el del número de control se escribe una vez, junto con él.
+        'trg_afdoc_sello' => <<<'SQL'
+CREATE TRIGGER trg_afdoc_sello BEFORE UPDATE ON agora_fiscal_documents FOR EACH ROW
+BEGIN
+  IF OLD.status <> 'BORRADOR' AND (NOT (OLD.hash <=> NEW.hash)
+    OR (NOT (OLD.control_hash <=> NEW.control_hash) AND NOT (OLD.control_number IS NULL AND NEW.control_number IS NOT NULL))) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'DOCUMENTO_FISCAL_INMUTABLE';
+  END IF;
+END
+SQL,
         'trg_afdoc_before_delete' => <<<'SQL'
 CREATE TRIGGER trg_afdoc_before_delete BEFORE DELETE ON agora_fiscal_documents FOR EACH ROW
 BEGIN
@@ -112,6 +122,7 @@ SQL,
         $tiene = $pdo->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'agora_fiscal_documents'")->fetchAll(\PDO::FETCH_COLUMN);
         if (!$tiene) return;
         if (!in_array('ref_json', $tiene, true)) $pdo->exec('ALTER TABLE agora_fiscal_documents ADD COLUMN ref_json TEXT NULL');
+        if (!in_array('control_hash', $tiene, true)) $pdo->exec('ALTER TABLE agora_fiscal_documents ADD COLUMN control_hash CHAR(64) NULL'); // 2.50.20
         if (!in_array('due_time', $tiene, true)) $pdo->exec('ALTER TABLE agora_fiscal_documents ADD COLUMN due_time TIME NULL');
     }
 }

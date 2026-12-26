@@ -85,7 +85,7 @@ with sync_playwright() as pw:
     assert r.ok, r.text()
     assert r.json()['contact']['assignedTo'] == 'u-paola'
     audit = api(admin, 'workspace/auditoria', admin_auth)['items']
-    entry = next(row for row in audit if row['accion'] == 'contacto.creado' and row['objeto'] == contacto_id)
+    entry = next(row for row in audit if row['accion'] == 'contacto.creado' and row['objetoId'] == contacto_id)
     assert entry['actor'] == me['viendoComo']['dueno'] and ejecutivo['nombre'] in entry['detalle'], entry
     assert any(row['accion'] == 'entrar_como.accion' and row['actor'] == entry['actor'] for row in audit)
 

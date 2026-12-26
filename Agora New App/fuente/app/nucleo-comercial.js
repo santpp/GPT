@@ -92,6 +92,7 @@ function applyPeriod() {
   SALES = objs(r.sales);
   CAT = Object.fromEntries(r.catalog.rows.map(x => [x[0], x[1]]));
   hist = MES.map((mes, i) => ({mes, v25: hv(DY - 1, i).v, p25: hv(DY - 1, i).p, v26: hv(DY, i).v, p26: hv(DY, i).p}));
+  hist.forEach(h => { h.dv = h.v26 != null && h.v25 ? h.v26 / h.v25 - 1 : null; h.dp = h.p26 != null && h.p25 ? h.p26 / h.p25 - 1 : null; }); // 2.50.20: la tabla de Tendencias las pedía y salían vacías
   lastIdx = HASREP() ? P : hist.reduce((n, h, i) => h.v26 != null && i <= P ? i : n, -1);
   const upTo = hist.slice(0, lastIdx + 1);
   ytd25 = sum(upTo, 'v25'); ytd26 = sum(upTo, 'v26');
@@ -562,7 +563,7 @@ V.marketing = {render() {
   + `<div class="grid g4">
     ${metric('Inversión en campañas', usd(Ad.total.inversion), `${rows.length} campañas · ${int(sum(rows, 'dias'))} días activas`, 'Suma de la inversión de las campañas Meta ADS cargadas en la hoja de gestión de publicidad.')}
     ${metric('Contactos totales', int(Ad.eff.rows.at(-1)[5]), 'Meta ADS + CRM + formulario + presencial', 'Total de contactos (leads) del equipo por todos los canales.')}
-    ${metric('Costo por contacto', flag('sin datos'), 'Las campañas no tienen resultados cargados', 'Inversión entre contactos de cada campaña. Sin resultados por campaña no se puede calcular.')}
+    ${metric('Costo por contacto', sum(rows, 'res') ? usd(Math.round(sum(rows, 'inv') / sum(rows, 'res'))) : flag('sin datos'), sum(rows, 'res') ? `${int(sum(rows, 'res'))} resultados de campañas` : 'Las campañas no tienen resultados cargados', 'Inversión entre contactos de cada campaña. Sin resultados por campaña no se puede calcular.')}
     ${rent ? metric('Inversión usada en rentabilidad', usd(Math.round(rent['Inversión Meta ADS'][1] * 100)), 'La que usan el retorno y el costo por adquisición', 'Cifra de inversión del bloque de rentabilidad. Cuando no coincide con la suma de campañas, manda la del reporte.') : metric('Inscritos del mes', int(GT.inscritos), `Conversión ${pct(D.cierre.rows.at(-1)[3])}`)}
   </div>`
   + `<div class="mt">${panel('Campañas Meta ADS', 'Inversión, duración y público de cada campaña', table([{k: 'campana', l: 'Campaña', wrap: 1, f: (v, r) => `${esc(v)}<small>${esc(r.obj)} · ${esc(r.target)}</small>`}, {k: 'resp', l: 'Responsable'}, money('inv', 'Inversión'), money('diario', 'Gasto diario'), {k: 'ini', l: 'Período', f: (v, r) => `${dmy(v)} – ${dmy(r.fin)}`}, {k: 'dias', l: 'Días', n: 1, f: int}, {k: 'res', l: 'Resultados', n: 1, f: v => v == null ? '<span class="muted">—</span>' : int(v)}, {k: 'ventas', l: 'Ventas', n: 1, f: v => v == null ? '<span class="muted">—</span>' : int(v)}, {k: 'cpl', l: 'Costo por contacto', n: 1, f: fl}, {k: 'cpc', l: 'Costo por venta', n: 1, f: fl}], rows, {foot: {campana: esc(Ad.total.label), inv: usd(Ad.total.inversion), diario: fl(Ad.total.gastoDiario), res: int(Ad.total.resultados), ventas: int(Ad.total.ventas), cpl: fl(Ad.total.cpl), cpc: fl(Ad.total.cpc)}}) + `<dl class="kv" style="margin-top:16px">${Ad.legend.items.map(([k, v]) => `<dt>${esc(k)}</dt><dd style="font-weight:400">${esc(v)}</dd>`).join('')}</dl>` + src('GESTION META ADS · B9:N22, L24:M27'))}</div>`

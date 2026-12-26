@@ -79,13 +79,14 @@ final class Finanzas {
  private function listado(int $t):array{
   $ver=[];foreach(['finGastos','finInversion','finCaja','finDeudas','finMatriz','finRentabilidad','finInversionistas','finUtilidades','finComisiones','finPausas','finPlan'] as $mod)$ver[$mod]=$this->puede($mod,'ver');
   if(!array_filter($ver))Http::fail('Tu acceso no incluye los módulos de finanzas.',403);
-  $dinero=$ver['finGastos']||$ver['finInversion']||$ver['finCaja']||$ver['finDeudas']||$ver['finMatriz']||$ver['finRentabilidad']||$ver['finInversionistas']||$ver['finUtilidades']||$ver['finComisiones'];
-  $tipos=[];if($dinero)$tipos=array_diff(self::TIPOS,['pausa','accion']);if($ver['finPausas'])$tipos[]='pausa';if($ver['finPlan'])$tipos[]='accion';
+  $dinero=$ver['finGastos']||$ver['finInversion']||$ver['finCaja']||$ver['finDeudas']||$ver['finMatriz']||$ver['finRentabilidad']||$ver['finInversionistas']||$ver['finUtilidades'];
+  // 2.50.20 · Quien solo ve Comisiones, Pausas o Plan de acción no recibe egresos, caja, socios, saldo inicial ni presupuesto.
+  $tipos=[];if($dinero)$tipos=array_diff(self::TIPOS,['pausa','accion']);elseif($ver['finComisiones'])$tipos=['persona','comision'];if($ver['finPausas'])$tipos[]='pausa';if($ver['finPlan'])$tipos[]='accion';
   $ph=implode(',',array_fill(0,count($tipos),'?'));
   $rows=$tipos?$this->db->all("SELECT id,tipo,fecha,monto_usd,estado,ref_id,numero,datos,anulado_at,anulado_nombre,anulado_motivo,created_nombre,created_at,updated_at FROM agora_fin WHERE tenant_id=? AND tipo IN ($ph) ORDER BY fecha DESC,id DESC LIMIT 20000",array_merge([$t],array_values($tipos))):[];
   $adj=[];foreach($this->db->all('SELECT registro_id,COUNT(*) n FROM agora_fin_adjuntos WHERE tenant_id=? AND borrado_at IS NULL GROUP BY registro_id',[$t]) as $r)$adj[(int)$r['registro_id']]=(int)$r['n'];
-  $cfg=$this->db->setting($t,'finanzas.config',[]);$anio=(int)gmdate('Y');
-  $pres=[];foreach([$anio-1,$anio,$anio+1] as $y){$c=$this->db->setting($t,'finanzas.presupuesto.'.$y,null);if(is_array($c))$pres[(string)$y]=$c;}
+  $cfg=$dinero?$this->db->setting($t,'finanzas.config',[]):[];$anio=(int)gmdate('Y');
+  $pres=[];if($dinero)foreach([$anio-1,$anio,$anio+1] as $y){$c=$this->db->setting($t,'finanzas.presupuesto.'.$y,null);if(is_array($c))$pres[(string)$y]=$c;}
   $acc=[];foreach($ver as $mod=>$v){if(!$v)continue;foreach(['crear','editar','eliminar','descargar'] as $a)$acc[$mod][$a]=$this->puede($mod,$a);}
   return ['registros'=>array_map(fn($r)=>$this->fila($r,$adj),$rows),'config'=>self::configLimpia($cfg),'presupuesto'=>$pres,'ver'=>$ver,'puede'=>$acc,
    'hoy'=>(new \DateTimeImmutable('now',new \DateTimeZone('America/Caracas')))->format('Y-m-d'),'metodos'=>self::METODOS,'moneda'=>'USD'];
@@ -103,6 +104,10 @@ final class Finanzas {
  }
 
  // ---------------------------------------------------------------------------------------------- validación
+ /** 2.50.20 · Un pago con fecha futura salía de Cuentas por pagar y no aparecía en Caja hasta ese mes. */
+ private static function noFutura(?string $f,string $campo):?string{
+  if($f!==null&&$f>(new \DateTimeImmutable('now',new \DateTimeZone('America/Caracas')))->format('Y-m-d'))Http::fail("«{$campo}» no puede ser una fecha futura.");return $f;
+ }
  private static function fecha(mixed $v,string $campo,bool $req=true):?string{
   if(($v===null||$v==='')&&!$req)return null;
   if(!is_string($v)||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$v)||\DateTimeImmutable::createFromFormat('!Y-m-d',$v)?->format('Y-m-d')!==$v)Http::fail("Revisa la fecha de «{$campo}».");
@@ -148,7 +153,7 @@ final class Finanzas {
     if($por!=='empresa'){if(!preg_match('/^(inv|soc):(\d{1,18})$/D',$por,$x))Http::fail('Elige quién lo pagó.');$this->ref($t,$x[2],$x[1]==='inv'?'inversionista':'socio',$x[1]==='inv'?'inversionista':'socio');}
     $pagado=$por!=='empresa'?true:filter_var($d['pagado']??true,FILTER_VALIDATE_BOOLEAN);
     $metodo=$pagado?self::opcion($d['metodo']??'',array_keys(self::METODOS),'Método de pago','otro'):'';
-    $fp=$pagado?(self::fecha($d['fechaPago']??null,'Fecha del pago',false)??$fecha):null;
+    $fp=$pagado?self::noFutura(self::fecha($d['fechaPago']??null,'Fecha del pago',false)??$fecha,'Fecha del pago'):null;
     $vence=$pagado?null:self::fecha($d['vence']??null,'Vence',false);
     if(!$pagado&&!$vence)Http::fail('Escribe cuándo vence el pago (queda por pagar).');
     if($vence&&$vence<$fecha)Http::fail('El vencimiento no puede ser antes de la fecha del egreso.');
@@ -181,7 +186,7 @@ final class Finanzas {
     return [$out,$fecha,$m['usd'],'registrado',$ref];}
    case 'recibo':{
     $tr=self::opcion($d['tipoRecibo']??'inversionista',['inversionista','utilidad'],'Tipo de recibo');$ref=$this->ref($t,$d['ref']??0,$tr==='utilidad'?'socio':'inversionista',$tr==='utilidad'?'el socio':'el inversionista');
-    $fecha=self::fecha($d['fecha']??null,'Fecha');$m=self::dinero($d);
+    $fecha=self::noFutura(self::fecha($d['fecha']??null,'Fecha'),'Fecha');$m=self::dinero($d);
     $out=['tipoRecibo'=>$tr,'beneficiario'=>self::txt($d,'beneficiario',120,true,'Pagado a'),'concepto'=>self::txt($d,'concepto',160,true,'Concepto')]+$m
      +['metodo'=>self::opcion($d['metodo']??'',array_keys(self::METODOS),'Método','otro'),'referencia'=>self::txt($d,'referencia',60),'periodo'=>preg_match('/^\d{4}(-\d{2})?$/D',(string)($d['periodo']??''))?(string)$d['periodo']:'','nota'=>self::txt($d,'nota',400)];
     return [$out,$fecha,$m['usd'],'emitido',$ref];}
@@ -191,7 +196,7 @@ final class Finanzas {
     if(($d['monto']??'')===''&&$base>0&&$pct>0)$d['monto']=round($base*$pct/100,2);
     $m=self::dinero($d,'Monto a pagar');$pagada=filter_var($d['pagada']??false,FILTER_VALIDATE_BOOLEAN);
     $out=['tipoCom'=>self::opcion($d['tipoCom']??'venta',['venta','implementacion','bono'],'Tipo de pago','venta'),'concepto'=>self::txt($d,'concepto',160,true,'Concepto'),'cliente'=>self::txt($d,'cliente',120),'base'=>$base,'pct'=>$pct]+$m
-     +['pagada'=>$pagada,'fechaPago'=>$pagada?(self::fecha($d['fechaPago']??null,'Fecha del pago',false)??$fecha):null,'metodo'=>$pagada?self::opcion($d['metodo']??'',array_keys(self::METODOS),'Método','otro'):'','referencia'=>$pagada?self::txt($d,'referencia',60):''];
+     +['pagada'=>$pagada,'fechaPago'=>$pagada?self::noFutura(self::fecha($d['fechaPago']??null,'Fecha del pago',false)??$fecha,'Fecha del pago'):null,'metodo'=>$pagada?self::opcion($d['metodo']??'',array_keys(self::METODOS),'Método','otro'):'','referencia'=>$pagada?self::txt($d,'referencia',60):''];
     return [$out,$fecha,$m['usd'],$pagada?'pagada':'pendiente',$ref];}
    case 'pausa':{
     $desde=self::fecha($d['desde']??null,'Desde');$hasta=self::fecha($d['hasta']??null,'Hasta',false);if($hasta&&$hasta<$desde)Http::fail('«Hasta» no puede ser antes de «Desde».');
@@ -215,7 +220,9 @@ final class Finanzas {
   [$datos,$fecha,$usd,$estado,$ref]=$this->limpiar($t,$tipo,$d);
   $u=$this->a->user;
   $id=$this->db->transaction(function()use($t,$tipo,$datos,$fecha,$usd,$estado,$ref,$u){
-   $num=null;if($tipo==='recibo'){$n=(int)($this->db->one("SELECT COUNT(*) n FROM agora_fin WHERE tenant_id=? AND tipo='recibo'",[$t])['n']??0)+1;$num='R-'.str_pad((string)$n,6,'0',STR_PAD_LEFT);}
+   $num=null;if($tipo==='recibo'){ // 2.50.20 · con la subcuenta bloqueada: dos personas a la vez sacaban el mismo número
+    $this->db->one('SELECT id FROM agora_tenants WHERE id=? FOR UPDATE',[$t]);
+    $n=(int)($this->db->one("SELECT MAX(CAST(SUBSTRING(numero,3) AS UNSIGNED)) n FROM agora_fin WHERE tenant_id=? AND tipo='recibo' FOR UPDATE",[$t])['n']??0)+1;$num='R-'.str_pad((string)$n,6,'0',STR_PAD_LEFT);}
    $this->db->run('INSERT INTO agora_fin(tenant_id,tipo,fecha,monto_usd,estado,ref_id,numero,datos,created_by,created_nombre,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP())',
     [$t,$tipo,$fecha,$usd,$estado,$ref,$num,DB::json($datos),(int)$u['id'],(string)$u['name']]);
    return (int)$this->db->pdo->lastInsertId();
@@ -262,7 +269,7 @@ final class Finanzas {
   if($r['tipo']==='egreso'){if(($d['pagado']??true)===true)Http::fail('Ese egreso ya está pagado.',409);$mod=self::modulo('egreso',$d);if(!$this->puede($mod,'editar')&&!$this->puede('finDeudas','editar'))$this->exigir($mod,'editar');}
   elseif($r['tipo']==='comision'){if(($d['pagada']??false)===true)Http::fail('Esa comisión ya está pagada.',409);if(!$this->puede('finComisiones','editar')&&!$this->puede('finDeudas','editar'))$this->exigir('finComisiones','editar');}
   else Http::fail('Solo se registra el pago de un egreso por pagar o de una comisión pendiente.',409);
-  $fp=self::fecha($b['fechaPago']??gmdate('Y-m-d'),'Fecha del pago');if($fp<(string)$r['fecha'])Http::fail('El pago no puede ser antes de la fecha del registro.');
+  $fp=self::noFutura(self::fecha($b['fechaPago']??(new \DateTimeImmutable('now',new \DateTimeZone('America/Caracas')))->format('Y-m-d'),'Fecha del pago'),'Fecha del pago');if($fp<(string)$r['fecha'])Http::fail('El pago no puede ser antes de la fecha del registro.');
   $d['metodo']=self::opcion($b['metodo']??'',array_keys(self::METODOS),'Método de pago');$d['referencia']=self::txt($b,'referencia',60);$d['fechaPago']=$fp;
   if($r['tipo']==='egreso'){$d['pagado']=true;$d['vence']=null;$estado='pagado';}else{$d['pagada']=true;$estado='pagada';}
   $this->db->run('UPDATE agora_fin SET estado=?,datos=?,updated_at=UTC_TIMESTAMP() WHERE id=? AND tenant_id=?',[$estado,DB::json($d),$id,$t]);

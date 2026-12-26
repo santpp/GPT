@@ -91,28 +91,46 @@ final class Agency {
   return implode('. ',array_unique($t));
  }
  /** 2.18.15 · Accesos con código (solo dueños): quién pidió o usó un código, de qué subcuenta, desde qué IP y navegador. Nunca el código. */
+ /** 2.50.20 · Condición «de mis subcuentas» para las tablas de la agencia: vacía para el Master. */
+ public static function alcance(Auth $a,string $t):array{
+  if(($a->user['role']??'')==='MASTER')return ['',[]];$ids=array_map(intval(...),array_column($a->tenants(),'id'));
+  return ['('.($ids?"$t.tenant_id IN (".implode(',',array_fill(0,count($ids),'?')).') OR ':'')."$t.user_id=?)",[...$ids,(int)$a->user['id']]];
+ }
  public function accesos():array{
   $this->auth->agency();
   $dias=(int)($_GET['dias']??7);if(!in_array($dias,[1,7,30,90,180],true))$dias=7;
   $where=['l.created_at>=UTC_TIMESTAMP()-INTERVAL '.$dias.' DAY'];$args=[];
   $ev=(string)($_GET['evento']??'');if($ev!==''){if(!in_array($ev,['enviado','reenviado','correcto','incorrecto','vencido','invalido','no_enviado','sin_cuenta','dueno_bloqueado'],true))\Agora\Core\Http::fail('Filtro no válido.',422);$where[]='l.evento=?';$args[]=$ev;}
   $q=trim(mb_substr((string)($_GET['q']??''),0,80));if($q!==''){$where[]='(l.correo LIKE ? OR l.ip LIKE ? OR u.name LIKE ? OR t.name LIKE ?)';$like='%'.addcslashes($q,'%_\\').'%';array_push($args,$like,$like,$like,$like);}
+  [$al,$alA]=self::alcance($this->auth,'l');if($al!==''){$where[]=$al;array_push($args,...$alA);} // 2.50.20 · un Superadmin ve lo de sus subcuentas
   $rows=$this->db->all('SELECT l.id,l.created_at,l.evento,l.uso,l.correo,l.ip,l.navegador,l.user_id,u.name nombre,u.role rol,t.name subcuenta FROM agora_access_log l LEFT JOIN agora_users u ON u.id=l.user_id LEFT JOIN agora_tenants t ON t.id=l.tenant_id WHERE '.implode(' AND ',$where).' ORDER BY l.id DESC LIMIT 301',$args);
   $mas=count($rows)>300;if($mas)array_pop($rows);
-  $res=$this->db->all('SELECT l.ip,COUNT(*) n,SUM(l.evento=\'incorrecto\') malos,COUNT(DISTINCT l.correo) cuentas FROM agora_access_log l WHERE l.created_at>=UTC_TIMESTAMP()-INTERVAL '.$dias.' DAY AND l.ip<>\'\' GROUP BY l.ip ORDER BY n DESC LIMIT 5',[]);
+  $res=$this->db->all('SELECT l.ip,COUNT(*) n,SUM(l.evento=\'incorrecto\') malos,COUNT(DISTINCT l.correo) cuentas FROM agora_access_log l WHERE l.created_at>=UTC_TIMESTAMP()-INTERVAL '.$dias.' DAY AND l.ip<>\'\''.($al!==''?' AND '.$al:'').' GROUP BY l.ip ORDER BY n DESC LIMIT 5',$alA);
   return ['items'=>array_map(fn($r)=>['id'=>(int)$r['id'],'fecha'=>gmdate('c',strtotime($r['created_at'].' UTC')),'evento'=>$r['evento'],'uso'=>$r['uso'],'correo'=>$r['correo'],'nombre'=>$r['nombre'],'rol'=>$r['rol'],'subcuenta'=>$r['subcuenta']??($r['rol']&&in_array($r['rol'],['MASTER','SUPERADMIN'],true)?'Agencia':null),'ip'=>$r['ip'],'navegador'=>$r['navegador']],$rows),'mas'=>$mas,'dias'=>$dias,
    'ips'=>array_map(fn($r)=>['ip'=>$r['ip'],'n'=>(int)$r['n'],'malos'=>(int)$r['malos'],'cuentas'=>(int)$r['cuentas']],$res)];
  }
  public function audit(bool $agency,?string $modulo=null):array{
   // 2.29.1 · también quien recibió Registro o Auditoría en «Permisos individuales» (permit los reconoce)
   if($agency)$this->auth->agency();elseif(in_array($this->auth->user['role']??'',['MASTER','SUPERADMIN','ADMIN','SUPERVISOR'],true))$this->auth->financial();else $this->auth->permit('auditoria.ver');$args=[];$where=$agency?'tenant_id IS NULL':'tenant_id=?';if(!$agency)$args[]=$this->auth->tenant;
-  if($modulo!==null){$where.=' AND module=?';$args[]=$modulo;}
+  // 2.50.20 · filtro, totales y textos salen del servidor: antes la pantalla filtraba solo las últimas 100 filas y mostraba códigos.
+  $R=\Agora\Services\Rastro::class;$grupo=$modulo??(string)($_GET['modulo']??'');
   if($agency&&$this->auth->user['role']!=='MASTER'){$where.=' AND actor_id=?';$args[]=$this->auth->user['id'];}
   if(isset($_GET['period'])){$period=Http::period($_GET['period']);$where.=' AND created_at>=? AND created_at<DATE_ADD(?,INTERVAL 1 MONTH)';$args[]=$period.'-01';$args[]=$period.'-01';}
+  $todo=[$where,$args];
+  if($grupo!==''){$f=$R::filtro($grupo);if(!$f)Http::fail('Filtro no válido.');$where.=' AND '.$f[0];array_push($args,...$f[1]);if($modulo!==null)$todo=[$where,$args];}
+  $actor=trim(mb_substr((string)($_GET['actor']??''),0,120));if($actor!==''){$where.=' AND actor_name=?';$args[]=$actor;}
+  $total=(int)$this->db->one("SELECT COUNT(*) n FROM agora_audit WHERE $where",$args)['n'];
   $cursor=max(0,(int)($_GET['cursor']??0));if($cursor){$where.=' AND id<?';$args[]=$cursor;}
   $rows=$this->db->all("SELECT * FROM agora_audit WHERE $where ORDER BY id DESC LIMIT 101",$args);$more=count($rows)>100;if($more)array_pop($rows);
-  $items=array_map(function($r){$d=json_decode($r['details'],true);return ['id'=>(int)$r['id'],'at'=>$r['created_at'].'Z','fecha'=>$r['created_at'],'actor'=>$r['actor_name'],'admin'=>$r['actor_name'],'accion'=>$r['action'],'accionTexto'=>$r['action'],'tipo'=>$r['module'],'modulo'=>$r['module'],'objeto'=>$r['target'],'entidad'=>$r['target'],'codigo'=>$r['target'],'detalle'=>self::detalleLegible($d),'antes'=>$d['antes']??null,'despues'=>$d['despues']??null,'ip'=>$r['ip'],'origen'=>'sistema','tipoEvento'=>$r['action'],'creado_en'=>$r['created_at'],'uid'=>$r['target']];},$rows);
-  return ['items'=>$items,'eventos'=>array_map(fn($r)=>$r+['tipo'=>$r['accion']],$items),'resumen'=>['total'=>count($items)],'hasMore'=>$more,'nextCursor'=>$more?(string)end($rows)['id']:null];
+  $sobre=$R::sobre($this->db,$agency?null:(int)$this->auth->tenant,$rows);
+  $items=array_map(function($r)use($R,$sobre){$d=json_decode($r['details'],true);$d=is_array($d)?$d:[];$g=$R::grupo($r['module']);$o=$sobre[(int)$r['id']]??'';$par=fn($x)=>is_array($x)?$x:(is_scalar($x)?['Valor'=>$x]:null);
+   return ['id'=>(int)$r['id'],'at'=>$r['created_at'].'Z','actor'=>$r['actor_name'],'accion'=>$r['action'],'accionTexto'=>$R::texto($r['action'],$r['module']),'tono'=>$R::tono($r['action']),'modulo'=>$g,'moduloTexto'=>$R::GRUPOS[$g][0],'objeto'=>$o,'objetoId'=>(string)$r['target'],'detalle'=>self::detalleLegible($d),'antes'=>$par($d['antes']??null),'despues'=>$par($d['despues']??null),'ip'=>$r['ip'],'uid'=>$g==='contratos'&&$o!==''?$r['target']:null];},$rows);
+  $q=fn(string $x,array $a=[])=>(int)$this->db->one("SELECT COUNT($x) n FROM agora_audit WHERE $todo[0]".($a[0]??''),array_merge($todo[1],$a[1]??[]))['n'];
+  $hoy=[' AND created_at>=UTC_TIMESTAMP()-INTERVAL 1 DAY'];
+  $res=['total'=>$total,'todos'=>$q('*'),'hoy'=>$q('*',$hoy),'personas'=>$q('DISTINCT actor_id'),'delicadas'=>$q('*',[' AND '.$R::DELICADAS])];
+  if($modulo!==null)$res+=['firmas'=>$q('*',[" AND action='firmo'"]),'envios'=>$q('*',[" AND action='convenio.correo'"])];
+  $actores=array_column($this->db->all("SELECT DISTINCT actor_name FROM agora_audit WHERE $todo[0] ORDER BY actor_name LIMIT 200",$todo[1]),'actor_name');
+  return ['items'=>$items,'eventos'=>$items,'resumen'=>$res,'actores'=>array_values(array_filter($actores)),'grupos'=>array_map(fn($x)=>$x[0],$R::GRUPOS),'hasMore'=>$more,'nextCursor'=>$more?(string)end($rows)['id']:null];
  }
  public function texts(string $method,array $b):array{
   if($method==='GET'){$t=(int)($_SERVER['HTTP_X_WORKSPACE_ID']??0);if($t)$this->auth->authorizeTenant($t,true);return ['global'=>(object)$this->db->setting(0,'ui.texts',[]),'tenant'=>(object)($t?$this->db->setting($t,'ui.texts',[]):[])];}

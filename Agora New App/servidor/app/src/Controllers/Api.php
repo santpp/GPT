@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.19'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.50.20'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -208,7 +208,7 @@ final class Api {
    return ['conectada'=>$conectada,'items'=>$items,'sincronizado'=>$items?max(array_column($items,'sincronizado')):null];
   }
   if($p==='workspace/usuarios/enlace'&&$m==='POST'){
-   $this->a->manage();$id=Http::integer($b['id']??0,1,PHP_INT_MAX);$ext=trim((string)($b['enlace']??''));
+   $this->a->manage();$id=Http::integer($b['id']??0,1,PHP_INT_MAX);$this->a->puedeCon($this->db->one('SELECT role FROM agora_users WHERE id=? AND local_tenant_id=? AND id<>?',[$id,(int)$this->a->tenant,(int)$this->a->user['id']]));$ext=trim((string)($b['enlace']??''));
    $e=(new \Agora\Services\UserLinks($this->db))->set((int)$this->a->tenant,$id,$ext);
    $this->a->audit('usuario.enlace','usuario',(string)$id,['conUsuarioDeLaCuenta'=>$ext!=='']);return ['ok'=>true,'enlace'=>$e];
   }
@@ -219,6 +219,7 @@ final class Api {
    $this->a->manage();$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=?',[Http::integer($b['id']??0,1,PHP_INT_MAX),(int)$this->a->tenant]);
    if(!$u)Http::fail('Usuario no encontrado en esta subcuenta.',404);
    if((int)$u['id']===(int)$this->a->user['id'])Http::fail('Tu propia clave se cambia en Mi perfil.',403);
+   $this->a->puedeCon($u,null,true);
    if($this->a->user['role']==='ADMIN'&&$u['role']==='ADMIN')Http::fail('Solo los dueños pueden crear una clave temporal para alguien de Administración.',403);
    $this->a->rate('clave-temporal:'.$this->a->user['id'],20,3600);
    $c=\Agora\Services\ClaveTemporal::poner($this->db,$u);$this->a->audit('usuario.clave_temporal','usuario',(string)$u['id']);return ['ok'=>true,'clave'=>$c];}
@@ -226,6 +227,7 @@ final class Api {
    $this->a->manage();$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=?',[Http::integer($b['id']??0,1,PHP_INT_MAX),(int)$this->a->tenant]);
    if(!$u)Http::fail('Usuario no encontrado en esta subcuenta.',404);
    if(in_array($u['role'],['MASTER','SUPERADMIN'],true))Http::fail('La clave de una cuenta de dueño se cambia solo desde la terminal del servidor.',403);
+   if((int)$u['id']!==(int)$this->a->user['id'])$this->a->puedeCon($u);
    if(!(int)$u['active'])Http::fail('Esta persona está suspendida. Reactívala primero.',409);
    // 2.24.0 · Sin clave todavía: se reenvía la invitación. Con clave: se le manda el enlace para crear una nueva (no se le genera ninguna).
    $this->a->rate('invitacion:'.$u['id'],5,3600);$tipo=$u['password_hash']===self::INVITACION?'invitacion':'clave';
@@ -234,6 +236,7 @@ final class Api {
   if($p==='workspace/usuarios/cuenta'&&$m==='POST'){
    $this->a->manage();$t=(int)$this->a->tenant;$u=$this->db->one('SELECT * FROM agora_users WHERE id=? AND local_tenant_id=?',[Http::integer($b['id']??0,1,PHP_INT_MAX),$t]);
    if(!$u)Http::fail('Usuario no encontrado en esta subcuenta.',404);
+   if((int)$u['id']!==(int)$this->a->user['id'])$this->a->puedeCon($u);
    if(!\Agora\Core\MotorMobile::conectada($this->db,$t))Http::fail('Esta subcuenta todavía no está conectada con su cuenta.',409);
    $r=(new \Agora\Services\UsuariosCuenta($this->db,$this->config))->crear($t,$u,null,($b['sinCorreo']??true)!==false);
    if(!$r['ok'])Http::fail($r['mensaje'],422);
@@ -275,7 +278,7 @@ final class Api {
   if($p==='workspace/import'&&$m==='POST')return $this->w->import($b);
   if($p==='workspace/config-mensual'&&$m==='PUT')return $this->w->configuration($b);
   if($p==='workspace/observaciones'&&$m==='POST')return $this->w->observation($b);
-  if(in_array($p,['workspace/auditoria','registro'])&&$m==='GET')return $this->ag->audit(false,$p==='registro'?'contract':null);
+  if(in_array($p,['workspace/auditoria','registro'])&&$m==='GET')return $this->ag->audit(false,$p==='registro'?'contratos':null);
   if($p==='workspace/auditoria'&&$m==='POST'){$this->a->audit('cliente:'.Http::text($b,'accion',90),'interfaz','',['detalle'=>Http::text($b,'detalle',1000,false)]);return ['ok'=>true];}
   if($p==='contratos'&&$m==='GET')return $this->c->listing();
   if($p==='contratos'&&$m==='POST')return $this->c->create($b);
@@ -297,7 +300,7 @@ final class Api {
   if($p==='workspace/dashboard/asesores'&&$m==='GET'){if($this->a->assignedOnly())return ['puede'=>false,'asesores'=>[]];
    return ['puede'=>true,'asesores'=>array_map(fn($r)=>['id'=>$r['external_user_id'],'nombre'=>$r['display_name']?:$r['email']],$this->db->all('SELECT external_user_id,display_name,email FROM external_users WHERE connection_id=? AND active=TRUE ORDER BY display_name LIMIT 300',[(int)$this->a->tenant]))];}
   if($p==='workspace/dashboard'&&$m==='GET')return $this->metrics->dashboard();
-  if($p==='workspace/board-month'){if($m==='GET')return $this->metrics->month();if($m==='POST'){$this->a->manage();if(!array_diff(array_keys($b),['period','requestId']))Http::fail('No llegaron cifras para guardar: no se cambió nada.',422); /* 2.20.0: un guardado vacío borraba las metas y costos del mes */ $period=Http::period($_GET['period']??$b['period']??gmdate('Y-m'));if(strlen(DB::json($b))>10000)Http::fail('Configuración demasiado grande.');$b=self::costosMes($b);$this->db->saveSetting($this->a->tenant,'board.'.$period,$b);/* 2.46.59: los widgets guardan las cifras del mes hasta 10 min; al cambiar costos o metas se ven al momento */try{$this->db->run('DELETE FROM agora_widget_cache WHERE tenant_id=? AND clave=?',[$this->a->tenant,'mes|'.$period]);}catch(\Throwable){}$this->a->audit('metas.actualizadas','ajuste',$period);return ['saved'=>true];}}
+  if($p==='workspace/board-month'){if($m==='GET')return $this->metrics->month();if($m==='POST'){$this->a->manage();if(!array_diff(array_keys($b),['period','requestId']))Http::fail('No llegaron cifras para guardar: no se cambió nada.',422); /* 2.20.0: un guardado vacío borraba las metas y costos del mes */ $period=Http::period($_GET['period']??$b['period']??gmdate('Y-m'));if(strlen(DB::json($b))>10000)Http::fail('Configuración demasiado grande.');if(!array_key_exists('costItems',$b)){$ya=$this->db->setting($this->a->tenant,'board.'.$period,[])['costItems']??null;if(is_array($ya))$b['costItems']=$ya;} /* 2.50.20: guardar la meta no borra el desglose de costos */ foreach(['otherAds','fixedCosts','teamGoal','goal'] as $k)if(isset($b[$k])&&is_numeric($b[$k])&&(float)$b[$k]<0)Http::fail('Los montos del mes no pueden ser negativos.'); $b=self::costosMes($b);$this->db->saveSetting($this->a->tenant,'board.'.$period,$b);/* 2.46.59: los widgets guardan las cifras del mes hasta 10 min; al cambiar costos o metas se ven al momento */try{$this->db->run('DELETE FROM agora_widget_cache WHERE tenant_id=? AND clave=?',[$this->a->tenant,'mes|'.$period]);}catch(\Throwable){}$this->a->audit('metas.actualizadas','ajuste',$period);return ['saved'=>true];}}
   if($p==='workspace/resumen'&&$m==='GET')return ['mrr'=>null,'mrrAnterior'=>null,'clientesActivos'=>null,'recaudado'=>null,'arr'=>null,'caja'=>null,'churn'=>null,'churnPct'=>null,'egresos'=>null,'inversion'=>null,'serie'=>[],'espacios'=>[$this->ag->branding('GET',[])],'superadmins'=>[],'porVencer'=>[]];
   if($p==='workspace/ads'&&$m==='GET')return ['estado'=>'not_connected'];
   if($p==='workspace/dia'&&$m==='GET'){$d=$this->metrics->dashboard();return ['conversacionesDia'=>null,'atendidas'=>null,'sinLeer'=>$d['conversations']['unread'],'sinLeerPorAsesor'=>[],'slaIncumplido'=>null,'slaPromedio'=>'Sin medición','slaPromedioSeg'=>null,'slaMetaTexto'=>'Sin configurar','peorRespuesta'=>'Sin medición','leads'=>null,'leadsPorFuente'=>[],'leadsPorUsuario'=>[]];}
@@ -355,7 +358,7 @@ final class Api {
  /** 2.22.0 · Invitar a una persona a la subcuenta activa ($this->a->tenant): sin clave, con invitación por correo y, si se pide, en la cuenta. */
  private function invitarPersona(array $b):array{
    $t=(int)$this->a->tenant;
-   $rol=(string)($b['rol']??'EJECUTIVO');if(!in_array($rol,['ADMIN','SUPERVISOR','EJECUTIVO','REMITENTE','USUARIO','CONSULTA','VISOR'],true))Http::fail('Rol no asignable.',403);
+   $rol=(string)($b['rol']??'EJECUTIVO');if(!in_array($rol,['ADMIN','SUPERVISOR','EJECUTIVO','REMITENTE','USUARIO','CONSULTA','VISOR'],true))Http::fail('Rol no asignable.',403);$this->a->puedeCon(null,$rol);
    $nombre=Http::text($b,'nombre',120);$correo=mb_strtolower(Http::email($b));
    if($this->db->one('SELECT id FROM agora_users WHERE email=?',[$correo]))Http::fail('Ya hay una persona con ese correo en Ágora.',409);
    $externo=trim((string)($b['enlace']??''));if($externo!==''&&!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$externo))Http::fail('Usuario de la cuenta inválido.');

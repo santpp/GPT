@@ -106,7 +106,7 @@ with sync_playwright() as pw:
     baja(confirmar(protegido, False), 403)
     assert existe(protegido) and cuenta('/users/' + externo_protegido)['id'] == externo_protegido
     auditoria = api('workspace/auditoria')['items']
-    assert any(e['accion'] == 'usuario.borrado' and e['objeto'] == str(saliente) and '5' in e['detalle']
+    assert any(e['accion'] == 'usuario.borrado' and e['objetoId'] == str(saliente) and '5' in e['detalle']
                for e in auditoria)
 
     browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH', '/opt/pw-browsers/chromium'), args=['--no-sandbox'])

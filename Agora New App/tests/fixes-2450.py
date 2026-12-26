@@ -36,7 +36,7 @@ with sync_playwright() as p:
     ok('M3 11l9-7 9 7' in pg.locator('#b-start').inner_html(),'el botón Inicio usa el ícono de casa')
     ok(pg.locator('#tb .crumb-here').count()==1 and pg.locator('#tb .crumb-here').evaluate('e=>e.tagName')=='SPAN','la ubicación es texto plano')
     ok(pg.locator('#tb #b-theme').count()==0,'el botón de tema claro u oscuro salió de la barra de arriba')
-    ok(pg.locator('#b-ath').inner_text().strip()=='Atenea' and 'Atenea' in (pg.locator('#b-ath').get_attribute('title') or ''),'la agente se llama Atenea')
+    ok(pg.locator('#b-ath').inner_text().strip()=='Ayuda' and 'Atenea' in (pg.locator('#b-ath').get_attribute('title') or ''),'Atenea está en el botón «Ayuda» (2.50.9)')
     ok(pg.locator('#tb .tb-sc').count()==0,'sin el atajo «Inicio» repetido a la derecha')
     # Menú Inicio
     pg.click('#b-start');pg.wait_for_selector('#mi-panel',timeout=5000);pg.wait_for_timeout(300)

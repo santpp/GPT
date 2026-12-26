@@ -43,6 +43,11 @@ final class Consultas {
  private function t():int{return (int)$this->api->a->tenant;}
  private function db(){return $this->api->db;}
 
+ /** 2.50.20 · Lo que se cuenta en un widget pide «ver» el módulo de donde sale. */
+ private const MODULO=['ventas'=>['ventas'],'cobros'=>['facturacion'],'oportunidades'=>['oportunidades'],'contactos'=>['contactos'],'tareas'=>['tareas'],'conversaciones'=>['bandeja'],'plantillas'=>['bandeja']];
+ private function puede(string $o):bool{return $this->api->a->modulo(self::MODULO[$o][0],'ver');}
+ private function exigir(string $o):void{if(isset(self::MODULO[$o])&&!$this->puede($o))Http::fail('No tienes permiso para ver «'.self::OBJETOS[$o][0].'».',403);}
+
  public function route(string $p,string $m,array $b):array{
   if($p==='workspace/consultas/catalogo'&&$m==='GET')return $this->catalogo();
   if($p==='workspace/consultas/valores'&&$m==='GET')return $this->valoresCampo((string)($_GET['objeto']??''),(string)($_GET['campo']??''));
@@ -54,7 +59,7 @@ final class Consultas {
  /* ---------- catálogo ---------- */
  public function catalogo():array{
   $out=[];
-  foreach(self::OBJETOS as $id=>[$n,$fechas,$campos,$medidas]){
+  foreach(self::OBJETOS as $id=>[$n,$fechas,$campos,$medidas]){if(!$this->puede($id))continue;
    $cs=[];foreach($campos as $k=>$l)$cs[]=['id'=>$k,'nombre'=>$l];
    foreach($this->camposPersonalizados($id) as $k=>$l)$cs[]=['id'=>$k,'nombre'=>$l,'personalizado'=>true];
    foreach(self::TIEMPO as $k=>$l)$cs[]=['id'=>$k,'nombre'=>$l,'tiempo'=>true];
@@ -79,7 +84,7 @@ final class Consultas {
   return $this->camposCuenta;
  }
  private function valoresCampo(string $objeto,string $campo):array{
-  if(!isset(self::OBJETOS[$objeto]))Http::fail('No se puede contar «'.$objeto.'».');
+  if(!isset(self::OBJETOS[$objeto]))Http::fail('No se puede contar «'.$objeto.'».');$this->exigir($objeto);
   if(!$this->campoValido($objeto,$campo))Http::fail('Ese campo no existe.');
   $n=[];foreach($this->filas($objeto) as $f)foreach($this->claves($f,$campo,$objeto) as $k)$n[$k]=($n[$k]??0)+1;
   $out=[];foreach($n as $k=>$c)$out[]=['clave'=>(string)$k,'etiqueta'=>$this->etiqueta($objeto,$campo,(string)$k),'n'=>$c];
@@ -122,7 +127,7 @@ final class Consultas {
   $ps=$b['pedidos']??null;if(!is_array($ps)||!array_is_list($ps))Http::fail('Indica qué consultar.');if(count($ps)>30)Http::fail('Se consultan hasta 30 widgets a la vez.');
   $out=[];foreach($ps as $i=>$p){
    if(!is_array($p))continue;$k=mb_substr((string)($p['clave']??$i),0,40);
-   try{$c=$this->validar($p['consulta']??null,'El widget '.($i+1));$out[$k]=$this->ejecutar($c,self::per($p['periodo']??null),(int)($p['top']??0));}
+   try{$c=$this->validar($p['consulta']??null,'El widget '.($i+1));$this->exigir($c['objeto']);$out[$k]=$this->ejecutar($c,self::per($p['periodo']??null),(int)($p['top']??0));}
    catch(HttpError $e){$out[$k]=['valor'=>null,'unidad'=>'numero','motivo'=>$e->getMessage()];}
   }
   return ['resultados'=>$out];
@@ -299,7 +304,7 @@ final class Consultas {
 
  /* ---------- filas para la tarjeta con lista y la descarga ---------- */
  private function listar(array $b):array{
-  $c=$this->validar($b['consulta']??null);$periodo=self::per($b['periodo']??null);$lim=max(1,min(500,(int)($b['limite']??10)));
+  $c=$this->validar($b['consulta']??null);$this->exigir($c['objeto']);$periodo=self::per($b['periodo']??null);$lim=max(1,min(500,(int)($b['limite']??10)));
   $sel=$this->seleccion($c,$periodo);$fk='_f_'.$c['fecha'];
   usort($sel,fn($a,$b)=>strcmp((string)($b[$fk]??''),(string)($a[$fk]??'')));
   $u=$c['medida']!==''?self::OBJETOS[$c['objeto']][3][$c['medida']][0]:null;

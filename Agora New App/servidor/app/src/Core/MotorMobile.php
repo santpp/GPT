@@ -404,13 +404,23 @@ final class MotorMobile {
   $espejo->oportunidad($op);
   $ct=null;$cid=(string)($op['contactId']??($op['contact']['id']??''));
   if($cid!==''){
-   try{$ct=$g->execute($c,fn(\GhlClient $cl):array=>$cl->contact($cid),false,true)['contact']??null;}
-   catch(\GhlCooldown $e){self::falla($e,'La venta');}catch(\Throwable){$ct=null;}
-   if(($ct['id']??null)!==$cid||($ct['locationId']??null)!==$c['location_id'])$ct=null;
-   if($ct)$espejo->contacto($ct);
+   $ct=self::leerContacto($c,$g,$espejo,$cid);
   }
   if($confirmarContacto&&!$ct)Http::fail('No se pudo confirmar el responsable del lead en la cuenta.',424);
   return ['op'=>$op,'contacto'=>is_array($ct)?$ct:null];
+ }
+ private static function leerContacto(array $c,\GhlGateway $g,\Agora\Services\Espejo $espejo,string $cid):?array{
+  try{$ct=$g->execute($c,fn(\GhlClient $cl):array=>$cl->contact($cid),false,true)['contact']??null;}
+  catch(\GhlCooldown $e){self::falla($e,'La venta');}catch(\Throwable){$ct=null;}
+  if(($ct['id']??null)!==$cid||($ct['locationId']??null)!==$c['location_id'])return null;
+  $espejo->contacto($ct);return $ct;
+ }
+ /** 2.50.20 · Contacto sin oportunidad abierta: el formulario de Venta ganada se arma con su ficha. */
+ public static function contactoCuenta(DB $erp,array $config,int $tenant,string $cid):array{
+  if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$cid))Http::fail('Contacto inválido.');
+  $c=self::conexion($erp,$config,$tenant);$ct=self::leerContacto($c,new \GhlGateway(),new \Agora\Services\Espejo($erp,$tenant),$cid);
+  if(!$ct)Http::fail('No se pudo leer el contacto en la cuenta. Intenta de nuevo.',424);
+  return $ct;
  }
  /** Confirma responsable, estado y monto en la cuenta antes de guardar la venta. */
  public static function ganarEnCuenta(DB $erp,array $config,int $tenant,string $id,float $monto,array $actual,string $responsable):void{

@@ -94,6 +94,15 @@ final class Facturacion {
   }
   return $b;
  }
+ /** 2.50.20 · Si la tasa cambió desde que se guardó el borrador, se actualiza y se pide revisar el total antes de emitir.
+  *  Responde sin error («revisar») porque un error desharía la actualización del borrador. */
+ private function tasaVigente(int $t,string $uid):?string{
+  $r=json_decode((string)($this->db->one("SELECT ref_json FROM agora_fiscal_documents WHERE org_id=? AND uid=? AND status='BORRADOR'",[$t,$uid])['ref_json']??''),true);
+  $fuente=(string)($r['fuente']??'');if($fuente===''||!isset(Tasas::FUENTES[$fuente]))return null;
+  $v=(new Tasas($this->f))->vigente($t,$fuente);
+  if(!$v)Http::fail('No hay tasa '.Tasas::FUENTES[$fuente][1].' de los últimos 5 días. Escríbela en «Tasas del día» o elige otra.',409);
+  return $this->docs->actualizarTasa($t,$uid,(float)$v['tasa'],(string)$v['fecha'])?'La tasa cambió desde que guardaste el borrador. Ya quedó con la de hoy: revisa el total y vuelve a emitir.':null;
+ }
  private function puede(string $k):bool{try{$this->auth->permit($k);return true;}catch(HttpError){return false;}}
  private function actor():array{$u=$this->auth->requireUser();return ['user_id'=>(int)$u['id'],'email'=>(string)($u['email']??'')];}
  /** Quien solo ve lo suyo (ejecutivos, usuarios) ve y toca solo los documentos que preparó. */
@@ -170,7 +179,7 @@ final class Facturacion {
    if($m==='PUT')return $this->docs->updateDraft($t,$uid,$this->preparar($this->conMoneda($b)));
    if($m==='DELETE'){$this->docs->deleteDraft($t,$uid);return ['ok'=>true];}
   }
-  if($p==='workspace/facturas/emitir'&&$m==='POST'){$this->auth->permit('facturas.emitir');$uid=$this->uid($b);$this->propio($uid);$d=$this->docs->emit($t,$uid,$this->actor());$this->recordarCliente($d);return $d;}
+  if($p==='workspace/facturas/emitir'&&$m==='POST'){$this->auth->permit('facturas.emitir');$uid=$this->uid($b);$this->propio($uid);if($av=$this->tasaVigente($t,$uid))return ['revisar'=>$av]+$this->docs->get($t,$uid);$d=$this->docs->emit($t,$uid,$this->actor());$this->recordarCliente($d);return $d;}
   if($p==='workspace/facturas/control'&&$m==='POST'){$this->auth->permit('facturas.emitir');$uid=$this->uid($b);$this->propio($uid);return $this->docs->assignControl($t,$uid,(string)($b['control']??''),isset($b['asignado'])&&$b['asignado']!==''?(string)$b['asignado']:null,$this->actor());}
   if($p==='workspace/facturas/anular'&&$m==='POST'){$this->auth->permit('facturas.anular');return $this->docs->annul($t,$this->uid($b),$this->motivo($b),$this->actor(),null);}
   if($p==='workspace/facturas/nota'&&$m==='POST'){$this->auth->permit('facturas.anular');$tipo=strtoupper((string)($b['tipo']??''));if(!in_array($tipo,['NC','ND'],true))Http::fail('Indica si es nota de crédito o de débito.');return $this->docs->note($t,$this->uid($b),$tipo,$b,$this->motivo($b),$this->actor(),null);}
@@ -180,6 +189,7 @@ final class Facturacion {
    $doc=$this->db->one('SELECT uid,doc_type,status,number_text,client_name,client_email,total_cents,currency FROM agora_fiscal_documents WHERE org_id=? AND uid=?',[$t,$uid]);
    if(!$doc)Http::fail('Documento no válido.',404);
    if($doc['status']==='BORRADOR')Http::fail('Primero emite la factura: un borrador no se envía.',409);
+   if($doc['status']==='ANULADA')Http::fail('Ese documento está anulado: no se envía al cliente.',409);
    $correo=trim((string)($b['correo']??''))!==''?Http::email(['correo'=>$b['correo']]):(string)($doc['client_email']??'');
    if($correo===''||!filter_var($correo,FILTER_VALIDATE_EMAIL))Http::fail('Escribe el correo del cliente.',422);
    $token=bin2hex(random_bytes(32));

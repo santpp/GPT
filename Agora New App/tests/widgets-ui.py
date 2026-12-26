@@ -99,7 +99,7 @@ with sync_playwright() as p:
         pg.get_by_role('button',name='Editar Dashboard').first.click();pg.wait_for_selector('.wg-dash')
         li=lambda:pg.locator('.modal li.pz-item',has_text='Prueba UI margen').first
         ok(li().count()==1,'«Editar Dashboard» lista los widgets junto con las tarjetas del módulo')
-        for _ in range(30):
+        for _ in range(80):
             b=li().locator('[data-tarj-mover$="|-1"], [data-tg-mov$="|-1"]')
             if not b.count() or b.first.is_disabled():break
             b.first.click();pg.wait_for_timeout(120)

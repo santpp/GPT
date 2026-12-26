@@ -67,7 +67,7 @@ final class Redes {
   $clave='social:cifras:'.substr(hash('sha256',implode(',',$perfiles)),0,16);
   if(($g=self::guardado($c,$clave,900))!==null)return $g;
   try{$s=(new \GhlGateway())->execute($c,fn(\GhlClient $cl):array=>$cl->socialStatistics((string)$c['location_id'],$perfiles,$plats),false,true);}
-  catch(\GhlCooldown $e){return ['cifras'=>null,'aviso'=>'Las cifras están en espera para respetar la cuota. Vuelve a abrir en un momento.'];}
+  catch(\GhlCooldown $e){return ['cifras'=>null,'aviso'=>'Las cifras tardan más de lo normal. Vuelve a intentarlo en un momento.'];}
   catch(\GhlApiException $e){$out=['cifras'=>null,'aviso'=>in_array($e->status,[401,403],true)?'La conexión no tiene permiso para leer las cifras de las redes. Pídele a la agencia que agregue los permisos de Social Planner a la integración.':'La cuenta no dio las cifras de las redes (código '.$e->status.').'];self::guardar($c,$clave,$out);return $out;}
   catch(\Throwable $e){return ['cifras'=>null,'aviso'=>'La cuenta no dio las cifras de las redes.'];}
   $res=$s['results']??[];$tot=$res['totals']??[];$br=$res['breakdowns']??[];$num=fn($v)=>is_numeric($v)?(float)$v:null;

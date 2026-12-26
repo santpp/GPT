@@ -1,5 +1,12 @@
 # Agora New App · lista de errores
 
+- **2.50.20 · «1.500» se guardaba como 1,5.** Un punto con tres cifras detrás es de miles. Para leer un monto escrito, `finNum`, `aprNumero` o `agenciaLeerMonto`; solo las tasas aceptan punto decimal con tres cifras (`{tasa:true}`).
+- **2.50.20 · «Guardar» borraba lo que la pantalla no mostraba.** Los formularios de ficha y oportunidad comparan con lo que el campo mostraba al abrir (`alAbrir`) y mandan solo lo cambiado. Un valor que ya no está en la lista se agrega como opción.
+- **2.50.20 · Un error deshace todo lo guardado en esa petición.** `api/index.php` abre una transacción por escritura: guardar algo y luego responder con error lo pierde. Para guardar y avisar se responde 200 con el aviso (`revisar` en facturas).
+- **2.50.20 · La entrada recargaba y perdía la invitación.** `var V` de `index.html` se quedó en 2.50.2. `tools/package.py` no arma el ZIP si no coincide con `version.json`. El correo de la invitación sale de la dirección y vive en `sessionStorage agora.invitacion`.
+- **2.50.20 · Permiso de Usuarios sin tope de rol.** Toda ruta que toque a otra persona pasa por `Auth::puedeCon($u, $rolNuevo, $acceso)`. `$acceso` = clave, correo o baja: exige un rol por debajo.
+- **2.50.20 · `AGENCY_CONTEXT` empieza en `true` para todos.** Usarlo siempre con `esSuperAdmin()`. Encontrado al probar, antes de entregar: por no hacerlo se ignoraban las tarjetas elegidas de todo el equipo.
+- **2.50.20 · Auditoría con códigos.** Los textos salen de `Services/Rastro.php`: una acción nueva se agrega a `TEXTO`; si falta, sale «Hizo un cambio». `objeto` es el nombre y `objetoId`, el identificador.
 - **2.50.17 · Entrada recortada en el teléfono.** `login-2522.css` fija la entrada al alto de la pantalla y oculta lo que sobra: al agregar el idioma, en pantallas bajas se cortaba el final. Hasta 980 px se libera en `agora-new.css`. Al sumar algo a la tarjeta, revisar 360×640.
 - **2.50.16 · Hoy.** El navegador usa `hoyYMD()`, que da el día de quien mira. `new Date().toISOString().slice(0, 10)` da el día universal: en Venezuela, mañana desde las 8 de la noche. No usarlo para «hoy».
 - **2.50.15 · Pipeline de 8 etapas.** 403 si la función está apagada, 422 si falta la fecha de la llamada o el valor (se comprueba antes de escribir en la cuenta), 404 si la oportunidad es de otra persona. El color de marca es `--brand`; `--accent` no existe. Un aviso sin confirmar queda para revisión y nunca se repite solo.

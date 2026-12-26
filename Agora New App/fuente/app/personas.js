@@ -48,7 +48,7 @@ function personaModal() {
 function userMenu(id, anchor) {
   const u = DATA.usuarios.find(x => x.id === id); if (!u) return;
   const yo = u.id === ME.id;
-  const el = openPop(anchor, `<button type="button" data-u="nombre">${icon('edit')}Cambiar nombre</button><button type="button" data-u="rol">${icon('shield')}Cambiar rol</button><button type="button" data-u="permisos">${icon('check')}Permisos individuales</button><button type="button" data-u="clave">${icon('lock')}Restablecer clave</button>${yo ? '' : u.activo ? `<button type="button" data-u="off">${icon('pause')}Desactivar</button>` : `<button type="button" data-u="on">${icon('check')}Reactivar</button>`}`, 'ctx', {align: 'right'});
+  const el = openPop(anchor, `<button type="button" data-u="nombre">${icon('edit')}Cambiar nombre</button>${u.yo ? '' : `<button type="button" data-u="rol">${icon('shield')}Cambiar rol</button><button type="button" data-u="permisos">${icon('check')}Permisos individuales</button>`}<button type="button" data-u="clave">${icon('lock')}Restablecer clave</button>${yo ? '' : u.activo ? `<button type="button" data-u="off">${icon('pause')}Desactivar</button>` : `<button type="button" data-u="on">${icon('check')}Reactivar</button>`}`, 'ctx', {align: 'right'});
   if (!el) return;
   el.setAttribute('role', 'menu');
   el.onclick = e => {
@@ -75,22 +75,21 @@ V.registro = {
     const acts = `<button class="btn" type="button" data-reload-registro>${icon('refresh')}Actualizar</button>`;
     if (this.error) return head('Actividad', 'Registro', lede) + failed(this.error);
     if (!DATA.eventos) return loading('Actividad');
-    const st = state.registro, all = DATA.eventos, q = norm(st.q);
-    const tipos = [...new Set(all.map(e => e.tipo))];
-    const det = e => { const x = e.detalle || {}; return [x.numero ? `versión ${x.numero}` : '', x.version ? `versión ${x.version}` : '', x.origen ? `desde ${x.origen === 'ghl' ? 'AGORA' : x.origen}` : '', x.motivo ? String(x.motivo).replace(/_/g, ' ') : '', x.vence ? `vence ${fdate(x.vence)}` : '', x.anterior ? `antes ${(ESTADO[x.anterior]?.l || x.anterior).toLowerCase()}` : ''].filter(Boolean).join(' · '); };
-    const rows = all.filter(e => (!st.tipo || e.tipo === st.tipo) && (!q || norm((e.cliente || '') + ' ' + (EVENTOS[e.tipo] || e.tipo) + ' ' + det(e)).includes(q)));
+    const st = state.registro, all = DATA.eventos, q = norm(st.q), r0 = DATA.eventosResumen || {};
+    const tipos = [...new Set(all.map(e => e.accionTexto))].sort();
+    const rows = all.filter(e => (!st.tipo || e.accionTexto === st.tipo) && (!q || norm(`${e.objeto || ''} ${e.accionTexto} ${e.actor} ${e.detalle || ''}`).includes(q)));
     const per = erpPagina(50), page = rows.slice(st.p * per, st.p * per + per);
-    const hoy = new Date().toDateString(), dHoy = all.filter(e => utc(e.creado_en)?.toDateString() === hoy).length;
     const cols = [
-      {k: 'creado_en', l: 'Cuándo', f: v => `<span title="${esc(fstamp(v))}">${esc(when(v))}</span><small>${esc(fstamp(v))}</small>`},
-      {k: 'tipo', l: 'Acción', f: v => `<b class="strong">${esc(EVENTOS[v] || accionLegible(v))}</b>`},
-      {k: 'cliente', l: 'Cliente', f: (v, r) => r.uid ? `<a href="${href('/contratos/' + r.uid)}">${esc(v || 'Sin nombre')}</a>` : '<span class="muted">Sin contrato</span>'},
-      {k: 'detalle', l: 'Detalle', f: (v, r) => esc(det(r)) || '<span class="muted">—</span>'},
+      {k: 'at', l: 'Cuándo', f: v => `<span title="${esc(fstamp(v))}">${esc(when(v))}</span><small>${esc(fstamp(v))}</small>`},
+      {k: 'accionTexto', l: 'Acción', f: v => `<b class="strong">${esc(v)}</b>`},
+      {k: 'objeto', l: 'Cliente', f: (v, r) => r.uid ? `<a href="${href('/contratos/' + r.uid)}">${esc(v)}</a>` : `<span class="muted">${esc(v || 'Contrato eliminado')}</span>`},
+      {k: 'actor', l: 'Quién', f: v => esc(v || '—')},
+      {k: 'detalle', l: 'Detalle', f: v => esc(v || '') || '<span class="muted">—</span>'},
     ];
     return head('Actividad', 'Registro', lede, acts)
-      + `<div class="grid g4">${metric('Movimientos', int(all.length), 'Los más recientes')}${metric('Hoy', int(dHoy), 'Desde la medianoche')}${metric('Firmas', int(all.filter(e => e.tipo === 'FIRMADO').length), 'En este registro')}${metric('Envíos', int(all.filter(e => e.tipo === 'ENVIADO').length), 'En este registro')}</div>`
-      + `<section class="panel mt"><div class="tools">${searchFld(st.q, 'Cliente, acción o dato')}<label class="fld">Acción<select data-f="tipo"><option value="">Todas</option>${tipos.map(t => `<option value="${t}" ${st.tipo === t ? 'selected' : ''}>${esc(EVENTOS[t] || t)}</option>`).join('')}</select></label>${st.q || st.tipo ? '<button class="btn clear" type="button" data-clear>Quitar filtros</button>' : ''}</div>
-        ${table(cols, page, {empty: '<b>No hay movimientos que coincidan</b>Prueba con otra búsqueda.'})}${pager(st, rows.length, per)}</section>`;
+      + `<div class="grid g4">${metric('Movimientos', int(r0.todos || 0), `Cargados: ${int(all.length)}`)}${metric('Últimas 24 horas', int(r0.hoy || 0), 'Movimientos de contratos')}${metric('Firmas', int(r0.firmas || 0), 'Desde el principio')}${metric('Correos enviados', int(r0.envios || 0), 'Con el enlace o la copia')}</div>`
+      + `<section class="panel mt"><div class="tools">${searchFld(st.q, 'Cliente, acción o dato')}<label class="fld">Acción<select data-f="tipo"><option value="">Todas</option>${tipos.map(t => `<option value="${esc(t)}" ${st.tipo === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>${st.q || st.tipo ? '<button class="btn clear" type="button" data-clear>Quitar filtros</button>' : ''}</div>
+        ${table(cols, page, {empty: '<b>No hay movimientos que coincidan</b>Prueba con otra búsqueda.'})}${pager(st, rows.length, per)}${DATA.eventosResumen?.sigue ? '<div class="form-ft"><button class="btn" type="button" data-registro-mas>Cargar más</button></div>' : ''}</section>`;
   },
 };
 
@@ -268,7 +267,7 @@ V.entrar = {
         <button class="btn btn-cta lg-go" type="submit"><span>Enviar código</span><span class="lg-go-ic" aria-hidden="true">${icon('arrowR')}</span></button></form>
         <div class="lg-step-acts"><button class="lg-link" type="button" data-volver>Volver a iniciar sesión</button></div>`);
       const f = card.querySelector('.lg-paso form'), err = f.querySelector('.fld-err');
-      card.querySelector('[data-volver]').onclick = () => volver(); f.correo.focus();
+      card.querySelector('[data-volver]').onclick = () => { try { sessionStorage.removeItem('agora.invitacion'); } catch {} volver(); }; f.correo.focus();
       f.onsubmit = async e => { e.preventDefault(); const c = f.correo.value.trim(), bt = f.querySelector('.lg-go');
         if (!/^\S+@\S+\.\S+$/.test(c)) { err.textContent = 'Escribe tu correo completo.'; return; }
         busy(bt, true, 'Enviando…'); err.textContent = '';
@@ -290,7 +289,7 @@ V.entrar = {
         if (f.clave.value.length < 12) { err.textContent = 'La clave nueva debe tener al menos 12 caracteres.'; return; }
         if (f.clave.value !== f.clave2.value) { err.textContent = 'Las dos claves no coinciden.'; return; }
         busy(bt, true, 'Guardando…'); err.textContent = '';
-        try { await api('clave/restablecer', {method: 'POST', body: {correo, codigo: f.codigo.value, clave: f.clave.value}}); volver(inv ? 'Listo. Ya puedes entrar con tu clave.' : 'Listo. Entra con tu clave nueva.'); const m = card.querySelector('#lg-mail'); if (m) m.value = correo; card.querySelector('#lg-pw')?.focus(); }
+        try { await api('clave/restablecer', {method: 'POST', body: {correo, codigo: f.codigo.value, clave: f.clave.value}}); try { sessionStorage.removeItem('agora.invitacion'); } catch {} volver(inv ? 'Listo. Ya puedes entrar con tu clave.' : 'Listo. Entra con tu clave nueva.'); const m = card.querySelector('#lg-mail'); if (m) m.value = correo; card.querySelector('#lg-pw')?.focus(); }
         catch (x) { busy(bt, false); err.textContent = x.message; } };
     }
     s.querySelector('.lg-forgot').onclick = () => pasoOlvido(s.querySelector('#lg-mail')?.value.trim() || '');
@@ -333,7 +332,8 @@ V.entrar = {
       catch (x) { busy(b, false); err.textContent = x.message; shake(); pw.select(); }
     };
     s.querySelector(document.activeElement?.id === 'lg-pw' ? '#lg-pw' : '#lg-mail')?.focus();
-    { const inv = new URLSearchParams(location.search).get('invitacion'); if (inv && /^\S+@\S+\.\S+$/.test(inv)) { try { history.replaceState(history.state, '', location.pathname); } catch {} pasoOlvido(inv, true); } }
+    { let inv = new URLSearchParams(location.search).get('invitacion'); try { inv ||= sessionStorage.getItem('agora.invitacion'); } catch {} if (inv && /^\S+@\S+\.\S+$/.test(inv)) { /* 2.50.20: el correo sale de la dirección y queda en esta pestaña hasta crear la clave; una recarga ya no pierde la invitación */
+      try { sessionStorage.setItem('agora.invitacion', inv); history.replaceState(history.state, '', location.pathname); } catch {} pasoOlvido(inv, true); } }
     modoPruebas().then(m => {
       if (!m || window.__DEMO__ || card.querySelector('.lg-pruebas')) return;
       card.insertAdjacentHTML('beforeend', `<p class="lg-help lg-demo lg-pruebas"><b>Ambiente de pruebas:</b> usuario <b>${esc(m.usuario || 'admin')}</b> · clave <b>${esc(m.clave || '')}</b><br><small>Datos sintéticos. Los demás usuarios (por ejemplo admin.asocim) usan la misma clave.</small></p>`);
@@ -547,7 +547,7 @@ V.usuarios = {
       ...(conectada() ? [{k: 'enlace', l: 'Usuario en la cuenta', f: v => v ? `<span class="who-cell"><span class="lt lt-ok"><i aria-hidden="true"></i>Enlazado con ${esc(v.nombre)}</span>${v.auto ? '<small>Por tener el mismo correo</small>' : ''}</span>` : '<span class="lt lt-warn"><i aria-hidden="true"></i>Sin enlazar</span>'}] : []),
       {k: 'ultimoAcceso', l: 'Última sesión', f: v => v ? `<span title="${esc(fstamp(v))}">${esc(when(v))}</span>` : '<span class="muted">Nunca</span>'},
       {k: 'estado', l: 'Estado', f: (v, r) => v === 'inactivo' ? '<span class="lt lt-bad"><i aria-hidden="true"></i>Suspendida</span>' : r.invitacion ? '<span class="lt lt-warn"><i aria-hidden="true"></i>Invitación pendiente</span>' : '<span class="lt lt-ok"><i aria-hidden="true"></i>Activa</span>'},
-      {k: 'id', l: '', cls: 'act', f: (v, r) => (esAdmin() || puedeMod('usuarios', 'editar')) ? `<button class="btn btn-sm" type="button" data-usuario="${esc(v)}" aria-haspopup="true">${icon('more')}<span>Opciones</span></button>` : ''},
+      {k: 'id', l: '', cls: 'act', f: (v, r) => (esAdmin() || puedeMod('usuarios', 'editar')) ? `<button class="btn btn-sm" type="button" data-usuario="${esc(v)}" aria-haspopup="true" aria-label="Opciones de ${esc(r.nombre)}">${icon('more')}<span>Opciones</span></button>` : ''},
     ];
 
 
@@ -646,7 +646,7 @@ async function agenciaCorreoPintar(box) {
   box.querySelector('[data-correo-editar]').onclick = () => {
     const m = openModal(modalHead('Correo de Ágora', 'Los correos del sistema (código al entrar y cambio de clave) salen por el correo de esta subcuenta. No hace falta SMTP.') + `<form class="form" novalidate>
       <label class="fld">Subcuenta que envía<select name="conn"><option value="">Ninguna (sin correos: se entra solo con la clave)</option>${(s.opciones || []).map(o => `<option value="${o.id}" ${o.id === s.connectionId ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}</select></label>${(s.opciones || []).length ? '' : '<p class="fld-hint">Ninguna subcuenta tiene todavía su conexión con la cuenta. Ábrela en «Todas las subcuentas», guarda su token y su Location ID y vuelve aquí.</p>'}
-      <label class="bx-check"><input type="checkbox" name="otp" ${s.codigoAlEntrar ? 'checked' : ''}> Pedir un código por correo al iniciar sesión (los equipos marcados con «Recuérdame» no lo vuelven a pedir en 14 días)</label>
+      <label class="bx-check"><input type="checkbox" name="otp" ${s.codigoAlEntrar ? 'checked' : ''}> Pedir un código por correo al iniciar sesión (los equipos marcados con «Recuérdame» no lo vuelven a pedir en 30 días)</label>
       <p class="bx-help">Cada persona que reciba un correo queda como contacto interno en esa subcuenta, con la etiqueta «agora-acceso-interno». Si la subcuenta se desconecta, se vuelve a entrar solo con la clave.</p>
       <p class="fld-err" role="alert"></p>
       <div class="form-ft"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">Guardar</button></div></form>`);

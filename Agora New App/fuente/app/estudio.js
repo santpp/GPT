@@ -392,7 +392,8 @@ function tablaTexto(td) {
 }
 /** Número dentro de un texto con formato venezolano o internacional ("1.234,56", "$ 30", "12 %"). */
 function tablaNumero(s) {
-  s = String(s ?? '').trim(); if (!s || /[a-zñáéíóú]{2,}/i.test(s.replace(/\b(usd|ves|bs|eur)\b/gi, ''))) return null;
+  // 2.50.20 · «US$ 1.234,56», «+US$ 20» y «−US$ 20» (con el signo tipográfico) son montos.
+  s = String(s ?? '').trim().replace(/[−–](?=\s*(?:US\$|\$|Bs|€)?\s*\d)/g, '-').replace(/US\$/gi, '$').replace(/^\+(?=\s*(?:\$|Bs|€))/, ''); if (!s || /[a-zñáéíóú]{2,}/i.test(s.replace(/\b(usd|ves|bs|eur)\b/gi, ''))) return null;
   if (/^\+|^0\d/.test(s)) return null; // teléfonos y códigos con cero delante se quedan como texto
   let t = s.replace(/[^\d.,\-]/g, ''); if (!/\d/.test(t)) return null;
   const c = t.lastIndexOf(','), p = t.lastIndexOf('.');

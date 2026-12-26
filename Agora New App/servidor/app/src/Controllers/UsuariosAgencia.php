@@ -90,7 +90,7 @@ final class UsuariosAgencia {
     if(!in_array($local,$al,true))Http::fail('Solo mueves usuarios a subcuentas que tú administras.',403);
    }
    $cambios=[];foreach(['nombre'=>[$u['name'],$nombre],'correo'=>[$u['email'],$correo],'rol'=>[$u['role'],$rol],'activo'=>[(bool)$u['active'],$activo],'subcuenta'=>[$u['local_tenant_id']===null?null:(int)$u['local_tenant_id'],$seraAgencia?null:$local]] as $k=>[$a,$n])if($a!==$n)$cambios[$k]=['antes'=>$a,'despues'=>$n];
-   $this->db->run('UPDATE agora_users SET name=?,email=?,role=?,active=?,local_tenant_id=?,auth_version=auth_version+1 WHERE id=?',[$nombre,$correo,$rol,(int)$activo,$seraAgencia?null:$local,$id]);
+   $this->db->run('UPDATE agora_users SET name=?,email=?,role=?,active=?,local_tenant_id=?,auth_version=auth_version+? WHERE id=?',[$nombre,$correo,$rol,(int)$activo,$seraAgencia?null:$local,(int)(array_diff_key($cambios,['nombre'=>1])!==[]||$asignar!==null),$id]);// 2.50.20: cambiar solo el nombre no cierra la sesión
    if($asignar!==null){$this->db->run('DELETE FROM agora_assignments WHERE user_id=?',[$id]);foreach($asignar as $t)$this->db->run('INSERT INTO agora_assignments(user_id,tenant_id) VALUES(?,?)',[$id,$t]);$cambios['subcuentas']=$asignar;}
    elseif(!$seraAgencia&&$eraAgencia)$this->db->run('DELETE FROM agora_assignments WHERE user_id=?',[$id]);
    if(!$activo||isset($cambios['rol'])||isset($cambios['subcuenta'])||isset($cambios['subcuentas']))if(!$yo)$this->db->run('DELETE FROM agora_sessions WHERE user_id=?',[$id]);

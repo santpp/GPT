@@ -121,7 +121,7 @@ if (preg_match('~^/api/admin/integrations/(\d+)(/test|/sync|/schedule|/whatsapp|
         require_once __DIR__.'/WhatsappTemplates.php';
         try {(new WhatsappTemplates())->list($row,true);}
         catch(TemplateProblem $e){respond(['error'=>$e->getMessage()],$e->httpStatus);}
-        catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La cuenta está en espera para respetar la cuota. Vuelve a intentarlo en unos segundos.'],429);}
+        catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La cuenta tarda más de lo normal. Vuelve a intentarlo en un momento.'],429);}
         catch(GhlApiException $e){respond(['error'=>in_array($e->status,[401,403],true)?'La clave de esta cuenta no tiene el permiso de lectura de plantillas.':'La cuenta respondió con un error al pedir las plantillas (código '.$e->status.').','status'=>$e->status],424);}
         catch(Throwable $e){respond(['error'=>'La respuesta de la cuenta no se pudo leer.'],424);}
         respond(['diagnosis'=>WhatsappTemplates::diagnosis((int)$row['id'])]);
@@ -161,7 +161,7 @@ if (preg_match('~^/api/admin/integrations/(\d+)(/test|/sync|/schedule|/whatsapp|
             }
             respond(['items'=>(new ContactFieldDirectory())->folders($row)]);
         }
-        catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La cuenta está en espera para respetar la cuota. Vuelve a intentarlo en unos segundos.'],429);}
+        catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La cuenta tarda más de lo normal. Vuelve a intentarlo en un momento.'],429);}
         catch(Throwable $e){respond(['error'=>'No se pudieron leer los campos de la cuenta.'],424);}
     }
     // La comisión de la subcuenta: sólo el administrador, sólo aquí. Vale desde el mes en curso.

@@ -315,7 +315,7 @@ async function kpiValores(kpis, force) {
       pide.has('efic') ? tr(agoraApi(`workspace/eficacia?period=${mesActualYM()}&date=${hoyYMD()}`)) : null,
       pide.has('tareas') ? tr(agoraApi('workspace/tareas')) : null,
       pide.has('contratos') && typeof loadContratos === 'function' ? tr(Promise.resolve().then(() => loadContratos())) : null,
-      pide.has('emb') && (esAdmin() || esSuperAdmin()) ? tr(EMB ? Promise.resolve(EMB_ORIG) : agoraApi('workspace/embudos')) : null,
+      pide.has('emb') && puedeMod('personalizar', 'editar') ? tr(EMB ? Promise.resolve(EMB_ORIG) : agoraApi('workspace/embudos')) : null,
       pide.has('ventas') ? tr(agoraApi('workspace/ventas')) : null,
     ]);
     const n = v => v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
@@ -435,7 +435,7 @@ function indConectar(root) {
   root.querySelectorAll('[data-kpi-editar]').forEach(b => b.onclick = () => kpiEditar(+b.dataset.kpiEditar));
   root.querySelectorAll('[data-kpi-quitar]').forEach(b => b.onclick = () => { const k = IND.kpis[+b.dataset.kpiQuitar]; confirmModal('¿Quitar este indicador?', `«${esc(k.nombre)}» deja de verse en el Inicio y en el Dashboard. Puedes volver a agregarlo cuando quieras.`, 'Quitar', async () => { IND.kpis.splice(IND.kpis.indexOf(k), 1); setTimeout(repaint, 0); }, true); });
   root.querySelector('[data-kpi-nuevo]')?.addEventListener('click', () => kpiEditar(-1));
-  const num = s => { s = String(s ?? '').trim().replace(/\s/g, ''); if (!s) return null; s = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s; const n = Number(s); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN; };
+  const num = s => { s = String(s ?? '').trim().replace(/\s/g, ''); if (!s) return null; s = montoTexto2(s); const n = Number(s); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN; };
   root.querySelectorAll('[data-mes]').forEach(i => i.oninput = () => {
     const k = i.dataset.mes;
     if (k === 'closingWord') IND.mes.closingWord = i.value.trim().slice(0, 30);
@@ -484,7 +484,7 @@ function kpiEditar(i) {
   f.formato.onchange = () => { s.querySelector('.kpi-moneda').hidden = f.formato.value !== 'monto'; };
   f.onsubmit = e => {
     e.preventDefault();
-    const err = f.querySelector('.fld-err'), num = (v, nombre) => { v = String(v || '').trim().replace(/\s/g, ''); if (!v) return null; v = v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v; const n = Number(v); if (!Number.isFinite(n) || n < 0) throw new Error(`«${nombre}»: escribe un número positivo.`); return Math.round(n * 100) / 100; };
+    const err = f.querySelector('.fld-err'), num = (v, nombre) => { v = String(v || '').trim().replace(/\s/g, ''); if (!v) return null; v = montoTexto2(v); const n = Number(v); if (!Number.isFinite(n) || n < 0) throw new Error(`«${nombre}»: escribe un número positivo.`); return Math.round(n * 100) / 100; };
     try {
       const fuente = f.fuente.value, nombre = f.nombre.value.trim() || kpiNombreFuente(fuente);
       if (fuente === 'personalizado' && f.fa.value === f.fb.value && f.fop.value === '-') throw new Error('A − A siempre da cero: elige dos métricas distintas.');

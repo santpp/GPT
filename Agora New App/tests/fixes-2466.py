@@ -86,7 +86,7 @@ with sync_playwright() as pw:
         if OUT:
             p.screenshot(path=Path(OUT) / f'chat-erp-{width}.png', animations='disabled')
         if width == 390:
-            for sel, form in (('#live-won', '.vgw-form'), ('#live-lost', '.lost-form')):
+            for sel, form in (('#live-won', '.vg-form'), ('#live-lost', '.lost-form')):
                 p.locator('#live-mas').click()
                 boton = p.locator(sel)
                 assert boton.is_visible() and boton.bounding_box()['height'] >= 34, sel  # la zona de toque se midió arriba

@@ -91,6 +91,8 @@ final class Tasas
         $f = is_string($fecha) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $fecha) ? $fecha : null;
         if (!$f || strcmp($f, Clock::today()) > 0 || strcmp($f, (new \DateTimeImmutable(Clock::today()))->modify('-30 days')->format('Y-m-d')) < 0)
             throw HttpError::badRequest('La fecha de la tasa debe ser de hoy o de los últimos 30 días.');
+        // 2.50.20 · «1.245» puede ser mil doscientos o uno con decimales: se pregunta en vez de adivinar.
+        if (is_string($tasa) && preg_match('/^\d{1,3}\.\d{3}$/D', trim($tasa))) throw HttpError::badRequest('Usa coma para los decimales: escribe ' . str_replace('.', ',', trim($tasa)) . ' o ' . str_replace('.', '', trim($tasa)) . '.');
         $v = is_numeric($tasa) ? (float) $tasa : (is_string($tasa) ? (float) str_replace(',', '.', str_replace('.', '', $tasa)) : 0.0);
         if (!($v > 0 && $v < 100000000)) throw HttpError::badRequest('Escribe la tasa en bolívares por ' . (self::FUENTES[$fuente][0] === 'EUR' ? 'euro' : 'dólar') . ', por ejemplo 245,6789.');
         if ($fuente !== 'BCV') { $this->db->upsert('agora_fiscal_tasas_ref', ['org_id' => $orgId, 'day' => $f, 'source' => $fuente, 'rate' => sprintf('%.6F', $v), 'created_by' => $userId, 'created_at' => Clock::ts()], ['org_id', 'day', 'source'], ['rate', 'created_by', 'created_at']); return; }

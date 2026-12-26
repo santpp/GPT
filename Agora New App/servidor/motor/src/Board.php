@@ -112,7 +112,7 @@ final class Board {
     /** @return array{0:string,1:string} el mes en el formato que publica la cuenta */
     private static function range(string $period):array {
         $start=DateTimeImmutable::createFromFormat('Y-m-d H:i:s',$period.'-01 00:00:00',new DateTimeZone('UTC'));
-        $end=$start->modify('last day of this month');
+        $end=$start->modify('first day of next month'); // un día más: la cuenta corta en hora universal
         // La referencia no dice a qué fecha se aplica el filtro (creación o cambio de estado): se pide desde 90 días antes
         // para no perder una venta creada antes y ganada este mes, y luego se descartan por su fecha de cambio de estado.
         return [$start->modify('-90 days')->format('m-d-Y'),$end->format('m-d-Y')];
@@ -130,7 +130,7 @@ final class Board {
         $mine=$membership['external_user_id']??null;
         if($restricted&&$mine===null)return self::empty($period,$settings,true);
 
-        $monthStart=(int)strtotime($period.'-01 00:00:00 UTC');$monthEnd=(int)strtotime('+1 month',$monthStart);
+        $mes=new DateTimeImmutable($period.'-01 00:00:00',new DateTimeZone('America/Caracas'));$monthStart=$mes->getTimestamp();$monthEnd=$mes->modify('+1 month')->getTimestamp(); // Agora New App 2.50.20
         [$records,$total,$partial,$ads]=$this->gateway->execute($connection,function(GhlClient $client)use($connection,$from,$to,$period,$restricted,$monthStart,$monthEnd):array {
             // Lo invertido es de la empresa: quien sólo ve lo suyo no lo recibe.
             $ads=$restricted?['amount'=>null,'source'=>null,'reason'=>'restricted']:self::adSpend($client,$connection['location_id'],$period);

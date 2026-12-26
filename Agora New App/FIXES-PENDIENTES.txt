@@ -7,83 +7,67 @@ Lo que encontró una revisión y quedó para después, por decisión del usuario
 cómo verlo y una idea para arreglarlo. Cuando se arregla, se borra de aquí y se anota en NOVEDADES.md
 (y en ERRORES.md si era un error).
 
-Origen: revisión completa de la 2.9.5 (18 nov 2026). Lo grave y lo «importantísimo» (Tablero comercial)
-se arregló en la 2.9.6. Lo de abajo sigue abierto.
+Lo de abajo sigue abierto después de la 2.50.20 (24 dic 2026).
 
 
-PRIORIDAD MEDIA
----------------
+REVISIÓN DE TODOS LOS MÓDULOS (24 dic 2026, sobre la 2.50.19) · lo que quedó
+---------------------------------------------------------------------------
+Lo grave y casi todo lo medio se arregló en la 2.50.20 (ver NOVEDADES.md). Queda:
 
-P-2507 · Número de control puesto después de emitir la factura siguiente (22 dic 2026)
-  Qué pasa: poner el número de control de la imprenta cambia el sello de la factura. Si ya se emitió otra después,
-  esa otra sigue apuntando al sello viejo y «Verificar» en Datos fiscales avisa «el eslabón con el documento anterior
-  no coincide». Los números, montos y el contenido de las facturas quedan bien.
-  Cómo verlo: emitir dos facturas sin número de control, ponérselo a la primera y verificar.
-  Idea: sellar el número de control aparte (sello propio) y dejar fijo el sello de emisión que usa la cadena. Hay que
-  decidir también cómo mostrar las cadenas viejas (también las de facturas emitidas a la vez antes de la 2.50.7).
+Medio
+- Finanzas · Lo que un socio paga de su bolsillo no sale como deuda. El formulario promete «queda como deuda con esa persona»,
+  pero Cuentas por pagar y Utilidades solo recorren inversionistas. Cómo verlo: Gastos → Registrar egreso → «Lo pagó» un socio.
+  Idea: sumar a los socios en deudas y permitir un recibo de devolución (hoy el recibo a un socio es siempre de utilidad).
+- Finanzas · Dos personas editan el mismo movimiento y gana la última, sin aviso. Idea: versión con 409, como Agenda y Productos.
+- Oportunidades · No hay una vista de perdidas: se llega desde la ficha del contacto. El texto ya lo dice; falta decidir si se
+  agrega una pestaña «Perdidas».
 
-(Ninguno: [9], [10], [11] y [13] se resolvieron en 2.12.15.)
+Menor
+- Contratos/Finanzas · Teléfono: en Caja y Rentabilidad una cifra de seis dígitos roza el borde de su casilla.
+- Finanzas · Matriz y Rentabilidad no tienen «Descargar»; Bs 1 a tasa 500 se guarda como US$ 0,00; «Reanudar hoy» cuenta hoy
+  como día perdido; el 10 % sugerido de una persona no se carga al abrir una comisión; plurales como «1 registros».
+- Agenda · Acepta reuniones en fechas pasadas y avisa a los invitados.
+- Cobros · La tarjeta «Pendiente» incluye los vencidos y el filtro «Pendientes» no: dos cifras con el mismo nombre.
+- Oportunidades · Con el formulario abierto, buscar en el tablero borra lo escrito.
+- Contactos · Si falla una etiqueta, dice que la cuenta rechazó la acción aunque los demás datos sí se guardaron. Un campo de más
+  de 1.000 caracteres se ve vacío. Se puede dejar un contacto sin nombre, teléfono ni correo.
 
-
-Vistos al hacer el manual (24 dic 2026):
-- Agenda del equipo, vista Semana en escritorio (también en producción): una reunión con título normal se sale de su día y
-  tapa el siguiente (287 px en una columna de 174). Verlo: Agenda → crear «Revisión de inscripciones» en un día. Idea: la hora
-  arriba y el título debajo, cortado al ancho del día.
-- Barra de arriba a 1280 px con selector de mes: en Gastos, la ubicación, el selector y «Buscar» se enciman. Idea: a ese ancho,
-  «Buscar» solo con la lupa y la ubicación sin el grupo.
-- Gastos a 1280 px: «Registrar pago» tapa «Adjuntos» y «Editar» en la fila. Idea: dejar uno a la vista y el resto en «…».
-- Solo producción (2.49.x): el texto del botón «Tú» de la barra sale pegado arriba. En 2.50.x ya está centrado.
-
-MENORES
--------
-
-(Ninguno: M1 a M8 se resolvieron en 2.12.14.)
-
+Para decidir (no son fallos)
+- Cobros con reporte: la administración de ASOCIM ve el reporte de facturación y no la lista de cobros en vivo; el ejecutivo sí.
+  ¿Se agregan pestañas como en Ventas?
+- El rol Consulta ve Contratos vacío porque su alcance es «lo propio». Se cambia por persona; confirmar si es lo deseado.
+- No hay cierre de mes: se puede editar un mes viejo aunque su utilidad ya se haya pagado.
+- Caja solo toma los ingresos escritos a mano; no lee Ventas ni Facturación.
+- Agencia → Accesos y Errores: desde 2.50.20 un Superadmin ve solo sus subcuentas asignadas; el Master, todo. Confirmar si es lo deseado.
+- Auditoría tiene «Descargar» y «Exportar», que bajan casi lo mismo. Idea: dejar solo «Descargar».
+- Reporte del mes: si falta el mes del año anterior, la comparación queda vacía sin decir por qué.
+- Las tablas del reporte, al descargarse, llevan los números como texto. Idea: escribirlos como número en estudio.js.
+- Equipo: una fila agregada a mano no entra en el total. Idea: sumarla o decirlo al pie.
+- Resumen del día usa el día de hoy aunque se elija otro mes. Idea: decir la fecha en el título.
 
 SIN PROBAR (no se puede desde el entorno de desarrollo)
 -------------------------------------------------------
 - Todo contra la cuenta real (escrituras, campañas, cifras de redes). Ver ERRORES.md, punto 11.
-- Firma por enlace de convenios (en local está desactivada: signing_enabled = false).
-- tests/venta-cuenta.py no es repetible: hace falta reiniciar la base de pruebas.
+- Probar con la cuenta real: que el correo del enlace llegue desde la subcuenta de ASOCIM y que el PDF se vea en el teléfono del cliente (aquí solo con la cuenta simulada).
+- «Sin asignar» un contacto manda nulo desde la 2.50.20 (como Mobile 1.10.31); en oportunidades sigue mandando texto vacío.
 
-- [Menor · visto el 28 nov, en 2.28.0 y también con 2.27.0] tests/tipografia.py: en escritorio encuentra cifras con tamaños fuera de la escala
-  (30, 32, 36, 46, 64 y 84 px) en Inicio, Dashboard, Ventas, Cobros, Facturas y Libro de ventas.
-  Por qué importa: la escala única de tipografía (26 px para cifras) es una regla del lenguaje visual.
-  Cómo verlo: python3 tests/tipografia.py con la API local. Pasa igual con los estilos y widgets de 2.27.0, así que no lo trajo 2.28.0.
-  Idea: revisar qué elementos marca como «cifra» la prueba (84 px parece el logo de la entrada o un número ajustado por tamaño) y
-  decidir si es la prueba o la pantalla la que hay que ajustar.
+ENTORNO DE PRUEBAS
+------------------
+- tests/venta-cuenta.py no es repetible: hay que reiniciar la base. «Ventas por completar» busca las ganadas del mes y la de prueba
+  (o2) es de noviembre en la cuenta simulada.
+- buzon-agenda-api.py (3) y comunicacion-api.py (2) esperan esos módulos apagados: fallan si la base local ya los encendió.
+- fixes-2506.py espera el video de bienvenida (apartado en 2.50.8) y fixes-2507.py borra una marca de migración vieja.
+- Las copias aisladas comparten los candados de MariaDB: dos pruebas que escriben en la cuenta a la vez pueden chocar («acción en
+  curso»). Se repiten solas.
 
-- Pruebas con la subcuenta fija (2.32.0, solo entorno de pruebas): fixes-2210.py (cid=2), fixes-2200.py (facturas con org_id=2; la base local ya no tiene facturas), fixes-2240.py y acceso-ui.py / fixes-21815.py (connectionId 2, accountId 2) suponen que ASOCIM es la subcuenta 2. Tras resembrar la base local ASOCIM queda como la 1 y fallan al empezar («la oportunidad de prueba empieza abierta», «canal de correo encendido»), aunque el producto está bien (con la 1 pasan: 118, 37, 15 y 35). Idea: que cada prueba busque el número de ASOCIM por su nombre en agora_tenants.
-
-- **Entorno de pruebas · `tests/atajos.py`, parte 3 (Equipo sin reporte) (2.34.3).** Qué pasa: espera que la subcuenta 1 sea «Prueba SA» sin reporte, pero en la base local la 1 es ASOCIM (con reporte), así que Equipo no muestra las tarjetas en vivo y la comprobación da []. No es del producto (no cambió nada en Equipo). Idea: que la prueba busque la subcuenta sin reporte por nombre en vez de usar connectionId 1.
-
-== Pruebas que fallan desde antes de 2.46.55 (vistas el 12 dic 2026, ya fallaban en 2.46.54) ==
-
-- Dashboard pide su resumen dos veces al abrir en escritorio (tests/fixes-2190.py, «el Dashboard pide cada cifra de la cuenta una sola vez»: workspace/dashboard = 2). Importa porque gasta lecturas de la cuenta. Cómo verlo: correr fixes-2190.py. Idea: ver qué segundo render dispara la carga y reutilizar la promesa en curso.
-- Inicio de agencia en 1280 px muestra las conexiones (tests/fixes-2460.py, «sin riel, sin conexiones ni Guía»: conn = True). Los cambios de Agencia móvil (2.46.35–2.46.45) pusieron correo y token bajo las tarjetas. Decidir si la prueba se actualiza a ese diseño o si las conexiones vuelven solo a Centro de mando (decisión de 2.46.0).
-
-== Revisión de permisos del 3 dic 2026 (2.34.7): menores que quedan ==
-- Ventas decide «puede escribir» y «cambiar vendedor» por el ROL (Ventas.php puedeEscribir/administra), no por los permisos de la
-  persona. Por qué importa: si a alguien de consulta se le enciende Ventas → Editar, igual no puede cambiar el estado de una venta.
-  Cómo verlo: encender Ventas → Editar a consulta.asocim y abrir una venta. Idea: usar Auth::modulo('ventas','editar').
-- La pestaña Embudos de Personalizar pide esAdmin() en la pantalla (agora-app.js, «pide.has('emb')»); con Personalizar → Editar
-  encendido a supervisión, el servidor la deja guardar pero la pantalla no la carga. Idea: puedeMod('personalizar','editar').
-- Pruebas locales que fallan por los datos de la base (también sin cambios): herramientas.py (filtro por vendedor), fixes-2121.py
-  (cifra vacía), fixes-2111.py (cifras en dos columnas en el teléfono).
-  venta-cuenta.py: «ventas por completar» busca las ganadas del mes y la de prueba (o2) es de noviembre en la cuenta simulada. No es del producto; rehacer los datos de prueba.
-
-== Contratos 2.36.0: lo que queda ==
+CONTRATOS
+---------
 - IESO (2.37.0): falta el texto de la página 2 del contrato original (CONTRATO_FINAL.pdf vino con esa página en blanco: se corta en la cláusula 2.f y sigue en «…racticarán sin costo adicional…»). Desde 2.38.4 el contrato está en uso tal cual (decisión del usuario: «déjalo así hasta que nos digan algo»): sin recuadro rojo; el texto sigue con «…practicarán». Al recibirlo: reemplazar `[falta]` en `servidor/app/recursos/contratos/ieso/plantilla.txt` y quitar los «…».
 - IESO (2.37.0): firma y sello de IESO en «Por IESO» (el usuario: «eso para después»). Al recibirlos: `recursos/contratos/ieso/firma.png` y `sello.png` y dibujarlos en `IesoPdf::firmas()`.
-- Copia del convenio firmado por correo. Qué pasa: el detalle dice que el cliente y el personal reciben la copia, pero al firmar solo se avisa en la campana (y push). Por qué importa: el cliente se queda sin su copia. Cómo verlo: firmar un convenio y revisar el buzón. Idea: al firmar, `correoCliente` con un enlace de descarga (como las facturas, `agora_doc_links`) o adjunto si el canal lo permite.
-- Probar con la cuenta real: que el correo del enlace llegue desde la subcuenta de ASOCIM y que el PDF se vea en el teléfono del cliente (aquí solo con la cuenta simulada).
 - Los convenios hechos en contratos.agoradigital.app no están en Ágora. Si se quieren aquí, hace falta un importador desde su base (esquema en el motor inicial: contratos, versiones, firmas).
 
-== Limpieza UI (revisión de «AI slop» del 2 dic 2026; hecha en 2.46.61 sin tocar lo aprobado después) ==
-Hecho en 2.46.61: frases de relleno y exclamaciones (1, 2); tarjetas del Inicio en el ordenador sin la frase del grupo ni
-«N submódulos» (3, 5; el teléfono ya las mostraba así); ventanas de avisos, acceso biométrico e instalar sin repetir lo de la
-bajada (4); el menú lateral ya no tenía contadores grises (6); sin vidrio ni desenfoque en barras y menús, y fuera los estilos
-con degradado que ninguna pantalla usaba (7).
+LIMPIEZA UI (revisión del 2 dic 2026; hecha en 2.46.61)
+-------------------------------------------------------
 Queda, con su motivo:
 7b. Degradados que siguen: carga animada, vistas previas del tema, muestras de color, desvanecido del menú y la línea de las
     cifras (funcionales); tarjetas móviles del Inicio (2.46.10), fondo del chat móvil y entrada con Atenea (diseños aprobados).
@@ -95,6 +79,4 @@ Queda, con su motivo:
 11. 446 «!important»: quitarlos cambia qué estilo gana en muchas pantallas; hace falta comparar capturas pantalla por pantalla.
 12. «catch» vacíos: la mayoría son intencionales (almacenamiento del navegador, limpieza de copias). Anotar en la bitácora solo
     los que esconden un fallo real; revisar uno por uno.
-13. Textos repetidos en el teléfono (tests/redundancias.py, ya estaban en 2.46.60): el nombre del grupo sale dos veces en
-    /ajustes, /migracion, /personalizar («Administración») y /redes («Gestión y resultados»), y el título en /cobros y
-    /contratos. Seguramente la ubicación de arriba y la cabecera del módulo dicen lo mismo; decidir cuál se queda.
+Los puntos 7b, 8 y 11 dependen del rediseño que se está estudiando (24 dic 2026).

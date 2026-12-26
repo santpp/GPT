@@ -218,7 +218,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.19').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.20').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -427,138 +427,38 @@ V.agencyErrores = {
     });
   },
 };
+/* 2.50.20 · Rehecho: usa las mismas palabras, filtro y totales que Auditoría (Services/Rastro.php). */
+const AG_ACT = {q: '', sigue: '', resumen: {}};
 V.agencyActivity = {
-  need:async()=>{if(!window.__DEMO__){const d=await agoraApi('agency/activity');AGENCY_AUDIT_LOGS=d.items||[];}},
+  need: async () => { if (window.__DEMO__) return; const d = await agoraApi('agency/activity'); AGENCY_AUDIT_LOGS = d.items || []; AG_ACT.sigue = d.nextCursor || ''; AG_ACT.resumen = d.resumen || {}; },
   render() {
-    if(!esSuperAdmin()) return agencyRouteDenied();
-    const logs = AGENCY_AUDIT_LOGS;
-    const approvals = logs.filter(l => l.accion === 'subcuenta.aprobada').length;
-    const roleChanges = logs.filter(l => l.accion === 'rol.cambiado').length;
-    const total = logs.length;
-
-    const kpis = `
-      <div class="agency-kpis" style="margin-top:0;margin-bottom:20px">
-        <div><small>Eventos de Auditoría</small><strong>${total}</strong><span class="src">Acciones administrativas</span></div>
-        <div><small>Aprobaciones de Subcuenta</small><strong style="color:var(--brand)">${approvals}</strong><span class="src">Altas y validaciones</span></div>
-        <div><small>Modificaciones de Rol</small><strong style="color:#d97706">${roleChanges}</strong><span class="src">Permisos directivos</span></div>
-      </div>
-    `;
-
-    const filterBar = `
-      <div class="agency-filter-bar" style="margin-bottom:14px">
-        <div class="agency-search-wrap">
-          <span class="search-in">${icon('search')}<input type="search" id="activity-search" placeholder="Buscar por administrador, subcuenta o acción…" autocomplete="off" aria-label="Buscar en log"></span>
-        </div>
-        <div class="agency-status-filters" role="group" aria-label="Filtro rápido por tipo de acción">
-          <button type="button" class="agency-status-btn is-active" data-act-filter="all">Todos <span class="agency-filter-count">${total}</span></button>
-          <button type="button" class="agency-status-btn" data-act-filter="aprobada">Aprobaciones <span class="agency-filter-count">${approvals}</span></button>
-          <button type="button" class="agency-status-btn" data-act-filter="rol">Cambios de Rol <span class="agency-filter-count">${roleChanges}</span></button>
-          <button type="button" class="agency-status-btn" data-act-filter="subcuenta">Subcuentas</button>
-        </div>
-      </div>
-    `;
-
-    const tableRows = logs.map(l => `
-      <tr class="activity-row" data-type="${esc(l.accion)}" data-text="${esc((l.admin + ' ' + l.correo + ' ' + l.entidad + ' ' + l.codigo + ' ' + l.detalle + ' ' + l.tipo).toLowerCase())}">
-        <td style="font-family:ui-monospace,monospace;font-size:11px;white-space:nowrap;color:var(--muted)">${esc(l.fecha)}</td>
-        <td><b>${esc(l.admin)}</b><br><small style="color:var(--muted)">${esc(l.correo)}</small> <span class="sc ${l.rolAdmin==='MASTER'?'sc-brand':'sc-info'}" style="font-size:9.5px;padding:1px 5px">${esc(l.rolAdmin)}</span></td>
-        <td><span class="sc ${l.tipo==='Aprobación'?'sc-success':(l.tipo==='Cambio de Rol'?'sc-warning':'sc-info')}">${esc(l.tipo)}</span></td>
-        <td><b>${esc(l.entidad)}</b><br><small style="font-family:monospace;color:var(--muted)">${esc(l.codigo)}</small></td>
-        <td>${esc(l.detalle)}<br><small style="color:var(--muted)">Estado: <s>${esc(l.anterior)}</s> → <b>${esc(l.nuevo)}</b></small></td>
-        <td style="font-family:ui-monospace,monospace;font-size:11px;color:var(--muted)">${esc(l.ip)}</td>
-      </tr>
-    `).join('');
-
-    const emptyNotice = `<p class="agency-filter-empty" id="activity-empty" hidden>No hay registros de auditoría que coincidan con la búsqueda.<br><button type="button" class="btn btn-sm" id="activity-reset" style="margin-top:8px">Restablecer filtros</button></p>`;
-
-    const table = `<div class="tw"><table><thead><tr><th>Fecha y Hora</th><th>Administrador</th><th>Acción</th><th>Subcuenta / Destino</th><th>Detalle del Cambio</th><th>IP Origen</th></tr></thead><tbody id="activity-tbody">${tableRows}</tbody></table></div>${emptyNotice}`;
-
-    const acts = `<button type="button" class="btn" id="activity-export">${icon('invoice')}Exportar CSV</button><button type="button" class="btn btn-cta" id="activity-refresh">${icon('receipt')}Actualizar</button>`;
-
-    return launcherFrame('agencia', head(AG_GOB_NOMBRE, 'Registro de actividad', 'Todo lo que hacen los administradores de la agencia queda anotado aquí y no se puede borrar: aprobaciones de subcuentas, cambios de rol y licencias.', acts) + `<section class="panel pf-sec">${secH('shield','Movimientos','Filtra por tipo o busca por persona, subcuenta o detalle. Toca un movimiento para ver qué cambió.')}${kpis}${filterBar}${table}</section>`);
+    if (!esSuperAdmin()) return agencyRouteDenied();
+    const r = AG_ACT.resumen, q = norm(AG_ACT.q);
+    const filas = (AGENCY_AUDIT_LOGS || []).filter(l => !q || norm(`${l.actor} ${l.accionTexto} ${l.objeto || ''} ${l.detalle || ''}`).includes(q));
+    const cols = [
+      {k: 'at', l: 'Cuándo', f: v => `<span title="${esc(fstamp(v))}">${esc(when(v))}</span><small>${esc(fstamp(v))}</small>`},
+      {k: 'actor', l: 'Quién', f: v => `<b class="strong">${esc(v || '—')}</b>`},
+      {k: 'accionTexto', l: 'Qué hizo', f: v => esc(v || '')},
+      {k: 'objeto', l: 'Sobre qué', f: v => esc(v || '—')},
+      {k: 'detalle', l: 'Detalle', f: v => esc(v || '—')},
+      {k: 'ip', l: 'Dirección IP', f: v => esc(v || '—')},
+    ];
+    const acts = `<button type="button" class="btn" id="activity-export">${icon('download')}Descargar</button><button type="button" class="btn" id="activity-refresh">${icon('refresh')}Actualizar</button>`;
+    return launcherFrame('agencia', head(AG_GOB_NOMBRE, 'Registro de actividad', '', acts)
+      + `<div class="grid g3">${metric('Movimientos', int(r.todos || 0), 'Desde el principio')}${metric('Últimas 24 horas', int(r.hoy || 0), 'En la agencia')}${metric('Acciones delicadas', int(r.delicadas || 0), 'Borrados, claves y permisos')}</div>
+      <section class="panel mt"><div class="tools"><label class="fld">Buscar<input type="search" id="activity-search" value="${esc(AG_ACT.q)}" placeholder="Persona, subcuenta o acción" autocomplete="off"></label></div>
+      ${table(cols, filas, {empty: '<b>No hay movimientos que coincidan</b>Prueba con otra búsqueda.'})}
+      <div class="form-ft"><p class="src">${int((AGENCY_AUDIT_LOGS || []).length)} de ${int(r.total || 0)} movimientos cargados.</p>${AG_ACT.sigue ? '<button class="btn" type="button" id="activity-mas">Cargar más</button>' : ''}</div></section>`);
   },
   mounted(root) {
-    const searchInput = root.querySelector('#activity-search');
-    const filterBtns = root.querySelectorAll('[data-act-filter]');
-    const rows = root.querySelectorAll('.activity-row');
-    const emptyNotice = root.querySelector('#activity-empty');
-    const resetBtn = root.querySelector('#activity-reset');
-    const exportBtn = root.querySelector('#activity-export');
-    const refreshBtn = root.querySelector('#activity-refresh');
-
-    let currentFilter = 'all';
-    let currentQuery = '';
-
-    const applyFilters = () => {
-      let visible = 0;
-      rows.forEach(r => {
-        const type = r.dataset.type || '';
-        const text = r.dataset.text || '';
-
-        let matchType = true;
-        if (currentFilter === 'aprobada') matchType = type.includes('aprobada');
-        else if (currentFilter === 'rol') matchType = type.includes('rol');
-        else if (currentFilter === 'subcuenta') matchType = type.includes('subcuenta');
-
-        const matchQuery = !currentQuery || text.includes(currentQuery);
-
-        if (matchType && matchQuery) {
-          r.style.display = '';
-          visible++;
-        } else {
-          r.style.display = 'none';
-        }
-      });
-
-      if (emptyNotice) emptyNotice.hidden = visible > 0;
-    };
-
-    if (searchInput) {
-      searchInput.addEventListener('input', e => {
-        currentQuery = (e.target.value || '').trim().toLowerCase();
-        applyFilters();
-      });
-    }
-
-    filterBtns.forEach(b => {
-      b.addEventListener('click', () => {
-        filterBtns.forEach(x => x.classList.remove('is-active'));
-        b.classList.add('is-active');
-        currentFilter = b.dataset.actFilter || 'all';
-        applyFilters();
-      });
-    });
-
-    if (resetBtn) {
-      resetBtn.addEventListener('click', () => {
-        if (searchInput) searchInput.value = '';
-        currentQuery = '';
-        filterBtns.forEach(b => b.classList.toggle('is-active', b.dataset.actFilter === 'all'));
-        currentFilter = 'all';
-        applyFilters();
-      });
-    }
-
-    if (exportBtn) {
-      exportBtn.addEventListener('click', () => {
-        const csvRows = [
-          ['Fecha', 'Administrador', 'Correo', 'Rol Admin', 'Accion', 'Tipo', 'Entidad', 'Codigo', 'Detalle', 'Estado Anterior', 'Estado Nuevo', 'IP'],
-          ...AGENCY_AUDIT_LOGS.map(l => [
-            l.fecha, l.admin, l.correo, l.rolAdmin, l.accion, l.tipo, l.entidad, l.codigo, l.detalle, l.anterior, l.nuevo, l.ip
-          ])
-        ];
-        bajarCsv('log-actividad-agencia-' + (new Date().toISOString().slice(0,10)) + '.csv', csvRows);
-        toast('Registro de actividad exportado en CSV.');
-      });
-    }
-
-    if (refreshBtn) {
-      refreshBtn.addEventListener('click', () => {
-        toast('Registro de actividad actualizado.');
-        render();
-      });
-    }
-  }
+    let t = 0;
+    root.querySelector('#activity-search')?.addEventListener('input', e => { AG_ACT.q = e.target.value; clearTimeout(t); t = setTimeout(() => { repaint(); const n = document.querySelector('#activity-search'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 200); });
+    root.querySelector('#activity-refresh')?.addEventListener('click', () => render());
+    root.querySelector('#activity-mas')?.addEventListener('click', async e => { const b = e.currentTarget; busy(b, true, 'Cargando…');
+      try { const d = await agoraApi('agency/activity?cursor=' + AG_ACT.sigue); AGENCY_AUDIT_LOGS = AGENCY_AUDIT_LOGS.concat(d.items || []); AG_ACT.sigue = d.nextCursor || ''; repaint(); } catch (x) { busy(b, false); toast(x.message); } });
+    root.querySelector('#activity-export')?.addEventListener('click', () => bajarCsv(`actividad-agencia-${new Date().toISOString().slice(0, 10)}.csv`, [
+      ['Fecha', 'Persona', 'Acción', 'Sobre qué', 'Detalle', 'IP'], ...(AGENCY_AUDIT_LOGS || []).map(l => [fstamp(l.at), l.actor, l.accionTexto, l.objeto || '', l.detalle || '', l.ip || ''])]));
+  },
 };
 
 V.agencyStudio={

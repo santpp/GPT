@@ -45,7 +45,7 @@ final class Bitacora {
  }
  public function listar():array{
   $this->auth->agency();$dias=self::dias();$q=trim(mb_substr((string)($_GET['q']??''),0,80));$like='%'.addcslashes($q,'%_\\').'%';
-  $w="r.created_at>=UTC_TIMESTAMP()-INTERVAL $dias DAY";$a=[];
+  [$al,$alA]=Agency::alcance($this->auth,'r');$al=$al===''?'':' AND '.$al;$w="r.created_at>=UTC_TIMESTAMP()-INTERVAL $dias DAY".$al;$a=$alA; // 2.50.20 · un Superadmin ve lo de sus subcuentas
   $est=(string)($_GET['estado']??'');if($est!==''){if(!in_array($est,['nuevo','revisado','resuelto'],true))Http::fail('Filtro no válido.',422);$w.=' AND r.estado=?';$a[]=$est;}
   if($q!==''){$w.=' AND (r.descripcion LIKE ? OR r.errores LIKE ? OR u.name LIKE ? OR u.email LIKE ? OR t.name LIKE ? OR r.pantalla LIKE ? OR CONCAT(\'R-\',r.id)=?)';array_push($a,$like,$like,$like,$like,$like,$like,$q);}
   $reps=$this->db->all("SELECT r.*,u.name nombre,u.email correo,u.role rol,t.name subcuenta FROM agora_error_reports r LEFT JOIN agora_users u ON u.id=r.user_id LEFT JOIN agora_tenants t ON t.id=r.tenant_id WHERE $w ORDER BY r.id DESC LIMIT 101",$a);
@@ -53,7 +53,7 @@ final class Bitacora {
   // Errores del servidor que coinciden con las referencias de los reportes.
   $refs=[];foreach($reps as &$r){$r['errores']=json_decode((string)$r['errores'],true)?:[];$r['lentas']=json_decode((string)$r['lentas'],true)?:[];foreach($r['errores'] as $e)if($e['referencia']!=='')$refs[$e['referencia']]=1;}unset($r);
   $hall=[];if($refs){$ph=implode(',',array_fill(0,count($refs),'?'));foreach($this->db->all("SELECT * FROM agora_error_log WHERE referencia IN ($ph)",array_keys($refs)) as $l)$hall[$l['referencia']]=$l;}
-  $w2="l.created_at>=UTC_TIMESTAMP()-INTERVAL $dias DAY";$a2=[];
+  $l2=str_replace('r.','l.',$al);$w2="l.created_at>=UTC_TIMESTAMP()-INTERVAL $dias DAY".$l2;$a2=$alA;
   if($q!==''){$w2.=' AND (l.referencia=? OR l.codigo LIKE ? OR l.ruta LIKE ? OR l.mensaje LIKE ? OR u.name LIKE ? OR u.email LIKE ? OR t.name LIKE ? OR l.ip LIKE ?)';array_push($a2,$q,$like,$like,$like,$like,$like,$like,$like);}
   $solo=(string)($_GET['tipo']??'');if($solo==='servidor')$w2.=' AND l.status>=500';
   $errs=$this->db->all("SELECT l.*,u.name nombre,u.email correo,t.name subcuenta FROM agora_error_log l LEFT JOIN agora_users u ON u.id=l.user_id LEFT JOIN agora_tenants t ON t.id=l.tenant_id WHERE $w2 ORDER BY l.id DESC LIMIT 201",$a2);
@@ -61,9 +61,9 @@ final class Bitacora {
   $fecha=static fn(?string $d):?string=>$d?gmdate('c',strtotime($d.' UTC')):null;
   $exp=static fn(string $c):array=>Errores::explicar($c)??['codigo'=>$c,'titulo'=>'Código desconocido','razon'=>'Este código no está en el diccionario.','hacer'=>'','area'=>''];
   $err=fn(array $l):array=>['referencia'=>$l['referencia'],'fecha'=>$fecha($l['created_at']),'codigo'=>$l['codigo'],'explicacion'=>$exp($l['codigo']),'status'=>(int)$l['status'],'metodo'=>$l['metodo'],'ruta'=>$l['ruta'],'mensaje'=>$l['mensaje'],'tecnico'=>$l['tecnico'],'ip'=>$l['ip'],'nombre'=>$l['nombre']??null,'correo'=>$l['correo']??null,'subcuenta'=>$l['subcuenta']??null];
-  $res=$this->db->one("SELECT COUNT(*) n,SUM(status>=500) graves FROM agora_error_log WHERE created_at>=UTC_TIMESTAMP()-INTERVAL $dias DAY")?:[];
-  $nuevos=(int)($this->db->one("SELECT COUNT(*) n FROM agora_error_reports WHERE estado='nuevo'")['n']??0);
-  $top=$this->db->all("SELECT codigo,COUNT(*) n FROM agora_error_log WHERE created_at>=UTC_TIMESTAMP()-INTERVAL $dias DAY GROUP BY codigo ORDER BY n DESC LIMIT 5");
+  $res=$this->db->one("SELECT COUNT(*) n,SUM(status>=500) graves FROM agora_error_log l WHERE created_at>=UTC_TIMESTAMP()-INTERVAL $dias DAY$l2",$alA)?:[];
+  $nuevos=(int)($this->db->one("SELECT COUNT(*) n FROM agora_error_reports r WHERE estado='nuevo'$al",$alA)['n']??0);
+  $top=$this->db->all("SELECT codigo,COUNT(*) n FROM agora_error_log l WHERE created_at>=UTC_TIMESTAMP()-INTERVAL $dias DAY$l2 GROUP BY codigo ORDER BY n DESC LIMIT 5",$alA);
   return ['dias'=>$dias,'resumen'=>['reportesNuevos'=>$nuevos,'errores'=>(int)($res['n']??0),'graves'=>(int)($res['graves']??0),'frecuentes'=>array_map(fn($t)=>['codigo'=>$t['codigo'],'n'=>(int)$t['n'],'titulo'=>$exp($t['codigo'])['titulo']],$top)],
    'reportes'=>array_map(fn($r)=>['id'=>(int)$r['id'],'referencia'=>'R-'.$r['id'],'fecha'=>$fecha($r['created_at']),'estado'=>$r['estado'],'descripcion'=>$r['descripcion'],'pantalla'=>$r['pantalla'],'version'=>$r['version_app'],'dispositivo'=>$r['dispositivo'],'ip'=>$r['ip'],
      'nombre'=>$r['nombre'],'correo'=>$r['correo'],'rol'=>$r['rol'],'subcuenta'=>$r['subcuenta']??(in_array($r['rol'],['MASTER','SUPERADMIN'],true)?'Agencia':null),'lentas'=>$r['lentas'],'revisado'=>$fecha($r['revisado_at']),
@@ -73,7 +73,7 @@ final class Bitacora {
  public function estado(array $b):array{
   $this->auth->agency();$id=Http::integer($b['id']??0,1,PHP_INT_MAX);$est=(string)($b['estado']??'');
   if(!in_array($est,['nuevo','revisado','resuelto'],true))Http::fail('Estado no válido.',422);
-  if(!$this->db->one('SELECT id FROM agora_error_reports WHERE id=?',[$id]))Http::fail('Ese reporte no existe.',404);
+  [$al,$alA]=Agency::alcance($this->auth,'r');if(!$this->db->one('SELECT r.id FROM agora_error_reports r WHERE r.id=?'.($al===''?'':' AND '.$al),[$id,...$alA]))Http::fail('Ese reporte no existe.',404);
   $this->db->run('UPDATE agora_error_reports SET estado=?,revisado_por=?,revisado_at='.($est==='nuevo'?'NULL':'UTC_TIMESTAMP()').' WHERE id=?',[$est,$est==='nuevo'?null:$this->auth->user['id'],$id]);
   return ['ok'=>true,'estado'=>$est];
  }

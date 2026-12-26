@@ -98,7 +98,8 @@ function programasAProductos() {
   });
 }
 async function guardarCatalogo(rubros, productos) {
-  const d = await agoraApi('workspace/productos', {method: 'PUT', body: {rubros, productos}});
+  let d; try { d = await agoraApi('workspace/productos', {method: 'PUT', body: {rubros, productos, actualizado: CATALOGO?.actualizado || null}}); }
+  catch (x) { if (x.status === 409) { CATALOGO = null; await cargarCatalogo().catch(() => {}); } throw x; }
   CATALOGO = {rubros: d.rubros || rubros, productos: d.productos || productos, canEdit: true, actualizado: d.actualizado || null};
   TABLERO_DATOS = null;
 }
@@ -181,7 +182,7 @@ function productoEditar(p) {
     if (codigo && !/^[A-Z0-9._-]{1,30}$/.test(codigo)) { err.textContent = 'El código solo admite letras, números, punto, guion y guion bajo.'; return; }
     if (codigo && CATALOGO.productos.some(x => x.id !== p?.id && (x.codigo || '').toUpperCase() === codigo)) { err.textContent = `El código ${codigo} ya lo usa otro producto.`; return; }
     const fila = {id: p?.id || nuevoId('p'), rubroId: f.rubroId.value, nombre, codigo, tipo: f.tipo.value, cobro: c, precio, moneda: f.moneda.value, iva: f.iva?.value || 'G',
-      frecuencia: c === 'recurrente' ? f.frecuencia.value : null, duracion: c === 'recurrente' && dur ? Number(dur) : null, stock: c === 'venta' && stock ? Number(stock) : null,
+      frecuencia: c === 'recurrente' ? f.frecuencia.value : null, duracion: c === 'recurrente' && dur ? Number(dur) : null, stock: c !== 'venta' ? null : p && stock === String(p.stock ?? '') ? (CATALOGO.productos.find(x => x.id === p.id)?.stock ?? null) : stock ? Number(stock) : null, // sin tocarla, queda la vigente
       descripcion: f.descripcion.value.trim(), activo: f.activo.checked};
     const productos = p ? CATALOGO.productos.map(x => x.id === p.id ? fila : x) : [...CATALOGO.productos, fila];
     const b = f.querySelector('[type=submit]'); busy(b, true, 'Guardando…');
@@ -434,7 +435,7 @@ V.libroVentas = {
   },
   mounted(root) {
     root.querySelector('[data-lv-csv]')?.addEventListener('click', () => {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + LV.datos.csv], {type: 'text/csv;charset=utf-8'})); a.download = `libro-de-ventas-${PERIODO}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([LV.datos.csv], {type: 'text/csv;charset=utf-8'})); a.download = `libro-de-ventas-${PERIODO}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     });
   },
 };
@@ -470,7 +471,7 @@ V.datosFiscales = {
       <p class="fld-err" role="alert"></p>${ed ? '<div class="form-ft"><button class="btn btn-cta" type="submit">Guardar datos fiscales</button></div>' : ''}</form>`
       + (libre ? `<section class="panel pf-sec">${secH('receipt', 'Números de control', 'Los rangos de formas libres que entregó la imprenta. Cada factura toma el siguiente.', ed ? `<button class="btn" type="button" data-df-rango>${icon('plus')}Registrar rango</button>` : '')}
         ${rangos.length ? `<div class="tw"><table data-xt-vivo><thead><tr><th>Rango</th><th>Imprenta</th><th class="n">Disponibles</th><th>Estado</th><th></th></tr></thead><tbody>${rangos.map(x => `<tr><td>${esc(x.prefijo)}-${esc(String(x.desde).padStart(8, '0'))} a ${esc(String(x.hasta).padStart(8, '0'))}</td><td>${esc(x.imprenta)}</td><td class="n">${int(x.disponibles)}</td><td>${esc(x.estado === 'ACTIVO' ? 'Activo' : x.estado === 'AGOTADO' ? 'Agotado' : 'Anulado')}</td><td>${ed && x.estado === 'ACTIVO' ? `<button class="btn btn-sm" type="button" data-df-anular="${x.id}">Anular</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty"><b>Sin rangos registrados</b>Registra el rango que te entregó la imprenta antes de emitir.</p>'}</section>` : '')
-      + (ed ? `<section class="panel pf-sec">${secH('shield', 'Verificación', 'Comprueba que ningún documento emitido se haya alterado y que la numeración no tenga saltos.', `<button class="btn" type="button" data-df-verif>${icon('shield')}Verificar ahora</button>`)}<div data-df-verif-r>${DF.verif ? (DF.verif.integro ? `<p class="fc-aviso is-ok">${icon('check')}<span>${int(DF.verif.documentos)} documentos revisados: todo en orden.</span></p>` : `<p class="fc-aviso is-warn">${icon('warn')}<span>${DF.verif.problemas.map(x => `${esc(x.documento)}: ${esc(x.problema)}`).join(' · ')}</span></p>`) : ''}</div>${r.proteccion && !r.proteccion.ok ? `<p class="fc-ayuda">La protección de la base de datos no está activa. <button class="link-btn" type="button" data-df-proteger>Intentar activarla</button></p>` : ''}</section>` : '');
+      + (ed ? `<section class="panel pf-sec">${secH('shield', 'Verificación', 'Comprueba que ningún documento emitido se haya alterado y que la numeración no tenga saltos.', `<button class="btn" type="button" data-df-verif>${icon('shield')}Verificar ahora</button>`)}<div data-df-verif-r>${DF.verif ? (DF.verif.integro ? `<p class="fc-aviso is-ok">${icon('check')}<span>${int(DF.verif.documentos)} documentos revisados: todo en orden.${(DF.verif.avisos || []).length ? ` ${DF.verif.avisos.map(x => `${esc(x.documento)}: ${esc(x.aviso)}`).join('. ')}.` : ''}</span></p>` : `<p class="fc-aviso is-warn">${icon('warn')}<span>${DF.verif.problemas.map(x => `${esc(x.documento)}: ${esc(x.problema)}`).join(' · ')}</span></p>`) : ''}</div>${r.proteccion && !r.proteccion.ok ? `<p class="fc-ayuda">La protección de la base de datos no está activa. <button class="link-btn" type="button" data-df-proteger>Intentar activarla</button></p>` : ''}</section>` : '');
   },
   mounted(root) {
     const f = root.querySelector('[data-df-form]');
@@ -515,7 +516,7 @@ V.tasasBcv = {
     // 2.12.0 · Tres tasas: BCV dólar (la de la factura fiscal), BCV euro y USDT de Binance. Cada una llega sola o se escribe a mano.
     const fuentes = d.fuentes || [{fuente: 'BCV', moneda: 'USD', nombre: 'BCV dólar', vigente: d.vigente}];
     const tarj = `<section class="ag-resumen-grid vg-kpis">${fuentes.map(f => { const v = f.vigente; return `<div class="ag-resumen ${v ? 'is-ok' : 'is-warn'}"><span class="ag-resumen-ic" aria-hidden="true">${icon('rate')}</span><span class="ag-resumen-t">${esc(f.nombre)}</span><strong class="ag-resumen-v">${v ? 'Bs. ' + esc(NF.format(v.tasa)) : '—'}</strong><span class="ag-resumen-d">${v ? `por ${f.moneda === 'EUR' ? '€' : 'US$'} 1 · del ${esc(fcFecha(v.fecha))}${v.origen === 'a mano' ? ' · a mano' : ''}` : 'Sin tasa de los últimos 5 días'}</span></div>`; }).join('')}</section>`;
-    const form = pu.emitir ? `<form class="panel pf-sec form" data-tb-form novalidate>${secH('edit', 'Escribir una tasa', 'Solo si la automática no llegó. Usa la publicada por el BCV, o el precio de USDT que toma tu empresa.')}<div class="fc-fila3"><label class="fld">Tasa<select name="fuente">${fuentes.map(f => `<option value="${f.fuente}">${esc(f.nombre)}</option>`).join('')}</select></label><label class="fld">Fecha<input name="fecha" type="date" value="${esc(d.hoy)}" max="${esc(d.hoy)}"></label><label class="fld">Bs. por unidad<input name="tasa" inputmode="decimal" placeholder="245,6789"></label></div><p class="fld-err" role="alert"></p><div class="form-ft"><button type="submit" class="btn btn-cta">${icon('check')}Guardar tasa</button></div></form>` : '';
+    const form = puedeMod('tasasBcv', 'editar') ? `<form class="panel pf-sec form" data-tb-form novalidate>${secH('edit', 'Escribir una tasa', 'Solo si la automática no llegó. Usa la publicada por el BCV, o el precio de USDT que toma tu empresa.')}<div class="fc-fila3"><label class="fld">Tasa<select name="fuente">${fuentes.map(f => `<option value="${f.fuente}">${esc(f.nombre)}</option>`).join('')}</select></label><label class="fld">Fecha<input name="fecha" type="date" value="${esc(d.hoy)}" max="${esc(d.hoy)}"></label><label class="fld">Bs. por unidad<input name="tasa" inputmode="decimal" placeholder="245,6789"></label></div><p class="fld-err" role="alert"></p><div class="form-ft"><button type="submit" class="btn btn-cta">${icon('check')}Guardar tasa</button></div></form>` : '';
     const hist = (d.historial || []).length ? `<div class="tw"><table data-xt-vivo><thead><tr><th>Fecha</th><th class="n">BCV · Bs. por US$ 1</th><th>Origen</th></tr></thead><tbody>${d.historial.map(x => `<tr><td>${esc(fcFecha(x.fecha))}</td><td class="n">${esc(NF.format(x.tasa))}</td><td>${esc(x.origen)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty"><b>Sin tasas en los últimos 30 días</b>Escríbela arriba o pulsa «Traer tasas».</p>';
     return cabeza + tarj + form + `<section class="panel pf-sec">${secH('history', 'Últimos 30 días')}${hist}</section>`;
   },

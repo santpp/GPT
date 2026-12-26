@@ -60,6 +60,8 @@ final class Personalizar {
    $productos[]=['id'=>$id,'rubroId'=>$rubro,'nombre'=>$nombre,'codigo'=>$codigo,'tipo'=>$tipo,'cobro'=>$cobro,'precio'=>round((float)$precio,2),'moneda'=>$moneda,'frecuencia'=>$frec,'duracion'=>$dur,'stock'=>$stock,'descripcion'=>Http::text($p,'descripcion',500,false),'iva'=>in_array($p['iva']??'G',['G','R','A','E'],true)?($p['iva']??'G'):'G','activo'=>($p['activo']??true)!==false];
   }
   $antes=$this->db->setting($t,'catalogo.productos',['rubros'=>[],'productos'=>[]]);
+  // 2.50.20 · Se guarda el catálogo entero: con la pantalla vieja se pisaban la existencia y los cambios de otra persona.
+  if(array_key_exists('actualizado',$b)&&($b['actualizado']??null)!==($antes['actualizado']??null))Http::fail('El catálogo cambió mientras lo editabas (otra persona o una venta). Ya se actualizó: revisa y guarda otra vez.',409);
   // 2.1.17: los campos propios (Migración de datos) no se editan aquí: se conservan por id.
   $cfAntes=[];foreach($antes['productos']??[] as $x)if(!empty($x['customFields']))$cfAntes[$x['id']]=$x['customFields'];
   foreach($productos as &$x)if(isset($cfAntes[$x['id']]))$x['customFields']=$cfAntes[$x['id']];unset($x);

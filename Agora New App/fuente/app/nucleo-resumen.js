@@ -106,8 +106,11 @@ const cargarResumen = async (forzar) => {
    ===================================================================================== */
 const cargarTareas = async forzar => {
   if (!forzar && DATOS.tareas) return DATOS.tareas;
-  const d = await agoraApi(`workspace/tareas?period=${encodeURIComponent(PERIODO)}`);
-  DATOS.tareas = Array.isArray(d.items) ? d.items : [];
+  const base = `workspace/tareas?period=${encodeURIComponent(PERIODO)}`, d = await agoraApi(base);
+  // 2.50.20 · Vienen de 100 en 100, las más antiguas primero: se leen todas las páginas. Antes, con más de 100, las nuevas no salían.
+  let todas = Array.isArray(d.items) ? d.items : [], sig = d.nextCursor;
+  for (let i = 0; sig && i < 50; i++) { const p = await agoraApi(`${base}&cursor=${encodeURIComponent(sig)}`); todas = todas.concat(p.items || []); sig = p.nextCursor; }
+  DATOS.tareas = todas; DATOS.equipoTareas = d.equipo || [];
   DATOS.tareasResumen = d.resumen || null;
   return DATOS.tareas;
 };
@@ -217,16 +220,23 @@ async function cambiarTarea(id, estado) {
 /* =====================================================================================
    Auditoría · la trazabilidad
    ===================================================================================== */
-const MODULOS_AUD = {contacto: 'Contactos', conversacion: 'Conversaciones', oportunidad: 'Oportunidades', convenio: 'Contratos', usuario: 'Usuarios', ajuste: 'Ajustes', sesion: 'Acceso'};
-const ACCION_TONO = {creo: 'ok', edito: 'info', elimino: 'bad', envio: 'info', firmo: 'ok', entro: 'gray', salio: 'gray', asigno: 'info', exporto: 'warn', bloqueo: 'bad'};
+/* 2.50.20 · Los nombres de módulos y acciones, el filtro y los totales los da el servidor (Services/Rastro.php). */
+let MODULOS_AUD = {};
+const audPedir = (cursor = '') => { const st = state.auditoria;
+  return agoraApi(`workspace/auditoria?period=${encodeURIComponent(PERIODO)}${st.modulo ? '&modulo=' + encodeURIComponent(st.modulo) : ''}${st.actor ? '&actor=' + encodeURIComponent(st.actor) : ''}${cursor ? '&cursor=' + cursor : ''}`); };
 const cargarAuditoria = async forzar => {
   if (!forzar && DATOS.auditoria) return DATOS.auditoria;
-  const st = state.auditoria;
-  const d = await agoraApi(`workspace/auditoria?period=${encodeURIComponent(PERIODO)}${st.modulo ? '&modulo=' + encodeURIComponent(st.modulo) : ''}`);
-  DATOS.auditoria = Array.isArray(d.items) ? d.items : [];
-  DATOS.auditoriaResumen = d.resumen || null;
+  const d = await audPedir();
+  MODULOS_AUD = d.grupos || {}; DATOS.auditoria = d.items || []; DATOS.auditoriaResumen = {...d.resumen, actores: d.actores || [], sigue: d.nextCursor || ''};
   return DATOS.auditoria;
 };
+/* Trae las 100 siguientes y las suma a la lista. */
+async function audMas(boton) {
+  busy(boton, true, 'Cargando…');
+  try { const d = await audPedir(DATOS.auditoriaResumen.sigue); DATOS.auditoria = DATOS.auditoria.concat(d.items || []); DATOS.auditoriaResumen.sigue = d.nextCursor || ''; repaint(); }
+  catch (x) { busy(boton, false); toast(x.message); }
+}
+async function audFiltrar() { state.auditoria.p = 0; try { await cargarAuditoria(true); } catch (x) { toast(x.message); } repaint(); }
 
 V.auditoria = {
   need: () => cargarAuditoria(),
@@ -238,59 +248,52 @@ V.auditoria = {
     if (this.error) return cabeza + failed(this.error);
     if (!DATOS.auditoria) return cabeza + loading();
 
-    const todos = DATOS.auditoria, hoy = new Date().toDateString();
-    const deHoy = todos.filter(e => utc(e.at)?.toDateString() === hoy);
-    const contactos = new Set(todos.filter(e => e.contactId).map(e => e.contactId));
-    const actores = [...new Set(todos.map(e => e.actor).filter(Boolean))];
-    const sensibles = todos.filter(e => ['elimino', 'exporto', 'bloqueo'].includes(e.accion));
+    const todos = DATOS.auditoria, r0 = DATOS.auditoriaResumen || {}, actores = r0.actores || [];
 
     const q = norm(st.q);
-    const filas = todos.filter(e => (!st.modulo || e.modulo === st.modulo) && (!st.actor || e.actor === st.actor)
-      && (!q || norm(`${e.actor} ${e.objeto || ''} ${e.contacto || ''} ${e.detalle || ''}`).includes(q)));
+    const filas = todos.filter(e => !q || norm(`${e.actor} ${e.accionTexto} ${e.objeto || ''} ${e.detalle || ''}`).includes(q));
     const per = erpPagina(50), pagina = filas.slice(st.p * per, st.p * per + per);
 
     const cols = [
       {k: 'at', l: 'Cuándo', f: v => `<span class="who-cell"><b>${esc(when(v))}</b><small>${esc(fstamp(v))}</small></span>`},
       {k: 'actor', l: 'Quién', f: (v, r) => `<span class="who-cell"><b>${esc(v)}</b><small>${esc(r.rol || '')}</small></span>`},
-      {k: 'accion', l: 'Qué hizo', f: (v, r) => `<span class="sc sc-${ACCION_TONO[v] || 'gray'}">${esc(r.accionTexto || accionLegible(v))}</span>`},
+      {k: 'accion', l: 'Qué hizo', f: (v, r) => `<span class="sc sc-${{ok: 'ok', bad: 'bad', warn: 'warn', gray: 'gray', info: 'info'}[r.tono] || 'gray'}">${esc(r.accionTexto || accionLegible(v))}</span>`},
       {k: 'modulo', l: 'Módulo', f: v => esc(MODULOS_AUD[v] || v)},
-      {k: 'objeto', l: 'Sobre qué', f: (v, r) => r.contacto
-        ? `<span class="who-cell"><b>${esc(r.contacto)}</b><small>${esc(v || '')}</small></span>`
-        : `<span>${esc(v || '—')}</span>`},
+      {k: 'objeto', l: 'Sobre qué', f: (v, r) => `<span class="who-cell"><b>${esc(v || '—')}</b>${r.detalle ? `<small>${esc(r.detalle.slice(0, 120))}</small>` : ''}</span>`},
       {k: 'id', l: '', cls: 'act', f: (v, r) => `<button class="btn btn-sm" type="button" data-aud="${esc(v)}">Ver</button>`},
     ];
 
     return cabeza
       + `<div class="grid g4">
-        ${metric('Movimientos hoy', int(deHoy.length), `${int(todos.length)} en ${esc(mesNombre(PERIODO).toLowerCase())}`)}
-        ${metric('Contactos tocados', int(contactos.size), 'Fichas con algún cambio')}
-        ${metric('Personas activas', int(actores.length), 'Dejaron rastro en el periodo')}
-        ${metric('Acciones delicadas', int(sensibles.length), 'Borrados, exportaciones y bloqueos')}
+        ${metric('Movimientos del mes', int(r0.todos || 0), mesNombre(PERIODO))}
+        ${metric('Últimas 24 horas', int(r0.hoy || 0), 'Dentro del mes elegido')}
+        ${metric('Personas', int(r0.personas || 0), 'Dejaron rastro en el mes')}
+        ${metric('Acciones delicadas', int(r0.delicadas || 0), 'Borrados, claves, permisos y descargas')}
       </div>`
       + `<section class="panel mt"><div class="tools">${searchFld(st.q, 'Persona, contacto o detalle')}
           <label class="fld">Módulo<select data-f="modulo"><option value="">Todos</option>${Object.keys(MODULOS_AUD).map(m => `<option value="${m}" ${st.modulo === m ? 'selected' : ''}>${esc(MODULOS_AUD[m])}</option>`).join('')}</select></label>
           <label class="fld">Persona<select data-f="actor"><option value="">Todas</option>${actores.map(a => `<option value="${esc(a)}" ${st.actor === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
           ${st.q || st.modulo || st.actor ? '<button class="btn clear" type="button" data-clear>Quitar filtros</button>' : ''}</div>
         ${table(cols, pagina, {empty: '<b>No hay movimientos con estos filtros</b>Prueba con otro módulo o con otra persona.'})}${pager(st, filas.length, per)}
-        <p class="src">El registro se guarda completo en el servidor; aquí se muestran los del periodo elegido.</p></section>`;
+        <div class="form-ft"><p class="src">${int(todos.length)} de ${int(r0.total || 0)} movimientos cargados${q ? '. La búsqueda mira los cargados' : ''}.</p>${r0.sigue ? '<button class="btn" type="button" data-aud-mas>Cargar más</button>' : ''}</div></section>`;
   },
 };
 
+const audValor = v => v == null || v === '' ? '—' : typeof v === 'boolean' ? (v ? 'Sí' : 'No') : typeof v === 'object' ? JSON.stringify(v) : String(v);
 function auditoriaDetalle(id) {
   const e = (DATOS.auditoria || []).find(x => String(x.id) === String(id));
   if (!e) return;
   const cambios = e.antes || e.despues
     ? `<h4 class="h4">Qué cambió</h4><div class="tw"><table><thead><tr><th>Campo</th><th>Antes</th><th>Después</th></tr></thead><tbody>${
-      Object.keys({...(e.antes || {}), ...(e.despues || {})}).map(k => `<tr><td>${esc(k)}</td><td class="muted">${esc(String((e.antes || {})[k] ?? '—'))}</td><td><b class="strong">${esc(String((e.despues || {})[k] ?? '—'))}</b></td></tr>`).join('')
+      Object.keys({...(e.antes || {}), ...(e.despues || {})}).map(k => `<tr><td>${esc(k)}</td><td class="muted">${esc(audValor((e.antes || {})[k]))}</td><td><b class="strong">${esc(audValor((e.despues || {})[k]))}</b></td></tr>`).join('')
     }</tbody></table></div>` : '';
   openModal(modalHead(esc(e.accionTexto || e.accion), esc(fstamp(e.at)))
     + kv([
       ['Persona', `${esc(e.actor)}${e.rol ? ' · ' + esc(e.rol) : ''}`],
       ['Módulo', esc(MODULOS_AUD[e.modulo] || e.modulo)],
       ['Sobre qué', esc(e.objeto || '—')],
-      ['Contacto', e.contacto ? esc(e.contacto) : '—'],
-      ['Desde dónde', `${esc(e.dispositivo || 'Desconocido')}${e.ip ? ' · ' + esc(e.ip) : ''}`],
-      ['Origen', esc(e.origen === 'ghl' ? 'Go High Level' : e.origen || 'Sistema')],
+      ['Detalle', esc(e.detalle || '—')],
+      ['Dirección IP', esc(e.ip || '—')],
     ])
     + cambios
     + `<div class="form-ft">${e.contactId ? `<button class="btn btn-tint" type="button" data-aud-contacto="${esc(e.contactId)}">${icon('user')}Abrir la ficha</button>` : ''}<button class="btn" type="button" data-close>Cerrar</button></div>`);

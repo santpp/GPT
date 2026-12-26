@@ -83,6 +83,8 @@ final class MessageSender {
         $lock='agora-send:'.$id.':'.substr(hash('sha256',$conversationId),0,32);
         if((int)query('SELECT GET_LOCK(?,0)',[$lock])->fetchColumn()!==1)throw new SendProblem('send_busy',409,'Hay un envío en curso. Espera antes de repetir.',2);
         try {
+            // Agora New App 2.50.20: un envío sin confirmar deja de bloquear a los 5 minutos (antes, para siempre).
+            query("DELETE FROM message_send_attempts WHERE connection_id=? AND conversation_id=? AND request_hash=? AND state IN ('sending','unknown') AND updated_at<CURRENT_TIMESTAMP-INTERVAL 5 MINUTE",[$id,$conversationId,$hash]);
             $attempt=query('SELECT * FROM message_send_attempts WHERE connection_id=? AND request_id=?',[$id,$request])->fetch();
             if($attempt){
                 if(!hash_equals($attempt['request_hash'],$hash))throw new SendProblem('request_conflict',409,'Este identificador corresponde a otro mensaje.');
@@ -148,5 +150,5 @@ final class MessageSender {
     }
     private function accepted(array $attempt):array{return ['state'=>'accepted','messageId'=>$attempt['message_id'],'deliveryStatus'=>$attempt['delivery_status'],'requestId'=>$attempt['request_id']];}
     private function markUnknown(int $id,string $request):void{query("UPDATE message_send_attempts SET state='unknown',error_code='unconfirmed' WHERE connection_id=? AND request_id=?",[$id,$request]);}
-    private function unknown():SendProblem{return new SendProblem('send_unconfirmed',409,'No se pudo confirmar el envío. Revisa el historial: repetir este mismo mensaje está bloqueado para evitar duplicados.');}
+    private function unknown():SendProblem{return new SendProblem('send_unconfirmed',409,'No se pudo confirmar el envío. Revisa el historial para ver si salió. Si no, podrás repetirlo en unos minutos.');}
 }

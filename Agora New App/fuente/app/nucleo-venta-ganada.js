@@ -23,8 +23,8 @@
    API pública: window.agoraVentaGanada(oportunidadId) abre el formulario a mano.
    ===================================================================================== */
 /** 2.50.10 · Piezas de los formularios nuevos (Venta ganada, Venta perdida y la pregunta del convenio). Estilos en formularios.css. */
-const VG_PASOS = [['Oportunidad', 'Elegir la que se ganó'], ['Cliente', 'Datos de quien compra'], ['Producto y cobro', 'Qué compró y cómo paga'], ['Detalles', 'Vendedor, notas y campos'], ['Resumen', 'Revisar y registrar']];
-/** Avance del teléfono: «3 de 5 · Producto y cobro», «Sigue: detalles». */
+const VG_PASOS = [['Cliente', 'Datos de quien compra'], ['Producto y cobro', 'Qué compró y cómo paga'], ['Detalles', 'Vendedor, notas y campos'], ['Resumen', 'Revisar y registrar']];
+/** Avance del teléfono: «2 de 4 · Producto y cobro», «Sigue: detalles». */
 function vgCuenta(actual, total) {
   const pasos = VG_PASOS.slice(VG_PASOS.length - total), sigue = pasos[actual]?.[0];
   return `<div class="vg-cuenta-b" aria-hidden="true">${Array.from({length: total}, (_, i) => `<span class="${i < actual ? 'on' : ''}"></span>`).join('')}</div>
@@ -36,7 +36,7 @@ const vgRiel = (actual, total, valores = [], ir = []) => VG_PASOS.slice(VG_PASOS
 const vfX = `<button class="vf-x" type="button" data-close aria-label="Cerrar">${icon('plus')}</button>`;
 const vfCab = (t, sub = '') => `<header class="vf-cab"><div><h2>${t}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${vfX}</header>`;
 /** Marco de la venta: pasos a la izquierda (escritorio) y avance arriba (teléfono). */
-const vfMarco = ({titulo, sub = '', actual = 0, total = 5, valores, ir, cerrar = 'Cancelar', nota = '', cuerpo, pie}) => `<aside class="vf-riel"><h2>${titulo}</h2><p>${sub}</p><ol data-vg-riel>${vgRiel(actual, total, valores, ir)}</ol>${nota ? `<p class="vf-nota vf-pie">${nota}</p>` : ''}</aside>
+const vfMarco = ({titulo, sub = '', actual = 0, total = 4, valores, ir, cerrar = 'Cancelar', nota = '', cuerpo, pie = ''}) => `<aside class="vf-riel"><h2>${titulo}</h2><p>${sub}</p><ol data-vg-riel>${vgRiel(actual, total, valores, ir)}</ol>${nota ? `<p class="vf-nota vf-pie">${nota}</p>` : ''}</aside>
   <div class="vf-cuerpo"><header class="vf-cab"><div><h2 class="vf-tel">${titulo}</h2><p class="vf-tel">${sub}</p><h3 class="vf-pc" data-vg-titulo tabindex="-1">${VG_PASOS.slice(VG_PASOS.length - total)[actual][0]}</h3></div><button class="vf-b vf-s vf-tel" type="button" data-close>${cerrar}</button><button class="vf-x vf-pc" type="button" data-close aria-label="Cerrar">${icon('plus')}</button></header>
     <div class="vg-cuenta" data-vg-cuenta>${vgCuenta(actual + 1, total)}</div>
     <div class="vf-cu">${cuerpo}</div>${pie}</div>`;
@@ -45,7 +45,6 @@ const vfError = m => `<p class="fld-err" role="alert">${esc(m)}</p><div class="v
 /** Opción de una lista (oportunidades): nombre, etapa y monto. */
 const vfOp = (valor, t, sub, monto, on) => `<label class="vf-op"><input type="radio" name="op" value="${esc(valor)}" ${on ? 'checked' : ''}><span><b>${esc(t)}</b><small>${esc(sub)}</small></span>${monto ? `<strong>${esc(monto)}</strong>` : ''}</label>`;
 const vfOportunidad = (o, on) => vfOp(o.id, o.name || 'Oportunidad sin nombre', o.stageName || 'Oportunidad abierta', Number(o.monetaryValue) > 0 ? vgMonto(o.monetaryValue, ESPACIO?.moneda || 'USD') : '', on);
-const vfMarcada = f => f.querySelector('[name=op]:checked')?.value || 'new';
 const VF_MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const vfDia = ymd => { const [y, m, d] = String(ymd).slice(0, 10).split('-'); return `${+d} ${VF_MES[m - 1] || ''} ${y}`; };
 /** Plan de cobros como un recibo: fecha … monto, y el total. Con muchos cobros se ven los primeros. */
@@ -122,64 +121,60 @@ async function vgGanada(url, res) {
   setTimeout(() => vgAbrir(id, {nueva: true}), 380);
 }
 window.agoraVentaGanada = (oportunidadId, opts = {}) => vgAbrir(oportunidadId, {nueva: true, ...opts});
-/* 2.12.13 · «¿Venta ganada?» igual desde la Bandeja y desde la ficha del contacto (pedido del usuario): solo se elige la
-   oportunidad; al marcarla ganada se abre el formulario de venta de Ventas (cliente, producto y cobro, detalles, resumen), que
-   guarda el monto en la oportunidad, la venta, las tareas y los cobros. Así no se escribe el valor dos veces. */
-window.agoraGanar = async function ({connection, conversationId, contactId, nombre = '', alTerminar} = {}) {
-  const q = s => encodeURIComponent(s || '');
-  // 2.50.10: es el paso 1 de 5 del mismo formulario; al continuar, la venta sigue en la misma ventana.
-  const marco = (cuerpo, pie = '') => vfMarco({titulo: 'Venta ganada', sub: esc(nombre || 'Este contacto'), cuerpo, pie});
-  const s = openModal(`<div class="vf-in" aria-busy="true">${marco(VF_ESPERA)}</div>`, {cls: 'vf vf-venta vgw-modal'});
-  const ventana = s.firstElementChild; ventana.setAttribute('aria-label', 'Venta ganada: elegir la oportunidad');
-  let found, pipes;
+/* 2.50.20 · «¿Venta ganada?» (chat y ficha): ya no se pregunta qué oportunidad. Se usa la abierta del contacto y, si no tiene,
+   se abre una al registrar (pedido del usuario). Nada cambia en la cuenta hasta «Registrar venta». Con varias abiertas entra la
+   más reciente y se puede cambiar en el primer paso. */
+const vgReq = () => (crypto.randomUUID?.() || String(Date.now()) + Math.random()).replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+const vgListas = x => Array.isArray(x) ? x : (x?.items || []);
+const vgSinCerrar = l => vgListas(l).filter(o => !['won', 'lost', 'abandoned'].includes(o.status));
+/** Oportunidades abiertas del contacto, la que toca y el embudo donde se abriría una nueva (el último que usó el contacto). */
+async function vgBuscar(connection, donde, ganar) {
+  const q = encodeURIComponent, [found, pipes] = await Promise.all([
+    agoraApi(`workspace/opportunities?connectionId=${q(connection)}&${donde}${ganar ? '&paraGanar=1' : ''}`), agoraApi(`workspace/pipelines?connectionId=${q(connection)}`)]);
+  const abiertas = vgSinCerrar(found.items), embudos = vgListas(pipes.pipelines), previo = vgListas(found.items).find(o => embudos.some(p => p.id === o.pipelineId));
+  return {abiertas, embudos, elegida: abiertas.find(o => o.id === found.active?.id) || abiertas[0] || null, embudo: previo?.pipelineId || embudos[0]?.id || ''};
+}
+/** Abre la oportunidad nueva. Si la cuenta responde que ya hay una abierta en ese embudo, usa esa. */
+async function vgAbrirOportunidad({connection, contactId, donde, embudo, nombre, status = 'open'}) {
+  if (!embudo) throw new Error('Esta cuenta no tiene embudos donde guardar la oportunidad.');
+  const q = encodeURIComponent;
   try {
-    [found, pipes] = await Promise.all([
-      agoraApi(`workspace/opportunities?connectionId=${q(connection)}&${conversationId ? 'conversationId=' + q(conversationId) : 'contactId=' + q(contactId)}&paraGanar=1`),
-      agoraApi(`workspace/pipelines?connectionId=${q(connection)}`)]);
-  } catch (e) { ventana.innerHTML = `<div class="vf-in">${marco('', vfError(e.message))}</div>`; return; }
-  const lista = x => Array.isArray(x) ? x : (x?.items || []);
-  const abiertas = lista(found.items).filter(o => !['won', 'lost', 'abandoned'].includes(o.status));
-  const embudos = lista(pipes.pipelines);
-  const elegida = found.active && abiertas.some(o => o.id === found.active.id) ? found.active.id : abiertas[0]?.id || 'new';
-  ventana.innerHTML = `<form class="vgw-form vf-in" novalidate>${marco(`<p class="vf-nota">¿Qué oportunidad se ganó?</p>
-    <div class="vf-ops" role="radiogroup" aria-label="Oportunidad">${abiertas.map(o => vfOportunidad(o, o.id === elegida)).join('')}${vfOp('new', 'Nueva venta', abiertas.length ? 'Si no está en la lista' : 'No tiene oportunidades abiertas', '', elegida === 'new')}</div>
-    <div class="vgw-nueva vf-ops" ${elegida === 'new' ? '' : 'hidden'}><label class="fld"><span class="fld-l">Nombre</span><input name="nombre" maxlength="190" value="${esc('Venta · ' + nombre)}" autocomplete="off"></label>
-      ${embudos.length > 1 ? `<label class="fld"><span class="fld-l">Embudo</span><select name="embudo">${embudos.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>` : ''}</div>
-    <div class="vf-repetida" data-vgw-recuperar hidden><p class="vf-nota">Puedes seguir con la que ya está abierta.</p><button type="button" class="vf-b vf-s">Usar oportunidad existente</button></div>`,
-    `<p class="fld-err" role="alert"></p><div class="vf-ft"><button class="vf-b vf-pc" type="button" data-close>Cancelar</button><button class="vf-b vf-p" type="submit">Continuar con la venta</button></div>`)}</form>`;
-  const form = ventana.querySelector('form'), err = form.querySelector('.fld-err');
-  const recuperar = form.querySelector('[data-vgw-recuperar]'), usar = recuperar.querySelector('button');
-  const limpiarError = () => { err.textContent = ''; recuperar.hidden = true; };
-  const alElegir = () => { form.querySelector('.vgw-nueva').hidden = vfMarcada(form) !== 'new'; limpiarError(); };
-  form.addEventListener('change', e => { if (e.target.name === 'op') alElegir(); else if (e.target.name === 'embudo') limpiarError(); });
-  usar.onclick = () => { const o = [...form.querySelectorAll('[name=op]')].find(x => x.value === usar.dataset.op); if (o) { o.checked = true; alElegir(); o.focus(); } };
-  form.querySelector('[name=op]:checked')?.focus({preventScroll: true});
-  form.onsubmit = async e => {
-    e.preventDefault();
-    const op = vfMarcada(form), previo = abiertas.find(o => o.id === op), valor = previo && Number(previo.monetaryValue) > 0 ? Number(previo.monetaryValue) : 0;
-    if (op === 'new' && !embudos.length) { err.textContent = 'Esta cuenta no tiene embudos donde guardar la venta.'; return; }
-    const cuerpo = op === 'new' ? {name: form.nombre.value.trim() || 'Venta · ' + nombre, pipelineId: form.embudo?.value || embudos[0].id, status: 'won', monetaryValue: valor}
-      : {status: 'won', monetaryValue: valor};
-    const ruta = op === 'new' ? `workspace/opportunity/new?connectionId=${q(connection)}&contactId=${q(contactId)}` : `workspace/opportunity/edit?connectionId=${q(connection)}&opportunityId=${q(op)}`;
-    const boton = form.querySelector('[type=submit]'); busy(boton, true, 'Guardando…'); limpiarError();
-    try {
-      const r = await agoraApi(ruta, {method: 'POST', body: {...cuerpo, requestId: (crypto.randomUUID?.() || String(Date.now())).replace(/-/g, '')}});
-      VG.desdeGanar = Date.now(); // 2.38.6: el formulario de venta sigue la cuenta (paso 2 de 5)
-      // La ventana se queda hasta que la venta sigue en ella (paso 2); si no hay venta que llenar, se cierra.
-      const sigue = vgPuede() && !r?.opportunity?.ventaId, cerrar = () => { if (modal === s) closeModal(); };
-      if (sigue) setTimeout(cerrar, 1500); else cerrar();
-      window.dispatchEvent(new Event('agora:opportunity-edited'));
-      if (!sigue) toast('Oportunidad marcada como ganada.');
-      try { alTerminar?.(); } catch { /* la pantalla se refresca sola */ }
-    } catch (x) {
-      busy(boton, false); err.textContent = x.message;
-      if (op === 'new' && vfMarcada(form) === 'new' && x.code === 'opportunity_duplicate' && (form.embudo?.value || embudos[0].id) === cuerpo.pipelineId) {
-        const candidatas = abiertas.filter(o => o.status === 'open' && o.pipelineId === cuerpo.pipelineId);
-        if (candidatas.length === 1) { usar.dataset.op = candidatas[0].id; recuperar.hidden = false; }
-      }
-    }
-  };
+    const r = await agoraApi(`workspace/opportunity/new?connectionId=${q(connection)}&contactId=${q(contactId)}`, {method: 'POST', body: {name: nombre.slice(0, 190), pipelineId: embudo, status, requestId: vgReq()}});
+    const id = r?.opportunity?.id || r?.id; if (id) return id;
+    throw new Error('La cuenta no confirmó la oportunidad nueva. Intenta de nuevo.');
+  } catch (x) {
+    if (x.code !== 'opportunity_duplicate') throw x;
+    const otra = vgSinCerrar((await agoraApi(`workspace/opportunities?connectionId=${q(connection)}&${donde}&paraGanar=1&refresh=1`)).items).filter(o => o.pipelineId === embudo);
+    if (otra.length === 1) return otra[0].id;
+    throw x;
+  }
+}
+window.agoraGanar = async function ({connection, conversationId, contactId, nombre = '', alTerminar} = {}) {
+  const donde = conversationId ? 'conversationId=' + encodeURIComponent(conversationId) : 'contactId=' + encodeURIComponent(contactId || '');
+  const s = openModal(`<div class="vg-cargando vf-in" aria-busy="true">${vfMarco({titulo: 'Venta ganada', sub: esc(nombre), cuerpo: VF_ESPERA})}</div>`, {cls: 'vf vf-venta vg-modal'}), ventana = s.firstElementChild;
+  ventana.setAttribute('aria-label', 'Venta ganada');
+  let b; try { b = await vgBuscar(connection, donde, true); }
+  catch (e) { if (s.isConnected) ventana.innerHTML = `<div class="vf-in">${vfMarco({titulo: 'Venta ganada', cuerpo: '', pie: vfError(e.message)})}</div>`; return; }
+  if (!s.isConnected) return;
+  const via = {connection, contactId, donde, nombre, alTerminar, ...b};
+  if (!moduleAllowed('ventas') || !puedeMod('ventas', 'crear')) return vgSoloGanar(via);
+  vgAbrir(b.elegida?.id || '', {nueva: true, via});
 };
+/** Sin acceso a Ventas no hay formulario: se confirma y la oportunidad queda ganada. */
+function vgSoloGanar(via) {
+  const s = openModal(vfCab('¿Marcar la venta como ganada?', esc(via.nombre || 'Este contacto')) + `<form class="vgw-solo" novalidate><div class="vf-cu"><p class="vf-nota">${via.elegida ? `Se marca ganada la oportunidad <b>${esc(via.elegida.name || 'sin nombre')}</b>.` : 'Se abre una oportunidad nueva para este contacto y queda ganada.'}</p></div>
+    <p class="fld-err" role="alert"></p><div class="vf-ft"><button class="vf-b" type="button" data-close>Cancelar</button><button class="vf-b vf-p" type="submit">Marcar ganada</button></div></form>`, {cls: 'vf vf-hoja'});
+  const f = s.querySelector('form');
+  f.onsubmit = async e => {
+    e.preventDefault(); const b = f.querySelector('[type=submit]'), err = f.querySelector('.fld-err'); err.textContent = ''; busy(b, true, 'Guardando…');
+    try {
+      const id = via.elegida?.id || await vgAbrirOportunidad({...via, nombre: 'Venta · ' + (via.nombre || 'contacto')}); via.elegida ||= {id};
+      VG.abiertas.add(id); // sin formulario de venta
+      await agoraApi(`workspace/opportunity/edit?connectionId=${encodeURIComponent(via.connection)}&opportunityId=${encodeURIComponent(id)}`, {method: 'POST', body: {status: 'won', requestId: vgReq()}});
+      closeModal(); toast('Venta marcada como ganada.'); window.dispatchEvent(new Event('agora:opportunity-edited')); try { via.alTerminar?.(); } catch { /* la pantalla se refresca sola */ }
+    } catch (x) { busy(b, false); err.textContent = x.message; }
+  };
+}
 /* 2.21.0 · «Lead perdido» (Bandeja, junto a «¿Venta ganada?»). Ventana de confirmación: se elige la oportunidad del contacto
    (o se crea una si no hay abiertas), se puede escribir el motivo (queda como observación del contacto) y la oportunidad queda
    como perdida en la cuenta. Se puede recuperar después desde Oportunidades. */
@@ -188,42 +183,35 @@ window.agoraPerder = async function ({connection, conversationId, contactId, nom
   const s = openModal(vfCab('¿Dar el lead por perdido?', esc(nombre || 'Este contacto')) + `<div class="vgw"><div class="vf-cu" aria-busy="true">${VF_ESPERA}</div></div>`, {cls: 'vf vf-hoja'});
   s.firstElementChild.setAttribute('aria-label', 'Dar el lead por perdido');
   const caja = s.querySelector('.vgw');
-  let found, pipes;
-  try {
-    [found, pipes] = await Promise.all([agoraApi(`workspace/opportunities?connectionId=${q(connection)}&conversationId=${q(conversationId)}`), agoraApi(`workspace/pipelines?connectionId=${q(connection)}`)]);
-  } catch (e) { caja.innerHTML = vfError(e.message); return; }
-  const lista = x => Array.isArray(x) ? x : (x?.items || []);
-  const abiertas = lista(found.items).filter(o => !['won', 'lost', 'abandoned'].includes(o.status)), embudos = lista(pipes.pipelines);
-  const elegida = found.active && abiertas.some(o => o.id === found.active.id) ? found.active.id : abiertas[0]?.id || 'new';
+  // 2.50.20: se da por perdida la oportunidad abierta; solo se pregunta cuál si hay varias.
+  let b; try { b = await vgBuscar(connection, 'conversationId=' + q(conversationId), true); } catch (e) { caja.innerHTML = vfError(e.message); return; }
+  const {abiertas, embudo} = b, elegida = b.elegida?.id || 'new';
   const MOTIVOS = ['No respondió', 'Sin presupuesto', 'Eligió otra opción', 'No es el momento'];
   caja.innerHTML = `<form class="vgw-form lost-form" novalidate><div class="vf-cu">
-    <p class="vf-nota">Queda como <b>perdida</b> y sale de los leads en curso. Puedes recuperarla después desde Oportunidades.</p>
-    <div class="vf-ops" role="radiogroup" aria-label="Oportunidad">${abiertas.map(o => vfOportunidad(o, o.id === elegida)).join('')}${abiertas.length ? vfOp('new', 'Otra', 'Registrar una nueva como perdida', '', elegida === 'new') : vfOp('new', 'Registrar una como perdida', 'No tiene oportunidades abiertas', '', true)}</div>
-    ${embudos.length > 1 ? `<label class="fld lost-embudo" ${elegida === 'new' ? '' : 'hidden'}><span class="fld-l">Embudo</span><select name="embudo">${embudos.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>` : ''}
+    <p class="vf-nota">Queda como <b>perdida</b> y sale de los leads en curso. Puedes recuperarla después desde la ficha del contacto.</p>
+    ${abiertas.length > 1 ? `<div class="vf-ops" role="radiogroup" aria-label="Oportunidad">${abiertas.map(o => vfOportunidad(o, o.id === elegida)).join('')}</div>` : abiertas.length ? `<p class="vf-nota vf-oport">Oportunidad <b>${esc(abiertas[0].name || 'sin nombre')}</b></p>` : ''}
     <div class="fld"><label class="fld-l" for="lost-motivo">Motivo <em>Opcional</em></label><div class="vf-chips" role="group" aria-label="Motivos frecuentes">${MOTIVOS.map(m => `<button type="button" class="vf-chip" data-motivo="${m}" aria-pressed="false">${m}</button>`).join('')}</div>
       <textarea id="lost-motivo" name="motivo" rows="2" maxlength="500" placeholder="Cuenta qué pasó, si quieres"></textarea></div></div>
     <p class="fld-err" role="alert"></p>
     <div class="vf-ft"><button class="vf-b" type="button" data-close>Cancelar</button><button class="vf-b vf-p" type="submit">Dar por perdido</button></div></form>`;
   const form = caja.querySelector('form'), err = form.querySelector('.fld-err');
-  form.addEventListener('change', e => { if (e.target.name === 'op') { const x = form.querySelector('.lost-embudo'); if (x) x.hidden = vfMarcada(form) !== 'new'; } });
   // El motivo rápido escribe en el mismo texto: se puede completar, cambiar o quitar sin perder lo escrito.
   const chips = [...form.querySelectorAll('[data-motivo]')], motivoDe = t => MOTIVOS.find(m => t.startsWith(m + '.')) || '';
   const pintarMotivo = () => { const m = motivoDe(form.motivo.value); chips.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.motivo === m))); };
   chips.forEach(b => { b.onclick = () => { const antes = motivoDe(form.motivo.value), texto = form.motivo.value.slice(antes ? antes.length + 1 : 0).trim(), m = b.dataset.motivo; form.motivo.value = (antes === m ? texto : `${m}. ${texto}`.trim()).slice(0, 500); pintarMotivo(); }; });
   form.motivo.addEventListener('input', pintarMotivo);
-  form.querySelector('[name=op]:checked')?.focus({preventScroll: true});
+  (form.querySelector('[name=op]:checked') || chips[0]).focus({preventScroll: true});
   form.onsubmit = async e => {
     e.preventDefault();
-    const op = vfMarcada(form);
-    if (op === 'new' && !embudos.length) { err.textContent = 'Esta cuenta no tiene embudos donde registrar el lead.'; return; }
-    const rid = () => (crypto.randomUUID?.() || String(Date.now()) + Math.random()).replace(/[^A-Za-z0-9]/g, '').slice(0, 40);
+    const op = form.querySelector('[name=op]:checked')?.value || elegida;
+    if (op === 'new' && !embudo) { err.textContent = 'Esta cuenta no tiene embudos donde registrar el lead.'; return; }
     const ruta = op === 'new' ? `workspace/opportunity/new?connectionId=${q(connection)}&contactId=${q(contactId)}` : `workspace/opportunity/edit?connectionId=${q(connection)}&opportunityId=${q(op)}`;
-    const cuerpo = op === 'new' ? {name: 'Lead · ' + (nombre || 'contacto'), pipelineId: form.embudo?.value || embudos[0].id, status: 'lost'} : {status: 'lost'};
+    const cuerpo = op === 'new' ? {name: 'Lead · ' + (nombre || 'contacto'), pipelineId: embudo, status: 'lost'} : {status: 'lost'};
     const boton = form.querySelector('[type=submit]'); busy(boton, true, 'Guardando…'); err.textContent = '';
     try {
-      await agoraApi(ruta, {method: 'POST', body: {...cuerpo, requestId: rid()}});
+      await agoraApi(ruta, {method: 'POST', body: {...cuerpo, requestId: vgReq()}});
       const motivo = form.motivo.value.trim();
-      if (motivo && conversationId) { try { await agoraApi(`workspace/activity/note?connectionId=${q(connection)}&conversationId=${q(conversationId)}`, {method: 'POST', body: {body: 'Lead perdido: ' + motivo, requestId: rid()}}); } catch { /* el lead ya quedó perdido; la nota es un extra */ } }
+      if (motivo && conversationId) { try { await agoraApi(`workspace/activity/note?connectionId=${q(connection)}&conversationId=${q(conversationId)}`, {method: 'POST', body: {body: 'Lead perdido: ' + motivo, requestId: vgReq()}}); } catch { /* el lead ya quedó perdido; la nota es un extra */ } }
       closeModal(); window.dispatchEvent(new Event('agora:opportunity-edited')); toast('Lead marcado como perdido.');
       try { alTerminar?.(); } catch { /* la pantalla se refresca sola */ }
     } catch (x) { busy(boton, false); err.textContent = x.message; }
@@ -266,11 +254,11 @@ function vgCampoHtml(c, valor) {
   return `<label class="fld"><span class="fld-l">${esc(c.nombre)}${req}</span><input type="${tipo}" name="${n}"${modo} maxlength="1000" value="${esc(v)}" ${c.requerido ? 'required' : ''}><small class="vg-err" data-err="${n}"></small></label>`;
 }
 
-async function vgAbrir(oportunidadId, {nueva = false, ventaId = null, desdeGanar = false} = {}) {
-  if (!oportunidadId && !ventaId) return;
-  const titulo = ventaId ? 'Editar venta' : 'Venta ganada', viene = !!(modal && modal.querySelector('.vgw-modal')); // 2.50.10: sigue en la misma ventana del paso 1
-  const extra = nueva && (desdeGanar || (VG.desdeGanar && Date.now() - VG.desdeGanar < 20000)) ? 1 : 0; VG.desdeGanar = 0;
-  const espera = cuerpo => `<div class="vf-in">${vfMarco({titulo, sub: '', actual: extra, total: 4 + extra, cerrar: nueva ? 'Completar después' : 'Cancelar', cuerpo, pie: ''})}</div>`;
+/** `via` (2.50.20) llega desde «¿Venta ganada?»: la oportunidad sigue abierta, o todavía no existe, hasta registrar la venta. */
+async function vgAbrir(oportunidadId, {nueva = false, ventaId = null, via = null} = {}) {
+  if (!oportunidadId && !ventaId && !via) return;
+  const titulo = ventaId ? 'Editar venta' : 'Venta ganada', viene = !!(modal && modal.querySelector('.vg-cargando')), salir = nueva && !via ? 'Completar después' : 'Cancelar';
+  const espera = cuerpo => `<div class="vf-in">${vfMarco({titulo, sub: '', actual: 0, total: 4, cerrar: salir, cuerpo, pie: ''})}</div>`;
   const s = openModal(`<div class="vg-cargando vf-in" aria-busy="true">${espera(VF_ESPERA)}</div>`, {cls: 'vf vf-venta vg-modal'}), ventana = s.firstElementChild;
   ventana.setAttribute('aria-label', titulo); s.classList.toggle('vf-sigue', viene);
   let guardada = false, ctx, campos;
@@ -278,31 +266,31 @@ async function vgAbrir(oportunidadId, {nueva = false, ventaId = null, desdeGanar
   const layer = s.parentNode;
   const vigia = new MutationObserver(() => {
     if (s.isConnected) return; vigia.disconnect();
-    if (!guardada && nueva && ctx && !ctx.venta && !ctx.enCuenta) vgPendiente(ctx.oportunidad, s); // 2.9.0: con la cuenta, las ganadas sin venta salen solas en «por completar»
+    if (!guardada && nueva && !via && ctx && !ctx.venta && !ctx.enCuenta) vgPendiente(ctx.oportunidad, s); // 2.9.0: con la cuenta, las ganadas sin venta salen solas en «por completar»
   });
   if (layer) vigia.observe(layer, {childList: true});
   // Un clic fuera no borra lo escrito.
   s.addEventListener('click', e => { if (e.target === s) { e.stopPropagation(); ventana.classList.add('vg-sacude'); setTimeout(() => ventana.classList.remove('vg-sacude'), 400); } });
   try {
-    [ctx, campos] = await Promise.all([agoraApi('workspace/ventas/contexto?' + (ventaId ? 'ventaId=' + encodeURIComponent(ventaId) : 'oportunidadId=' + encodeURIComponent(oportunidadId))), vgCampos()]);
+    [ctx, campos] = await Promise.all([agoraApi('workspace/ventas/contexto?' + (ventaId ? 'ventaId=' + encodeURIComponent(ventaId) : !oportunidadId ? 'contactoId=' + encodeURIComponent(via.contactId || '') : 'oportunidadId=' + encodeURIComponent(oportunidadId))), vgCampos()]);
   } catch (x) {
     if (!s.isConnected) return;
-    ventana.innerHTML = espera(`<p class="vf-nota"><b>No se pudo abrir el formulario.</b> ${esc(x.message)}</p>${nueva ? '<p class="vf-nota">La oportunidad quedó ganada. Puedes completar la venta luego desde Ventas.</p>' : ''}`);
+    ventana.innerHTML = espera(`<p class="vf-nota"><b>No se pudo abrir el formulario.</b> ${esc(x.message)}</p>${nueva && !via ? '<p class="vf-nota">La oportunidad quedó ganada. Puedes completar la venta luego desde Ventas.</p>' : ''}`);
     return;
   }
   if (!s.isConnected) return;
   if (ctx.venta && !ventaId) { nueva = false; ventaId = ctx.venta.id; ventana.setAttribute('aria-label', 'Editar venta'); }
-  vgFormulario(s, ctx, campos, {ventaId, nueva, extra: nueva ? extra : 0, alGuardar: () => { guardada = true; }});
+  vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar: () => { guardada = true; }});
 }
 
-function vgFormulario(s, ctx, campos, {ventaId, nueva, extra = 0, alGuardar}) {
+function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
   const op = ctx.oportunidad || {}, ct = ctx.contacto || {}, v = ctx.venta, perfil = ctx.perfil || ESPACIO?.perfil || {};
   const productos = (ctx.catalogo?.productos || []).filter(p => p.activo !== false || p.id === v?.productoId);
   const sinVend = !!(v && !v.vendedorId); // 2.8.14: venta cargada por Excel con el vendedor escrito (sin usuario)
   const rubros = ctx.catalogo?.rubros || [];
-  const borr = (!v && VG.borrador[op.id]) || null;
+  const clave = op.id || 'contacto:' + (ct.id || ''), borr = (!v && VG.borrador[clave]) || null;
   const prodPorNombre = productos.find(p => norm(op.name || '').includes(norm(p.nombre)));
-  const p0 = v ? productos.find(p => p.id === v.productoId) : (prodPorNombre || productos[0]);
+  const p0 = v ? productos.find(p => p.id === v.productoId) : (prodPorNombre || (productos.length === 1 ? productos[0] : undefined)); // 2.50.20 · sin coincidencia no se elige uno al azar
   const c = v?.cliente || {nombre: ct.name || [ct.firstName, ct.lastName].filter(Boolean).join(' ') || op.contactName || '', documento: ct.documento || '', correo: ct.email || '', telefono: ct.phone || '', direccion: [ct.address1, ct.city].filter(Boolean).join(', '), empresa: ct.companyName || ''};
   const valorOp = Number(op.monetaryValue) > 1 ? Number(op.monetaryValue) : 0;
   const ini = v ? {...v, fechaInicio: v.fechaInicio || v.fecha, frecuencia: v.frecuencia || 'mensual', cantidad: v.cantidad || 1} : {cobro: p0?.cobro || 'recurrente', monto: p0 && !(valorOp && !prodPorNombre) ? p0.precio : (valorOp || p0?.precio || ''), moneda: p0?.moneda || ESPACIO?.moneda || 'USD', frecuencia: p0?.frecuencia || perfil.frecuencia || 'mensual', cuotas: p0?.cobro === 'recurrente' ? p0?.duracion : 1, cantidad: 1, fechaInicio: vgHoy(), diaCobro: perfil.diaCobro || '', vendedorId: op.ownerId || ctx.yo, notas: '', fecha: vgHoy()};
@@ -314,11 +302,11 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, extra = 0, alGuardar}) {
   const vendedores = ctx.vendedores || [];
   const fld = (name, label, value, {req, type = 'text', ph = '', max = 190, modo = '', ayuda = '', cls = '', si = ''} = {}) => `<label class="fld ${cls}" ${si ? `data-si="${si}"` : ''}><span class="fld-l">${label}${req ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span><input name="${name}" type="${type}" maxlength="${max}" ${modo ? `inputmode="${modo}"` : ''} value="${esc(value ?? '')}" placeholder="${esc(ph)}" ${req ? 'required' : ''} autocomplete="off">${ayuda ? `<small class="vg-ayuda">${ayuda}</small>` : ''}<small class="vg-err" data-err="${name}"></small></label>`;
   const sel = (name, label, opciones, {cls = '', si = '', attr = '', ayuda = ''} = {}) => `<label class="fld ${cls}" ${si ? `data-si="${si}"` : ''}><span class="fld-l">${label}</span><select name="${name}" ${attr}>${opciones}</select>${ayuda ? `<small class="vg-ayuda">${ayuda}</small>` : ''}</label>`;
-  const pie = nueva ? 'Si lo dejas para después, la oportunidad sigue ganada y te queda una tarea para completarla.' : 'Los cobros ya pagados se conservan.';
-  const paso0 = extra, total = 4 + extra, indices = [...(extra ? [null] : []), 0, 1, 2, 3], titulo = ventaId ? 'Editar venta' : 'Venta ganada', cerrar = nueva ? 'Completar después' : 'Cancelar';
+  const pie = nueva && via ? (op.id ? 'La oportunidad se marca ganada al registrar la venta.' : 'Al registrar la venta se abre la oportunidad y queda ganada.') : nueva ? 'Si lo dejas para después, la oportunidad sigue ganada y te queda una tarea para completarla.' : 'Los cobros ya pagados se conservan.';
+  const total = 4, indices = [0, 1, 2, 3], titulo = ventaId ? 'Editar venta' : 'Venta ganada', cerrar = nueva && !via ? 'Completar después' : 'Cancelar', cambiar = !v && via?.abiertas.length > 1;
 
   const cuerpo = `<section class="vf-paso-c" data-paso="0">
-      ${op.name && !extra ? `<p class="vf-oport vf-nota">Oportunidad <b>${esc(op.name)}</b>${v ? `. Venta registrada el ${esc(vgFecha(v.fecha))}.` : op.status === 'won' ? ', ganada.' : ''}</p>` : ''}
+      ${op.name ? `<div class="vf-oport"><p class="vf-nota">Oportunidad <b>${esc(op.name)}</b>${v ? `. Venta registrada el ${esc(vgFecha(v.fecha))}.` : op.status === 'won' ? ', ganada.' : ''}</p>${cambiar ? '<button type="button" class="vf-b vf-s" data-vg-otra>Cambiar</button>' : ''}</div>${cambiar ? `<div class="vf-ops" data-vg-ops hidden role="radiogroup" aria-label="Oportunidad">${via.abiertas.map(o => vfOportunidad(o, o.id === op.id)).join('')}</div>` : ''}` : ''}
       ${fld('nombre', 'Nombre y apellido', c.nombre, {req: true, ph: 'Nombre del cliente'})}
       ${puedeRenombrar ? '<label class="vf-ck"><input type="checkbox" name="actualizarNombreContacto" checked><span>Actualizar el nombre en la ficha del contacto<small>Desmárcalo si la venta es de un titular o representante distinto.</small></span></label>' : ''}
       <div class="vf-dos">${fld('documento', 'Cédula o RIF', c.documento, {ph: 'V-12345678', max: 40})}${fld('telefono', 'Teléfono', c.telefono, {ph: '+58 414 0000000', max: 40, modo: 'tel'})}</div>
@@ -329,8 +317,8 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, extra = 0, alGuardar}) {
       <p class="vf-nota vf-chica vf-tel">${pie}</p>
     </section>
     <section class="vf-paso-c" data-paso="1" hidden>
-      ${productos.length ? `<label class="fld"><span class="fld-l">Producto del catálogo</span><select name="productoId"><option value="">Sin producto de catálogo</option>${opcionesProd}</select><small class="vg-ayuda" data-prod-info></small></label>` : ''}
-      <div data-producto-libre ${p0 ? 'hidden' : ''}>${fld('producto', 'Nombre del producto o servicio <em>Opcional</em>', v && !p0 ? v.producto : '', {ph: 'Puedes dejarlo en blanco'})}</div>
+      <div class="vf-prod">${productos.length ? `<label class="fld"><span class="fld-l">Producto del catálogo</span><select name="productoId"><option value="">Sin producto de catálogo</option>${opcionesProd}</select><small class="vg-ayuda" data-prod-info></small></label>` : ''}
+      <div data-producto-libre ${p0 ? 'hidden' : ''}>${fld('producto', 'Nombre del producto o servicio <em>Opcional</em>', v && !p0 ? v.producto : '', {ph: 'Puedes dejarlo en blanco'})}</div></div>
       <div><div class="vf-seg" role="radiogroup" aria-label="Sistema de cobro">${['recurrente', 'unico', 'venta'].map(id => `<label><input type="radio" name="cobro" value="${id}" ${ini.cobro === id ? 'checked' : ''}><span>${VG_COBRO[id][0]}</span></label>`).join('')}</div><small class="vg-ayuda" data-cobro-ayuda></small></div>
       <div class="vf-cobro">${fld('monto', 'Monto', ini.monto !== '' && ini.monto != null ? NF.format(Number(ini.monto)) : '', {req: true, ph: '0,00', modo: 'decimal', max: 16, ayuda: '<span data-monto-ayuda></span>', cls: 'vf-monto'})}
         ${sel('moneda', 'Moneda', ['USD', 'VES', 'EUR'].map(m => `<option ${m === ini.moneda ? 'selected' : ''}>${m}</option>`).join(''), {cls: 'vf-mon'})}
@@ -349,7 +337,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, extra = 0, alGuardar}) {
       ${campos.length ? `<p class="vf-ti">Campos de la venta</p><div class="vf-dos">${campos.map(x => vgCampoHtml(x, cf[x.clave])).join('')}</div>` : `<p class="vf-nota vf-chica">Esta subcuenta no tiene campos propios para ventas.${typeof esAdmin === 'function' && esAdmin() ? ' Puedes crearlos en Ajustes → Campos.' : ''}</p>`}
     </section>
     <section class="vf-paso-c" data-paso="3" hidden><div data-resumen></div></section>`;
-  const html = `<form class="vg-form vf-in" novalidate>${vfMarco({titulo, sub: esc(c.nombre || op.contactName || ''), actual: paso0, total, ir: indices, cerrar, nota: pie, cuerpo,
+  const html = `<form class="vg-form vf-in" novalidate>${vfMarco({titulo, sub: esc(c.nombre || op.contactName || ''), actual: 0, total, ir: indices, cerrar, nota: pie, cuerpo,
     pie: `<p class="fld-err" role="alert"></p><div class="vf-ft"><button class="vf-b vf-pc vf-izq" type="button" data-close>${cerrar}</button><button class="vf-b" type="button" data-atras hidden>Atrás</button><button class="vf-b vf-p" type="button" data-siguiente>Siguiente</button><button class="vf-b vf-p" type="submit" data-guardar hidden>${ventaId ? 'Guardar cambios' : 'Registrar venta'}</button></div>`})}</form>`;
   s.firstElementChild.innerHTML = html;
   const f = s.querySelector('form'), err = s.querySelector('.fld-err');
@@ -421,12 +409,12 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, extra = 0, alGuardar}) {
   const valores = () => {
     const c = cobro(), m = leerMonto(val('monto')) || 0, mon = val('moneda'), q = cuotasN(), vend = vendedores.find(u => String(u.id) === val('vendedorId'))?.name || (sinVend ? v.vendedor : '');
     const cobroTxt = !(m > 0) ? '' : c === 'recurrente' ? `${vgMonto(m, mon)} / ${VG_FREC_CADA[val('frecuencia')] || 'mes'}` : c === 'unico' && q > 1 ? `${q} cuotas de ${vgMonto(m / q, mon)}` : vgMonto(m, mon);
-    return [...(extra ? [op.name || ''] : []), ...[val('nombre'), cobroTxt, vend ? `Vende ${vend}` : ''].map((x, i) => i < visto ? x : '')];
+    return [val('nombre'), cobroTxt, vend ? `Vende ${vend}` : ''].map((x, i) => i < visto ? x : '');
   };
   const pintarPasos = () => {
-    f.querySelector('[data-vg-cuenta]').innerHTML = vgCuenta(paso + 1 + extra, total);
-    f.querySelector('[data-vg-riel]').innerHTML = vgRiel(paso + extra, total, valores(), indices);
-    f.querySelector('[data-vg-titulo]').textContent = VG_PASOS[paso + 1][0];
+    f.querySelector('[data-vg-cuenta]').innerHTML = vgCuenta(paso + 1, total);
+    f.querySelector('[data-vg-riel]').innerHTML = vgRiel(paso, total, valores(), indices);
+    f.querySelector('[data-vg-titulo]').textContent = VG_PASOS[paso][0];
   };
   const ir = n => {
     if (n > paso && !validar(PASO_CAMPOS[paso])) {
@@ -463,8 +451,12 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, extra = 0, alGuardar}) {
   f.addEventListener('focusout', e => { const n = e.target.name; if (n && REGLAS[n]) { tocados.add(n); validar([n]); } });
   // Enter no envía a mitad del formulario: avanza.
   f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && paso < 3) { e.preventDefault(); ir(paso + 1); } });
+  // Con varias abiertas: elegir otra recarga el formulario con esa oportunidad.
+  f.querySelector('[data-vg-otra]')?.addEventListener('click', e => { const l = f.querySelector('[data-vg-ops]'); l.hidden = !l.hidden; e.target.setAttribute('aria-expanded', String(!l.hidden)); if (!l.hidden) l.querySelector(':checked')?.focus({preventScroll: true}); });
+  f.querySelectorAll('[data-vg-ops] [name=op]').forEach(r => r.addEventListener('click', e => { if (e.detail && r.value !== op.id) vgAbrir(r.value, {nueva: true, via}); }));
+  f.querySelector('[data-vg-ops]')?.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); e.stopPropagation(); const r = f.querySelector('[data-vg-ops] :checked'); if (r && r.value !== op.id) vgAbrir(r.value, {nueva: true, via}); });
   // Borrador en memoria por si la persona cierra y vuelve.
-  const guardarBorrador = () => { if (v) return; const o = {}; for (const el of f.elements) if (el.name) o[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'radio' ? (el.checked ? el.value : o[el.name]) : el.value; VG.borrador[op.id] = o; };
+  const guardarBorrador = () => { if (v) return; const o = {}; for (const el of f.elements) if (el.name) o[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'radio' ? (el.checked ? el.value : o[el.name]) : el.value; VG.borrador[clave] = o; };
   f.addEventListener('input', guardarBorrador); f.addEventListener('change', guardarBorrador);
   sync();
   f.onsubmit = async e => {
@@ -489,8 +481,10 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, extra = 0, alGuardar}) {
     if (ventaId) { body.id = ventaId; body.version = v?.version; }
     const b = f.querySelector('[data-guardar]'); busy(b, true, ventaId ? 'Guardando…' : 'Registrando…');
     try {
+      // Sin oportunidad abierta: se abre ahora. Si la venta falla después, el siguiente intento usa la misma.
+      if (via && !op.id) { op.id = await vgAbrirOportunidad({...via, nombre: 'Venta · ' + (val('nombre') || via.nombre)}); body.oportunidadId = op.id; }
       const r = await agoraApi('workspace/ventas', {method: ventaId ? 'PUT' : 'POST', body});
-      alGuardar(); delete VG.borrador[op.id]; vgInvalidar();
+      alGuardar(); delete VG.borrador[clave]; vgInvalidar();
       closeModal();
       toast(r.aviso || (ventaId ? 'Venta actualizada.' : `Venta registrada: ${vgMonto(r.venta.monto, r.venta.moneda)}.${r.contactoActualizado ? ' Nombre actualizado en la ficha.' : ''}`));
       // Para los indicadores (KPI) y cualquier módulo que quiera refrescarse.
@@ -500,8 +494,16 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, extra = 0, alGuardar}) {
       }
       if (!ventaId) convenioDesdeVenta(body, r.venta); // 2.36.0
       window.dispatchEvent?.(new Event('agora:opportunity-edited'));
+      try { via?.alTerminar?.(); } catch { /* la pantalla se refresca sola */ }
       vgRefrescar();
-    } catch (x) { busy(b, false); err.textContent = x.message; }
+    } catch (x) {
+      busy(b, false); err.textContent = x.message;
+      // La cuenta no admite otra en ese embudo y no hay una abierta que usar: se elige otro embudo sin perder lo escrito.
+      if (x.code === 'opportunity_duplicate' && via?.embudos.length > 1 && !f.querySelector('[name=vgEmbudo]')) {
+        err.insertAdjacentHTML('afterend', `<label class="fld"><span class="fld-l">Abrir la oportunidad en otro embudo</span><select name="vgEmbudo">${via.embudos.map(p => `<option value="${esc(p.id)}" ${p.id === via.embudo ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>`);
+        f.querySelector('[name=vgEmbudo]').onchange = e => { via.embudo = e.target.value; err.textContent = ''; };
+      }
+    }
   };
 }
 /** La persona cerró el formulario sin guardar: la oportunidad queda ganada y "venta por completar". */
@@ -531,7 +533,7 @@ async function fcVer(uid) {
     if (pu.emitir) acts.push(`<button class="btn btn-cta" type="button" data-a="emitir">${icon('check')}Emitir</button>`, `<button class="btn" type="button" data-a="editar">${icon('edit')}Editar</button>`, `<button class="btn" type="button" data-a="borrar">Borrar borrador</button>`);
   } else {
     acts.push(`<button class="btn" type="button" data-a="imprimir">${icon('download')}Imprimir o guardar PDF</button>`);
-    if (d.estado !== 'BORRADOR' && pu.emitir) acts.push(`<button class="btn" type="button" data-a="correo">${icon('mail')}Enviar por correo</button>`); // 2.20.0
+    if (d.estado !== 'BORRADOR' && d.estado !== 'ANULADA' && pu.emitir) acts.push(`<button class="btn" type="button" data-a="correo">${icon('mail')}Enviar por correo</button>`); // 2.20.0
     if (d.estado === 'EMITIDA' && d.tipo === 'FAC') acts.push(`<button class="btn" type="button" data-a="copia">${icon('download')}Copia</button>`);
     if (d.control_pendiente && pu.emitir) acts.push(`<button class="btn btn-tint" type="button" data-a="control">${icon('edit')}Registrar número de control</button>`);
     if (d.estado === 'EMITIDA' && d.tipo === 'FAC' && pu.anular) acts.push(`<button class="btn" type="button" data-a="NC">Nota de crédito</button>`, `<button class="btn" type="button" data-a="ND">Nota de débito</button>`);
@@ -550,7 +552,7 @@ async function fcVer(uid) {
     try {
       if (a === 'editar') { closeModal(true); fcEditar(d); return; }
       if (a === 'imprimir' || a === 'copia') { fcImprimir(d.uid, a === 'copia'); return; }
-      if (a === 'emitir') { busy(b, true, 'Emitiendo…'); const e = await agoraApi('workspace/facturas/emitir', {method: 'POST', body: {uid: d.uid}}); await recargar(`${FC_TIPO[e.tipo]?.[0]} N.° ${e.numero_texto} emitida.`); return; }
+      if (a === 'emitir') { busy(b, true, 'Emitiendo…'); const e = await agoraApi('workspace/facturas/emitir', {method: 'POST', body: {uid: d.uid}}); if (e.revisar) { await recargar(e.revisar); return; } await recargar(`${FC_TIPO[e.tipo]?.[0]} N.° ${e.numero_texto} emitida.`); return; }
       if (a === 'borrar') { if (!confirm('¿Borrar este borrador? No gasta número.')) return; await agoraApi('workspace/facturas/doc?uid=' + encodeURIComponent(d.uid), {method: 'DELETE'}); await recargar('Borrador borrado.', null); return; }
       if (a === 'control') { closeModal(true); fcControl(d); return; }
       if (a === 'correo') { closeModal(true); fcCorreo(d); return; }

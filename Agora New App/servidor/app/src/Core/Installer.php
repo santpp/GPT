@@ -20,10 +20,10 @@ final class Installer {
     foreach(explode(';',$ddl) as $statement)if(trim($statement)!=='')$db->pdo->exec($statement);
     $db->run('INSERT INTO agora_schema(version,checksum) VALUES(?,?)',[$name,$sha]);$done[]=$name;
    }
+   // 2.12.0 · Columnas nuevas de facturación (comprobadas una a una; no rompen si ya están).
+   if(array_intersect(['008_divisas.sql','036_sello_control.sql'],$done))\Agora\Fiscal\Esquema::columnas($db->pdo);
    // 2.11.0 · Facturación: los disparadores que protegen lo emitido (no caben en el DDL simple de las migraciones).
    if($done&&in_array('007_facturacion.sql',array_map('basename',glob(dirname(__DIR__,2).'/database/migrations/*.sql')),true))\Agora\Fiscal\Esquema::instalar($db->pdo);
-   // 2.12.0 · Columnas nuevas de facturación (comprobadas una a una; no rompen si ya están).
-   if($done&&in_array('008_divisas.sql',$done,true))\Agora\Fiscal\Esquema::columnas($db->pdo);
    // 2.23.1 · Base y tablas en utf8mb4 (CyberPanel crea la base en latin1).
    if(in_array('016_utf8mb4.sql',$done,true))self::utf8mb4($db);
    return $done;

@@ -570,7 +570,7 @@ function agenciaLeerMonto(t) {
   let s = String(t ?? '').trim().replace(/\s/g, '');
   if (s === '') return '0';
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-  else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, '');
+  else if ((s.match(/\./g) || []).length > 1 || /^[1-9]\d{0,2}\.\d{3}$/.test(s)) s = s.replace(/\./g, ''); // «1.500» son mil quinientos
   return /^\d{1,9}(\.\d{1,2})?$/.test(s) ? s : null;
 }
 const agenciaMensual = (monto, f) => { const m = (AGENCIA_FRECUENCIAS.find(x => x[0] === f) || [])[2] || 0; return m ? (Number(monto) || 0) / m : 0; };
@@ -1274,7 +1274,7 @@ function xpTareaModal(previa) {
       <fieldset class="bx"><legend>${icon('team')}${editar ? 'Estado' : 'Responsable'}</legend>
         ${editar
           ? `<label class="fld">Estado<select name="estado"><option value="pendiente" ${previa.estado !== 'hecha' ? 'selected' : ''}>Pendiente</option><option value="hecha" ${previa.estado === 'hecha' ? 'selected' : ''}>Hecha</option></select></label><p class="bx-help">Responsable: <b>${esc(previa.responsable || 'Sin asignar')}</b></p>`
-          : `<label class="fld">Responsable<input name="responsable" maxlength="120" value="${esc(previa?.responsable || quienSoy())}"></label>`}
+          : (DATOS.equipoTareas || []).length ? `<label class="fld">Responsable<select name="responsableId">${DATOS.equipoTareas.map(p => `<option value="${esc(p.id)}" ${String(p.id) === String(AGORA_ME?.user?.id ?? AGORA_ME?.id) ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></label>` : `<p class="bx-help">Queda a tu nombre: <b>${esc(quienSoy())}</b></p>`}
       </fieldset>
     </div><p class="fld-err" role="alert"></p>
     <div class="bx-foot"><p class="bx-help">${editar && previa.contacto ? 'Contacto: ' + esc(previa.contacto) : 'Los campos con <span class="req">*</span> son obligatorios.'}</p><div class="acts"><button class="btn" type="button" data-close>Cancelar</button><button class="btn btn-cta" type="submit">${editar ? 'Guardar cambios' : 'Guardar tarea'}</button></div></div></form>`, {wide: true});

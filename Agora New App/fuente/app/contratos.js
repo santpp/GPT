@@ -390,7 +390,7 @@ V.nuevo = {
         <div class="goal">${kv([['Plan', f.plan === 'familiar' ? 'Familiar' : 'Individual'], ['Personas', int(1 + afs)], ['Cuota mensual', c > 0 ? esc(money(c)) : '—'], ['Afiliación', a > 0 ? esc(money(a)) : '—']])}
         <p class="f" style="margin:0">Total = afiliación + 12 cuotas mensuales.</p></div></section>`;
     }
-    const s = state.nuevo, f = s.f, k = s.calc, cuotas = num(f.cuota), meses = parseInt(f.meses, 10) || 0;
+    const s = state.nuevo, f = s.f, k = s.calc, cuotas = num(montoTexto(f.cuota)), meses = parseInt(f.meses, 10) || 0;
     const ini = f.mes && f.anio ? `${cap(MESES[f.mes - 1])} ${f.anio}` : '—';
     return `<section class="hero"><div><p class="t-label">Total a pagar</p><p class="t-hero" style="margin:10px 0 0">${k ? esc(money(k.total_a_pagar)) : '—'}</p>
         <p class="f">${k ? `${int(k.cuotas.length)} cuota${k.cuotas.length === 1 ? '' : 's'} desde ${esc(ini.toLowerCase())}` : s.calcErr ? esc(s.calcErr) : 'Escribe la cuota mensual y los meses para ver el cálculo.'}</p></div>
@@ -520,7 +520,7 @@ V.detalle = {
           ${metric('Estado', ctRecorrido(e, vistoDe(d)), esc(meta.l === 'Enviado' ? (vistoDe(d) ? 'Lo abrió el ' + fstamp(vistoDe(d)) : 'Todavía no lo abre') : meta.l === 'Firmado' ? 'Listo' : meta.l === 'Borrador' ? 'Sin enviar' : 'Necesita versión nueva'))}
           ${metric('Versión', int(d.version), d.version > 1 ? 'Las anteriores quedan en el registro' : 'Primera versión')}
           ${metric('Primera cuota', q[0] ? esc(money(q[0].monto)) : '—', q[0] ? 'Vence el ' + esc(fday(q[0].vencimiento)) : '')}
-          ${metric('Última cuota', q.length ? esc(fday(q[q.length - 1].vencimiento)) : '—', ie ? `Plan ${d.ieso?.plan === 'familiar' ? 'familiar' : 'individual'} · N.º ${esc(d.numero || d.ieso?.numero || '—')}${d.ieso?.afiliados?.length ? ` · ${int(d.ieso.afiliados.length)} afiliado${d.ieso.afiliados.length === 1 ? '' : 's'}` : ''}` : `Descuento 1.ª cuota: ${esc(d.descuento || '0')} %`)}
+          ${metric('Última cuota', q.length ? esc(fday(q[q.length - 1].vencimiento)) : '—', ie ? `Plan ${d.ieso?.plan === 'familiar' ? 'familiar' : 'individual'} · N.º ${esc(d.numero || d.ieso?.numero || '—')}${d.ieso?.afiliados?.length ? ` · ${int(d.ieso.afiliados.length)} afiliado${d.ieso.afiliados.length === 1 ? '' : 's'}` : ''}` : `Descuento 1.ª cuota: ${esc(NF.format(Number(d.descuento) || 0))} %`)}
         </div></div>`)
       + `<div class="grid g2 mt">
         ${panel('Cliente', e === 'BORRADOR' ? 'Puedes corregirlo mientras sea borrador.' : e === 'FIRMADO' ? 'El documento firmado no cambia.' : 'Si lo corriges, el enlace enviado deja de servir y preparas otro.', kv([['Nombre', esc(d.cliente.nombre)], ['Cédula', esc(d.cliente.cedula || '—')], ['Teléfono', esc(d.cliente.telefono || '—')], ['Correo', esc(d.cliente.correo)]]) + (conv.length ? `<p class="f-note">${int(conv.length)} convenio${conv.length === 1 ? '' : 's'} más con este correo · <a href="${href('/con-convenio')}" data-ficha-correo="${esc(d.cliente.correo)}">Ver ficha</a></p>` : ''), e !== 'FIRMADO' && can('editar') && (!sn || puedeMod('convenios', 'editar')) ? `<button class="btn btn-sm" type="button" data-act="cliente">${icon('edit')}Editar datos</button>` : '')}
@@ -711,6 +711,8 @@ function openCmd(initial = '') {
     let g = '';
     list.innerHTML = items.length ? items.map((x, i) => `${x.g !== g ? `<p class="mdm-gt">${(g = x.g)}</p>` : ''}<div class="mdm-i ${i === sel ? 'is-kb' : ''}" role="option" aria-selected="${i === sel}" data-i="${i}"><span class="mdm-ic" style="--c:${x.c || 'var(--brand)'}">${icon(x.i)}</span><span class="tx"><b>${esc(x.t)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}</span></div>`).join('')
       : `<p class="empty"><b>Nada coincide</b>${can('editar') && q.length > 1 ? `<button class="btn btn-sm" type="button" data-agora>Buscar «${esc(inp.value.trim())}» en la cartera</button>` : 'Prueba con otro nombre.'}</p>`;
+    // 2.50.20 · «Ada» también coincide con módulos: la búsqueda de personas se ofrece siempre, no solo cuando no hay nada.
+    if (items.length && can('editar') && q.length > 1) list.insertAdjacentHTML('beforeend', `<p class="empty"><button class="btn btn-sm" type="button" data-agora>Buscar «${esc(inp.value.trim())}» en la cartera</button></p>`);
     list.querySelector('.is-kb')?.scrollIntoView({block: 'nearest'});
   };
   const run = i => { const x = items[i]; if (!x) return; closeModal(true); if (x.fn) x.fn(); else go(x.go); };
@@ -742,6 +744,7 @@ document.addEventListener('input', e => {
   if (t.matches('#app [data-f]')) {
     const st = state[R.view]; if (!st) return;
     st[t.dataset.f] = t.value; st.p = 0;
+    if (R.view === 'auditoria' && t.tagName === 'SELECT') { audFiltrar(); return; }
     clearTimeout(qT); qT = setTimeout(() => { const pos = t.selectionStart; repaint(); const n = $(`#app [data-f="${t.dataset.f}"]`); if (n && n.tagName === 'INPUT') { n.focus(); try { n.setSelectionRange(pos, pos); } catch { /* tipo search */ } } }, t.tagName === 'SELECT' ? 0 : 160);
   }
 });
@@ -781,6 +784,7 @@ document.addEventListener('click', e => {
   if (c('[data-clave]')) { closePop(); claveModal(); return; }
   if (c('[data-keys]')) { closePop(); keysModal(); return; }
   if (c('[data-retry]')) { render(); return; }
+  if (c('[data-registro-mas]')) { const b = c('[data-registro-mas]'); busy(b, true, 'Cargando…'); loadEventos(false, DATA.eventosResumen.sigue).then(repaint, x => { busy(b, false); toast(x.message); }); return; }
   if (c('[data-reload-registro]')) { DATA.eventos = null; render(); return; }
   if (c('[data-clear]')) { const st = state[R.view]; if (st) { st.q = ''; st.estado = ''; st.tipo = ''; st.p = 0; } repaint(); return; }
   if ((el = c('[data-page]'))) { const st = state[R.view]; st.p += +el.dataset.page; repaint(); $('#app .tools')?.scrollIntoView({block: 'nearest'}); return; }

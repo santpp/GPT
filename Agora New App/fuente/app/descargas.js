@@ -297,7 +297,7 @@ async function migEnviar(modo, boton) {
     for (let l = 0; l < lotes; l++) {
       const parte = filas.slice(l * MIG_LOTE, (l + 1) * MIG_LOTE);
       txt.textContent = `${modo === 'simular' ? 'Revisando' : 'Guardando'} lote ${l + 1} de ${lotes}…`;
-      const d = await agoraApi('workspace/migracion/importar', {method: 'POST', body: {modulo: MIG.mod, modo, desde: l * MIG_LOTE + 1, filas: parte.map(f => f.o)}});
+      const d = await agoraApi('workspace/migracion/importar', {method: 'POST', body: {modulo: MIG.mod, modo, como: st.modo, desde: l * MIG_LOTE + 1, filas: parte.map(f => f.o)}});
       r.creados += d.creados || 0; r.actualizados += d.actualizados || 0;
       for (const e of d.errores || []) { const f = filas[e.fila - 1]; const fila = f ? f.n : e.fila; r.errores.push({...e, fila}); f?.srv.push(e); }
       const pct = Math.round((l + 1) / lotes * 100); barra.style.width = pct + '%'; prog.setAttribute('aria-valuenow', pct);

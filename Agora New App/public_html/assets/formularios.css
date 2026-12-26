@@ -82,6 +82,9 @@
 #layer#layer .vf-nota,#action-dialog#action-dialog .vf-nota{font-size:14.5px;line-height:1.4;color:var(--vf-mu)}
 #layer#layer .vf-nota b,#action-dialog#action-dialog .vf-nota b{color:var(--vf-ink);font-weight:650}
 #layer#layer .vf-nota.vf-chica{font-size:13.5px}
+/* 2.50.20 · Producto y nombre en una fila: con el valor de la oportunidad a la vista, el paso no cabía sin barra. */
+#layer#layer .vf-prod{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px 10px;align-items:start}
+#layer#layer .vf-prod>[hidden]{display:none}
 #layer#layer .vf-fin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px 26px;align-items:start}
 #layer#layer .vf-fin .vf-dos{grid-template-columns:minmax(0,1fr)}
 #layer#layer .vf-fin [data-eq]{padding-top:24px}
@@ -248,3 +251,6 @@ dialog.adj.adj.adj-lista{height:fit-content}
 .adj .ch-WhatsApp{color:#1fa855}.adj .ch-IG{color:#d62976}.adj .ch-FB{color:#0a7cff}.adj .ch-Email{color:#d93025}:root[data-theme="dark"] .adj .ch-WhatsApp{color:#25d366}:root[data-theme="dark"] .adj .ch-IG{color:#ff5fa8}:root[data-theme="dark"] .adj .ch-FB{color:#4da3ff}:root[data-theme="dark"] .adj .ch-Email{color:#ff7b6e}
 @media (max-width:760px){dialog.adj.adj,dialog.adj.adj.adj-lista{width:100vw;height:100dvh;border-radius:0}.adj.adj .adj-in{max-height:none;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}.adj.adj .adj-env em{display:none}}
 @media (prefers-reduced-motion:no-preference){dialog.adj.adj[open]{animation:vf-entra .2s cubic-bezier(.2,.8,.2,1)}}
+/* 2.50.20 · Oportunidad de la venta: entra sola; «Cambiar» solo sale con varias abiertas. */
+#layer#layer .vf-oport:is(div){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+#layer#layer .vf-oport:is(div) .vf-nota{margin:0;min-width:0;overflow-wrap:anywhere}

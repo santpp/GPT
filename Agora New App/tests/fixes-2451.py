@@ -25,14 +25,14 @@ def ir(pg,r,t=3000):
     pg.goto(B+r);pg.wait_for_timeout(t)
     for _ in range(3):
         if pg.locator('#layer .scrim').count():pg.keyboard.press('Escape');pg.wait_for_timeout(300)
-ATH="(()=>{const b=document.querySelector('#b-ath');if(!b)return null;const r=b.getBoundingClientRect(),s=b.querySelector('span');return {vis:getComputedStyle(b).display!=='none'&&r.width>20&&r.right<=innerWidth,nombre:!!s&&getComputedStyle(s).display!=='none'&&s.textContent.trim()==='Atenea'}})()"
+ATH="(()=>{const b=document.querySelector('#b-ath');if(!b)return null;const r=b.getBoundingClientRect(),s=b.querySelector('span');return {vis:getComputedStyle(b).display!=='none'&&r.width>20&&r.right<=innerWidth,nombre:!!s&&getComputedStyle(s).display!=='none'&&s.textContent.trim()==='Ayuda'}})()"
 with sync_playwright() as p:
     br=p.chromium.launch(executable_path='/opt/pw-browsers/chromium',args=['--no-sandbox'])
     for w,h,conNombre in ((1280,800,True),(1024,768,True),(800,800,False),(390,844,False)):
         pg=entrar2(br,A,P,w,h);ir(pg,'/ventas')
         a=pg.evaluate(ATH)
         ok(f'{w} px · Atenea está en la barra de arriba',bool(a and a['vis']),a)
-        ok(f'{w} px · {"con" if conNombre else "sin"} el nombre «Atenea»',bool(a) and a['nombre']==conNombre,a)
+        ok(f'{w} px · {"con" if conNombre else "sin"} el nombre «Ayuda» (2.50.9)',bool(a) and a['nombre']==conNombre,a)
         ok(f'{w} px · la barra no se desborda',pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
         if w in (1280,390):
             pg.locator('#b-ath').click();pg.wait_for_timeout(900)

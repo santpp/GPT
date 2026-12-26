@@ -46,7 +46,7 @@ finally:
 from playwright.sync_api import sync_playwright
 B = 'http://127.0.0.1:8090'
 MIDE = """(()=>{const r=s=>{const e=document.querySelector(s);if(!e||!e.offsetWidth)return null;const b=e.getBoundingClientRect();return [b.left,b.right]};
- const m=document.querySelector('.tb-mid');return {crumb:r('.crumb'),mid:r('.tb-mid'),tasa:r('#tb-tasa'),per:r('.tb-mid .per'),sale:m.scrollWidth>m.clientWidth+1,nombre:!!document.querySelector('.tb-tasa-k')?.offsetWidth}})()"""
+ const m=document.querySelector('.tb-mid');const cs=[...document.querySelectorAll('.crumb,.crumb-here')].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect());return {crumb:cs.length?[cs[0].left,cs[cs.length-1].right]:[0,0],mid:r('.tb-mid'),tasa:r('#tb-tasa'),per:r('.tb-mid .per'),sale:m.scrollWidth>m.clientWidth+1,nombre:!!document.querySelector('.tb-tasa-k')?.offsetWidth}})()"""
 with sync_playwright() as pw:
     br = pw.chromium.launch(executable_path='/opt/pw-browsers/chromium', args=['--no-sandbox'])
     for w in (1201, 1280, 1440):

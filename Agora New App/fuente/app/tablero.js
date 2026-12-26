@@ -155,6 +155,7 @@ document.addEventListener('click', e => {
   }
   if ((el = c('[data-aud]'))) { auditoriaDetalle(el.dataset.aud); return; }
   if (c('[data-aud-recargar]')) { DATOS.auditoria = null; render(); return; }
+  if ((el = c('[data-aud-mas]'))) { audMas(el); return; }
   if (c('[data-aud-exportar]')) { exportarAuditoria(); return; }
   if ((el = c('[data-aud-contacto]'))) { closeModal(); go('/con-convenio'); return; }
   if (c('[data-agencia-panel]') || c('[data-agency-return]')) { volverAgencia(); return; }
@@ -201,8 +202,8 @@ function exportarAuditoria() {
   const items = DATOS.auditoria || [];
   if (!items.length) { toast('No hay movimientos que exportar.'); return; }
   bajarCsv(`auditoria-${PERIODO}.csv`, [
-    ['Fecha', 'Persona', 'Rol', 'Acción', 'Módulo', 'Sobre qué', 'Contacto', 'Desde dónde'],
-    ...items.map(e => [fstamp(e.at), e.actor, ROLES_SISTEMA[e.rol]?.l || e.rol || '', /* 2.12.14 · M5 */ e.accionTexto || e.accion, MODULOS_AUD[e.modulo] || e.modulo, e.objeto || '', e.contacto || '', `${e.dispositivo || ''} ${e.ip || ''}`.trim()]),
+    ['Fecha', 'Persona', 'Acción', 'Módulo', 'Sobre qué', 'Detalle', 'IP'],
+    ...items.map(e => [fstamp(e.at), e.actor, e.accionTexto, e.moduloTexto, e.objeto || '', e.detalle || '', e.ip || '']),
   ]);
 }
 function bajarCsv(nombre, filas) {
@@ -578,6 +579,7 @@ function arpPersonalizar(root) {
 const TARJ = {};
 async function tarjCargar(vista, force) {
   if (TARJ[vista]?.cargado && !force) return;
+  if (esSuperAdmin() && AGENCY_CONTEXT) { TARJ[vista] = {mia: null, equipo: null, cargado: true}; return; } // 2.50.20: en Agencia no hay subcuenta elegida (la marca también está puesta para quien no es dueño: hay que mirar las dos cosas)
   try { const r = await agoraApi(`workspace/preferencias?vista=${encodeURIComponent(vista)}`); TARJ[vista] = {mia: r.mia, equipo: r.equipo, cargado: true}; }
   catch { TARJ[vista] = {mia: null, equipo: null, cargado: true}; }
 }
@@ -999,7 +1001,7 @@ function coAdsInyectar(root) {
   const sec = document.createElement('div'); sec.dataset.coAds = '1'; sec.className = 'vt-sec gc-graf co-ads';
   sec.innerHTML = '<section class="panel"><span class="sk w80"></span><span class="sk w60"></span></section>';
   cab.parentElement.append(sec);
-  const mes = (typeof VG !== 'undefined' && VG.mes && TB.estado !== 'listo' ? VG.mes : PERIODO) || mesActualYM(), hoy = new Date().toISOString().slice(0, 10);
+  const mes = (typeof VG !== 'undefined' && VG.mes && TB.estado !== 'listo' ? VG.mes : PERIODO) || mesActualYM(), hoy = hoyYMD();
   (async () => {
     let a = null;
     try { a = await agoraApi(`workspace/ads?period=${encodeURIComponent(mes)}&date=${hoy}`); } catch { a = null; }

@@ -52,7 +52,7 @@ ok(st==200 and d['mia']['tarjetas']==['tareas','respuesta'] and e.call('workspac
 e.call('workspace/preferencias','PUT',{'vista':'inicio','tarjetas':None})
 # 2.8.5 · «Registro» (Contratos) muestra solo lo que pasa con convenios; Auditoría, todo.
 st,d=a.call('registro')
-ok(st==200 and all(x['modulo']=='contract' for x in d['items']),'«Registro» muestra solo movimientos de convenios')
+ok(st==200 and all(x['modulo']=='contratos' for x in d['items']),'«Registro» muestra solo movimientos de convenios')
 st,d2=a.call('workspace/auditoria')
 ok(st==200 and len({x['modulo'] for x in d2['items']})>1,'«Auditoría» sigue mostrando todo')
 ok(e.call('registro')[0]==403,'un ejecutivo no ve el registro')

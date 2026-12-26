@@ -140,7 +140,7 @@ final class ContactActivity {
         $text=(string)$value;
         if(str_contains($text,'<')) {
             $text=preg_replace('~<\s*(br|/p|/div|/li|/tr|/h[1-6])\b[^>]*>~i',"\n",$text)??$text;
-            $text=strip_tags($text);
+            $text=preg_replace('~<!--.*?-->|</?[a-z][^<>]*>~is','',$text)??$text; // Agora New App 2.50.20: «<100» no es una etiqueta
         }
         $text=html_entity_decode($text,ENT_QUOTES|ENT_HTML5,'UTF-8');
         $text=preg_replace('/[ \t\x{00a0}]+/u',' ',$text)??$text;

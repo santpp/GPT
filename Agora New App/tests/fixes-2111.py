@@ -61,7 +61,7 @@ with sync_playwright() as p:
             pg.goto(B+'/inicio');pg.wait_for_timeout(4500)
             t=pg.evaluate("document.querySelector('.gc-formas')?.innerText||''")
             pg.set_viewport_size({'width':390,'height':844});pg.wait_for_timeout(600)
-            cols=pg.evaluate("[...new Set([...document.querySelectorAll('.gc-caja .ag-resumen')].map(e=>Math.round(e.getBoundingClientRect().left)))].length")
+            cols=pg.evaluate("[...new Set([...document.querySelectorAll('.gc-caja .ag-resumen,.hx-kpis>*')].map(e=>Math.round(e.getBoundingClientRect().left)))].length")
             ok(cols==2,f'en el teléfono, las cifras de Gestión Comercial van en dos columnas ({cols})')
             pg.set_viewport_size({'width':1280,'height':900})
             ok('Recurrente' in t and 'Venta no recurrente' in t and 'Venta única' in t,'«Por forma de cobro» muestra las tres formas aunque solo haya recurrentes')

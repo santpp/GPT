@@ -95,7 +95,7 @@ final class ContactActions {
         if(array_key_exists('assignedTo',$fields)) {
             if(($membership['can_assign']??false)!==true)throw new ActionProblem('assign_forbidden',403,'Sólo los administradores de esta subcuenta pueden cambiar el responsable.');
             $assignee=$fields['assignedTo'];
-            if($assignee===null||$assignee==='')$payload['assignedTo']='';
+            if($assignee===null||$assignee==='')$payload['assignedTo']=null; // Agora New App 2.50.20 (como Mobile 1.10.31): el texto vacío se ignoraba
             elseif(is_string($assignee)&&preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$assignee)
                 &&query('SELECT 1 FROM external_users WHERE connection_id=? AND external_user_id=? AND active=TRUE LIMIT 1',[$connection['id'],$assignee])->fetchColumn())$payload['assignedTo']=$assignee;
             else throw new ActionProblem('unknown_assignee',422,'Ese responsable no pertenece al equipo importado de esta cuenta.');
@@ -160,6 +160,8 @@ final class ContactActions {
         $lock='agora-action:'.$id.':'.substr(hash('sha256',$contactId),0,32);
         if((int)query('SELECT GET_LOCK(?,0)',[$lock])->fetchColumn()!==1)throw new ActionProblem('action_busy',409,'Hay una acción en curso sobre este contacto. Espera antes de repetir.',2);
         try {
+            // Agora New App 2.50.20: un intento sin confirmar deja de bloquear a los 5 minutos (antes, para siempre).
+            query("DELETE FROM contact_action_attempts WHERE connection_id=? AND contact_id=? AND request_hash=? AND state IN ('running','unknown') AND created_at<CURRENT_TIMESTAMP-INTERVAL 5 MINUTE",[$id,$contactId,$hash]);
             $attempt=query('SELECT * FROM contact_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request])->fetch();
             if($attempt) {
                 if(!hash_equals($attempt['request_hash'],$hash))throw new ActionProblem('request_conflict',409,'Este identificador corresponde a otra acción.');
@@ -190,7 +192,7 @@ final class ContactActions {
                 return $out;
             } catch(GhlCooldown $e) {
                 query('DELETE FROM contact_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);
-                throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);
+                throw new ActionProblem('action_paused',429,'La cuenta tarda en responder. El cambio todavía no se aplicó: vuelve a intentarlo en un momento.',$e->retryAfter);
             } catch(GhlApiException $e) {
                 if($e->status===429&&$action==='contact'&&empty($payload['add'])&&empty($payload['remove'])){
                     query('DELETE FROM contact_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);
@@ -211,7 +213,7 @@ final class ContactActions {
         query("UPDATE contact_action_attempts SET state='unknown',error_code='unconfirmed' WHERE connection_id=? AND request_id=?",[$id,$request]);
     }
     private function unknown():ActionProblem {
-        return new ActionProblem('action_unconfirmed',409,'No se pudo confirmar la acción. Actualiza la ficha antes de repetirla: repetir lo mismo está bloqueado para evitar duplicados.');
+        return new ActionProblem('action_unconfirmed',409,'No se pudo confirmar la acción. Actualiza la ficha para ver si quedó hecha. Si no, podrás repetirla en unos minutos.');
     }
 
     private static function identifier(mixed $value):?string {

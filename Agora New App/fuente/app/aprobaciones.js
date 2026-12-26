@@ -8,7 +8,7 @@ const APR_ESTADO = {pendiente: ['Pendiente', 'sc-warn'], aprobada: ['Aprobada', 
 const APR_AYUDA = {descuento: 'Descuento en la mensualidad de diciembre', permiso: 'Permiso para una cita médica', tarea: 'Preparar las listas del curso', otro: 'Cambiar el horario de atención'};
 const aprDia = d => { const [a, m, x] = String(d || '').split('-').map(Number); return a ? new Date(a, m - 1, x).toLocaleDateString('es-VE', {day: 'numeric', month: 'short'}).replace('.', '') : ''; };
 const aprMonto = (n, m) => `${{USD: 'US$', VES: 'Bs', EUR: '€'}[m] || m} ${Number(n || 0).toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
-const aprNumero = v => { const t = String(v || '').replace(/\s/g, ''); return t ? Number(/,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '')) : NaN; };
+const aprNumero = v => { const t = String(v || '').replace(/\s/g, ''); return t ? Number(/,\d{1,2}$/.test(t) || /^[1-9]\d{0,2}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '')) : NaN; };
 const aprListas = () => { const d = APR.datos; return {recibidas: d.recibidas, enviadas: d.enviadas, todas: d.todas || []}; };
 
 async function aprCargar() {

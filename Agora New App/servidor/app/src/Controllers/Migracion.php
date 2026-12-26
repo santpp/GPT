@@ -214,7 +214,7 @@ final class Migracion {
   foreach($this->db->all('SELECT id,name,email FROM agora_users WHERE local_tenant_id=? OR id IN (SELECT user_id FROM agora_assignments WHERE tenant_id=?) LIMIT 2000',[$t,$t]) as $u)$ref['usuarios'][(int)$u['id']]=$u;
   if($kind==='opportunity'||$kind==='task'){
    $ids=[];foreach($rows as $r){$x=json_decode($r['data'],true)?:[];if(!empty($x['contactId']))$ids[(string)$x['contactId']]=1;}
-   foreach(array_chunk(array_keys($ids),400) as $chunk){$in=implode(',',array_fill(0,count($chunk),'?'));foreach($this->db->all("SELECT uid,data FROM agora_records WHERE tenant_id=? AND kind='contact' AND uid IN ($in)",[$t,...$chunk]) as $c){$x=json_decode($c['data'],true)?:[];$ref['contactos'][$c['uid']]=$x['email']??'' ?: ($x['name']??$c['uid']);}}
+   foreach(array_chunk(array_keys($ids),400) as $chunk){$in=implode(',',array_fill(0,count($chunk),'?'));foreach($this->db->all("SELECT uid,data FROM agora_records WHERE tenant_id=? AND kind='contact' AND uid IN ($in)",[$t,...$chunk]) as $c){$x=json_decode($c['data'],true)?:[];$ref['contactos'][$c['uid']]=$x['email']??'' ?: $c['uid']/* 2.50.20: con el nombre no se podía volver a cargar */;}}
   }
   if($kind==='opportunity')foreach($this->db->all("SELECT uid,data FROM agora_records WHERE tenant_id=? AND kind='pipeline' LIMIT 200",[$t]) as $p)$ref['embudos'][$p['uid']]=json_decode($p['data'],true)?:[];
   return $ref;
@@ -276,7 +276,7 @@ final class Migracion {
   if(is_array($v)||is_object($v))return [null,'Valor inválido.'];
   switch($c['tipo']){
    case 'numero':$n=self::numero($v);if($n===null)return [null,'Debe ser un número.'];if(abs($n)>1e12)return [null,'Número fuera de rango.'];return [round($n,4),null];
-   case 'fecha':$f=self::fecha($v);return $f?[$f,null]:[null,'Fecha inválida. Usa 2026-11-13 o 13/11/2026.'];
+   case 'fecha':$f=self::fecha($v);if($f&&(int)substr($f,0,4)>(int)gmdate('Y')+10)return [null,'El año de la fecha está demasiado lejos. Revísalo.'];return $f?[$f,null]:[null,'Fecha inválida. Usa 2026-11-13 o 13/11/2026.'];
    case 'correo':$s=mb_strtolower((string)$v);return filter_var($s,FILTER_VALIDATE_EMAIL)&&strlen($s)<=254?[$s,null]:[null,'Correo inválido.'];
    case 'telefono':$s=(string)$v;return preg_match('/^\+?[0-9 ().\-]{4,40}$/D',$s)&&preg_match_all('/\d/',$s)>=4?[$s,null]:[null,'Teléfono inválido.'];
    case 'si_no':$b=self::siNo($v);return $b===null?[null,'Escribe Sí o No.']:[$b,null];
@@ -304,7 +304,7 @@ final class Migracion {
   $filas=$b['filas']??null;if(!is_array($filas)||!array_is_list($filas)||count($filas)>self::LOTE)Http::fail('Envía hasta '.self::LOTE.' filas por lote.');
   $desde=isset($b['desde'])?Http::integer($b['desde'],1,10000000):2;
   $campos=$this->campos($modulo);$cod=[];foreach($d['campos'] as $c)if($c[5])$cod[$c[0]]=$c[5];
-  $res=['creados'=>0,'actualizados'=>0,'errores'=>[],'filas'=>count($filas),'simulado'=>$modo==='simular'];
+  $res=['creados'=>0,'actualizados'=>0,'errores'=>[],'filas'=>count($filas),'simulado'=>$modo==='simular'];$this->comoCrear=$modo==='simular'&&($b['como']??'')==='crear';
   $validas=[];
   foreach($filas as $i=>$fila){
    $n=$desde+$i;$err=[];
@@ -359,12 +359,14 @@ final class Migracion {
   $coincidentes=$this->db->all("SELECT id,name,active FROM agora_users WHERE local_tenant_id=? AND LOWER(TRIM($campo))=LOWER(?) LIMIT 2",[$this->tenant(),$texto]);
   return $this->vendedoresImportacion[$texto]=count($coincidentes)===1&&(int)$coincidentes[0]['active']===1?$coincidentes[0]:null;
  }
+ /** 2.50.20 · Simulación de «Solo crear nuevos». */
+ private bool $comoCrear=false;
  private function importarRegistro(string $modulo,string $kind,int $n,array $v,array $cf,string $modo,array &$res,array $campos,bool $manual):void{
   $falla=function(string $campo,string $m)use($n,&$res){$res['errores'][]=['fila'=>$n,'campo'=>$campo,'mensaje'=>$m];};
   $titulo=[];foreach($campos as $c)$titulo[$c['clave']]=$c['titulo'];
   $uid=isset($v['id'])?(string)$v['id']:null;$old=$uid?$this->existe($kind,$uid):null;
-  if(!$old&&$modulo==='contactos'&&$modo!=='crear'&&!empty($v['correo'])&&($c=$this->contacto($v['correo']))){[$uid,$old]=$c;$old+=['__owner'=>null];}
-  if($old&&$modo==='crear'){$falla($titulo['id']??'ID','Ya existe un registro con este ID. Elige «Crear y actualizar» para actualizarlo.');return;}
+  $crear=$modo==='crear'||$this->comoCrear;if(!$old&&$modulo==='contactos'&&!empty($v['correo'])&&($c=$this->contacto($v['correo']))){if($crear){$falla($titulo['correo']??'Correo','Ya hay un contacto con ese correo. Elige «Crear y actualizar» para actualizarlo.');return;}[$uid,$old]=$c;$old+=['__owner'=>null];}
+  if($old&&$crear){$falla($titulo['id']??'ID','Ya existe un registro con este ID. Elige «Crear y actualizar» para actualizarlo.');return;}
   $owner=null;
   if(!empty($v['responsable'])){$u=$this->usuario((string)$v['responsable']);if(!$u){$falla($titulo['responsable']??'Responsable','No hay un usuario activo con ese correo en esta subcuenta.');return;}$owner=(int)$u['id'];}
   $data=$old??[];unset($data['__owner'],$data['version']);
@@ -414,12 +416,12 @@ final class Migracion {
     $vendedor=$this->vendedorDeImportacion((string)$v['vendedor']);
     if(!$vendedor&&!empty($old['vendedorId']))unset($v['vendedor']); // Retain a confirmed assignment.
    }
-   foreach($v as $k=>$x)if($k!=='id')$data[$k]=is_string($x)?mb_substr($x,0,500):$x;
+   $previa=$data;foreach($v as $k=>$x)if($k!=='id')$data[$k]=is_string($x)?mb_substr($x,0,500):$x;
    if($vendedor){$owner=(int)$vendedor['id'];$data['vendedorId']=$owner;$data['vendedor']=$vendedor['name'];}
    if(isset($v['monto'])&&($v['monto']<0||$v['monto']>1000000000)){$falla($titulo['monto']??'Monto','Debe estar entre 0 y 1.000.000.000.');return;}
    if(isset($v['cuotas'])&&($v['cuotas']<0||$v['cuotas']>600||floor((float)$v['cuotas'])!=(float)$v['cuotas'])){$falla($titulo['cuotas']??'Cuotas','Debe ser un número entero entre 0 y 600.');return;}
    $data['moneda']??='USD';if(!$old)$data['origen']='migracion';
-   if(is_array($old['cliente']??null)&&is_string($data['cliente']??null))$data['cliente']=['nombre'=>$data['cliente']]+$old['cliente'];
+   if(is_array($old['cliente']??null)&&is_string($data['cliente']??null)){$data['cliente']=['nombre'=>$data['cliente']]+$old['cliente'];foreach(['documento','correo','telefono'] as $k)if(isset($v[$k])&&$v[$k]!=='')$data['cliente'][$k]=(string)$v[$k];}
    elseif(is_string($data['cliente']??null)&&$data['cliente']!=='')$data['cliente']=['nombre'=>$data['cliente'],'documento'=>(string)($data['documento']??''),'correo'=>(string)($data['correo']??''),'telefono'=>(string)($data['telefono']??''),'direccion'=>'','empresa'=>''];
    foreach(['fecha','cliente','monto'] as $k)if(!isset($data[$k])||$data[$k]===''){$falla($titulo[$k]??$k,'Es obligatorio.');return;}
    // 2.9.6 · Las ventas se cargan desde el 1 de enero de 2026 (decisión del usuario).
@@ -427,6 +429,9 @@ final class Migracion {
    if($ini<\Agora\Controllers\Ventas::DESDE){$falla($titulo[isset($data['fechaInicio'])&&$data['fechaInicio']!==''?'fechaInicio':'fecha']??'Fecha','Las ventas se cargan desde el 1 de enero de 2026.');return;}
    // 2.8.15: la venta importada nace con su plan de cobros (cuotas ya pasadas = pagadas); al actualizar, se rehace solo si no tenía.
    if(!array_key_exists('plan',$data)||!$old)$data=\Agora\Controllers\Ventas::planImportada($data,gmdate('Y-m-d'));
+   // 2.50.20 · Si cambió el dinero o el calendario, se rehace lo pendiente y se respeta lo ya pagado.
+   elseif(array_filter(['monto','cobro','cuotas','frecuencia','fechaInicio'],fn($k)=>isset($v[$k])&&(string)$v[$k]!==''&&(is_numeric($v[$k])?(float)$v[$k]!==(float)($previa[$k]??0):$v[$k]!==($previa[$k]??null)))){
+    try{$data=\Agora\Controllers\Ventas::replanear($data,(array)($previa['plan']??[]));}catch(\Agora\Core\HttpError $e){$falla($titulo['monto']??'Monto',$e->getMessage());return;}}
    $label=trim(($data['cliente']['nombre']??'').' '.($data['documento']??'').' '.($data['correo']??''));$status=(string)($data['estado']??$data['cobro']??'');$period=substr((string)$data['fecha'],0,7);
   }
   if($cf)$data['customFields']=self::mezclarCf($data['customFields']??null,$cf);

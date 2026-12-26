@@ -184,6 +184,15 @@ final class Ventas {
   require_once dirname(__DIR__,3).'/motor/src/ContactProfile.php';
   $t=(int)$this->auth->tenant;$r=\Agora\Core\MotorMobile::oportunidadCuenta($this->db,$this->auth->config,$t,$opId);$o=$r['op'];$ct=$r['contacto']??[];$this->soloSuya($o,$ct);
   if(!$venta&&($existente=$this->ventaDeOportunidad($opId)))$venta=$this->records->payload($this->records->get('venta',$existente['id']));
+  return $this->armarContexto($opId,$o,$ct,$venta);
+ }
+ private function contextoContacto(string $cid):array{
+  $ct=\Agora\Core\MotorMobile::contactoCuenta($this->db,$this->auth->config,(int)$this->auth->tenant,$cid);
+  $this->soloSuya(['status'=>'open','assignedTo'=>null],$ct);
+  return $this->armarContexto('',['contactId'=>$cid,'status'=>'nueva'],$ct,null);
+ }
+ private function armarContexto(string $opId,array $o,array $ct,?array $venta):array{
+  require_once dirname(__DIR__,3).'/motor/src/ContactProfile.php';$t=(int)$this->auth->tenant;
   $externo=($ct['assignedTo']??null)?:($o['assignedTo']??null);
   $owner=$this->registraComoVendedor()?(int)$this->auth->user['id']:
    \Agora\Core\MotorMobile::usuarioDe($this->db,$t,is_string($externo)?$externo:null);
@@ -266,6 +275,8 @@ final class Ventas {
     'perfil'=>$this->db->setting((int)$this->auth->tenant,'cuenta.perfil',null),'vendedores'=>$this->vendedores(),'yo'=>(int)$this->auth->user['id'],
     'canEdit'=>$this->puedeEscribir(),'puedeCambiarVendedor'=>$this->administra()&&!$this->auth->assignedOnly()];
   }
+  // 2.50.20 · Venta ganada sin oportunidad abierta: el formulario sale con el contacto y la oportunidad se abre al registrar.
+  if(!$venta&&$opId===''&&($_GET['contactoId']??'')!==''&&$this->conectada())return $this->contextoContacto((string)$_GET['contactoId']);
   if(!preg_match(self::ID,$opId))Http::fail('Falta la oportunidad.');
   if($this->conectada()&&(!$venta||!empty($venta['oportunidadEnCuenta'])))return $this->contextoCuenta($opId,$venta);
   $op=$this->records->payload($this->records->get('opportunity',$opId));
@@ -330,7 +341,7 @@ final class Ventas {
    $pagados=[];foreach($antes['plan']??[] as $c)if(($c['estado']??'')==='pagado')$pagados[(int)$c['n']]=$c;
    // 2.9.6: un plan sin fin que ya creció (más de 12 cobros) conserva su largo, para no perder cobros pagados.
    if($v['sinFin']&&count($antes['plan']??[])>count($v['plan']))$v['plan']=self::plan('recurrente',(float)$v['datos']['monto'],(string)$v['datos']['frecuencia'],min(600,count($antes['plan'])),(string)$v['datos']['fechaInicio'],$v['datos']['diaCobro']);
-   $plan=$v['plan'];foreach($plan as &$c)if(isset($pagados[$c['n']]))$c=array_replace($c,['estado'=>'pagado','pagadoEn'=>$pagados[$c['n']]['pagadoEn']??null,'pagadoPor'=>$pagados[$c['n']]['pagadoPor']??null]);unset($c);
+   $plan=self::conservarPagados($v['plan'],$pagados,(string)$v['datos']['cobro'],(float)$v['datos']['monto']);
    $venta['plan']=$plan;$venta['total']=round(array_sum(array_column($plan,'monto')),2);$venta['sinFin']=$v['sinFin'];
    self::extenderSinFin($venta,gmdate('Y-m-d'));
    $venta['editada']=gmdate('c');$venta['editadaPor']=$this->auth->user['name']??'';$venta['estado']=self::estadoDe($venta);
@@ -373,7 +384,7 @@ final class Ventas {
  public static function educativa(string $rubro):bool{return (bool)preg_match('/educaci|academ|escuela|colegio|instituto|universidad|formaci|capacitaci|liceo/iu',$rubro);}
  /** 2.9.1 · Cambia el estado del estudiante de una venta. No toca el plan de cobros ni el estado del cobro. */
  public function alumno(array $b):array{
-  $this->auth->write();if(!$this->puedeEscribir())Http::fail('Tu rol no puede cambiar el estado.',403);
+  $this->auth->write();if(!$this->auth->modulo('ventas','editar'))Http::fail('No tienes permiso para cambiar el estado.',403);
   if(!self::educativa((string)($this->db->one('SELECT industry FROM agora_tenants WHERE id=?',[$this->auth->tenant])['industry']??'')))Http::fail('Los estudiantes son solo para subcuentas de educación (rubro de la subcuenta).',403);
   return $this->db->transaction(function()use($b){
    $id=Http::text($b,'ventaId',80);if(!preg_match(self::ID,$id))Http::fail('Venta inválida.');
@@ -406,8 +417,9 @@ final class Ventas {
  }
 
  /* ---------- Piezas ---------- */
- private function puedeEscribir():bool{return !in_array($this->auth->user['role'],['USUARIO','CONSULTA','VISOR'],true);}
- private function administra():bool{return in_array($this->auth->user['role'],['MASTER','SUPERADMIN','ADMIN','SUPERVISOR'],true);}
+ /* 2.50.20 · Los permisos de la persona, no su rol: registrar o editar ventas, o marcar cobros. */
+ private function puedeEscribir():bool{return $this->auth->modulo('ventas','crear')||$this->auth->modulo('ventas','editar')||$this->auth->modulo('facturacion','editar');}
+ private function administra():bool{return $this->auth->modulo('ventas','editar');}
  private function vendedores():array{return $this->db->all('SELECT id,name FROM agora_users WHERE local_tenant_id=? AND active=1 ORDER BY name LIMIT 200',[$this->auth->tenant]);}
  private function nombreDe(int $id):string{$u=$this->db->one('SELECT name FROM agora_users WHERE id=?',[$id]);return $u['name']??'';}
  private static function fecha(string $v,string $campo):string{if(!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$v)||!checkdate((int)substr($v,5,2),(int)substr($v,8,2),(int)substr($v,0,4)))Http::fail("Revisa la fecha: $campo.");return $v;}
@@ -430,7 +442,7 @@ final class Ventas {
   if(($prod['activo']??true)===false&&($antes['productoId']??'')!==$pid)Http::fail('Ese producto está pausado. Actívalo en Productos y servicios.');
   $rubro='';foreach($catalogo['rubros']??[] as $r)if(($r['id']??'')===($prod['rubroId']??''))$rubro=(string)$r['nombre'];
   $cobro=(string)($b['cobro']??$prod['cobro']);if(!in_array($cobro,self::COBROS,true))Http::fail('Elige el sistema de cobro.');
-  $monto=$b['monto']??null;if(!is_numeric($monto)||$monto<=0||$monto>100000000)Http::fail('El monto debe ser mayor que cero.');$monto=round((float)$monto,2);
+  $monto=$b['monto']??null;if(!is_numeric($monto)||round((float)$monto,2)<=0||$monto>100000000)Http::fail('El monto debe ser mayor que cero.');$monto=round((float)$monto,2);
   $moneda=(string)($b['moneda']??$prod['moneda']??'USD');if(!in_array($moneda,self::MONEDAS,true))Http::fail('Moneda inválida.');
   $cantidad=1;if($cobro==='venta'){$cantidad=Http::integer($b['cantidad']??1,1,100000);}
   $cuotas=null;$frecuencia=null;
@@ -445,6 +457,7 @@ final class Ventas {
   $inicio=self::fecha(Http::text($b,'fechaInicio',10),'fecha de inicio');
   $max=gmdate('Y-m-d',strtotime('+800 days'));if($inicio<self::DESDE)Http::fail(self::DESDE_TEXTO);if($inicio>$max)Http::fail('La fecha de inicio está muy lejos de hoy.');
   $fechaVenta=isset($b['fecha'])&&$b['fecha']!==''?self::fecha(Http::text($b,'fecha',10),'fecha de la venta'):($antes['fecha']??gmdate('Y-m-d'));
+  if($fechaVenta<self::DESDE&&$fechaVenta!==($antes['fecha']??''))Http::fail('Las ventas se registran desde el 1 de enero de 2026. Revisa la fecha de la venta.');
   if($fechaVenta>gmdate('Y-m-d',strtotime('+1 day')))Http::fail('La fecha de la venta no puede ser futura.');
   $dia=$b['diaCobro']??null;$diaCobro=($dia===null||$dia==='')?null:Http::integer($dia,1,28);
   // Vendedor: por defecto el dueño de la oportunidad; cambiarlo requiere supervisar.
@@ -487,6 +500,28 @@ final class Ventas {
    $out[]=['n'=>$i+1,'fecha'=>$f,'monto'=>$montos[$i],'estado'=>'pendiente'];
   }
   return $out;
+ }
+ /**
+  * 2.50.20 · Al editar una venta, lo ya cobrado no se toca: cada cobro pagado conserva su monto, su fecha y quién lo marcó.
+  * En una venta en cuotas, el saldo se reparte entre las que faltan (la última absorbe el redondeo).
+  */
+ /** 2.50.20 · Migración: mismo plan que una venta importada, con las cuotas ya pagadas intactas y el resto por cobrar. */
+ public static function replanear(array $d,array $viejo):array{
+  $pag=[];foreach($viejo as $c)if(($c['estado']??'')==='pagado')$pag[$c['n']]=$c;
+  $d=self::planImportada($d,gmdate('Y-m-d'));foreach($d['plan'] as &$c){unset($c['pagadoEn'],$c['pagadoPor']);$c['estado']='pendiente';}unset($c);$d['plan']=self::conservarPagados($d['plan'],$pag,$d['cobro'],$d['monto']);
+  $d['total']=round(array_sum(array_column($d['plan'],'monto')),2);$d['estado']=self::estadoDe($d);return $d;
+ }
+ private static function conservarPagados(array $plan,array $pagados,string $cobro,float $monto):array{
+  if(!$pagados)return $plan;
+  if(max(array_keys($pagados))>count($plan))Http::fail('Ya hay cobros pagados que no caben en ese plan. Deja al menos '.max(array_keys($pagados)).' cobros.',409);
+  foreach($plan as &$c)if(isset($pagados[$c['n']]))$c=$pagados[$c['n']];unset($c);
+  if($cobro==='recurrente')return $plan;
+  $saldo=round($monto-array_sum(array_column($pagados,'monto')),2);$faltan=array_keys(array_filter($plan,fn($c)=>!isset($pagados[$c['n']])));$n=count($faltan);
+  if($saldo<0)Http::fail('El monto no puede ser menor que lo ya cobrado.',409);
+  if(!$n){if($saldo>0)Http::fail('Esta venta ya está cobrada por completo. Para subir el monto, agrega una cuota.',409);return $plan;}
+  if($saldo<=0)Http::fail('Con ese monto ya no queda nada por cobrar. Deja solo las cuotas pagadas.',409);
+  $base=floor($saldo/$n*100+1e-6)/100;foreach($faltan as $k=>$i)$plan[$i]['monto']=$k===$n-1?round($saldo-$base*($n-1),2):$base;
+  return $plan;
  }
  public static function estadoDe(array $v):string{
   $plan=$v['plan']??[];if(!$plan)return 'al_dia';$hoy=gmdate('Y-m-d');$pend=array_filter($plan,fn($c)=>($c['estado']??'')!=='pagado');

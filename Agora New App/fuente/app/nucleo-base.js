@@ -94,7 +94,7 @@ const DATA = {
 const loadContratos = async (force) => { if (force || !DATA.contratos) DATA.contratos = (await api('contratos')).contratos || []; return DATA.contratos; };
 const loadDetalle = async (uid, force) => { if (force || !DATA.detalle[uid]) DATA.detalle[uid] = await api('contratos/' + uid); return DATA.detalle[uid]; };
 const loadUsuarios = async (force) => { if (force || !DATA.usuarios) DATA.usuarios = (await api('usuarios')).usuarios || []; return DATA.usuarios; };
-const loadEventos = async (force) => { if (force || !DATA.eventos) DATA.eventos = (await api('registro')).eventos || []; return DATA.eventos; };
+const loadEventos = async (force, sigue = '') => { if (force || sigue || !DATA.eventos) { const d = await api('registro' + (sigue ? '?cursor=' + sigue : '')); DATA.eventos = (sigue ? DATA.eventos : []).concat(d.eventos || []); DATA.eventosResumen = {...d.resumen, sigue: d.nextCursor || ''}; } return DATA.eventos; };
 /* Personas con convenio: los contratos agrupados por correo */
 function clientes() {
   const by = new Map();
@@ -154,6 +154,13 @@ const GRUPOS = {
 let CHAT_SIN_LEER = 0;
 let APR_PENDIENTES = 0; // 2.50.14 · solicitudes por aprobar (aprobaciones.js)
 let BUZON_SIN_LEER = 0; // 2.48.0 · comunicados sin leer (interno.js)
+/* 2.50.20 · Un solo criterio para leer un monto escrito: «1.500» y «1.500,50» son mil quinientos; «1.5» es uno y medio. */
+function montoTexto2(v) {
+  let s = String(v ?? '').trim().replace(/\s/g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if ((s.match(/\./g) || []).length > 1 || /^[1-9]\d{0,2}\.\d{3}$/.test(s)) s = s.replace(/\./g, '');
+  return s;
+}
 const MODS = {
   centro: {g: 'general', fijo: true, view: 'centro', name: 'Inicio', icon: 'home', path: '/centro', c: 'var(--brand)', desc: 'Todos los módulos de tu subcuenta.', ok: () => !!ME || agoraReady()},
   inicio: {g: 'ingresos', view: 'tc_resumen', name: 'Gestión Comercial', icon: 'trend', path: '/inicio', c: 'var(--brand)', periodo: true,
@@ -399,7 +406,7 @@ function paint(html, enter) {
     : R.view.startsWith('agency') ? ['/agencia/control', AG_GOB_NOMBRE]
     : group && group !== 'general' ? ['/modulos/' + GRUPOS[group].slug, GRUPOS[group].name] : null;
   const mobileBack = mobileParent && !['nuevo', 'detalle', 'agencyAccount', 'agencyFunctions'].includes(R.view) && !html.includes('data-placeholder')
-    ? `<nav class="erp-mobile-back" aria-label="Volver"><a href="${href(mobileParent[0])}" aria-label="Volver a ${esc(mobileParent[1])}">${icon('chevL')}Volver</a><span>${esc(mobileParent[1])}</span></nav>` : '';
+    ? `<nav class="erp-mobile-back" aria-label="Volver"><a href="${href(mobileParent[0])}" aria-label="Volver a ${esc(mobileParent[1])}">${icon('chevL')}Volver</a>${html.includes(`>${esc(mobileParent[1])}<`) ? '' : `<span>${esc(mobileParent[1])}</span>`}</nav>` /* 2.50.20: no repite el nombre que ya trae el encabezado */ : '';
   app.innerHTML = `${mobileBack}${per}<div class="${enter ? 'view-enter' : ''}">${html}</div>`;
   placeThumbs(document);
   // Agora New App: sobre «cargando», «error» o «sin acceso» no se ejecuta el código del módulo (antes, Ajustes se quedaba cargando).

@@ -97,8 +97,8 @@ final class Agenda {
  private function choques(array $d,int $sin=0):array{
   $gente=[...$d['invitados'],$this->uid()];if(!$gente)return [];
   $in=implode(',',array_fill(0,count($gente),'?'));
-  $rs=$this->db->all("SELECT DISTINCT u.name FROM agora_reuniones r JOIN agora_reunion_invitados i ON i.reunion_id=r.id JOIN agora_users u ON u.id=i.user_id
-   WHERE r.tenant_id=? AND r.estado='programada' AND r.id<>? AND r.inicio<? AND r.fin>? AND i.user_id IN ($in) AND i.respuesta<>'no' LIMIT 20",[$this->t,$sin,$d['fin'],$d['inicio'],...$gente]);
+  $rs=$this->db->all("SELECT DISTINCT u.name FROM agora_reuniones r LEFT JOIN agora_reunion_invitados i ON i.reunion_id=r.id AND i.respuesta<>'no' JOIN agora_users u ON u.id=i.user_id OR u.id=r.organizador_id
+   WHERE r.tenant_id=? AND r.estado='programada' AND r.id<>? AND r.inicio<? AND r.fin>? AND u.id IN ($in) LIMIT 20",[$this->t,$sin,$d['fin'],$d['inicio'],...$gente]);
   return array_map(fn($r)=>$r['name'],$rs);
  }
  private function una(int $id):array{

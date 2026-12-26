@@ -1,3 +1,4 @@
+- **ERP 2.50.20 · Venta ganada automática y revisión de todos los módulos.** Oportunidad tomada o abierta sola, y los fallos encontrados por la revisión. Pedido del usuario.
 - **ERP 2.50.19 · Manual al día.** Texto y capturas de esta versión. Pedido del usuario.
 - **ERP 2.50.18 · Observación única y editable en los contratos.** Pedido del usuario; el PDF firmado se genera de nuevo con la firma y el original se conserva.
 - **ERP 2.50.17 · Google y Acceso biométrico siempre a la vista en la entrada.** Para pruebas.

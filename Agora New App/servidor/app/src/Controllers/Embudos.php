@@ -128,9 +128,13 @@ final class Embudos {
   $kpis=is_array($c['kpis']??null)?$c['kpis']:array_map([self::class,'kpiDefecto'],self::DEFECTO);
   // La meta de ventas del mes y su semáforo viven en el ajuste del mes (los lee el ARP): se muestran aquí.
   foreach($kpis as &$k)if(($k['fuente']??'')==='ventasMes'){$k['meta']=$mes['teamGoal'];$k['verde']=$mes['green'];$k['ambar']=$mes['amber'];}unset($k);
+  $equipo=$this->db->all("SELECT id,name,email FROM agora_users WHERE local_tenant_id=? AND active=1 AND role NOT IN ('CONSULTA','VISOR') ORDER BY name LIMIT 100",[$this->auth->tenant]);
+  // 2.50.20 · Con la cuenta conectada, la meta se guarda con el usuario de la cuenta: es el que lee el Dashboard.
+  if(\Agora\Core\MotorMobile::conectada($this->db,(int)$this->auth->tenant)){$metas=(array)$mes['goals'];$lk=(new \Agora\Services\UserLinks($this->db))->forUsers((int)$this->auth->tenant,$equipo);
+   foreach($equipo as &$e){$x=(string)($lk[(int)$e['id']]['id']??'');if($x==='')continue;$v=(string)$e['id'];if(isset($metas[$v])){$metas[$x]??=$metas[$v];unset($metas[$v]);}$e['id']=$x;}unset($e);$mes['goals']=(object)$metas;}
   $fuentes=[];foreach(self::FUENTES as $id=>[$n,$f,$s])$fuentes[]=['id'=>$id,'nombre'=>$n,'formato'=>$f,'sentido'=>$s];
   return ['config'=>['kpis'=>$kpis,'actualizado'=>$c['actualizado']??null,'por'=>$c['por']??null],'porDefecto'=>!is_array($c),'fuentes'=>$fuentes,'mes'=>$mes,
-   'asesores'=>$this->db->all("SELECT id,name FROM agora_users WHERE local_tenant_id=? AND active=1 AND role NOT IN ('CONSULTA','VISOR') ORDER BY name LIMIT 100",[$this->auth->tenant]),
+   'asesores'=>array_map(fn($e)=>['id'=>$e['id'],'name'=>$e['name']],$equipo),
    'canEdit'=>$this->auth->modulo('personalizar','editar')]; // 2.34.7: según el permiso, no el rol
  }
  private static function num(mixed $v,float $min,float $max,string $campo):?float{if($v===null||$v==='')return null;if(!is_numeric($v)||$v<$min||$v>$max)Http::fail("Revisa «{$campo}».");return round((float)$v,2);}
@@ -166,7 +170,7 @@ final class Embudos {
    foreach(['green'=>'Verde desde','amber'=>'Ámbar desde'] as $key=>$label)if(array_key_exists($key,$m))$nuevo[$key]=self::num($m[$key],0,1000,$label)??($key==='green'?100:70);
    if(($nuevo['amber']??70)>($nuevo['green']??100))Http::fail('El ámbar del mes no puede ser mayor que el verde.');
    if(array_key_exists('closingWord',$m)){$w=Http::text($m,'closingWord',30,false);$nuevo['closingWord']=$w!==''?$w:'cierres';}
-   if(isset($m['goals'])){if(!is_array($m['goals'])||count($m['goals'])>200)Http::fail('Metas por asesor inválidas.');$g=[];foreach($m['goals'] as $uid=>$v){if(!preg_match('/^[A-Za-z0-9_-]{1,40}$/D',(string)$uid))Http::fail('Asesor inválido.');$v=self::num($v,0,1000000000,'Meta por asesor');if($v!==null)$g[(string)$uid]=$v;}$nuevo['goals']=$g;}
+   if(isset($m['goals'])){if(!is_array($m['goals'])||count($m['goals'])>200)Http::fail('Metas por asesor inválidas.');$g=[];foreach($m['goals'] as $uid=>$v){if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',(string)$uid))Http::fail('Asesor inválido.');$v=self::num($v,0,1000000000,'Meta por asesor');if($v!==null)$g[(string)$uid]=$v;}$nuevo['goals']=$g;}
    if(strlen(DB::json($nuevo))>10000)Http::fail('Configuración del mes demasiado grande.');
    if($nuevo!==$actual){$this->db->saveSetting($t,'board.'.$period,$nuevo);$this->auth->audit('metas.actualizadas','ajuste',$period,['desde'=>'indicadores']);}
   }

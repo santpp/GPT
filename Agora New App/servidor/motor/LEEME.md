@@ -92,3 +92,6 @@ oportunidades, embudos, ventas ganadas, tablero y consumos de la agencia.
 - 2.46.59 · Aviso de Atenea en el chat (`avisoChatExterno`): con `navigator.webdriver` no se abre solo salvo `localStorage agora.atenea.auto = '1'` (como el tutorial y los avisos; tapaba el chat en las pruebas). El aviso a la administración no cambia. Agora New App.
 - Agora New App 2.50.7: `Sweep.php` no consulta las subcuentas suspendidas (`agora_tenants.status='inactiva'`); al reactivarlas, la pasada siguiente las pone al día.
 - Agora New App 2.50.13: `GhlClient::get` pasa las lecturas por `Core/Freno.php` (tras 5 fallos seguidos del servicio no se insiste durante 30 s) y suma el tiempo de espera a `Core/Lentas.php`. Los envíos no cambian.
+- Agora New App 2.50.20: `OpportunityActions` (perdida con el mismo criterio de responsable que ganada), intentos sin respuesta vencen a los 5 min (`OpportunityActions`, `ContactActions`, `MessageSender`), «Sin asignar» manda nulo, meses de `WonSales` y `Board` en hora de Caracas, `ContactActivity` solo quita etiquetas reales. `agora-modulos.js`: los formularios mandan solo lo cambiado (`alAbrir`).
+
+- 2.50.20 · `live-inbox.php`, `integrations.php`, `OpportunityActions.php` y `ContactActions.php`: los mensajes de espera ya no mencionan la cuota (regla del usuario).

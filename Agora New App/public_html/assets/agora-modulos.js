@@ -1165,7 +1165,7 @@
           <p class="f">${esc3(goalText)}</p>
           <div class="lts"><span class="lt lt-ok"><i aria-hidden="true"></i>${number(counts.lograda || 0)} con la meta lograda</span><span class="lt lt-warn"><i aria-hidden="true"></i>${number(counts.cerca || 0)} cerca de la meta</span><span class="lt lt-bad"><i aria-hidden="true"></i>${number(counts.apoyo || 0)} necesitan apoyo</span></div></div>
          ${teamTable(month2)}
-         <p class="src">${month2.sales.partial ? "Se resumen los primeros cierres del mes. " : ""}${month2.sales.counted !== null && month2.sales.counted !== void 0 ? `${number(month2.sales.counted)} ${esc3(Number(month2.sales.counted) === 1 ? String(word).replace(/ones$/i, "ón").replace(/ces$/i, "z").replace(/s$/i, "") : word)} en el mes.`/* Agora New App 2.12.14 · M4: singular con 1 */ : ""}</p>`
+         <p class="src">${month2.sales.partial ? "Se resumen los primeros cierres del mes. " : ""}${month2.sales.closings !== null && month2.sales.closings !== void 0 ? `${number(month2.sales.closings)} ${esc3(Number(month2.sales.closings) === 1 ? String(word).replace(/ones$/i, "ón").replace(/ces$/i, "z").replace(/s$/i, "") : word)} en el mes.`/* Agora New App 2.12.14 · M4: singular con 1 */ : ""}</p>`
       )}`;
     }
     function paintWonTeam() {
@@ -1245,8 +1245,8 @@
       <p class="lede">Lo que la cuenta no sabe: lo que invertiste, lo que cuesta mantener la operación y las metas. Se guarda sólo para este mes y esta subcuenta.</p>
       <form id="board-form" class="form">
         <p class="form-msg">Lo invertido en Meta lo informa la cuenta publicitaria conectada. Aquí sólo lo que no pasa por ella.</p>
-        <label class="fld">Otros gastos de publicidad (fuera de Meta)<input type="number" min="0" step="0.01" name="otherAds" value="${s.otherAds ?? ""}"></label>
-        <label class="fld">Costos fijos del mes<input type="number" min="0" step="0.01" name="fixedCosts" value="${s.fixedCosts ?? ""}"></label>
+        <label class="fld">Otros gastos de publicidad (fuera de Meta)<input type="number" min="0" step="0.01" name="otherAds" value="${s.otherAds ?? ""}" ${Array.isArray(s.costItems) && s.costItems.length ? 'readonly title="Sale de Costos del mes. Se cambia en Costos."' : ""}></label>
+        <label class="fld">Costos fijos del mes<input type="number" min="0" step="0.01" name="fixedCosts" value="${s.fixedCosts ?? ""}" ${Array.isArray(s.costItems) && s.costItems.length ? 'readonly title="Sale de Costos del mes. Se cambia en Costos."' : ""}></label>
         <label class="fld">Meta de ventas del equipo<input type="number" min="0" step="0.01" name="teamGoal" value="${s.teamGoal ?? ""}"></label>
         <label class="fld">¿Cómo llamas a cada cierre?<input name="closingWord" maxlength="24" value="${esc3(s.closingWord || "cierres")}" placeholder="estudiantes, clientes, pólizas…"></label>
         <p class="form-sec">Umbrales del semáforo</p>
@@ -1284,6 +1284,15 @@
   var esc4 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var asList2 = (value) => Array.isArray(value) ? value : [];
   var EDITABLE = [["firstName", "Nombre", "text"], ["lastName", "Apellido", "text"], ["email", "Correo", "email"], ["phone", "Teléfono", "tel"], ["companyName", "Empresa", "text"], ["website", "Sitio web", "url"], ["address1", "Dirección", "text"], ["city", "Ciudad", "text"], ["state", "Provincia o estado", "text"], ["postalCode", "Código postal", "text"], ["country", "País", "text"], ["source", "Fuente", "text"], ["timezone", "Zona horaria", "text"], ["dateOfBirth", "Fecha de nacimiento", "date"]];
+  /* Agora New App 2.50.20 · Lo que el control muestra al abrir. Se compara contra esto: un valor que el control no sabe pintar
+     (una fecha con hora, una opción retirada, un responsable inactivo) no cuenta como cambio y ya no se borra al guardar. */
+  var alAbrir = (n) => {
+    if (n.type === "checkbox") return n.defaultChecked;
+    if (n.tagName === "SELECT") return ([...n.options].find((o) => o.defaultSelected) ?? n.options[0])?.value ?? "";
+    const c = n.cloneNode(false);
+    c.value = n.defaultValue;
+    return c.value;
+  };
   var READ_ONLY_TYPES = ["FILE_UPLOAD", "SIGNATURE"];
   function customControl(field, current2) {
     const id = esc4(field.id), name2 = esc4(field.name || "Campo personalizado"), hint = field.placeholder ? ` placeholder="${esc4(field.placeholder)}"` : "";
@@ -1292,13 +1301,13 @@
     if (READ_ONLY_TYPES.includes(field.dataType)) return `<label>${name2}<input value="${esc4(value)}" disabled></label>`;
     if (field.dataType === "CHECKBOX") return `<label class="live-check"><input type="checkbox" data-field="${id}" data-type="CHECKBOX"${current2?.checked || value === "Sí" ? " checked" : ""}>${name2}</label>`;
     if (field.dataType === "MULTIPLE_OPTIONS" && field.options?.length)
-      return `<div class="live-field-group" data-field="${id}" data-type="MULTIPLE_OPTIONS"><span class="live-field-name">${name2}</span>${field.options.map((option) => `<label class="live-check"><input type="checkbox" data-option="${esc4(option)}"${chosen.includes(option) ? " checked" : ""}>${esc4(option)}</label>`).join("")}</div>`;
+      return `<div class="live-field-group" data-field="${id}" data-type="MULTIPLE_OPTIONS"><span class="live-field-name">${name2}</span>${[...field.options, ...chosen.filter((x) => !field.options.includes(x))].map((option) => `<label class="live-check"><input type="checkbox" data-option="${esc4(option)}"${chosen.includes(option) ? " checked" : ""}>${esc4(option)}</label>`).join("")}</div>`;
     if ((field.dataType === "SINGLE_OPTIONS" || field.dataType === "RADIO") && field.options?.length)
-      return `<label>${name2}<select data-field="${id}" data-type="SINGLE_OPTIONS"><option value="">Sin elegir</option>${field.options.map((option) => `<option${option === value ? " selected" : ""}>${esc4(option)}</option>`).join("")}</select></label>`;
+      return `<label>${name2}<select data-field="${id}" data-type="SINGLE_OPTIONS"><option value="">Sin elegir</option>${(value && !field.options.includes(value) ? [...field.options, value] : field.options).map((option) => `<option${option === value ? " selected" : ""}>${esc4(option)}</option>`).join("")}</select></label>`;
     if (field.dataType === "LARGE_TEXT" || field.dataType === "TEXTBOX_LIST")
       return `<label>${name2}<textarea data-field="${id}" data-type="${esc4(field.dataType)}" rows="3" maxlength="5000"${hint}>${esc4(value)}</textarea></label>`;
     const type = field.dataType === "NUMERICAL" || field.dataType === "MONETORY" ? "number" : field.dataType === "DATE" ? "date" : field.dataType === "EMAIL" ? "email" : field.dataType === "PHONE" ? "tel" : "text";
-    return `<label>${name2}<input type="${type}" data-field="${id}" data-type="${esc4(field.dataType)}" value="${esc4(value)}" maxlength="1000"${hint}></label>`;
+    return `<label>${name2}<input type="${type}" data-field="${id}" data-type="${esc4(field.dataType)}" value="${esc4(type === "date" ? String(value).replace(/^(\d{4}-\d{2}-\d{2})T.*$/, "$1") : value)}" maxlength="5000"${hint}></label>`;
   }
   function groupByFolder(items, directory = []) {
     const dir = asList2(directory), folderOf = new Map(dir.map((f) => [f.id, f.folder || null]));
@@ -1333,7 +1342,7 @@
     const used = new Set(GROUPS.flatMap(([, keys]) => keys));
     const rest = EDITABLE.map((row) => row[0]).filter((key) => !used.has(key));
     const groups = GROUPS.map(([title, keys], i) => {
-      const inner = keys.filter((key) => byKey[key]).map(control).join("") + (i === GROUPS.length - 1 ? rest.map(control).join("") + (asList2(assignees).length ? `<label class="wide">Responsable<select name="assignedTo"><option value="">Sin asignar</option>${assignees.map((user) => `<option value="${esc4(user.id)}"${user.id === profile2.assignedTo ? " selected" : ""}>${esc4(user.name)}</option>`).join("")}</select></label>` : "") + `<label class="contact-switch wide"><input type="checkbox" name="dnd"${profile2.dnd ? " checked" : ""}><span class="switch-track" aria-hidden="true"></span><span>No contactar<small>No se le enviarán mensajes desde ningún canal.</small></span></label>` : "");
+      const inner = keys.filter((key) => byKey[key]).map(control).join("") + (i === GROUPS.length - 1 ? rest.map(control).join("") + (asList2(assignees).length ? `<label class="wide">Responsable<select name="assignedTo"><option value="">Sin asignar</option>${(profile2.assignedTo && !assignees.some((u) => u.id === profile2.assignedTo) ? [...assignees, { id: profile2.assignedTo, name: "Responsable actual (inactivo)" }] : assignees).map((user) => `<option value="${esc4(user.id)}"${user.id === profile2.assignedTo ? " selected" : ""}>${esc4(user.name)}</option>`).join("")}</select></label>` : "") + `<label class="contact-switch wide"><input type="checkbox" name="dnd"${profile2.dnd ? " checked" : ""}><span class="switch-track" aria-hidden="true"></span><span>No contactar<small>No se le enviarán mensajes desde ningún canal.</small></span></label>` : "");
       return `<fieldset class="contact-group"><legend>${esc4(title)}</legend><div class="contact-grid">${inner}</div></fieldset>`;
     }).join("");
     const values = new Map(asList2(profile2.customFields).map((field) => [field.id, field]));
@@ -1456,22 +1465,21 @@
     const fields = {};
     for (const [key] of EDITABLE) {
       const input = form.querySelector(`[name="${key}"]`);
-      if (input && input.value.trim() !== String(contact[key] ?? "")) fields[key] = input.value.trim();
+      if (input && input.value.trim() !== alAbrir(input).trim()) fields[key] = input.value.trim();
     }
     const dnd = form.querySelector('[name="dnd"]');
     if (dnd && dnd.checked !== (contact.dnd === true)) fields.dnd = dnd.checked;
     const assigned = form.querySelector('[name="assignedTo"]');
-    if (assigned && assigned.value !== String(contact.assignedTo ?? "")) fields.assignedTo = assigned.value;
-    const previous = new Map(asList2(contact.customFields).map((field) => [field.id, field]));
+    if (assigned && assigned.value !== alAbrir(assigned)) fields.assignedTo = assigned.value;
     const customFields = [];
     for (const node of form.querySelectorAll("[data-field]")) {
       if (node.disabled) continue;
-      const id = node.dataset.field, was = previous.get(id);
+      const id = node.dataset.field;
       let value;
       if (node.dataset.type === "MULTIPLE_OPTIONS") value = [...node.querySelectorAll("[data-option]")].filter((box) => box.checked).map((box) => box.dataset.option);
       else if (node.type === "checkbox") value = node.checked;
       else value = node.value;
-      const before = Array.isArray(value) ? asList2(was?.values).join("\0") : typeof value === "boolean" ? was?.checked === true : String(was?.value ?? "");
+      const before = Array.isArray(value) ? [...node.querySelectorAll("[data-option]")].filter((box) => box.defaultChecked).map((box) => box.dataset.option).join("\0") : alAbrir(node);
       const now = Array.isArray(value) ? value.join("\0") : value;
       if (now !== before) customFields.push({ id, value });
     }
@@ -1650,7 +1658,7 @@
    <label>Embudo<select name="pipelineId">${list.map((p) => `<option value="${esc5(p.id)}"${p.id === chosen.id ? " selected" : ""}>${esc5(p.name)}</option>`).join("")}</select></label>
    <label>Etapa<select name="pipelineStageId">${stages.map((stage) => `<option value="${esc5(stage.id)}"${stage.id === current2.pipelineStageId ? " selected" : ""}>${esc5(stage.name)}</option>`).join("")}</select></label>
    <label>Valor<input name="monetaryValue" type="number" min="0" max="999999999" step="0.01" value="${esc5(typeof current2.monetaryValue === "number" ? current2.monetaryValue : "")}"></label>
-   <label>Responsable<select name="assignedTo"><option value="">Sin asignar</option>${asList3(assignees).map((user) => `<option value="${esc5(user.id)}"${user.id === current2.assignedTo ? " selected" : ""}>${esc5(user.name)}</option>`).join("")}</select></label>
+   ${asList3(assignees).length ? `<label>Responsable<select name="assignedTo"><option value="">Sin asignar</option>${(current2.assignedTo && !assignees.some((u) => u.id === current2.assignedTo) ? [...assignees, { id: current2.assignedTo, name: "Responsable actual (inactivo)" }] : assignees).map((user) => `<option value="${esc5(user.id)}"${user.id === current2.assignedTo ? " selected" : ""}>${esc5(user.name)}</option>`).join("")}</select></label>` : ""}
    <label>Estado<select name="status">${STATUSES.map(([value, label]) => `<option value="${value}"${value === (current2.status ?? "open") ? " selected" : ""}>${label}</option>`).join("")}</select></label>
    <div class="opportunity-form-actions"><button class="primary" data-save>${current2.id ? "Guardar cambios" : "Crear oportunidad"}</button><button type="button" data-cancel>Cancelar</button></div>
    <p data-status role="status"></p>
@@ -1676,6 +1684,7 @@
       assignedTo: read("assignedTo"),
       status: read("status")
     };
+    if (!form.querySelector('[name="assignedTo"]')) delete all.assignedTo; // 2.50.20 · quien no reasigna no lo ve ni lo envía
     if (!opportunity) return all;
     const was = {
       name: opportunity.name ?? "",
@@ -1750,7 +1759,7 @@
   ];
   /* 2.50.11 · `ARCHIVOS`: nombre y peso de lo enviado desde Ágora, por dirección. `VISTAS`: la copia local de una foto recién enviada, para que no parpadee. */
   var ARCHIVOS = /* @__PURE__ */ new Map(), VISTAS = /* @__PURE__ */ new Map(), adjuntosJs = null;
-  var cargarAdjuntos = async () => adjuntosJs ||= await import("./adjuntos.js?v=2.50.19");
+  var cargarAdjuntos = async () => adjuntosJs ||= await import("./adjuntos.js?v=2.50.20");
   var chatVivo = null, ENVIOS = /* @__PURE__ */ new Map(); // envíos sin terminar, por conversación: siguen aunque se abra otro chat
   window.addEventListener("beforeunload", (e) => { if ([...ENVIOS.values()].some((l) => l.some((x) => x.corre))) e.preventDefault(); });
   ["agora:logout", "agora:account-changing"].forEach((ev) => window.addEventListener(ev, () => { for (const l of ENVIOS.values()) l.forEach((x) => x.corre?.abort()); ENVIOS.clear(); }));
@@ -2712,7 +2721,7 @@
         const chosen = usable.find((o) => o.type === chatChannel) || usable[0];
         chatChannel = chosen.type;
         return `<form id="live-composer" class="live-composer"><p id="live-send-status" role="status"></p><p id="live-voice-confirmation" role="status" hidden></p><p id="live-window-hint" class="live-window-hint" role="status" hidden></p><div id="live-template-slot"></div><div id="live-subject-slot">${chosen.needsSubject ? ASUNTO : ""}</div>
-          <div class="cv-linea"><div class="cv-campo"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío" hidden></div><label class="sr-only" for="live-reply">Respuesta</label><textarea id="live-reply" enterkeyhint="send" maxlength="4000" rows="1" required placeholder="Mensaje"></textarea><button type="button" id="live-template-toggle" aria-label="Usar plantilla" title="Usar plantilla" hidden>${UI_ICONS.plantilla}</button></div><button type="button" id="live-camara" class="cv-redondo" aria-label="Tomar una foto" title="Tomar una foto">${UI_ICONS.camara}</button><button type="button" id="live-mic" class="cv-redondo cv-vino" aria-label="Grabar nota de voz" title="Grabar nota de voz" hidden>${UI_ICONS.mic}</button><button id="live-send" class="cv-redondo cv-vino" type="submit" aria-label="Enviar mensaje" title="Enviar">${UI_ICONS.avion}</button></div>
+          <div class="cv-linea"><div class="cv-campo"><div class="live-channels" id="live-channel-row" role="group" aria-label="Canal de envío" hidden></div><label class="sr-only" for="live-reply">Respuesta</label><textarea data-no-valida id="live-reply" enterkeyhint="send" maxlength="4000" rows="1" required placeholder="Mensaje"></textarea><button type="button" id="live-template-toggle" aria-label="Usar plantilla" title="Usar plantilla" hidden>${UI_ICONS.plantilla}</button></div><button type="button" id="live-camara" class="cv-redondo" aria-label="Tomar una foto" title="Tomar una foto">${UI_ICONS.camara}</button><button type="button" id="live-mic" class="cv-redondo cv-vino" aria-label="Grabar nota de voz" title="Grabar nota de voz" hidden>${UI_ICONS.mic}</button><button id="live-send" class="cv-redondo cv-vino" type="submit" aria-label="Enviar mensaje" title="Enviar">${UI_ICONS.avion}</button></div>
           <div id="live-voice-panel" class="cv-grabar" hidden><button type="button" id="live-voice-discard" aria-label="Descartar la grabación" title="Descartar">${UI_ICONS.papelera}</button><button type="button" id="live-voice-play" aria-label="Escuchar la grabación" title="Escuchar" hidden>${ICONO_PLAY}${ICONO_PAUSA}</button><div class="cv-grabar-c"><div><i aria-hidden="true"></i><span id="live-voice-state" role="status"></span><time id="live-voice-time">0:00</time></div><canvas id="live-voice-wave" aria-hidden="true"></canvas></div><button type="button" id="live-voice-pause" aria-label="Pausar la grabación" title="Pausar">${ICONO_PAUSA}${UI_ICONS.mic}</button><button type="button" id="live-voice-send" class="cv-vino" aria-label="Enviar la nota de voz" title="Enviar">${UI_ICONS.avion}</button><audio id="live-voice-preview" hidden></audio></div></form>`;
       }, avisoEnvio = function(texto, ms = 0) {
         /* 2.50.9 · la línea de avisos sobre el cuadro. «Mensaje aceptado» ya lo dice la marca de la burbuja: queda solo para el lector de pantalla. */
