@@ -1,5 +1,10 @@
 # Agora New App · lista de errores
 
+- **2.49.18 · Productos que no existían.** La migración y las cargas guardaban el nombre del servicio como texto en cada venta, y los filtros se armaban con esos textos: parecían productos creados. Todo lo que escriba una venta pasa por `ProductosVenta`.
+- **2.49.18 · `vgInvalidar()` también vacía `CATALOGO`.** Una pantalla que lo use debe volver a pedirlo antes de `repaint()`, o se queda cargando.
+- **2.49.18 · Cadena de sellos bifurcada.** Dentro de una transacción, una lectura sin bloqueo ve la foto vieja de la base aunque el número ya se haya tomado. El sello anterior se lee con `forUpdate()`. Los sellos emitidos no se reescriben.
+- **2.49.18 · Pruebas rojas de Main.** Dependían de cuánto tarda la cuenta, de ventanas nuevas con la misma clase o de textos cambiados: biometria, fixes-2210, fixes-24662, whatsapp-audio, widgets-api y atenea-chat-externo.
+
 - **2.49.16 · Campana.** `accionesAplicar` (permisos) esconde los botones que empiezan por «Nuevo», «Editar»… sin permiso para esa acción, y los avisos de la campana son botones: «Nuevo lead: …» se ocultaba. La lista lleva `data-pm-no`. Toda lista de datos hecha con botones debe llevarlo.
 
 - **2.49.14 · Usuarios.** El permiso «Usuarios» bastaba para generar la clave de alguien de Administración: solo se comparaba Administración con Administración. Toda acción sobre otra persona pasa ahora por `Auth::puedeCon`.

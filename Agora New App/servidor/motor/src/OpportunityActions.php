@@ -148,7 +148,7 @@ final class OpportunityActions {
     private function record(array $connection,string $opportunityId,array $membership=[]):array {
         if(!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$opportunityId))throw new ActionProblem('invalid_opportunity',422,'Selecciona una oportunidad válida.');
         try {$response=$this->gateway->execute($connection,fn(GhlClient $client)=>$client->opportunity($opportunityId),false);}
-        catch(GhlCooldown $e){throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);}
+        catch(GhlCooldown $e){throw new ActionProblem('action_paused',429,'La cuenta tarda en responder. El cambio todavía no se aplicó: vuelve a intentarlo en un momento.',$e->retryAfter);}
         catch(GhlApiException $e){throw new ActionProblem('unknown_opportunity',404,'Esa oportunidad no está disponible en esta cuenta.');}
         $record=$response['opportunity']??null;
         if(!is_array($record)||!is_string($record['id']??null)||$record['id']!==$opportunityId)throw new ActionProblem('invalid_opportunity_response',424,'La oportunidad recibida no tiene el formato esperado.');
@@ -161,7 +161,7 @@ final class OpportunityActions {
     private function directory(array $connection):array {
         $directory=$this->pipelines??new PipelineDirectory();
         try {$names=$directory->get($connection);}
-        catch(GhlCooldown $e){throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);}
+        catch(GhlCooldown $e){throw new ActionProblem('action_paused',429,'La cuenta tarda en responder. El cambio todavía no se aplicó: vuelve a intentarlo en un momento.',$e->retryAfter);}
         catch(Throwable $e){throw new ActionProblem('pipelines_unavailable',424,'No se pudieron leer los embudos de la cuenta. Inténtalo de nuevo.');}
         if($names===[])throw new ActionProblem('pipelines_unavailable',424,'Esta cuenta no tiene embudos disponibles.');
         return $names;
@@ -231,7 +231,7 @@ final class OpportunityActions {
                 return ['state'=>'accepted','id'=>$result,'requestId'=>$request];
             } catch(GhlCooldown $e) {
                 query('DELETE FROM opportunity_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);
-                throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);
+                throw new ActionProblem('action_paused',429,'La cuenta tarda en responder. El cambio todavía no se aplicó: vuelve a intentarlo en un momento.',$e->retryAfter);
             } catch(GhlApiException $e) {
                 if($e->status===429){
                     query('DELETE FROM opportunity_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);

@@ -190,7 +190,7 @@ final class ContactActions {
                 return $out;
             } catch(GhlCooldown $e) {
                 query('DELETE FROM contact_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);
-                throw new ActionProblem('action_paused',429,'Acción pausada para respetar la cuota. Todavía no se ha aplicado.',$e->retryAfter);
+                throw new ActionProblem('action_paused',429,'La cuenta tarda en responder. El cambio todavía no se aplicó: vuelve a intentarlo en un momento.',$e->retryAfter);
             } catch(GhlApiException $e) {
                 if($e->status===429&&$action==='contact'&&empty($payload['add'])&&empty($payload['remove'])){
                     query('DELETE FROM contact_action_attempts WHERE connection_id=? AND request_id=?',[$id,$request]);

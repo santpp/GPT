@@ -6,6 +6,7 @@ La interfaz y la entrega del ERP 2.49.7 se documentan en `../AGENTS.md`, `../doc
 
 ## Historial reciente
 
+- **2.49.18 · Producto de la venta (vigente).** Solo productos creados (`catalogo.productos`), nunca texto libre: lo exige `Ventas::leer()` y `Services/ProductosVenta.php` (buscar, sugerir, unir). Una venta vieja conserva su nombre escrito hasta que se une en Productos y servicios (`workspace/ventas/productos`). En el formulario general sigue siendo opcional; en StreamingNet es obligatorio. Prueba `fixes-24918.py`.
 - **2.49.17 · Avisos de tareas.** Encendidos por defecto (ajuste `notif.tareas`: `activo`, `desde`); los del día salen desde `HORA_TAREAS` (7, Caracas) y todos pasan por `veTareas` (persona activa con Tareas a la vista). Prueba `fixes-24917.py`.
 - **2.49.16 · Campana.** La lista de avisos lleva `data-pm-no` (si no, el filtro de permisos esconde «Nuevo lead»). `GET notificaciones` suma los leads y mensajes sin leer a los 30 últimos. `tareasDelDia` agrupa más de `RESUMEN_TAREAS` (3) y recuerda lo avisado en `notif.tareas.vistas`. Prueba `fixes-24916.py`.
 - **2.49.15 · Formato de venta y clientes de StreamingNet.** Portado de la 2.50.21, con las cajas del formulario de esta versión en lugar de `.vf`. Los pasos salen de `vgPasosDe`; ajuste `ventas.formato`. La venta guarda `formato:{id,datos}` y editar la conserva; la contraseña va cifrada aparte (`venta_clave`, `workspace/ventas/clave`, auditada). Sin elegir formato, manda la plantilla de contrato.

@@ -14,10 +14,34 @@ function porMoneda(lista, f) {
   return p.length ? p.map(([m, v]) => agenciaMonto(v, m)).join(' + ') : agenciaMonto(0, ESPACIO?.moneda || 'USD');
 }
 let PROD_F = {cobro: '', rubro: '', q: ''};
+/* 2.49.18 · Nombres escritos en ventas (cargas de Excel, ventas viejas) que no son de ningún producto creado: se unen aquí de una vez. */
+let PROD_FUERA = null;
+window.addEventListener?.('agora:account-changing', () => { PROD_FUERA = null; });
+const prodFueraCargar = () => puedeMod('productos', 'editar') ? agoraApi('workspace/ventas/productos').then(d => { PROD_FUERA = d; }).catch(() => { PROD_FUERA = null; }) : null;
+function prodFueraHtml() {
+  const l = PROD_FUERA?.fuera || []; if (!l.length || !PROD_FUERA.productos.length) return '';
+  const n = l.reduce((t, x) => t + x.ventas, 0);
+  return `<section class="panel pf-sec prod-unir" data-prod-unir data-filtros-propios>${secH('warn', 'Ventas con un producto que no está en tu lista', `${int(n)} ${n === 1 ? 'venta tiene' : 'ventas tienen'} el nombre escrito a mano o desde Excel. Elige a cuál de tus productos corresponde. El monto y los cobros no cambian.`)}
+    <ul>${l.map((x, i) => `<li><div><b>${esc(x.nombre)}</b><small>${int(x.ventas)} ${x.ventas === 1 ? 'venta' : 'ventas'}</small></div><select data-prod-union="${i}" aria-label="Producto para ${esc(x.nombre)}"><option value="">Dejar para después</option>${PROD_FUERA.productos.map(p => `<option value="${esc(p.id)}" ${p.id === x.sugerido ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></li>`).join('')}</ul>
+    <div class="prod-unir-pie"><p class="fld-err" role="alert"></p><button type="button" class="btn btn-cta" data-prod-unir-ok>Unir con mis productos</button></div></section>`;
+}
+function prodFueraMontar(root) {
+  const c = root.querySelector('[data-prod-unir]'); if (!c) return;
+  const ok = c.querySelector('[data-prod-unir-ok]'), sel = [...c.querySelectorAll('[data-prod-union]')];
+  const contar = () => { ok.disabled = !sel.some(s => s.value); }; sel.forEach(s => { s.onchange = contar; }); contar();
+  ok.onclick = async () => {
+    const uniones = sel.filter(s => s.value).map(s => ({nombre: PROD_FUERA.fuera[+s.dataset.prodUnion].nombre, productoId: s.value}));
+    busy(ok, true, 'Uniendo…');
+    try {
+      const r = await agoraApi('workspace/ventas/productos', {method: 'POST', body: {uniones}});
+      vgInvalidar(); if (typeof FA !== 'undefined') FA.datos = null; await Promise.all([cargarCatalogo(), prodFueraCargar()]); repaint(); toast(`${int(r.ventas)} ${r.ventas === 1 ? 'venta unida' : 'ventas unidas'} con tus productos.`);
+    } catch (x) { busy(ok, false); c.querySelector('.fld-err').textContent = x.message; }
+  };
+}
 MODS.productos = {g: 'ingresos', view: 'productos', name: 'Productos y servicios', icon: 'wallet', path: '/productos', c: 'var(--mod-oro)',
   desc: 'Tus rubros y productos, con su forma de cobro.', ok: () => (!!ME || agoraReady()) && puede('datos.consultar')};
 V.productos = {
-  need: () => Promise.all([cargarCatalogo(), moduleAllowed('catalogo') && typeof cargarTablero === 'function' ? cargarTablero().catch(() => null) : null]),
+  need: () => Promise.all([cargarCatalogo(), prodFueraCargar(), moduleAllowed('catalogo') && typeof cargarTablero === 'function' ? cargarTablero().catch(() => null) : null]),
   render() {
     if (!CATALOGO) return loading('Productos y servicios');
     const {rubros, productos, canEdit} = CATALOGO;
@@ -37,6 +61,7 @@ V.productos = {
     const vacio = productos.length ? '<b>No hay productos con estos filtros</b>Prueba con otro rubro o forma de cobro.' : `<b>Todavía no hay productos</b>${canEdit ? 'Crea tu primer rubro y luego tus productos o servicios, con su forma de cobro.' : 'Quien administra la subcuenta todavía no cargó productos.'}`;
     return `<div class="prod-v">${prodPestanas('productos')}${head('Ventas', 'Productos y servicios', 'Organiza lo que vendes por rubros y define cómo se cobra cada cosa: recurrente, pago único o venta única.',
       canEdit ? `${catalogoReporte().length ? `<button class="btn" type="button" data-prog-pasar title="Crea productos a partir de los programas del Catálogo">${icon('download')}Traer del Catálogo</button>` : ''}<button class="btn" type="button" data-rubro-nuevo>${icon('plus')}Nuevo rubro</button><button class="btn btn-cta" type="button" data-prod-nuevo>${icon('plus')}Nuevo producto</button>` : '')}
+      ${prodFueraHtml()}
       <section class="ag-resumen-grid prod-kpis" aria-label="Resumen del catálogo">
         ${tbTarjeta('', 'wallet', 'Productos activos', `${int(activos.length)}<small> de ${int(productos.length)}</small>`, `${int(productos.length - activos.length)} pausados`)}
         ${tbTarjeta('is-ok', 'sync', 'Planes recurrentes', int(rec.length), rec.length ? `Suman ${esc(porMoneda(rec, mensualDe))} al mes por cliente` : 'Ninguno todavía')}
@@ -63,6 +88,7 @@ V.productos = {
   },
   mounted(root) {
     if (!CATALOGO) return;
+    prodFueraMontar(root);
     root.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { PROD_F[b.dataset.pf] = b.dataset.v; repaint(); });
     const q = root.querySelector('[data-prod-q]');
     if (q) { let t = 0; q.oninput = () => { clearTimeout(t); t = setTimeout(() => { PROD_F.q = q.value; repaint(); const n = $('[data-prod-q]'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); }; }
@@ -667,7 +693,8 @@ function vgDetalle(id) {
 }
 /* 2.9.1 · Lo que se ve con los filtros puestos (estado y búsqueda): lo usan la tabla y la descarga. */
 const vgVend = v => String(v.vendedor || '').trim() || 'Sin vendedor';
-const vgFiltradas = () => { const f = VG.filtro, q = norm(f.q || ''); return (VG.datos?.items || []).filter(v => (!f.estado || v.estado === f.estado) && (!f.vend || vgVend(v) === f.vend) && (!f.prod || (v.producto || '') === f.prod) && (!q || norm(`${v.cliente?.nombre} ${v.cliente?.documento} ${v.producto} ${v.vendedor}`).includes(q))); };
+const vgProdDe = v => v.productoLista ?? (v.producto || ''); // 2.49.18 · el producto creado, no el texto que trajo la venta
+const vgFiltradas = () => { const f = VG.filtro, q = norm(f.q || ''); return (VG.datos?.items || []).filter(v => (!f.estado || v.estado === f.estado) && (!f.vend || vgVend(v) === f.vend) && (!f.prod || vgProdDe(v) === f.prod) && (!q || norm(`${v.cliente?.nombre} ${v.cliente?.documento} ${v.producto} ${v.vendedor}`).includes(q))); };
 function vgCsv() {
   const items = vgFiltradas(); if (!items.length) { toast('No hay ventas con estos filtros para exportar.'); return; }
   const seguro = x => { let t = String(x ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[";\n,]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
@@ -708,7 +735,7 @@ function vgRegistradasHtml() {
     <div class="vg-tools"><div class="agency-chips" role="group" aria-label="Estado">${chip('', 'Todas', d.items.length)}${chip('al_dia', 'Al día', d.items.filter(v => v.estado === 'al_dia').length)}${chip('vencida', 'Cobro vencido', d.items.filter(v => v.estado === 'vencida').length)}${chip('pagada', 'Pagadas', d.items.filter(v => v.estado === 'pagada').length)}</div>
       <div class="fa-fila"><label class="fld grow vg-buscar"><span class="sr-only">Buscar</span><span class="search-in">${icon('search')}<input type="search" data-vg-q value="${esc(f.q || '')}" placeholder="Cliente, documento, producto o vendedor" autocomplete="off"></span></label>
       <label class="fld"><span class="sr-only">Vendedor</span><select data-vg-vend>${opciones(d.items.map(vgVend), f.vend, 'Todos los vendedores')}</select></label>
-      <label class="fld"><span class="sr-only">Producto</span><select data-vg-prod>${opciones(d.items.map(v => v.producto), f.prod, 'Todos los productos')}</select></label>
+      <label class="fld"><span class="sr-only">Producto</span><select data-vg-prod>${opciones(d.items.map(vgProdDe), f.prod, 'Todos los productos')}</select></label>
       ${hayFiltro ? `<button type="button" class="btn btn-sm" data-vg-limpiar>Quitar filtros</button>` : ''}</div></div>
     ${table(cols, items, {empty: vacio})}</section>`;
   const prox = d.proximos || [];

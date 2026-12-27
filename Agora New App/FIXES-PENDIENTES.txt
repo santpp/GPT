@@ -81,3 +81,10 @@ Queda, con su motivo:
 13. Textos repetidos en el teléfono (tests/redundancias.py, ya estaban en 2.46.60): el nombre del grupo sale dos veces en
     /ajustes, /migracion, /personalizar («Administración») y /redes («Gestión y resultados»), y el título en /cobros y
     /contratos. Seguramente la ubicación de arriba y la cabecera del módulo dicen lo mismo; decidir cuál se queda.
+
+Permisos · Botones escondidos por su texto
+------------------------------------------
+Qué pasa: `accionesAplicar` (personas.js) esconde un botón si su texto empieza por «Nuevo», «Editar»… y la persona no tiene ese permiso.
+Por qué importa: en una lista, un registro cuyo nombre empiece así puede quedar oculto (pasó en la campana; ahí ya está arreglado).
+Cómo verlo: con Consulta, una lista con un contacto llamado «Nuevo Horizonte».
+Idea: marcar cada botón con su acción (`data-accion`) en vez de leer su texto.

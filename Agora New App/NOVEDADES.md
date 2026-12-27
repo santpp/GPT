@@ -1,5 +1,12 @@
 # Agora New App · novedades por versión
 
+- **2.49.18 · El producto se elige de tu lista.** En «Venta ganada» y en «Agregar manual», el producto es un desplegable con los creados en Productos y servicios. Ya no se escribe.
+  - **Ventas que ya traían otro nombre** (la planilla de StreamingNet, cargas de Excel, ventas viejas): en Productos y servicios sale un aviso con cada nombre y cuántas ventas lo tienen. Se elige a cuál de tus productos corresponde y se unen todas de una vez. El monto, los cobros y lo pagado no cambian.
+  - **Migrar clientes de StreamingNet:** antes de guardar se dice a qué producto creado corresponde cada servicio de la planilla.
+  - **Filtros de Ventas y Cobros:** muestran solo productos creados. Lo que falte por unir sale como «Fuera de la lista».
+  - Una carga por Excel se une sola con el producto del mismo nombre.
+  - **Facturas:** si dos personas emitían a la vez, el sello de la segunda podía enlazarse con una factura anterior a la que le tocaba y la verificación daba error. La numeración siempre fue correcta. Ahora la segunda espera a la primera.
+  - **Avisos:** cuando la cuenta tarda, los mensajes ya no hablan de un cupo de consultas.
 - **2.49.17 · Avisos de tareas encendidos.** Cada persona recibe en la campana (y en su teléfono, si activó los avisos) las tareas que otra persona le asigna, las de hoy y las vencidas.
   - Las de hoy y las vencidas salen desde las 7:00 a. m. de Caracas, no de madrugada. Más de 3 juntas salen en un solo aviso.
   - Solo a quien puede abrir Tareas en su subcuenta. La primera vez, quien tenga muchas vencidas recibe un único resumen.

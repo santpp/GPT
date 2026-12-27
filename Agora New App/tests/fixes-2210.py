@@ -52,7 +52,10 @@ with sync_playwright() as pw:
                 pg.locator('.lost-form [type=submit]').click();pg.wait_for_selector('.lost-form',state='detached',timeout=15000);pg.wait_for_timeout(800)
                 ok(estado('o3')=='lost','al confirmar, la oportunidad queda perdida en la cuenta')
                 ok('Lead marcado como perdido' in pg.inner_text('#toast'),'avisa «Lead marcado como perdido.»')
-                st,r=a.call(f'workspace/opportunity/edit?connectionId={cid}&opportunityId=o3','POST',{'status':'open','requestId':__import__('uuid').uuid4().hex})
+                for _ in range(6):
+                    st,r=a.call(f'workspace/opportunity/edit?connectionId={cid}&opportunityId=o3','POST',{'status':'open','requestId':__import__('uuid').uuid4().hex})
+                    if st!=429:break
+                    __import__('time').sleep(3) # la cuenta pide esperar entre acciones
                 ok(st==200 and estado('o3')=='open','se deja la oportunidad abierta otra vez (limpieza)')
             txt=pg.inner_text('main#app');ok(not re.search(r'GoHighLevel|HighLevel|LeadConnector|GHL',txt),f'{w}px: sin nombres del proveedor')
             ok(pg.evaluate('document.documentElement.scrollWidth')<=w and not pg.errs,f'{w}px: sin desborde ni errores {pg.errs[:2]}')
@@ -71,6 +74,11 @@ with sync_playwright() as pw:
                 vistos=[];malos=[]
                 for i in range(total):
                     pg.wait_for_timeout(350)
+                    antes=None  # se mide cuando la tarjeta ya está quieta (con una lista larga, la página tarda en volver arriba)
+                    for _ in range(12):
+                        ahora=pg.locator('#ag-tour .tour-card').bounding_box()
+                        if ahora==antes:break
+                        antes=ahora;pg.wait_for_timeout(150)
                     vistos.append(pg.inner_text('#ag-tour h3'))
                     caja=pg.locator('#ag-tour .tour-card').bounding_box()
                     if not caja or caja['x']<0 or caja['y']<0 or caja['x']+caja['width']>w+1 or caja['y']+caja['height']>h+1:malos.append(vistos[-1])

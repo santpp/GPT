@@ -50,7 +50,7 @@ final class FormatosVenta {
   ['cuadrilla','Cuadrilla','contrato','texto',true,120,null,'campoadicional'],
  ];
  /** Datos de toda venta que este formato vuelve obligatorios. */
- private const BASE=['documento'=>'la cédula o RIF','telefono'=>'el teléfono celular','correo'=>'el correo','direccion'=>'la dirección fiscal','producto'=>'el nombre del servicio','notas'=>'las observaciones'];
+ private const BASE=['documento'=>'la cédula o RIF','telefono'=>'el teléfono celular','correo'=>'el correo','direccion'=>'la dirección fiscal','producto'=>'el producto','notas'=>'las observaciones'];
  private const EQUIPO=['serial','mac','ip','vlan','usuario','clave'];
  private const MARCAS=['sinTelefonos','equipoPendiente'];
 

@@ -2,6 +2,7 @@
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
 """Micrófono de Chromium y envío multipart a la cuenta ficticia."""
 import os
+import re
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -86,8 +87,8 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         page.get_by_role('button', name=action, exact=True).click()
         expect(mic).to_be_visible(timeout=20000)
     expect(page.locator('#live-send-status')).to_be_empty()
-    bubble = page.locator('#live-bubbles .bubble.out', has=page.locator('audio'))
-    expect(bubble.locator('.msg-state')).to_have_text('Enviando…')
+    bubble = page.locator('#live-bubbles .bubble.out', has=page.locator('audio')).last
+    expect(bubble.locator('.msg-state')).to_have_text(re.compile('Enviando…|En cola del canal'))  # 2.49.6: al aceptarlo la cuenta pasa a «En cola del canal»
     expect(page.locator('#live-voice-confirmation')).to_contain_text('Esperando confirmación')
     expect(bubble.locator('.msg-state')).to_have_text('No enviado', timeout=20000)
     expect(page.locator('#live-voice-confirmation')).to_contain_text('WhatsApp rechazó el audio')

@@ -65,6 +65,10 @@ async function teAgregarManual(ed, fila = null) {
   if (ed.tipo === 'campos') { try { const cs = await camposDe(ed.reg); cols = cs.map(c => ({id: c.clave, titulo: c.titulo, tipo: c.tipo, opciones: c.opciones, visible: c.visible, requerido: c.requerido, propia: c.personalizado, ayuda: c.ayuda})); } catch (x) { toast(x.message); return; } }
   const ventaPropia = ed.tipo === 'campos' && ed.reg === 'ventas' && ESPACIO?.permisos?.soloAsignado === true;
   cols = cols.filter(c => c.visible && c.id !== 'id' && (!ventaPropia || c.id !== 'vendedor'));
+  if (ed.tipo === 'campos' && ed.reg === 'ventas') { // 2.49.18 · el producto se elige de los creados
+    const cat = await cargarCatalogo().catch(() => null), nombres = (cat || CATALOGO)?.productos?.filter(p => p.activo !== false).map(p => p.nombre) || [];
+    cols = cols.map(c => c.id === 'producto' ? {...c, tipo: 'lista', opciones: nombres, ayuda: nombres.length ? c.ayuda : 'Todavía no hay productos creados. Se crean en Productos y servicios.'} : c);
+  }
   if (!cols.length) { toast('Esta tabla no tiene columnas visibles. Muestra alguna desde «Columnas».'); return; }
   const mod = MODS[ed.modulo]?.name || ed.modulo, per = tePeriodo(ed.modulo);
   const mes = per ? new Date(per + '-15').toLocaleDateString('es-VE', {month: 'long', year: 'numeric'}) : '';

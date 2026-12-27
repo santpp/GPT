@@ -103,7 +103,7 @@ if($path==='/api/workspace/contact'&&$method==='GET'){
             'assignees'=>($membership['can_assign']??false)===true?query('SELECT external_user_id AS id,display_name AS name FROM external_users WHERE connection_id=? AND active=TRUE ORDER BY display_name',[$connection['id']])->fetchAll():[],
         ]);
     }
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La ficha está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La ficha tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudo consultar la ficha. Revisa el permiso de contactos.','code'=>'contact_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'La ficha recibida no tiene el formato esperado.','code'=>'contact_invalid_response'],424);}
 }
@@ -125,7 +125,7 @@ if(in_array($path,['/api/workspace/dia','/api/workspace/eficacia','/api/workspac
         if(($membership['capabilities']['assignedDataOnly']??false)===true)respond(['estado'=>'permission']);
         respond($report->ads($connection,$period,$day));
     }
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La consulta está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La consulta tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudo leer la cuenta. Revisa los permisos.','code'=>'report_upstream_'.$e->status],424);}
     catch(Throwable $e){error_log('Report failure: '.get_class($e).' '.$e->getMessage());respond(['error'=>'La respuesta recibida no tiene el formato esperado.','code'=>'report_invalid_response'],424);}
 }
@@ -139,7 +139,7 @@ if(preg_match('~^/api/workspace/activity(/note|/task|/task-state|/contact)?$~',$
         if(($membership['capabilities']['assignedDataOnly']??false)===true){
             require_once __DIR__.'/ContactProfile.php';
             try{$perfil=(new ContactProfile())->get($connection,$contactId);}
-            catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La ficha está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+            catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La ficha tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
             catch(Throwable $e){respond(['error'=>'No se pudo abrir la ficha de ese contacto.','code'=>'record_upstream'],424);}
             if(($perfil['assignedTo']??null)!==($membership['external_user_id']??null))respond(['error'=>'Este contacto no está asignado a ti.'],403);
         }
@@ -171,7 +171,7 @@ if(preg_match('~^/api/workspace/activity(/note|/task|/task-state|/contact)?$~',$
     }
     if($action!==''||$method!=='GET')respond(['error'=>'Not found'],404);
     try{respond((new ContactActivity())->get($connection,$contactId,$membership,($_GET['refresh']??'')==='1'));}
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La actividad está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La actividad tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudo consultar la actividad del contacto. Revisa el permiso de contactos.','code'=>'activity_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'La actividad recibida no tiene el formato esperado.','code'=>'activity_invalid_response'],424);}
 }
@@ -199,7 +199,7 @@ if(preg_match('~^/api/workspace/opportunity/(new|edit|status)$~',$path,$opportun
             :$actions->status($connection,$opportunityId,$membership,$input));
     }
     catch(ActionProblem $e){if($e->retryAfter)header('Retry-After: '.$e->retryAfter);respond(['error'=>$e->getMessage(),'code'=>$e->reason,'retryAfter'=>$e->retryAfter],$e->httpStatus);}
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La acción está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La acción tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudo completar la acción sobre la oportunidad.','code'=>'opportunity_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'La respuesta recibida no tiene el formato esperado.','code'=>'opportunity_invalid_response'],424);}
 }
@@ -220,7 +220,7 @@ if($path==='/api/workspace/pipelines'&&$method==='GET'){
             'canEdit'=>($membership['capabilities']['editOpportunities']??false)===true,
         ]);
     }
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Los embudos están en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Los embudos tardan más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudieron consultar los embudos. Revisa el permiso de oportunidades.','code'=>'pipelines_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'Los embudos recibidos no tienen el formato esperado.','code'=>'pipelines_invalid_response'],424);}
 }
@@ -236,7 +236,7 @@ if($path==='/api/workspace/board-month'&&in_array($method,['GET','POST'],true)){
         respond(['settings'=>Board::save($id,$period,body()),'period'=>$period]);
     }
     try{respond((new Board())->month($connection,$period,$membership)+['canEdit'=>($u['identity_type']??'native')==='native'&&($u['role']??null)==='administrator']);}
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'El resumen del mes está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'El resumen del mes tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudo leer lo cerrado del mes. Revisa el permiso de oportunidades.','code'=>'board_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'El resumen del mes recibido no tiene el formato esperado.','code'=>'board_invalid_response'],424);}
 }
@@ -251,7 +251,7 @@ if(in_array($path,['/api/workspace/won','/api/workspace/won-alert'],true)&&$meth
         $seller=is_string($_GET['seller']??null)&&preg_match('/^(none|[A-Za-z0-9_-]{1,80})$/D',$_GET['seller'])?$_GET['seller']:null;
         respond($won->listing($connection,$period,$membership,$seller)+['canEdit'=>($membership['capabilities']['editOpportunities']??false)===true]);
     }
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Las ventas están en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Las ventas tardan más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudieron leer las ventas ganadas. Revisa los permisos de la cuenta.','code'=>'won_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'Las ventas recibidas no tienen el formato esperado.','code'=>'won_invalid_response'],424);}
 }
@@ -268,7 +268,7 @@ if($path==='/api/workspace/dashboard'&&$method==='GET'){
         $range=['from'=>$from,'to'=>$to];
     }
     try{respond((new Dashboard())->get($connection,$membership,$zone,$range,($_GET['includeUnassigned']??null)==='1'));}
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'El tablero está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'El tablero tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudo leer el tablero. Revisa los permisos de la cuenta.','code'=>'dashboard_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'El tablero recibido no tiene el formato esperado.','code'=>'dashboard_invalid_response'],424);}
 }
@@ -290,7 +290,7 @@ if($path==='/api/workspace/record'&&in_array($method,['GET','POST'],true)){
             respond((new ContactActions())->contact($connection,$contactId,$membership,body()));
         }
         catch(ActionProblem $e){if($e->retryAfter)header('Retry-After: '.$e->retryAfter);respond(['error'=>$e->getMessage(),'code'=>$e->reason,'retryAfter'=>$e->retryAfter],$e->httpStatus);}
-        catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La ficha está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+        catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La ficha tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
         catch(GhlApiException $e){respond(['error'=>'No se pudo abrir la ficha de ese contacto.','code'=>'record_upstream_'.$e->status],424);}
         catch(Throwable $e){respond(['error'=>'La ficha recibida no tiene el formato esperado.','code'=>'record_invalid_response'],424);}
     }
@@ -311,7 +311,7 @@ if($path==='/api/workspace/record'&&in_array($method,['GET','POST'],true)){
             'assignees'=>($membership['can_assign']??false)===true?query('SELECT external_user_id AS id,display_name AS name FROM external_users WHERE connection_id=? AND active=TRUE ORDER BY display_name',[$connection['id']])->fetchAll():[],
         ]);
     }
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La ficha está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La ficha tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudo abrir la ficha de ese contacto.','code'=>'record_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'La ficha recibida no tiene el formato esperado.','code'=>'record_invalid_response'],424);}
 }
@@ -322,7 +322,7 @@ if($path==='/api/workspace/contact-conversation'&&$method==='POST'){
     if(!is_string($contactId)||!preg_match('/^[A-Za-z0-9_-]{1,80}$/D',$contactId))respond(['error'=>'Contacto no válido.'],422);
     try{$found=(new InboxFeed())->forContact($connection,$contactId,$membership);}
     catch(DomainException $e){respond(['error'=>'Este contacto está asignado a otra persona.','code'=>'conversation_not_assigned'],403);}
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La cuenta está en espera para respetar la cuota. Vuelve a intentarlo en unos segundos.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La cuenta tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>in_array($e->status,[401,403],true)?'La clave de la cuenta no permite abrir conversaciones nuevas.':'No se pudo abrir la conversación con este contacto.','code'=>'conversation_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'No se pudo abrir la conversación con este contacto.','code'=>'conversation_failed'],424);}
     if(!InboxPropias::puedeAbrir($connection,$found,$membership))respond(['error'=>'La conversación de este contacto está asignada a otra persona.','code'=>'conversation_not_assigned'],403);
@@ -362,7 +362,7 @@ if($path==='/api/workspace/contacts'&&$method==='GET'){
             unset($contact);
         }
         respond($r);}
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La lista está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'La lista tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(InvalidArgumentException $e){respond(['error'=>'Escribe un nombre, correo o teléfono válido.'],422);}
     catch(GhlApiException $e){if($e->status===429){$espera=max(30,$e->retryAfter);header('Retry-After: '.$espera);respond(['error'=>'Esperando turno para buscar en la cuenta.','retryAfter'=>$espera],429);}respond(['error'=>'No se pudo consultar la lista de contactos. Revisa el permiso de contactos.','code'=>'contacts_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'La lista recibida no tiene el formato esperado.','code'=>'contacts_invalid_response'],424);}
@@ -373,7 +373,7 @@ if($path==='/api/workspace/board'&&$method==='GET'){
     $pipeline=$_GET['pipelineId']??null;
     if($pipeline!==null&&(!is_string($pipeline)||!preg_match('/^[A-Za-z0-9_-]{0,80}$/D',$pipeline)))respond(['error'=>'Pipeline inválido'],422);
     try{respond((new OpportunityBoard())->get($connection,$pipeline!==null&&$pipeline!==''?$pipeline:null,$membership,($_GET['refresh']??'')==='1'));}
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'El tablero está en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'El tablero tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudo consultar el tablero. Revisa el permiso de oportunidades.','code'=>'board_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'El tablero recibido no tiene el formato esperado.','code'=>'board_invalid_response'],424);}
 }
@@ -402,7 +402,7 @@ if($path==='/api/workspace/opportunities'&&$method==='GET'){
         }
         respond((new OpportunityContext())->get($connection,$contactId,$membership,($_GET['refresh']??'')==='1',$paraGanar));
     }
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Las oportunidades están en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Las oportunidades tardan más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudieron consultar las oportunidades. Revisa el permiso de oportunidades.','code'=>'opportunities_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'Las oportunidades recibidas no tienen el formato esperado.','code'=>'opportunities_invalid_response'],424);}
 }
@@ -425,7 +425,7 @@ if($path==='/api/workspace/tags'&&$method==='GET'){
         try{query('INSERT INTO app_state(name,value) VALUES(?,?) ON DUPLICATE KEY UPDATE value=VALUES(value)',[$key,json_encode(['at'=>time(),'names'=>$names],JSON_UNESCAPED_UNICODE)]);}catch(PDOException $e){}
         respond(['items'=>$names]);
     }
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Las etiquetas están en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Las etiquetas tardan más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudieron consultar las etiquetas. Código del canal: '.$e->status.'.','code'=>'tags_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'Las etiquetas recibidas no tienen el formato esperado.','code'=>'tags_invalid_response'],424);}
 }
@@ -433,7 +433,7 @@ if($path==='/api/workspace/contact-fields'&&$method==='GET'){
     if(!($membership['capabilities']['viewContacts']??false))respond(['error'=>'Tu usuario no tiene permiso para consultar contactos.'],403);
     require_once __DIR__.'/ContactFieldDirectory.php';
     try{respond(['items'=>(new ContactFieldDirectory())->get($connection)]);}
-    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Los campos están en espera para respetar la cuota.','retryAfter'=>$e->retryAfter],429);}
+    catch(GhlCooldown $e){header('Retry-After: '.$e->retryAfter);respond(['error'=>'Los campos tardan más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudieron consultar los nombres de los campos.','code'=>'contact_fields_upstream_'.$e->status],424);}
     catch(Throwable $e){respond(['error'=>'Los campos recibidos no tienen el formato esperado.','code'=>'contact_fields_invalid_response'],424);}
 }
@@ -630,7 +630,7 @@ if((in_array($path,['/api/workspace/messages','/api/ghl/messages'],true) && $met
             $page['channels']=MessageSender::availableChannels($connection,$record);
         }
         respond($page);
-    } catch(GhlCooldown $e) {header('Retry-After: '.$e->retryAfter);respond(['error'=>'Consulta pausada para respetar la cuota. Vuelve a intentarlo más tarde.','retryAfter'=>$e->retryAfter],429);}
+    } catch(GhlCooldown $e) {header('Retry-After: '.$e->retryAfter);respond(['error'=>'La consulta tarda más de lo normal. Vuelve a intentarlo en un momento.','retryAfter'=>$e->retryAfter],429);}
     catch(GhlApiException $e){respond(['error'=>'No se pudieron leer los mensajes. Código del canal: '.$e->status.'. Revisa los permisos de lectura.','code'=>'messages_upstream_'.$e->status],424);}
     catch(HistoryFormatException $e) {respond(['error'=>'El historial recibido no tiene el formato esperado. Código: messages_'.$e->reason.'.','code'=>'messages_'.$e->reason],424);}
     catch(Throwable $e) {respond(['error'=>'El historial recibido no tiene el formato esperado. Código: messages_invalid_response.','code'=>'messages_invalid_response'],424);}

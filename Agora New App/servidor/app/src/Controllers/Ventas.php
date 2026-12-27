@@ -50,6 +50,7 @@ final class Ventas {
    if($m==='PUT')return $this->editar($b);
   }
   if($p==='workspace/ventas/contexto'&&$m==='GET')return $this->contexto();
+  if($p==='workspace/ventas/productos'&&in_array($m,['GET','POST'],true))return \Agora\Services\ProductosVenta::route($this->db,$this->auth,$m,$b); // 2.49.18
   if($p==='workspace/ventas/clave'&&$m==='GET')return $this->clave();
   if($p==='workspace/ventas/cobro'&&$m==='POST')return $this->cobro($b);
   if($p==='workspace/ventas/pendiente'&&$m==='POST')return $this->pendiente($b);
@@ -151,6 +152,7 @@ final class Ventas {
     $pend[]=['id'=>$g['ghl_id'],'name'=>$g['nombre']?:'Oportunidad','contactId'=>$g['contacto_id']??'','contactName'=>$g['contacto_nombre'],'monetaryValue'=>(float)$g['valor'],'wonAt'=>$g['ganada_en']?str_replace(' ','T',$g['ganada_en']).'Z':null,'enCuenta'=>true];
    }
   }else foreach($this->db->all($sql.' ORDER BY seq DESC LIMIT 2000',$args) as $r){$d=json_decode($r['data'],true);if(is_array($d)&&!empty($d['ventaPendiente'])&&empty($d['ventaId']))$pend[]=['id'=>$r['uid'],'name'=>$d['name']??'Oportunidad','contactId'=>$d['contactId']??'','monetaryValue'=>$d['monetaryValue']??null,'wonAt'=>$d['wonAt']??null];}
+  $cat=\Agora\Services\ProductosVenta::catalogo($this->db,(int)$this->auth->tenant);$items=array_map(fn($v)=>\Agora\Services\ProductosVenta::enLista($v,$cat),$items); // 2.49.18 · los filtros muestran solo productos creados
   return ['items'=>$items,'formato'=>$this->formato(),'total'=>count($items),'resumen'=>$res,'proximos'=>array_slice($proximos,0,60),
    'vinculos'=>array_map(fn($v)=>['ventaId'=>$v['id'],'oportunidadId'=>$v['oportunidadId']??'','contactoId'=>$v['contactoId']??'','estado'=>$v['estado']],$todas),
    'pendientes'=>$pend,'canEdit'=>$this->puedeEscribir(),'restricted'=>$this->auth->assignedOnly()];
@@ -424,7 +426,14 @@ final class Ventas {
   $pid=Http::text($b+['productoId'=>$antes['productoId']??''],'productoId',40,false);
   $prod=null;foreach($catalogo['productos']??[] as $p)if($pid!==''&&($p['id']??'')===$pid)$prod=$p;
   if($pid===''){
-   $nom=Http::text(['producto'=>$b['producto']??$antes['producto']??''],'producto',190,false);
+   // 2.49.18 · Solo productos creados. Una venta vieja con el nombre escrito lo conserva hasta que se elija su producto.
+   $lista=['rubros'=>$catalogo['rubros']??[],'productos'=>$catalogo['productos']??[]];$viejo=trim((string)($antes['producto']??''));
+   $nom=trim(Http::text($b,'producto',190,false));
+   if($nom===''||$nom===$viejo)$nom=\Agora\Services\ProductosVenta::de((string)($antes['productoId']??''),$viejo,$lista)&&($antes['productoId']??'')!==''?'':$viejo;
+   elseif($prod=\Agora\Services\ProductosVenta::de('',$nom,$lista))$pid=(string)$prod['id'];
+   else Http::fail('Elige un producto de tu lista. Los productos se crean en Productos y servicios.',422);
+  }
+  if($pid===''){
    $prod=['nombre'=>$nom,'codigo'=>'','rubroId'=>'','cobro'=>$antes['cobro']??'unico','moneda'=>$antes['moneda']??'USD','frecuencia'=>$antes['frecuencia']??'mensual'];
   }
   if(!$prod)Http::fail('Ese producto no está en el catálogo de esta subcuenta.');

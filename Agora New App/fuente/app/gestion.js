@@ -122,7 +122,7 @@ async function faCargar(force) {
 /* 2.8.17 · filtros de Facturación: estado del cobro, búsqueda, vendedor y producto (afectan tarjetas y tablas). */
 const faEstadoDe = x => x.c.estado === 'pagado' ? 'pagado' : x.venc ? 'vencido' : 'pendiente';
 const faPasa = (x, sinEstado) => { const f = FA.f, q = norm(f.q || '');
-  return (sinEstado || !f.estado || faEstadoDe(x) === f.estado) && (!f.vendedor || (x.v.vendedor || 'Sin vendedor') === f.vendedor) && (!f.producto || (x.v.producto || '') === f.producto)
+  return (sinEstado || !f.estado || faEstadoDe(x) === f.estado) && (!f.vendedor || (x.v.vendedor || 'Sin vendedor') === f.vendedor) && (!f.producto || vgProdDe(x.v) === f.producto)
     && (!q || norm(`${x.v.cliente?.nombre || ''} ${x.v.cliente?.documento || ''} ${x.v.producto || ''} ${x.v.vendedor || ''}`).includes(q)); };
 function faCobros(ym, {crudo = false, sinEstado = false} = {}) {
   const hoy = vgHoy(), todos = [];
@@ -156,7 +156,7 @@ function faVivoHtml() {
     <div class="agency-chips" role="group" aria-label="Estado del cobro">${chip('', 'Todos', base.mes.length + base.atrasados.length)}${chip('pagado', 'Pagados', cuenta('pagado'))}${chip('pendiente', 'Pendientes', cuenta('pendiente'))}${chip('vencido', 'Vencidos', cuenta('vencido'))}</div>
     <div class="fa-fila"><label class="fld grow"><span class="sr-only">Buscar</span><span class="search-in">${icon('search')}<input type="search" data-fa-q value="${esc(f.q)}" placeholder="Cliente, documento o producto" autocomplete="off"></span></label>
       <label class="fld"><span class="sr-only">Vendedor</span><select data-fa-vend>${opciones(todosC.map(x => x.v.vendedor || 'Sin vendedor'), f.vendedor, 'Todos los vendedores')}</select></label>
-      <label class="fld"><span class="sr-only">Producto</span><select data-fa-prod>${opciones(todosC.map(x => x.v.producto), f.producto, 'Todos los productos')}</select></label>
+      <label class="fld"><span class="sr-only">Producto</span><select data-fa-prod>${opciones(todosC.map(x => vgProdDe(x.v)), f.producto, 'Todos los productos')}</select></label>
       ${hayFiltro ? `<button type="button" class="btn btn-sm" data-fa-limpiar>${icon('plus')}Quitar filtros</button>` : ''}</div></section>`;
   const estado = x => x.c.estado === 'pagado' ? '<span class="sc sc-ok">Pagado</span>' : x.venc ? '<span class="sc sc-warn">Vencido</span>' : '<span class="sc sc-gray">Pendiente</span>';
   const fila = x => `<tr><td>${esc(vgFecha(x.c.fecha))}</td><td class="wrap"><span class="who-cell"><b>${esc(x.v.cliente?.nombre || '—')}</b><small>${esc(x.v.cliente?.documento || '')}</small></span></td><td class="wrap"><span class="who-cell"><b>${esc(x.v.producto || '')}</b><small>${esc(x.v.vendedor ? 'vende ' + x.v.vendedor : '')}</small></span></td><td class="n">${x.v.sinFin ? `Cobro ${int(x.c.n)}` : `${int(x.c.n)} de ${int((x.v.plan || []).length)}`}</td><td class="n">${esc(vgMonto(x.c.monto, x.v.moneda))}</td><td>${estado(x)}</td><td class="n fa-acc">${puedeEd && x.c.estado !== 'pagado' ? `<button class="btn btn-sm btn-tint" type="button" data-fa-pagar="${esc(x.v.id)}" data-n="${esc(x.c.n)}">Marcar pagado</button>` : ''}${faFacturaBtn(x)}</td></tr>`;

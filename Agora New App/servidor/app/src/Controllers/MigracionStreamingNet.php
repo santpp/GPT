@@ -2,7 +2,7 @@
 /* © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt. */
 declare(strict_types=1);
 namespace Agora\Controllers;
-use Agora\Core\{DB,Http,MotorMobile};use Agora\Security\Auth;use Agora\Services\{Espejo,FormatosVenta,Records};
+use Agora\Core\{DB,Http,MotorMobile};use Agora\Security\Auth;use Agora\Services\{Espejo,FormatosVenta,Records,ProductosVenta};
 /**
  * 2.49.15 · Clientes de StreamingNet desde su planilla de Excel. Solo dueños, desde Agencia → Subcuenta.
  *  POST {id, modo:'revisar', cabeceras, filas, pagina}     Dice qué haría con cada fila. No guarda nada.
@@ -10,6 +10,7 @@ use Agora\Core\{DB,Http,MotorMobile};use Agora\Security\Auth;use Agora\Services\
  * Un cliente que ya está se completa: solo se llenan los datos vacíos. Nunca se borra, se duplica ni se cambia un cobro.
  */
 final class MigracionStreamingNet {
+ private array $cat=['rubros'=>[],'productos'=>[]]; // productos creados de la subcuenta
  private const MAX=500;
  /** Columna → dato de toda venta. Las propias del formato salen de FormatosVenta. */
  private const BASE=['cedula'=>'documento','telefonocelular'=>'telefono','correoelectronico'=>'correo','direccionfiscal'=>'direccion','fechadecontrato'=>'fecha','tipodefacturacion'=>'frecuencia','nombreservicio1'=>'producto','totaltarifa1'=>'monto','observaciones'=>'notas'];
@@ -21,7 +22,7 @@ final class MigracionStreamingNet {
   if(FormatosVenta::id($this->db,$this->t)!=='streamingnet')Http::fail('Esta migración es solo para la subcuenta de StreamingNet.',403);
   if($m==='GET')return ['ok'=>true];
   $modo=$b['modo']??'';if(!in_array($modo,['revisar','guardar'],true))Http::fail('Modo inválido.');
-  $filas=$this->filas($b);$this->conectada=MotorMobile::conectada($this->db,$this->t);$this->cargar();
+  $this->cat=ProductosVenta::catalogo($this->db,$this->t);$filas=$this->filas($b);$this->conectada=MotorMobile::conectada($this->db,$this->t);$this->cargar();
   return $modo==='revisar'?$this->revisar($filas,$b):$this->db->transaction(fn()=>$this->guardar($filas,$b));
  }
 
@@ -148,8 +149,10 @@ final class MigracionStreamingNet {
   $cuenta=['pagina'=>0,'total'=>0,'fallo'=>false];$pag=isset($b['pagina'])?Http::integer($b['pagina'],0,100):1;
   if($this->conectada&&$pag>0)$cuenta=$this->leerCuenta($pag);
   if($cuenta['pagina']>0&&($b['deTodosModos']??false)!==true)return ['cuenta'=>$cuenta]; // todavía falta por leer
-  $out=[];$usadas=[];
+  $out=[];$usadas=[];$serv=[];
   foreach($filas as $f){
+   $k=Migracion::norm($f['producto']);if($k!=='')$serv[$k]??=['nombre'=>$f['producto'],'sugerido'=>ProductosVenta::sugerir($f['producto'],$this->cat)];
+   $f['p']=$k!==''&&$serv[$k]['sugerido']!==''?ProductosVenta::de($serv[$k]['sugerido'],'',$this->cat):null;
    $d=$this->destino($f);$x=['n'=>$f['n'],'nombre'=>$f['cliente']['nombre'],'documento'=>$f['cliente']['documento'],'producto'=>$f['producto'],'monto'=>$f['monto'],'malos'=>$f['malos']];
    $ref=isset($d['id'])?$d['tipo'].$d['id']:null;
    if($ref!==null&&isset($usadas[$ref])){$d=['tipo'=>'duda','opciones'=>[['tipo'=>$d['tipo'],'id'=>$d['id'],'texto'=>'El mismo cliente de la fila '.($usadas[$ref]+2)]],'puedeCrear'=>$this->puedeCrear($f,['tipo'=>'nueva'])['tipo']==='nueva'];}
@@ -157,9 +160,16 @@ final class MigracionStreamingNet {
    if($d['tipo']==='venta'){[,$n,$dif]=$this->completar($this->venta($d['id']),$f);$x['llena']=$n;$x['distintos']=$dif;$x['ya']=$this->ventas[$d['id']]['nombre'];}
    if($d['tipo']==='contacto')$x['ya']=$this->contactos[$d['id']]['nombre'];
    if(!in_array($d['tipo'],['omitir'],true))$x['faltan']=FormatosVenta::faltan($d['tipo']==='venta'?$this->completar($this->venta($d['id']),$f)[0]:$this->nueva($f,null));
+   if($this->necesita($f,$d['tipo'],$d['id']??''))$x['servicio']=$serv[$k]['nombre'];
    $out[]=$x+['destino'=>$d];
   }
-  return ['filas'=>$out,'cuenta'=>$cuenta];
+  return ['filas'=>$out,'cuenta'=>$cuenta,'servicios'=>array_values($serv),'productos'=>ProductosVenta::opciones($this->cat)];
+ }
+ /** 2.49.18 · ¿Hay que decir a qué producto creado corresponde el servicio de esta fila? */
+ private function necesita(array $f,string $tipo,string $id):bool{
+  if($f['producto']===''||$tipo==='omitir')return false;if($tipo!=='venta'||!isset($this->ventas[$id]))return true;
+  $v=$this->venta($id);$n=trim((string)($v['producto']??''));if($n==='')return true;
+  return !ProductosVenta::de((string)($v['productoId']??''),$n,$this->cat)&&Migracion::norm($n)===Migracion::norm($f['producto']);
  }
  private function venta(string $id):array{$v=$this->records->payload($this->records->get('venta',$id));unset($v['version']);return $v;}
  /** Llena solo lo vacío. @return array{0:array,1:list<string>,2:list<string>} venta, datos que se llenan y datos distintos que se respetan. */
@@ -170,7 +180,11 @@ final class MigracionStreamingNet {
   $nombres=['documento'=>'cédula o RIF','correo'=>'correo','telefono'=>'celular','direccion'=>'dirección fiscal','empresa'=>'empresa'];
   foreach($nombres as $k=>$n){$x=$f['cliente'][$k];if($x==='')continue;if($vacio($c[$k]??$v[$k]??null)){$c[$k]=$x;if($k!=='empresa')$lleno[]=$n;}elseif($k!=='empresa'&&!$igual($k,$c[$k]??$v[$k],$x))$dif[]=$n;}
   $v['cliente']=$c+['nombre'=>'','documento'=>'','correo'=>'','telefono'=>'','direccion'=>'','empresa'=>''];foreach(['documento','correo','telefono'] as $k)$v[$k]=(string)($v['cliente'][$k]??'');
-  if($f['producto']!==''){if($vacio($v['producto']??null)){$v['producto']=$f['producto'];$lleno[]='servicio';}elseif(!$igual('producto',$v['producto'],$f['producto']))$dif[]='servicio';}
+  if($f['producto']!==''){
+   $p=$f['p']??null;$tiene=ProductosVenta::de((string)($v['productoId']??''),(string)($v['producto']??''),$this->cat);
+   if($vacio($v['producto']??null)||(!$tiene&&$igual('producto',$v['producto'],$f['producto']))){if($p)$v=ProductosVenta::unir($v,$p,$this->cat);$lleno[]='producto';}
+   elseif($tiene&&$p?$tiene['id']!==$p['id']:!$igual('producto',$v['producto'],$f['producto']))$dif[]='producto';
+  }
   if($f['monto']>0&&abs((float)($v['monto']??0)-$f['monto'])>0.004)$dif[]='tarifa';
   if($f['fecha']!==''&&($v['fecha']??'')!==$f['fecha'])$dif[]='fecha de contrato';
   if($f['notas']!==''&&!str_contains(Migracion::norm((string)($v['notas']??'')),Migracion::norm($f['notas']))){$v['notas']=mb_substr(trim(($v['notas']??'')."\n".$f['notas']),0,2000);$lleno[]='observaciones';}
@@ -182,10 +196,10 @@ final class MigracionStreamingNet {
  }
  /** Venta nueva: suscripción sin fecha de fin; los cobros con fecha pasada quedan pagados, como en toda carga por Excel. */
  private function nueva(array $f,?string $contacto):array{
-  $cat=$this->db->setting($this->t,'catalogo.productos',['productos'=>[]]);$p=null;foreach($cat['productos']??[] as $x)if($f['producto']!==''&&Migracion::norm((string)$x['nombre'])===Migracion::norm($f['producto']))$p=$x;
+  $p=$f['p']??null;$rub='';foreach($this->cat['rubros'] as $x)if($p&&($x['id']??'')===($p['rubroId']??''))$rub=(string)$x['nombre'];
   $d=$f['datos'];if($f['clave']!==null)$d['clave']='Guardada';
   return ['fecha'=>$f['fecha'],'fechaInicio'=>$f['fecha'],'creada'=>gmdate('c'),'origen'=>'migracion','oportunidadId'=>'','contactoId'=>$contacto??'','cliente'=>$f['cliente'],'documento'=>$f['cliente']['documento'],'correo'=>$f['cliente']['correo'],'telefono'=>$f['cliente']['telefono'],
-   'productoId'=>(string)($p['id']??''),'producto'=>(string)($p['nombre']??$f['producto']),'codigo'=>(string)($p['codigo']??''),'rubro'=>'','cantidad'=>1,'monto'=>$f['monto'],'moneda'=>'USD','cobro'=>'recurrente','frecuencia'=>$f['frecuencia'],'cuotas'=>null,'diaCobro'=>null,
+   'productoId'=>(string)($p['id']??''),'producto'=>(string)($p['nombre']??''),'codigo'=>(string)($p['codigo']??''),'rubro'=>$rub,'cantidad'=>1,'monto'=>$f['monto'],'moneda'=>'USD','cobro'=>'recurrente','frecuencia'=>$f['frecuencia'],'cuotas'=>null,'diaCobro'=>null,
    'vendedorId'=>null,'vendedor'=>null,'notas'=>$f['notas'],'customFields'=>[],'tareas'=>[],'registradaPor'=>$this->auth->user['name']??'','formato'=>['id'=>'streamingnet','datos'=>$d]];
  }
 
@@ -193,6 +207,10 @@ final class MigracionStreamingNet {
  private function guardar(array $filas,array $b):array{
   $dec=is_array($b['decisiones']??null)?$b['decisiones']:[];$res=['creados'=>0,'completados'=>0,'iguales'=>0,'omitidos'=>0,'avisos'=>[]];$espejo=new Espejo($this->db,$this->t);
   $aviso=function(array $f,string $m)use(&$res){$res['omitidos']++;$res['avisos'][]=['fila'=>$f['n']+2,'nombre'=>$f['cliente']['nombre'],'mensaje'=>$m];};
+  $prod=ProductosVenta::elegidos($b['productos']??null,$this->cat); // antes de guardar nada: cada servicio con su producto
+  foreach($filas as &$f){$f['p']=$prod[Migracion::norm($f['producto'])]??null;$q=$dec[$f['n']]??null;
+   if(!$f['p']&&is_array($q)&&$this->necesita($f,(string)($q['tipo']??'omitir'),is_string($q['id']??null)?$q['id']:''))Http::fail('Elige a qué producto de tu lista corresponde «'.$f['producto'].'». Si no está, créalo primero en Productos y servicios.',422);}
+  unset($f);
   foreach($filas as $f){
    $q=$dec[$f['n']]??null;$tipo=is_array($q)?($q['tipo']??''):'omitir';$id=is_array($q)&&is_string($q['id']??null)?$q['id']:'';
    if($tipo==='omitir')continue;
@@ -201,7 +219,7 @@ final class MigracionStreamingNet {
     $row=$this->records->get('venta',$id,true);$v=$this->records->payload($row);unset($v['version']);[$n,$lleno]=$this->completar($v,$f);
     if(!$lleno){$res['iguales']++;continue;}
     $n['completada']=gmdate('c');
-    $this->records->save('venta',$id,$n,(string)$row['label'],(string)$row['status'],(string)$row['period']);
+    $this->records->save('venta',$id,$n,($n['productoId']??'')!==($v['productoId']??'')?mb_substr($n['cliente']['nombre'].' · '.$n['producto'],0,190):(string)$row['label'],(string)$row['status'],(string)$row['period']);
     if(in_array('Contraseña',$lleno,true))FormatosVenta::guardarClave($this->db,$this->auth->config,$this->t,$id,(string)$f['clave']);
     $res['completados']++;continue;
    }
