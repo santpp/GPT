@@ -132,14 +132,23 @@ final class Notificaciones {
  }
 
  /**
-  * 2.33.0 · Tareas (preparado para el módulo nuevo de Tareas, en construcción). Apagado hasta que el módulo salga:
-  * se enciende con agora_settings(0,'notif.tareas') = {"activo":true}. Mientras tanto estas funciones no hacen nada.
+  * 2.33.0 · Tareas. Encendidas para todos desde 2.49.17 (pedido del usuario).
   *  - tareaAsignada(): cuando alguien le asigna una tarea a otra persona (la llama quien crea o reasigna la tarea).
   *  - tareasDelDia(): desde el cron, una vez por tarea y día: «vence hoy» y «vencida» al responsable.
   */
- public static function tareasActivas(DB $db):bool{try{return (bool)($db->setting(0,'notif.tareas',['activo'=>false])['activo']??false);}catch(\Throwable){return false;}}
+ /** 2.49.17 · Encendidos para todos (pedido del usuario). Se apagan con agora_settings(0,'notif.tareas') = {"activo":false}; «desde» = hora de Caracas. */
+ private static function ajusteTareas(DB $db):array{try{$a=(array)$db->setting(0,'notif.tareas',[]);}catch(\Throwable){return ['activo'=>false,'desde'=>0];}return ['activo'=>(bool)($a['activo']??true),'desde'=>(int)($a['desde']??self::HORA_TAREAS)];}
+ /** Los avisos del día no salen de madrugada: también suenan en el teléfono. */
+ public const HORA_TAREAS=7;
+ public static function tareasActivas(DB $db):bool{return self::ajusteTareas($db)['activo'];}
+ /** Solo a personas activas de esa subcuenta que pueden abrir Tareas (módulo encendido y permiso de ver). */
+ private static function veTareas(DB $db,int $t,int $uid):bool{
+  $u=$db->one('SELECT id,role,local_tenant_id FROM agora_users WHERE id=? AND active=1',[$uid]);if(!$u)return false;
+  if(in_array($u['role'],['MASTER','SUPERADMIN'],true))return true;
+  return (int)$u['local_tenant_id']===$t&&(\Agora\Security\Modulos::de($db,$u,$t)['tareas']['ver']??false)===true;
+ }
  public static function tareaAsignada(DB $db,int $tenant,int $responsable,int $quien,string $nombreQuien,array $tarea):void{
-  if($responsable<=0||$responsable===$quien||!self::tareasActivas($db))return;
+  if($responsable<=0||$responsable===$quien||!self::tareasActivas($db)||!self::veTareas($db,$tenant,$responsable))return;
   $id=(string)($tarea['id']??'');if($id==='')return;
   $vence=(string)($tarea['vence']??'');
   self::crear($db,$responsable,$tenant,'tarea','Nueva tarea para ti: '.mb_substr((string)($tarea['titulo']??'Tarea'),0,120),trim(($nombreQuien!==''?'Te la asignó '.$nombreQuien:'').($vence!==''?' · vence el '.date('d/m',strtotime($vence)):'')),'/tareas','tarea-asig:'.$id.':'.$responsable);
@@ -150,15 +159,17 @@ final class Notificaciones {
   * salió en un resumen; lo avisado antes de esta versión se reconoce por su clave.
   */
  public const RESUMEN_TAREAS=3;
- public static function tareasDelDia(DB $db):int{
-  if(!self::tareasActivas($db))return 0;
+ public static function tareasDelDia(DB $db,?\DateTimeImmutable $ahora=null):int{
+  $aj=self::ajusteTareas($db);if(!$aj['activo'])return 0;
+  $ahora=($ahora??new \DateTimeImmutable('now'))->setTimezone(new \DateTimeZone('America/Caracas'));if((int)$ahora->format('G')<$aj['desde'])return 0;
   $st=$db->setting(0,'notif.tareas.prox',['t'=>0]);if(time()<(int)($st['t']??0))return 0;
   $db->saveSetting(0,'notif.tareas.prox',['t'=>time()+300]);
-  $hoy=(new \DateTimeImmutable('now',new \DateTimeZone('America/Caracas')))->format('Y-m-d');$n=0;$porCuenta=[];
+  $hoy=$ahora->format('Y-m-d');$n=0;$porCuenta=[];$ve=[];
   $rows=$db->all("SELECT tenant_id,uid,owner_id,data FROM agora_records WHERE kind='task' AND status<>'hecha' AND owner_id IS NOT NULL LIMIT 5000");
   foreach($rows as $r){
    $d=json_decode((string)$r['data'],true);if(!is_array($d)||($d['estado']??'')==='hecha')continue;
    $v=(string)($d['vence']??'');if(!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$v)||$v>$hoy)continue;
+   $kv=$r['tenant_id'].'|'.$r['owner_id'];if(!($ve[$kv]??=self::veTareas($db,(int)$r['tenant_id'],(int)$r['owner_id'])))continue;
    $porCuenta[(int)$r['tenant_id']][]=['uid'=>(string)$r['uid'],'quien'=>(int)$r['owner_id'],'vence'=>$v,'titulo'=>mb_substr((string)($d['titulo']??'Tarea'),0,120),'hora'=>trim((string)($d['hora']??''))];
    $n++;
   }

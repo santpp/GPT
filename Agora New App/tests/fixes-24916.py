@@ -24,7 +24,7 @@ guardado=db("select data from agora_settings where tenant_id=0 and setting_key='
 def limpiar():
     db("delete from agora_records where kind='task' and uid like 't25022%'");db("delete from agora_notifications where titulo like '%25022%' or texto like '%25022%' or clave like 'z25022%'")
     db("delete from agora_settings where setting_key in('notif.tareas.prox','notif.tareas.vistas')")
-limpiar();INICIO=tope();db("replace into agora_settings(tenant_id,setting_key,data) values(0,'notif.tareas','{\"activo\":true}')")
+limpiar();INICIO=tope();db("replace into agora_settings(tenant_id,setting_key,data) values(0,'notif.tareas','{\"activo\":true,\"desde\":0}')")
 try:
     pasada()   # lo que ya hubiera en la base local queda avisado
     i=tope();pasada();ok(tope()==i,'sin tareas nuevas no se avisa otra vez')
