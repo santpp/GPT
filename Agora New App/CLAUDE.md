@@ -2,10 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.23 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.24 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
 
+- **2.50.24 · Producto de la venta (vigente).** Solo productos creados (`catalogo.productos`), nunca texto libre: lo exige `Ventas::leer()` y `Services/ProductosVenta.php` (buscar, sugerir, unir). Una venta vieja conserva su nombre escrito hasta que se une en Productos y servicios (`workspace/ventas/productos`). En el formulario general sigue siendo opcional; en StreamingNet es obligatorio. Prueba `fixes-25024.py`.
 - **2.50.23 · Avisos de tareas.** Encendidos por defecto (ajuste `notif.tareas`: `activo`, `desde`); los del día salen desde `HORA_TAREAS` (7, Caracas) y todos pasan por `veTareas` (persona activa con Tareas a la vista). Prueba `fixes-25023.py`.
 - **2.50.22 · Campana.** La lista de avisos lleva `data-pm-no` (si no, el filtro de permisos esconde «Nuevo lead»). `GET notificaciones` suma los leads y mensajes sin leer a los 30 últimos. `tareasDelDia` agrupa más de `RESUMEN_TAREAS` (3) y recuerda lo avisado en `notif.tareas.vistas`. Prueba `fixes-25022.py`.
 - **2.50.21 · Formato de venta.** `Services/FormatosVenta.php` define los campos de cada formato (ajuste `ventas.formato`; sin elegir, StreamingNet si su contrato es ese). La venta guarda `formato:{id,datos}`; la contraseña va aparte, cifrada (`venta_clave`), y se lee con `workspace/ventas/clave` (auditada). Pantalla: `formato-venta.js`; los pasos salen de `vgPasosDe`, no de `VG_PASOS`. Al editar, el servidor solo impide vaciar lo que ya estaba lleno, para no bloquear ventas anteriores. Migración: `Controllers/MigracionStreamingNet.php` (`agency/accounts/clientes-streamingnet`) lee todos los contactos de la cuenta por páginas y luego compara.

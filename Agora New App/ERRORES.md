@@ -1,5 +1,8 @@
 # Agora New App · lista de errores
 
+- **2.50.24 · Productos que no existían.** La migración y las cargas guardaban el nombre del servicio como texto en cada venta, y los filtros se armaban con esos textos: parecían productos creados. Todo lo que escriba una venta pasa por `ProductosVenta`.
+- **2.50.24 · `vgInvalidar()` también vacía `CATALOGO`.** Una pantalla que lo use debe volver a pedirlo antes de `repaint()`, o se queda cargando.
+
 - **2.50.22 · Campana.** `accionesAplicar` (permisos) esconde los botones que empiezan por «Nuevo», «Editar»… sin permiso para esa acción, y los avisos de la campana son botones: «Nuevo lead: …» se ocultaba. La lista lleva `data-pm-no`. Toda lista de datos hecha con botones debe llevarlo.
 
 - **2.50.20 · «1.500» se guardaba como 1,5.** Un punto con tres cifras detrás es de miles. Para leer un monto escrito, `finNum`, `aprNumero` o `agenciaLeerMonto`; solo las tasas aceptan punto decimal con tres cifras (`{tasa:true}`).

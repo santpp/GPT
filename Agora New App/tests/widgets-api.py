@@ -20,6 +20,13 @@ class C:
         st,d=s.call('login','POST',{'correo':u,'clave':pw});s.ws=ws or d.get('activeTenantId')
         if ws:s.call('workspace/active','POST',{'connectionId':ws})
     def call(s,path,method='GET',body=None):
+        # Si la cuenta pide esperar un momento, la cifra llega vacía con su motivo: se repite como haría la pantalla.
+        for _ in range(8):
+            st,d=s.una(path,method,body)
+            if method!='GET' or not re.search(r'más de lo normal|en espera',json.dumps(d,ensure_ascii=False)):break
+            time.sleep(2)
+        return st,d
+    def una(s,path,method='GET',body=None):
         csrf=next((c.value for c in s.cj if c.name=='agora_csrf'),'')
         h={'Content-Type':'application/json','X-CSRF-Token':csrf}
         if s.ws:h['X-Workspace-ID']=str(s.ws)

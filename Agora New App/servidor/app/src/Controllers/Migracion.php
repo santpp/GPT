@@ -420,6 +420,12 @@ final class Migracion {
    if($vendedor){$owner=(int)$vendedor['id'];$data['vendedorId']=$owner;$data['vendedor']=$vendedor['name'];}
    if(isset($v['monto'])&&($v['monto']<0||$v['monto']>1000000000)){$falla($titulo['monto']??'Monto','Debe estar entre 0 y 1.000.000.000.');return;}
    if(isset($v['cuotas'])&&($v['cuotas']<0||$v['cuotas']>600||floor((float)$v['cuotas'])!=(float)$v['cuotas'])){$falla($titulo['cuotas']??'Cuotas','Debe ser un número entero entre 0 y 600.');return;}
+   if(isset($v['producto'])&&trim((string)$v['producto'])!==''){ // 2.50.24 · se une con el producto creado del mismo nombre
+    $cat=\Agora\Services\ProductosVenta::catalogo($this->db,$this->tenant());$p=\Agora\Services\ProductosVenta::de('',(string)$v['producto'],$cat);
+    if($p)$data=\Agora\Services\ProductosVenta::unir($data,$p,$cat);
+    elseif($manual){$falla($titulo['producto']??'Producto','Elige un producto de tu lista. Los productos se crean en Productos y servicios.');return;}
+    elseif(!empty($data['productoId'])&&(string)$v['producto']!==(string)($previa['producto']??''))$data['productoId']='';
+   }
    $data['moneda']??='USD';if(!$old)$data['origen']='migracion';
    if(is_array($old['cliente']??null)&&is_string($data['cliente']??null)){$data['cliente']=['nombre'=>$data['cliente']]+$old['cliente'];foreach(['documento','correo','telefono'] as $k)if(isset($v[$k])&&$v[$k]!=='')$data['cliente'][$k]=(string)$v[$k];}
    elseif(is_string($data['cliente']??null)&&$data['cliente']!=='')$data['cliente']=['nombre'=>$data['cliente'],'documento'=>(string)($data['documento']??''),'correo'=>(string)($data['correo']??''),'telefono'=>(string)($data['telefono']??''),'direccion'=>'','empresa'=>''];

@@ -3073,7 +3073,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.23').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.24').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -3824,6 +3824,10 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
   const grupos = [...rubros.map(r => [r.nombre, productos.filter(p => p.rubroId === r.id)]), ['Sin rubro', productos.filter(p => !rubros.some(r => r.id === p.rubroId))]].filter(([, l]) => l.length);
   const opcionesProd = grupos.map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(p => `<option value="${esc(p.id)}" ${p.id === p0?.id ? 'selected' : ''}>${esc(p.nombre)}${p.codigo ? ' · ' + esc(p.codigo) : ''}</option>`).join('')}</optgroup>`).join('');
   const vendedores = ctx.vendedores || [];
+  // 2.50.24 · El producto se elige de los creados en Productos y servicios; no se escribe.
+  const prodSuelto = v && !p0 ? String(v.producto || '').trim() : '', prodReq = ctx.formato?.id === 'streamingnet';
+  const prodAyuda = !productos.length ? 'Todavía no hay productos creados. Se crean en Productos y servicios.' : prodSuelto ? `Esta venta tiene escrito «${prodSuelto}», que no está en tu lista. Elige el que corresponde.` : '';
+  const prodCampo = `<label class="fld"><span class="fld-l">Producto o servicio${prodReq ? ' <span class="req" aria-hidden="true">*</span>' : ' <em>Opcional</em>'}</span><select name="productoId" ${productos.length ? '' : 'disabled'}><option value="">${productos.length ? (prodReq || prodSuelto ? 'Elige un producto' : 'Sin producto') : 'No hay productos creados'}</option>${opcionesProd}</select><small class="vg-err" data-err="productoId"></small></label>`;
   const fld = (name, label, value, {req, type = 'text', ph = '', max = 190, modo = '', ayuda = '', cls = '', si = ''} = {}) => `<label class="fld ${cls}" ${si ? `data-si="${si}"` : ''}><span class="fld-l">${label}${req ? ' <span class="req" aria-hidden="true">*</span>' : ''}</span><input name="${name}" type="${type}" maxlength="${max}" ${modo ? `inputmode="${modo}"` : ''} value="${esc(value ?? '')}" placeholder="${esc(ph)}" ${req ? 'required' : ''} autocomplete="off">${ayuda ? `<small class="vg-ayuda">${ayuda}</small>` : ''}<small class="vg-err" data-err="${name}"></small></label>`;
   const sel = (name, label, opciones, {cls = '', si = '', attr = '', ayuda = ''} = {}) => `<label class="fld ${cls}" ${si ? `data-si="${si}"` : ''}><span class="fld-l">${label}</span><select name="${name}" ${attr}>${opciones}</select>${ayuda ? `<small class="vg-ayuda">${ayuda}</small>` : ''}</label>`;
   const pie = nueva && via ? (op.id ? 'La oportunidad se marca ganada al registrar la venta.' : 'Al registrar la venta se abre la oportunidad y queda ganada.') : nueva ? 'Si lo dejas para después, la oportunidad sigue ganada y te queda una tarea para completarla.' : 'Los cobros ya pagados se conservan.';
@@ -3845,8 +3849,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
     </section>
     ${sn ? `<section class="vf-paso-c" data-paso="1" hidden>${sn.direccion}</section>` : ''}
     <section class="vf-paso-c" data-paso="${nCobro}" hidden>
-      <div class="vf-prod">${productos.length ? `<label class="fld"><span class="fld-l">Producto del catálogo</span><select name="productoId"><option value="">Sin producto de catálogo</option>${opcionesProd}</select><small class="vg-ayuda" data-prod-info></small></label>` : ''}
-      <div data-producto-libre ${p0 ? 'hidden' : ''}>${sn ? fld('producto', 'Nombre del servicio', v && !p0 ? v.producto : '', {req: true, ph: 'INTERNET 300 Mbps'}) : fld('producto', 'Nombre del producto o servicio <em>Opcional</em>', v && !p0 ? v.producto : '', {ph: 'Puedes dejarlo en blanco'})}</div></div>
+      <div class="vf-prod">${prodCampo}<small class="vg-ayuda" data-prod-info></small></div>
       <div><div class="vf-seg" role="radiogroup" aria-label="Sistema de cobro">${['recurrente', 'unico', 'venta'].map(id => `<label><input type="radio" name="cobro" value="${id}" ${ini.cobro === id ? 'checked' : ''}><span>${VG_COBRO[id][0]}</span></label>`).join('')}</div><small class="vg-ayuda" data-cobro-ayuda></small></div>
       <div class="vf-cobro">${fld('monto', 'Monto', ini.monto !== '' && ini.monto != null ? NF.format(Number(ini.monto)) : '', {req: true, ph: '0,00', modo: 'decimal', max: 16, ayuda: '<span data-monto-ayuda></span>', cls: 'vf-monto'})}
         ${sel('moneda', 'Moneda', ['USD', 'VES', 'EUR'].map(m => `<option ${m === ini.moneda ? 'selected' : ''}>${m}</option>`).join(''), {cls: 'vf-mon'})}
@@ -3906,9 +3909,8 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
     const ql = f.querySelector('[data-cuotas-l]'); if (ql) ql.textContent = c === 'unico' ? 'Cuotas' : 'Número de cobros';
     const qi = f.elements.namedItem('cuotas'); if (qi) qi.placeholder = c === 'unico' ? '1 = de contado' : 'Vacío = sin fin';
     const fr = f.elements.namedItem('frecuencia'); if (fr) fr.closest('label').hidden = c === 'unico' && (q || 1) < 2;
-    f.querySelector('[data-producto-libre]').hidden = !!p;
     const info = f.querySelector('[data-prod-info]');
-    if (info) info.textContent = !p ? '' : [VG_COBRO[p.cobro]?.[0] || p.cobro, vgMonto(p.precio, p.moneda) + (p.cobro === 'recurrente' ? ' / ' + (VG_FREC_CADA[p.frecuencia] || 'mes') : ''), p.cobro === 'recurrente' && p.duracion ? `${p.duracion} cobros` : '', p.cobro === 'venta' && p.stock != null ? `Existencia: ${p.stock}` : '', p.descripcion || ''].filter(Boolean).join(' · ');
+    if (info) info.textContent = !p ? prodAyuda : [VG_COBRO[p.cobro]?.[0] || p.cobro, vgMonto(p.precio, p.moneda) + (p.cobro === 'recurrente' ? ' / ' + (VG_FREC_CADA[p.frecuencia] || 'mes') : ''), p.cobro === 'recurrente' && p.duracion ? `${p.duracion} cobros` : '', p.cobro === 'venta' && p.stock != null ? `Existencia: ${p.stock}` : '', p.descripcion || ''].filter(Boolean).join(' · ');
     const ca = f.querySelector('[data-cobro-ayuda]'); if (ca) ca.textContent = VG_COBRO[c][2];
     const st = f.querySelector('[data-stock]'); if (st) st.textContent = p && p.cobro === 'venta' && p.stock != null ? `Quedan ${p.stock}` : 'Sin control de existencia';
     const ma = f.querySelector('[data-monto-ayuda]'); if (ma) ma.textContent = c === 'recurrente' ? `Lo que paga cada ${VG_FREC_CADA[val('frecuencia')] || 'mes'}.` : c === 'unico' ? 'El total; si hay cuotas, se reparte.' : 'El total de la venta.';
@@ -3928,7 +3930,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
     ] : cambios;
     const stock = p && c === 'venta' && p.stock != null ? `${p.stock} → ${Math.max(0, p.stock - (+val('cantidad') || 1) + (v && v.productoId === p.id && v.cobro === 'venta' ? Number(v.cantidad || 0) : 0))}` : '';
     const item = (ic, t, d) => `<li>${icon(ic)}<div><b>${t}</b>${d}</div></li>`;
-    return `<div class="vf-total"><p>${esc(p?.nombre || val('producto') || 'Sin producto')} · ${VG_COBRO[c][0]}</p><strong>${esc(vgMonto(m, mon))}${c === 'recurrente' ? `<small> / ${esc(VG_FREC_CADA[val('frecuencia')] || 'mes')}</small>` : ''}</strong><p>${esc(val('nombre'))} · vende ${esc(vend)}</p></div>
+    return `<div class="vf-total"><p>${esc(p?.nombre || prodSuelto || 'Sin producto')} · ${VG_COBRO[c][0]}</p><strong>${esc(vgMonto(m, mon))}${c === 'recurrente' ? `<small> / ${esc(VG_FREC_CADA[val('frecuencia')] || 'mes')}</small>` : ''}</strong><p>${esc(val('nombre'))} · vende ${esc(vend)}</p></div>
     <div class="vf-res"><section><p class="vf-ti">Plan de cobros</p>${vfRecibo(pl, {moneda: mon, max: 6, sinFin: c === 'recurrente' && !q, cada: VG_FREC_CADA[val('frecuencia')] || 'mes'})}</section>
       <section><p class="vf-ti">Al ${ventaId ? 'guardar se actualiza' : 'registrar se crea'}</p><ul class="vf-li">
         ${item('receipt', ventaId ? 'La venta' : 'Una venta en Ventas registradas', `${pl.length}${c === 'recurrente' && !q ? '+' : ''} ${pl.length === 1 ? 'cobro' : 'cobros'} · ${c === 'recurrente' && !q ? 'sin fecha de fin' : 'total ' + esc(vgMonto(pl.reduce((t, x) => t + x.monto, 0), mon))}`)}
@@ -3974,7 +3976,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
   f.querySelector('[data-usar-valor]')?.addEventListener('click', () => { f.elements.namedItem('monto').value = NF.format(valorOp); sync(); validar(['monto']); });
   f.elements.namedItem('productoId')?.addEventListener('change', () => {
     const p = prod();
-    if (!p) return;
+    if (!p || prodSuelto) return; // al unir una venta vieja con su producto no se cambian su monto ni su cobro
     f.elements.namedItem('monto').value = NF.format(Number(p.precio) * (p.cobro === 'venta' ? (+val('cantidad') || 1) : 1));
     f.elements.namedItem('moneda').value = p.moneda || 'USD';
     f.querySelectorAll('[name=cobro]').forEach(r => { r.checked = r.value === p.cobro; });
@@ -4008,7 +4010,7 @@ function vgFormulario(s, ctx, campos, {ventaId, nueva, via, alGuardar}) {
     const body = {
       oportunidadId: op.id, contactoId: ct.id || op.contactId || '',
       cliente: {nombre: val('nombre'), documento: val('documento'), correo: val('correo'), telefono: val('telefono'), direccion: val('direccion'), empresa: val('empresa')},
-      productoId: val('productoId'), ...(prod() ? {} : {producto: val('producto')}), cobro: c, monto: leerMonto(val('monto')), moneda: val('moneda'),
+      productoId: val('productoId'), cobro: c, monto: leerMonto(val('monto')), moneda: val('moneda'),
       frecuencia: c === 'venta' ? null : val('frecuencia'), cuotas: c === 'venta' ? 1 : (c === 'unico' ? (cuotasN() || 1) : cuotasN()),
       cantidad: c === 'venta' ? +val('cantidad') || 1 : 1, fechaInicio: val('fechaInicio'), diaCobro: val('diaCobro') ? +val('diaCobro') : null,
       vendedorId: val('vendedorId') ? +val('vendedorId') || val('vendedorId') : null, ...(sinVend && !val('vendedorId') ? {vendedor: v.vendedor || ''} : {}), fecha: val('fecha'), notas: val('notas'),
@@ -4231,6 +4233,10 @@ async function teAgregarManual(ed, fila = null) {
   if (ed.tipo === 'campos') { try { const cs = await camposDe(ed.reg); cols = cs.map(c => ({id: c.clave, titulo: c.titulo, tipo: c.tipo, opciones: c.opciones, visible: c.visible, requerido: c.requerido, propia: c.personalizado, ayuda: c.ayuda})); } catch (x) { toast(x.message); return; } }
   const ventaPropia = ed.tipo === 'campos' && ed.reg === 'ventas' && ESPACIO?.permisos?.soloAsignado === true;
   cols = cols.filter(c => c.visible && c.id !== 'id' && (!ventaPropia || c.id !== 'vendedor'));
+  if (ed.tipo === 'campos' && ed.reg === 'ventas') { // 2.50.24 · el producto se elige de los creados
+    const cat = await cargarCatalogo().catch(() => null), nombres = (cat || CATALOGO)?.productos?.filter(p => p.activo !== false).map(p => p.nombre) || [];
+    cols = cols.map(c => c.id === 'producto' ? {...c, tipo: 'lista', opciones: nombres, ayuda: nombres.length ? c.ayuda : 'Todavía no hay productos creados. Se crean en Productos y servicios.'} : c);
+  }
   if (!cols.length) { toast('Esta tabla no tiene columnas visibles. Muestra alguna desde «Columnas».'); return; }
   const mod = MODS[ed.modulo]?.name || ed.modulo, per = tePeriodo(ed.modulo);
   const mes = per ? new Date(per + '-15').toLocaleDateString('es-VE', {month: 'long', year: 'numeric'}) : '';
@@ -4530,7 +4536,7 @@ const logDespues = l => l.nuevo ?? l.despues ?? '—';
 /* Acciones del registro en palabras sencillas (el servidor guarda códigos como "rol.cambiado"). */
 const ACCION_LEGIBLE = {
   'rol.cambiado': 'Cambió un rol', 'subcuenta.estado': 'Cambió el estado de una subcuenta', 'subcuenta.creada': 'Creó una subcuenta', 'subcuenta.conexion': 'Cambió la conexión con la cuenta', 'subcuenta.conexion.probada': 'Probó la conexión con la cuenta', 'agencia.conexion': 'Cambió la conexión de la agencia', 'subcuenta.cobros': 'Anotó cobros de una subcuenta', 'facturas.importadas': 'Importó facturas', 'usuario.enlace': 'Cambió el enlace de una persona con la cuenta', 'contacto.creado': 'Creó un contacto', 'equipo.actualizado': 'Actualizó el equipo de la cuenta', 'usuario.creado': 'Agregó una persona', 'usuario.actualizado': 'Cambió los datos de una persona', 'usuario.revocado': 'Quitó el acceso a una persona', 'perfil.actualizado': 'Actualizó su perfil', 'identidad.actualizada': 'Cambió la identidad de la subcuenta', creo: 'Creó', edito: 'Editó', elimino: 'Eliminó', envio: 'Envió', firmo: 'Firmó', entro: 'Entró', salio: 'Salió', asigno: 'Asignó', exporto: 'Exportó', bloqueo: 'Bloqueó', sesion: 'Inicio de sesión', agencia: 'Cambio de la agencia', invoice: 'Facturas', report: 'Reporte mensual', contact: 'Contacto', task: 'Tarea', 'agencia.conexion.probada': 'Probó la conexión de la agencia', 'agencia.conexion.quitada': 'Quitó el token de agencia',
-  'subcuenta.actualizada': 'Editó una subcuenta', 'subcuenta.cobros': 'Actualizó los cobros de una subcuenta', 'subcuenta.tipo': 'Cambió el tipo de cuenta de una subcuenta', 'productos.actualizados': 'Actualizó los productos y rubros', 'personalizacion.actualizada': 'Personalizó el tablero y los módulos', 'etiquetas.actualizadas': 'Actualizó las etiquetas del CRM', 'usuario.creado': 'Agregó a una persona',
+  'subcuenta.actualizada': 'Editó una subcuenta', 'subcuenta.cobros': 'Actualizó los cobros de una subcuenta', 'subcuenta.tipo': 'Cambió el tipo de cuenta de una subcuenta', 'productos.actualizados': 'Actualizó los productos y rubros', 'ventas.productos.unidos': 'Unió ventas con sus productos', 'personalizacion.actualizada': 'Personalizó el tablero y los módulos', 'etiquetas.actualizadas': 'Actualizó las etiquetas del CRM', 'usuario.creado': 'Agregó a una persona',
   'usuario.editado': 'Editó a una persona', 'usuario.actualizado': 'Editó a una persona', 'usuario.revocado': 'Quitó el acceso a una persona',
   'clave.cambiada': 'Cambió una clave', 'permisos.actualizados': 'Cambió permisos', 'estado.actualizado': 'Cambió un estado',
   'texto.editado': 'Editó un texto del panel', 'textos.actualizados': 'Editó textos del panel', 'perfil.actualizado': 'Actualizó su perfil',
@@ -6722,7 +6728,7 @@ function snFormato({campos, v, ct, c, fld}) {
       <div class="vf-dos" data-sn-equipo>${campo('serial')}${campo('mac', {ph: 'AA:BB:CC:DD:EE:FF'})}${campo('ip', {ph: '192.168.0.10'})}${campo('vlan')}${campo('usuario')}${campo('clave', {ayuda: ini.clave ? 'Ya hay una guardada. Escribe otra solo para cambiarla.' : 'Se guarda cifrada.'})}</div>${listas}`,
     contrato: `${dos(campo('franquicia'), campo('estatus'), campo('contratoFisico'), campo('factura'), campo('abonado'), campo('abonadoAnterior'), campo('cuadrilla'))}`,
     pasos: [[...['tipoCliente', 'grupoAfinidad', 'nombres', 'apellidos', 'tipoDocumento'].map(n), 'cedula', 'telefono', 'correo', n('telefono1'), n('telefono2')], ['direccion', ...['estado', 'municipio', 'sector', 'barrio', 'referencia'].map(n)],
-      ['producto', ...['tipoServicio', 'saldo', 'fechaSaldo'].map(n)], ['marca', 'modelo', ...SN_EQUIPO].map(n), ['notas', ...['franquicia', 'estatus', 'contratoFisico', 'factura', 'abonado', 'abonadoAnterior', 'cuadrilla'].map(n)]],
+      ['productoId', ...['tipoServicio', 'saldo', 'fechaSaldo'].map(n)], ['marca', 'modelo', ...SN_EQUIPO].map(n), ['notas', ...['franquicia', 'estatus', 'contratoFisico', 'factura', 'abonado', 'abonadoAnterior', 'cuadrilla'].map(n)]],
     montar(f, {val, prod, REGLAS}) {
       const on = k => !!f.elements.namedItem(n(k))?.checked, juridico = () => val(n('tipoCliente')) === 'Jurídico';
       const aplica = k => k === 'apellidos' ? !juridico() : /^telefono[12]$/.test(k) ? !on('sinTelefonos') : SN_EQUIPO.includes(k) ? !on('equipoPendiente') : true;
@@ -6740,7 +6746,7 @@ function snFormato({campos, v, ct, c, fld}) {
       const mas = (k, antes, m) => { const r = REGLAS[k]; REGLAS[k] = () => !val(k) && exige(antes) ? m : r?.() || ''; };
       mas('cedula', ini.cedula, 'Escribe el número de cédula o RIF.'); mas('telefono', c.telefono, 'Escribe el teléfono celular.'); mas('correo', c.correo, 'Escribe el correo.'); mas('direccion', c.direccion, 'Escribe la dirección fiscal.'); mas('notas', v?.notas, 'Escribe las observaciones: referencia del pago, factibilidad o instalación.');
       const ced = REGLAS.cedula; REGLAS.cedula = () => ced() || (val('cedula') && !/^\d{5,10}$/.test(val('cedula').replace(/\D/g, '')) ? 'Revisa el número: van solo los dígitos.' : '');
-      REGLAS.producto = () => !prod() && !val('producto') && exige(v?.producto) ? 'Elige el servicio o escribe su nombre.' : '';
+      REGLAS.productoId = () => !prod() && exige(v?.producto) && !v?.producto ? 'Elige el producto. Si no está, créalo en Productos y servicios.' : '';
       for (const k of Object.keys(SN_SUGERIDOS)) f.elements.namedItem(n(k))?.setAttribute('list', 'sn-l-' + k);
       f.elements.namedItem(n('tipoDocumento')).addEventListener('change', e => { f.elements.namedItem(n('tipoCliente')).value = /[JG]/.test(e.target.value) ? 'Jurídico' : 'Natural'; });
       return {
@@ -6801,7 +6807,7 @@ function agenciaClientesStreamingNet(a) {
       fallos = r.cuenta.fallo && r.cuenta.pagina === pagina ? fallos + 1 : 0; pagina = r.cuenta.pagina;
       if (r.cuenta.fallo) await new Promise(z => setTimeout(z, 3000));
     }
-    st.rev = r; for (const f of r.filas) st.dec[f.n] = f.destino.tipo === 'duda' ? {tipo: 'omitir'} : {tipo: f.destino.tipo, id: f.destino.id};
+    st.rev = r; st.prod = Object.fromEntries((r.servicios || []).map(x => [x.nombre, x.sugerido])); for (const f of r.filas) st.dec[f.n] = f.destino.tipo === 'duda' ? {tipo: 'omitir'} : {tipo: f.destino.tipo, id: f.destino.id};
     pintar();
   };
   const grupoDe = f => f.destino.tipo === 'venta' ? (f.llena.length ? 'completar' : 'igual') : f.destino.tipo;
@@ -6810,18 +6816,21 @@ function agenciaClientesStreamingNet(a) {
   const detalle = f => [f.destino.motivo, f.ya && norm(f.ya) !== norm(f.nombre) ? `Está como ${f.ya}.` : '', f.llena?.length ? `Se llena: ${lista(f.llena)}.` : '', f.distintos?.length ? `Distinto en la planilla, se deja como está: ${lista(f.distintos)}.` : '', f.malos?.length ? `No se entiende: ${lista(f.malos)}.` : '', f.faltan?.length ? `Por completar: ${lista(f.faltan)}.` : ''].filter(Boolean);
   const pintar = () => {
     const por = Object.fromEntries(GRUPOS_SN.map(([k]) => [k, st.rev.filas.filter(f => grupoDe(f) === k)]));
+    const serv = (st.rev.servicios || []).map(x => ({...x, n: st.rev.filas.filter(f => f.servicio === x.nombre).length})).filter(x => x.n);
     caja.innerHTML = `<p class="bx-help"><b>${esc(st.archivo)}</b> · ${int(st.rev.filas.length)} clientes. Todavía no se guardó nada.</p>
       ${st.rev.cuenta.fallo ? `<p class="fc-aviso is-warn">${icon('warn')}<span>No se pudieron leer todos los contactos de la cuenta. Alguno podría salir como nuevo sin serlo. <button type="button" class="btn btn-sm" data-snm-otra>Leer otra vez</button></span></p>` : ''}
+      ${serv.length ? `<section class="snm-g snm-prod"><h3>Productos de tu lista</h3><p class="bx-help">Di a cuál corresponde cada servicio de la planilla. ${st.rev.productos.length ? 'Si falta alguno, créalo primero en Productos y servicios.' : '<b>Esta subcuenta todavía no tiene productos:</b> créalos en Productos y servicios y vuelve a subir la planilla.'}</p><ul>${serv.map((x, i) => `<li><div><b>${esc(x.nombre)}</b><small>${int(x.n)} ${x.n === 1 ? 'cliente' : 'clientes'}</small></div><select data-snm-p="${i}" aria-label="Producto para ${esc(x.nombre)}"><option value="">Elige un producto</option>${st.rev.productos.map(p => `<option value="${esc(p.id)}" ${st.prod[x.nombre] === p.id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></li>`).join('')}</ul></section>` : ''}
       ${GRUPOS_SN.filter(([k]) => por[k].length).map(([k, t, d]) => `<section class="snm-g"><h3>${t} <span>${int(por[k].length)}</span></h3><p class="bx-help">${d}</p><ul>${por[k].map(f => `<li><div><b>${esc(f.nombre || 'Sin nombre')}</b><small>Fila ${st.base + f.n + 2}${f.documento ? ' · ' + esc(f.documento) : ''}${f.producto ? ' · ' + esc(f.producto) : ''}${f.monto ? ' · ' + esc(vgMonto(f.monto, 'USD')) : ''}</small>${detalle(f).map(x => `<p>${esc(x)}</p>`).join('')}</div>
         ${k === 'duda' ? `<select data-snm-d="${f.n}" aria-label="Qué hacer con ${esc(f.nombre)}"><option value="omitir">Dejar fuera</option>${f.destino.opciones.map((o, i) => `<option value="${i}">Es ${esc(o.texto)}</option>`).join('')}${f.destino.puedeCrear ? '<option value="nueva">Es otra persona: crear aparte</option>' : ''}</select>` : ''}</li>`).join('')}</ul></section>`).join('')}
       <p class="fld-err" role="alert"></p><div class="form-ft"><button class="btn" type="button" data-snm-volver>Elegir otra planilla</button><button class="btn btn-cta" type="button" data-snm-ok></button></div>`;
     const ok = caja.querySelector('[data-snm-ok]');
-    const contar = () => { const n = st.rev.filas.filter(f => st.dec[f.n].tipo !== 'omitir' && grupoDe(f) !== 'igual').length; ok.textContent = n ? `Migrar ${int(n)} ${n === 1 ? 'cliente' : 'clientes'}` : 'Nada que migrar'; ok.disabled = !n; };
+    const contar = () => { const n = st.rev.filas.filter(f => st.dec[f.n].tipo !== 'omitir' && grupoDe(f) !== 'igual').length; const falta = st.rev.filas.some(f => f.servicio && st.dec[f.n].tipo !== 'omitir' && !st.prod[f.servicio]); ok.textContent = !n ? 'Nada que migrar' : falta ? 'Elige los productos' : `Migrar ${int(n)} ${n === 1 ? 'cliente' : 'clientes'}`; ok.disabled = !n || falta; };
+    caja.querySelectorAll('[data-snm-p]').forEach(s => { s.onchange = () => { st.prod[serv[+s.dataset.snmP].nombre] = s.value; contar(); }; });
     caja.querySelectorAll('[data-snm-d]').forEach(s => { s.onchange = () => { const f = st.rev.filas.find(x => x.n === +s.dataset.snmD), o = f.destino.opciones[s.value]; st.dec[f.n] = o ? {tipo: o.tipo, id: o.id, otra: true} : {tipo: s.value, otra: true}; contar(); }; });
     caja.querySelector('[data-snm-volver]').onclick = () => inicio(); caja.querySelector('[data-snm-otra]')?.addEventListener('click', () => revisar().catch(x => inicio(x.message)));
     ok.onclick = async () => {
       busy(ok, true, 'Migrando…');
-      try { fin(await enviar({modo: 'guardar', decisiones: st.dec})); }
+      try { fin(await enviar({modo: 'guardar', decisiones: st.dec, productos: Object.entries(st.prod).filter(([, id]) => id).map(([nombre, productoId]) => ({nombre, productoId}))})); }
       catch (x) { busy(ok, false); caja.querySelector('.fld-err').textContent = x.message; }
     };
     contar();
@@ -9511,10 +9520,34 @@ function porMoneda(lista, f) {
   return p.length ? p.map(([m, v]) => agenciaMonto(v, m)).join(' + ') : agenciaMonto(0, ESPACIO?.moneda || 'USD');
 }
 let PROD_F = {cobro: '', rubro: '', q: ''};
+/* 2.50.24 · Nombres escritos en ventas (cargas de Excel, ventas viejas) que no son de ningún producto creado: se unen aquí de una vez. */
+let PROD_FUERA = null;
+window.addEventListener?.('agora:account-changing', () => { PROD_FUERA = null; });
+const prodFueraCargar = () => puedeMod('productos', 'editar') ? agoraApi('workspace/ventas/productos').then(d => { PROD_FUERA = d; }).catch(() => { PROD_FUERA = null; }) : null;
+function prodFueraHtml() {
+  const l = PROD_FUERA?.fuera || []; if (!l.length || !PROD_FUERA.productos.length) return '';
+  const n = l.reduce((t, x) => t + x.ventas, 0);
+  return `<section class="panel pf-sec prod-unir" data-prod-unir data-filtros-propios>${secH('warn', 'Ventas con un producto que no está en tu lista', `${int(n)} ${n === 1 ? 'venta tiene' : 'ventas tienen'} el nombre escrito a mano o desde Excel. Elige a cuál de tus productos corresponde. El monto y los cobros no cambian.`)}
+    <ul>${l.map((x, i) => `<li><div><b>${esc(x.nombre)}</b><small>${int(x.ventas)} ${x.ventas === 1 ? 'venta' : 'ventas'}</small></div><select data-prod-union="${i}" aria-label="Producto para ${esc(x.nombre)}"><option value="">Dejar para después</option>${PROD_FUERA.productos.map(p => `<option value="${esc(p.id)}" ${p.id === x.sugerido ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></li>`).join('')}</ul>
+    <div class="prod-unir-pie"><p class="fld-err" role="alert"></p><button type="button" class="btn btn-cta" data-prod-unir-ok>Unir con mis productos</button></div></section>`;
+}
+function prodFueraMontar(root) {
+  const c = root.querySelector('[data-prod-unir]'); if (!c) return;
+  const ok = c.querySelector('[data-prod-unir-ok]'), sel = [...c.querySelectorAll('[data-prod-union]')];
+  const contar = () => { ok.disabled = !sel.some(s => s.value); }; sel.forEach(s => { s.onchange = contar; }); contar();
+  ok.onclick = async () => {
+    const uniones = sel.filter(s => s.value).map(s => ({nombre: PROD_FUERA.fuera[+s.dataset.prodUnion].nombre, productoId: s.value}));
+    busy(ok, true, 'Uniendo…');
+    try {
+      const r = await agoraApi('workspace/ventas/productos', {method: 'POST', body: {uniones}});
+      vgInvalidar(); if (typeof FA !== 'undefined') FA.datos = null; await Promise.all([cargarCatalogo(), prodFueraCargar()]); repaint(); toast(`${int(r.ventas)} ${r.ventas === 1 ? 'venta unida' : 'ventas unidas'} con tus productos.`);
+    } catch (x) { busy(ok, false); c.querySelector('.fld-err').textContent = x.message; }
+  };
+}
 MODS.productos = {g: 'ingresos', view: 'productos', name: 'Productos y servicios', icon: 'wallet', path: '/productos', c: 'var(--mod-oro)',
   desc: 'Tus rubros y productos, con su forma de cobro.', ok: () => (!!ME || agoraReady()) && puede('datos.consultar')};
 V.productos = {
-  need: () => Promise.all([cargarCatalogo(), moduleAllowed('catalogo') && typeof cargarTablero === 'function' ? cargarTablero().catch(() => null) : null]),
+  need: () => Promise.all([cargarCatalogo(), prodFueraCargar(), moduleAllowed('catalogo') && typeof cargarTablero === 'function' ? cargarTablero().catch(() => null) : null]),
   render() {
     if (!CATALOGO) return loading('Productos y servicios');
     const {rubros, productos, canEdit} = CATALOGO;
@@ -9534,6 +9567,7 @@ V.productos = {
     const vacio = productos.length ? '<b>No hay productos con estos filtros</b>Prueba con otro rubro o forma de cobro.' : `<b>Todavía no hay productos</b>${canEdit ? 'Crea tu primer rubro y luego tus productos o servicios, con su forma de cobro.' : 'Quien administra la subcuenta todavía no cargó productos.'}`;
     return `<div class="prod-v">${prodPestanas('productos')}${head('Ventas', 'Productos y servicios', 'Organiza lo que vendes por rubros y define cómo se cobra cada cosa: recurrente, pago único o venta única.',
       canEdit ? `${catalogoReporte().length ? `<button class="btn" type="button" data-prog-pasar title="Crea productos a partir de los programas del Catálogo">${icon('download')}Traer del Catálogo</button>` : ''}<button class="btn" type="button" data-rubro-nuevo>${icon('plus')}Nuevo rubro</button><button class="btn btn-cta" type="button" data-prod-nuevo>${icon('plus')}Nuevo producto</button>` : '')}
+      ${prodFueraHtml()}
       <section class="ag-resumen-grid prod-kpis" aria-label="Resumen del catálogo">
         ${tbTarjeta('', 'wallet', 'Productos activos', `${int(activos.length)}<small> de ${int(productos.length)}</small>`, `${int(productos.length - activos.length)} pausados`)}
         ${tbTarjeta('is-ok', 'sync', 'Planes recurrentes', int(rec.length), rec.length ? `Suman ${esc(porMoneda(rec, mensualDe))} al mes por cliente` : 'Ninguno todavía')}
@@ -9560,6 +9594,7 @@ V.productos = {
   },
   mounted(root) {
     if (!CATALOGO) return;
+    prodFueraMontar(root);
     root.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { PROD_F[b.dataset.pf] = b.dataset.v; repaint(); });
     const q = root.querySelector('[data-prod-q]');
     if (q) { let t = 0; q.oninput = () => { clearTimeout(t); t = setTimeout(() => { PROD_F.q = q.value; repaint(); const n = $('[data-prod-q]'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); }; }
@@ -10165,7 +10200,8 @@ function vgDetalle(id) {
 }
 /* 2.9.1 · Lo que se ve con los filtros puestos (estado y búsqueda): lo usan la tabla y la descarga. */
 const vgVend = v => String(v.vendedor || '').trim() || 'Sin vendedor';
-const vgFiltradas = () => { const f = VG.filtro, q = norm(f.q || ''); return (VG.datos?.items || []).filter(v => (!f.estado || v.estado === f.estado) && (!f.vend || vgVend(v) === f.vend) && (!f.prod || (v.producto || '') === f.prod) && (!q || norm(`${v.cliente?.nombre} ${v.cliente?.documento} ${v.producto} ${v.vendedor}`).includes(q))); };
+const vgProdDe = v => v.productoLista ?? (v.producto || ''); // 2.50.24 · el producto creado, no el texto que trajo la venta
+const vgFiltradas = () => { const f = VG.filtro, q = norm(f.q || ''); return (VG.datos?.items || []).filter(v => (!f.estado || v.estado === f.estado) && (!f.vend || vgVend(v) === f.vend) && (!f.prod || vgProdDe(v) === f.prod) && (!q || norm(`${v.cliente?.nombre} ${v.cliente?.documento} ${v.producto} ${v.vendedor}`).includes(q))); };
 function vgCsv() {
   const items = vgFiltradas(); if (!items.length) { toast('No hay ventas con estos filtros para exportar.'); return; }
   const seguro = x => { let t = String(x ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[";\n,]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
@@ -10206,7 +10242,7 @@ function vgRegistradasHtml() {
     <div class="vg-tools"><div class="agency-chips" role="group" aria-label="Estado">${chip('', 'Todas', d.items.length)}${chip('al_dia', 'Al día', d.items.filter(v => v.estado === 'al_dia').length)}${chip('vencida', 'Cobro vencido', d.items.filter(v => v.estado === 'vencida').length)}${chip('pagada', 'Pagadas', d.items.filter(v => v.estado === 'pagada').length)}</div>
       <div class="fa-fila"><label class="fld grow vg-buscar"><span class="sr-only">Buscar</span><span class="search-in">${icon('search')}<input type="search" data-vg-q value="${esc(f.q || '')}" placeholder="Cliente, documento, producto o vendedor" autocomplete="off"></span></label>
       <label class="fld"><span class="sr-only">Vendedor</span><select data-vg-vend>${opciones(d.items.map(vgVend), f.vend, 'Todos los vendedores')}</select></label>
-      <label class="fld"><span class="sr-only">Producto</span><select data-vg-prod>${opciones(d.items.map(v => v.producto), f.prod, 'Todos los productos')}</select></label>
+      <label class="fld"><span class="sr-only">Producto</span><select data-vg-prod>${opciones(d.items.map(vgProdDe), f.prod, 'Todos los productos')}</select></label>
       ${hayFiltro ? `<button type="button" class="btn btn-sm" data-vg-limpiar>Quitar filtros</button>` : ''}</div></div>
     ${table(cols, items, {empty: vacio})}</section>`;
   const prox = d.proximos || [];
@@ -11514,7 +11550,7 @@ async function faCargar(force) {
 /* 2.8.17 · filtros de Facturación: estado del cobro, búsqueda, vendedor y producto (afectan tarjetas y tablas). */
 const faEstadoDe = x => x.c.estado === 'pagado' ? 'pagado' : x.venc ? 'vencido' : 'pendiente';
 const faPasa = (x, sinEstado) => { const f = FA.f, q = norm(f.q || '');
-  return (sinEstado || !f.estado || faEstadoDe(x) === f.estado) && (!f.vendedor || (x.v.vendedor || 'Sin vendedor') === f.vendedor) && (!f.producto || (x.v.producto || '') === f.producto)
+  return (sinEstado || !f.estado || faEstadoDe(x) === f.estado) && (!f.vendedor || (x.v.vendedor || 'Sin vendedor') === f.vendedor) && (!f.producto || vgProdDe(x.v) === f.producto)
     && (!q || norm(`${x.v.cliente?.nombre || ''} ${x.v.cliente?.documento || ''} ${x.v.producto || ''} ${x.v.vendedor || ''}`).includes(q)); };
 function faCobros(ym, {crudo = false, sinEstado = false} = {}) {
   const hoy = vgHoy(), todos = [];
@@ -11548,7 +11584,7 @@ function faVivoHtml() {
     <div class="agency-chips" role="group" aria-label="Estado del cobro">${chip('', 'Todos', base.mes.length + base.atrasados.length)}${chip('pagado', 'Pagados', cuenta('pagado'))}${chip('pendiente', 'Pendientes', cuenta('pendiente'))}${chip('vencido', 'Vencidos', cuenta('vencido'))}</div>
     <div class="fa-fila"><label class="fld grow"><span class="sr-only">Buscar</span><span class="search-in">${icon('search')}<input type="search" data-fa-q value="${esc(f.q)}" placeholder="Cliente, documento o producto" autocomplete="off"></span></label>
       <label class="fld"><span class="sr-only">Vendedor</span><select data-fa-vend>${opciones(todosC.map(x => x.v.vendedor || 'Sin vendedor'), f.vendedor, 'Todos los vendedores')}</select></label>
-      <label class="fld"><span class="sr-only">Producto</span><select data-fa-prod>${opciones(todosC.map(x => x.v.producto), f.producto, 'Todos los productos')}</select></label>
+      <label class="fld"><span class="sr-only">Producto</span><select data-fa-prod>${opciones(todosC.map(x => vgProdDe(x.v)), f.producto, 'Todos los productos')}</select></label>
       ${hayFiltro ? `<button type="button" class="btn btn-sm" data-fa-limpiar>${icon('plus')}Quitar filtros</button>` : ''}</div></section>`;
   const estado = x => x.c.estado === 'pagado' ? '<span class="sc sc-ok">Pagado</span>' : x.venc ? '<span class="sc sc-warn">Vencido</span>' : '<span class="sc sc-gray">Pendiente</span>';
   const fila = x => `<tr><td>${esc(vgFecha(x.c.fecha))}</td><td class="wrap"><span class="who-cell"><b>${esc(x.v.cliente?.nombre || '—')}</b><small>${esc(x.v.cliente?.documento || '')}</small></span></td><td class="wrap"><span class="who-cell"><b>${esc(x.v.producto || '')}</b><small>${esc(x.v.vendedor ? 'vende ' + x.v.vendedor : '')}</small></span></td><td class="n">${x.v.sinFin ? `Cobro ${int(x.c.n)}` : `${int(x.c.n)} de ${int((x.v.plan || []).length)}`}</td><td class="n">${esc(vgMonto(x.c.monto, x.v.moneda))}</td><td>${estado(x)}</td><td class="n fa-acc">${puedeEd && x.c.estado !== 'pagado' ? `<button class="btn btn-sm btn-tint" type="button" data-fa-pagar="${esc(x.v.id)}" data-n="${esc(x.c.n)}">Marcar pagado</button>` : ''}${faFacturaBtn(x)}</td></tr>`;

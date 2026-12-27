@@ -49,7 +49,7 @@ with sync_playwright() as pw:
         if pg.locator('.vg-form [name=actualizarNombreContacto]').count():pg.locator('.vg-form label:has([name=actualizarNombreContacto])').click()
         pg.click('.vg-form [data-siguiente]')
         if pg.locator('.vg-form [name=productoId]').count():pg.select_option('.vg-form [name=productoId]','')
-        pg.fill('.vg-form [name=producto]','Curso de prueba');pg.locator('.vg-form [name=cobro][value=venta]').check(force=True);pg.fill('.vg-form [name=monto]','75')
+        pg.locator('.vg-form [name=cobro][value=venta]').check(force=True);pg.fill('.vg-form [name=monto]','75')
         pg.click('.vg-form [data-siguiente]');pg.click('.vg-form [data-siguiente]')
         with pg.expect_response(lambda r:r.url.endswith('/api/workspace/ventas') and r.request.method=='POST') as r:pg.click('.vg-form [data-guardar]')
         return r.value

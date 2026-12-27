@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # © 2026-2027 Santiago Rafael Pérez Pérez · Ágora Digital App (Agora New App). Todos los derechos reservados. Software propietario: ver LICENSE.txt.
-"""Una oportunidad ganada se puede registrar sin producto, haya o no catálogo activo."""
+"""Una oportunidad ganada se puede registrar sin producto, haya o no catálogo activo. El producto nunca se escribe."""
 import json
 import os
 import secrets
@@ -28,7 +28,7 @@ def probar(base, db_path, navegador):
         pagina = contexto.new_page()
         pagina.goto(base + '/ventas')
         expect(pagina.get_by_role('heading', name='Ventas registradas')).to_be_visible(timeout=12000)
-        for catalogo_activo, nombre in ((False, ''), (True, ''), (False, 'Servicio de prueba')):
+        for catalogo_activo in (False, True):
             with sqlite3.connect(db_path) as db:
                 op, = db.execute("SELECT uid FROM agora_records WHERE tenant_id=? AND kind='opportunity' AND status='won' AND json_extract(data,'$.ventaId') IS NULL LIMIT 1", (tenant,)).fetchone()
                 catalogo = {'rubros': [], 'productos': [{'id': 'curso', 'nombre': 'Curso', 'cobro': 'recurrente',
@@ -41,29 +41,27 @@ def probar(base, db_path, navegador):
             siguiente.click()
             if catalogo_activo:
                 formulario.locator('[name=productoId]').select_option('')
-            producto = formulario.locator('[name=producto]')
-            expect(producto).to_be_visible()
-            if nombre:
-                producto.fill(nombre)
+            assert formulario.locator('[name=producto]').count() == 0, 'El producto se elige, no se escribe'
+            assert formulario.locator('[name=productoId]').is_disabled() is (not catalogo_activo)
             formulario.locator('[name=monto]').fill('130,00')
             formulario.locator('[name=fechaInicio]').fill('2026-12-13')
             formulario.locator('[name=cuotas]').fill('1')
             siguiente.click()
             expect(formulario.locator('[data-paso="2"]')).to_be_visible()
             siguiente.click()
-            expect(formulario.locator('[data-resumen]')).to_contain_text(nombre or 'Sin producto')
+            expect(formulario.locator('[data-resumen]')).to_contain_text('Sin producto')
             with pagina.expect_response(lambda r: r.url.endswith('/api/workspace/ventas') and r.request.method == 'POST') as guardada:
                 formulario.locator('[data-guardar]').click()
             assert guardada.value.ok, guardada.value.text()
             venta = guardada.value.json()['venta']
-            assert venta['productoId'] == '' and venta['producto'] == nombre
+            assert venta['productoId'] == '' and venta['producto'] == ''
             assert venta['monto'] == 130 and venta['fechaInicio'] == '2026-12-13'
             assert venta['plan'][0]['fecha'] == '2026-12-13' and venta['plan'][0]['monto'] == 130
             expect(formulario).to_be_hidden()
             # Una oferta para crear convenio puede aparecer según la plantilla de la subcuenta.
             if pagina.locator('.scrim [data-close]').count():
                 pagina.keyboard.press('Escape')
-            print(f'PASS catálogo activo={catalogo_activo} · producto={nombre or "(en blanco)"} · monto y fecha guardados')
+            print(f'PASS catálogo activo={catalogo_activo} · sin producto · monto y fecha guardados')
     finally:
         contexto.close()
 

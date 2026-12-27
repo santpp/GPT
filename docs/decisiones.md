@@ -23,6 +23,7 @@
 
 - **2.49.7 · Conversaciones (usuario).** Reducir la espera de la conversación abierta. El sondeo de 3–4 s mantiene el límite de la cuenta y se pausa al ocultar la app.
 
+- **2.50.24 · Producto de la venta (usuario, 27 dic 2026).** «El campo de producto debe ser un desplegable mostrando únicamente los productos creados». Sigue pudiéndose dejar vacío en el formulario general; en StreamingNet es obligatorio.
 - **2.49.6 · Conversaciones y ventas (usuario).** El chat activo trae mensajes aunque haya una respuesta en curso. Se puede dejar la venta sin producto, con o sin catálogo.
 
 - **2.49.5 · Advertencia y panel (usuario).** Los mensajes enviados fuera de Ágora se señalan en la ficha del chat con un icono rojo y texto desplegable. Se mejora la ventana de Notificaciones en escritorio.

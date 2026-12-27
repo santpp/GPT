@@ -64,7 +64,7 @@ with sync_playwright() as pw:
     page.locator('#live-contact-toggle').click()
     aviso = page.locator('.live-contact-panel .live-external-notice')
     expect(aviso.locator('summary')).to_have_text('Mensajes enviados fuera de Ágora', timeout=25000)
-    expect(aviso).to_be_visible()
+    expect(aviso).to_be_visible(timeout=25000)  # el aviso llega con los mensajes; si la cuenta tarda, unos segundos después
     expect(aviso.locator('p')).to_be_hidden()
     aviso.locator('summary').click()
     expect(aviso.locator('p')).to_contain_text(NOTICE)

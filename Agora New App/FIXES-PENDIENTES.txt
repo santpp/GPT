@@ -92,3 +92,10 @@ Pruebas en copias a la vez (26 dic 2026)
 - Los bloqueos GET_LOCK son de todo el servidor MariaDB, no de cada base: las copias con la misma conexión se estorban y dan falsos
   429 y «Hay un envío en curso». Repetir sola la que falle. fixes-2330.py va sin motor-puente.py antes (este le asigna la conversación c3).
 - Desde el 26 dic cada copia lleva su propio MariaDB y ya no se estorban.
+
+Permisos · Botones escondidos por su texto
+------------------------------------------
+Qué pasa: `accionesAplicar` (personas.js) esconde un botón si su texto empieza por «Nuevo», «Editar»… y la persona no tiene ese permiso.
+Por qué importa: en una lista, un registro cuyo nombre empiece así puede quedar oculto (pasó en la campana; ahí ya está arreglado).
+Cómo verlo: con Consulta, una lista con un contacto llamado «Nuevo Horizonte».
+Idea: marcar cada botón con su acción (`data-accion`) en vez de leer su texto.

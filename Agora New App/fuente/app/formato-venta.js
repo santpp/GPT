@@ -42,7 +42,7 @@ function snFormato({campos, v, ct, c, fld}) {
       <div class="vf-dos" data-sn-equipo>${campo('serial')}${campo('mac', {ph: 'AA:BB:CC:DD:EE:FF'})}${campo('ip', {ph: '192.168.0.10'})}${campo('vlan')}${campo('usuario')}${campo('clave', {ayuda: ini.clave ? 'Ya hay una guardada. Escribe otra solo para cambiarla.' : 'Se guarda cifrada.'})}</div>${listas}`,
     contrato: `${dos(campo('franquicia'), campo('estatus'), campo('contratoFisico'), campo('factura'), campo('abonado'), campo('abonadoAnterior'), campo('cuadrilla'))}`,
     pasos: [[...['tipoCliente', 'grupoAfinidad', 'nombres', 'apellidos', 'tipoDocumento'].map(n), 'cedula', 'telefono', 'correo', n('telefono1'), n('telefono2')], ['direccion', ...['estado', 'municipio', 'sector', 'barrio', 'referencia'].map(n)],
-      ['producto', ...['tipoServicio', 'saldo', 'fechaSaldo'].map(n)], ['marca', 'modelo', ...SN_EQUIPO].map(n), ['notas', ...['franquicia', 'estatus', 'contratoFisico', 'factura', 'abonado', 'abonadoAnterior', 'cuadrilla'].map(n)]],
+      ['productoId', ...['tipoServicio', 'saldo', 'fechaSaldo'].map(n)], ['marca', 'modelo', ...SN_EQUIPO].map(n), ['notas', ...['franquicia', 'estatus', 'contratoFisico', 'factura', 'abonado', 'abonadoAnterior', 'cuadrilla'].map(n)]],
     montar(f, {val, prod, REGLAS}) {
       const on = k => !!f.elements.namedItem(n(k))?.checked, juridico = () => val(n('tipoCliente')) === 'Jurídico';
       const aplica = k => k === 'apellidos' ? !juridico() : /^telefono[12]$/.test(k) ? !on('sinTelefonos') : SN_EQUIPO.includes(k) ? !on('equipoPendiente') : true;
@@ -60,7 +60,7 @@ function snFormato({campos, v, ct, c, fld}) {
       const mas = (k, antes, m) => { const r = REGLAS[k]; REGLAS[k] = () => !val(k) && exige(antes) ? m : r?.() || ''; };
       mas('cedula', ini.cedula, 'Escribe el número de cédula o RIF.'); mas('telefono', c.telefono, 'Escribe el teléfono celular.'); mas('correo', c.correo, 'Escribe el correo.'); mas('direccion', c.direccion, 'Escribe la dirección fiscal.'); mas('notas', v?.notas, 'Escribe las observaciones: referencia del pago, factibilidad o instalación.');
       const ced = REGLAS.cedula; REGLAS.cedula = () => ced() || (val('cedula') && !/^\d{5,10}$/.test(val('cedula').replace(/\D/g, '')) ? 'Revisa el número: van solo los dígitos.' : '');
-      REGLAS.producto = () => !prod() && !val('producto') && exige(v?.producto) ? 'Elige el servicio o escribe su nombre.' : '';
+      REGLAS.productoId = () => !prod() && exige(v?.producto) && !v?.producto ? 'Elige el producto. Si no está, créalo en Productos y servicios.' : '';
       for (const k of Object.keys(SN_SUGERIDOS)) f.elements.namedItem(n(k))?.setAttribute('list', 'sn-l-' + k);
       f.elements.namedItem(n('tipoDocumento')).addEventListener('change', e => { f.elements.namedItem(n('tipoCliente')).value = /[JG]/.test(e.target.value) ? 'Jurídico' : 'Natural'; });
       return {
@@ -121,7 +121,7 @@ function agenciaClientesStreamingNet(a) {
       fallos = r.cuenta.fallo && r.cuenta.pagina === pagina ? fallos + 1 : 0; pagina = r.cuenta.pagina;
       if (r.cuenta.fallo) await new Promise(z => setTimeout(z, 3000));
     }
-    st.rev = r; for (const f of r.filas) st.dec[f.n] = f.destino.tipo === 'duda' ? {tipo: 'omitir'} : {tipo: f.destino.tipo, id: f.destino.id};
+    st.rev = r; st.prod = Object.fromEntries((r.servicios || []).map(x => [x.nombre, x.sugerido])); for (const f of r.filas) st.dec[f.n] = f.destino.tipo === 'duda' ? {tipo: 'omitir'} : {tipo: f.destino.tipo, id: f.destino.id};
     pintar();
   };
   const grupoDe = f => f.destino.tipo === 'venta' ? (f.llena.length ? 'completar' : 'igual') : f.destino.tipo;
@@ -130,18 +130,21 @@ function agenciaClientesStreamingNet(a) {
   const detalle = f => [f.destino.motivo, f.ya && norm(f.ya) !== norm(f.nombre) ? `Está como ${f.ya}.` : '', f.llena?.length ? `Se llena: ${lista(f.llena)}.` : '', f.distintos?.length ? `Distinto en la planilla, se deja como está: ${lista(f.distintos)}.` : '', f.malos?.length ? `No se entiende: ${lista(f.malos)}.` : '', f.faltan?.length ? `Por completar: ${lista(f.faltan)}.` : ''].filter(Boolean);
   const pintar = () => {
     const por = Object.fromEntries(GRUPOS_SN.map(([k]) => [k, st.rev.filas.filter(f => grupoDe(f) === k)]));
+    const serv = (st.rev.servicios || []).map(x => ({...x, n: st.rev.filas.filter(f => f.servicio === x.nombre).length})).filter(x => x.n);
     caja.innerHTML = `<p class="bx-help"><b>${esc(st.archivo)}</b> · ${int(st.rev.filas.length)} clientes. Todavía no se guardó nada.</p>
       ${st.rev.cuenta.fallo ? `<p class="fc-aviso is-warn">${icon('warn')}<span>No se pudieron leer todos los contactos de la cuenta. Alguno podría salir como nuevo sin serlo. <button type="button" class="btn btn-sm" data-snm-otra>Leer otra vez</button></span></p>` : ''}
+      ${serv.length ? `<section class="snm-g snm-prod"><h3>Productos de tu lista</h3><p class="bx-help">Di a cuál corresponde cada servicio de la planilla. ${st.rev.productos.length ? 'Si falta alguno, créalo primero en Productos y servicios.' : '<b>Esta subcuenta todavía no tiene productos:</b> créalos en Productos y servicios y vuelve a subir la planilla.'}</p><ul>${serv.map((x, i) => `<li><div><b>${esc(x.nombre)}</b><small>${int(x.n)} ${x.n === 1 ? 'cliente' : 'clientes'}</small></div><select data-snm-p="${i}" aria-label="Producto para ${esc(x.nombre)}"><option value="">Elige un producto</option>${st.rev.productos.map(p => `<option value="${esc(p.id)}" ${st.prod[x.nombre] === p.id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></li>`).join('')}</ul></section>` : ''}
       ${GRUPOS_SN.filter(([k]) => por[k].length).map(([k, t, d]) => `<section class="snm-g"><h3>${t} <span>${int(por[k].length)}</span></h3><p class="bx-help">${d}</p><ul>${por[k].map(f => `<li><div><b>${esc(f.nombre || 'Sin nombre')}</b><small>Fila ${st.base + f.n + 2}${f.documento ? ' · ' + esc(f.documento) : ''}${f.producto ? ' · ' + esc(f.producto) : ''}${f.monto ? ' · ' + esc(vgMonto(f.monto, 'USD')) : ''}</small>${detalle(f).map(x => `<p>${esc(x)}</p>`).join('')}</div>
         ${k === 'duda' ? `<select data-snm-d="${f.n}" aria-label="Qué hacer con ${esc(f.nombre)}"><option value="omitir">Dejar fuera</option>${f.destino.opciones.map((o, i) => `<option value="${i}">Es ${esc(o.texto)}</option>`).join('')}${f.destino.puedeCrear ? '<option value="nueva">Es otra persona: crear aparte</option>' : ''}</select>` : ''}</li>`).join('')}</ul></section>`).join('')}
       <p class="fld-err" role="alert"></p><div class="form-ft"><button class="btn" type="button" data-snm-volver>Elegir otra planilla</button><button class="btn btn-cta" type="button" data-snm-ok></button></div>`;
     const ok = caja.querySelector('[data-snm-ok]');
-    const contar = () => { const n = st.rev.filas.filter(f => st.dec[f.n].tipo !== 'omitir' && grupoDe(f) !== 'igual').length; ok.textContent = n ? `Migrar ${int(n)} ${n === 1 ? 'cliente' : 'clientes'}` : 'Nada que migrar'; ok.disabled = !n; };
+    const contar = () => { const n = st.rev.filas.filter(f => st.dec[f.n].tipo !== 'omitir' && grupoDe(f) !== 'igual').length; const falta = st.rev.filas.some(f => f.servicio && st.dec[f.n].tipo !== 'omitir' && !st.prod[f.servicio]); ok.textContent = !n ? 'Nada que migrar' : falta ? 'Elige los productos' : `Migrar ${int(n)} ${n === 1 ? 'cliente' : 'clientes'}`; ok.disabled = !n || falta; };
+    caja.querySelectorAll('[data-snm-p]').forEach(s => { s.onchange = () => { st.prod[serv[+s.dataset.snmP].nombre] = s.value; contar(); }; });
     caja.querySelectorAll('[data-snm-d]').forEach(s => { s.onchange = () => { const f = st.rev.filas.find(x => x.n === +s.dataset.snmD), o = f.destino.opciones[s.value]; st.dec[f.n] = o ? {tipo: o.tipo, id: o.id, otra: true} : {tipo: s.value, otra: true}; contar(); }; });
     caja.querySelector('[data-snm-volver]').onclick = () => inicio(); caja.querySelector('[data-snm-otra]')?.addEventListener('click', () => revisar().catch(x => inicio(x.message)));
     ok.onclick = async () => {
       busy(ok, true, 'Migrando…');
-      try { fin(await enviar({modo: 'guardar', decisiones: st.dec})); }
+      try { fin(await enviar({modo: 'guardar', decisiones: st.dec, productos: Object.entries(st.prod).filter(([, id]) => id).map(([nombre, productoId]) => ({nombre, productoId}))})); }
       catch (x) { busy(ok, false); caja.querySelector('.fld-err').textContent = x.message; }
     };
     contar();

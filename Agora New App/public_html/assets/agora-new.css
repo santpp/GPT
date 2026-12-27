@@ -3416,3 +3416,13 @@ main#app .kpi-reco span { color: var(--muted); }
 
 /* 2.50.20 · Los botones de la barra que son enlaces (Mensajes, Buzón) nunca se subrayan. */
 #tb#tb a.tb-ic, #tb#tb a.tb-int { text-decoration: none; }
+/* 2.50.24 · Unir ventas con los productos creados */
+.prod-unir { margin-bottom: 16px; }
+.prod-unir ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.prod-unir li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.prod-unir li > div { min-width: 0; overflow-wrap: anywhere; }
+.prod-unir li b, .prod-unir li small { display: block; }
+.prod-unir li small { color: var(--muted); font-size: 13px; }
+.prod-unir select { flex: none; width: 280px; max-width: 50%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface, #fff); color: var(--ink); font: inherit; }
+.prod-unir-pie { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 14px; }
+@media (max-width: 700px) { .prod-unir li { flex-direction: column; align-items: stretch; gap: 8px; } .prod-unir select { width: 100%; max-width: none; } .prod-unir-pie .btn { width: 100%; } }
