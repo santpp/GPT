@@ -52,7 +52,9 @@ with sync_playwright() as pw:
     other = Account(pw, 'ejecutivo2.asocim@agora.test')
     assert admin.tenant == seller.tenant == other.tenant and len({admin.id, seller.id, other.id}) == 3
     endpoint = 'workspace/migracion/importar'
-    row = {'fecha': date.today().isoformat(), 'producto': 'Prueba', 'monto': 1}
+    # el producto de una venta es siempre uno de los creados
+    producto = next(p['nombre'] for p in admin.call('workspace/productos').json()['productos'] if p.get('activo') is not False)
+    row = {'fecha': date.today().isoformat(), 'producto': producto, 'monto': 1}
 
     def import_sale(account, name, vendor, **options):
         return account.call(endpoint, {'modulo': 'ventas', 'modo': 'crear',

@@ -53,7 +53,8 @@ ok(st==200 and ctx2.get('venta') and ctx2['venta']['id']==r['venta']['id'],'si s
 tareas=[t for t in cuenta('/__tasks')['tasks'] if t['contactId']==ctx['contacto']['id'] and 'bienvenida' in (t.get('title') or '').lower()]
 ok(len(tareas)>=1 and r['venta']['tareas'],'las tareas de seguimiento se escriben en la cuenta')
 st,v=a.call('workspace/ventas')
-pend={x['id'] for x in v.get('pendientes',[])}
+mes=next((x['wonAt'][:7] for x in [{'wonAt':cuenta('/opportunities/o2')['opportunity'].get('lastStatusChangeAt') or '2026-11-12'}]),'') # las pendientes salen por mes: se mira el mes en que se ganó o2
+pend={x['id'] for x in v.get('pendientes',[])}|{x['id'] for x in a.call('workspace/ventas?mes='+mes)[1].get('pendientes',[])}
 ok('o2' in pend and OID not in pend,'«ventas por completar» muestra las ganadas de la cuenta sin venta (y no la que ya la tiene)')
 st,m=a.call('workspace/board-month?period='+hoy[:7])
 ok(st==200 and m['sales']['closings']>=1 and m['sales']['total']>=275,'la meta del mes cuenta las ganadas de la cuenta')

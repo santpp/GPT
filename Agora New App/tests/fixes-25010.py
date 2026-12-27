@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         # La venta completa
         pg.evaluate("window.agoraVentaGanada('o3',{})");pg.wait_for_selector('.vg-form')
         hay=set(pg.evaluate("[...document.querySelector('.vg-form').elements].map(e=>e.name).filter(Boolean)"))
-        faltan={'nombre','actualizarNombreContacto','documento','telefono','correo','direccion','empresa','productoId','producto','cobro','monto','moneda','frecuencia','cuotas','cantidad','fechaInicio','diaCobro','vendedorId','fecha','notas','observacionesConvenio'}-hay
+        faltan={'nombre','actualizarNombreContacto','documento','telefono','correo','direccion','empresa','productoId','cobro','monto','moneda','frecuencia','cuotas','cantidad','fechaInicio','diaCobro','vendedorId','fecha','notas','observacionesConvenio'}-hay
         ok(not faltan,f'{w}px: siguen todos los datos de la venta {faltan or ""}')
         cabe('Cliente');sig=lambda:(pg.locator('.vg-form [data-siguiente]').click(),pg.wait_for_timeout(300));sig()
         cob=lambda v:pg.check(f'.vg-form [name=cobro][value={v}]',force=True);eq=lambda:pg.locator('[data-eq]').inner_text().replace('\xa0',' ')
