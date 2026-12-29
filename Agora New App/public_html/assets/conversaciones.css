@@ -5,10 +5,12 @@
    la barra de escribir y la grabadora del teléfono. Va de último para mandar sobre las hojas anteriores del chat.
    ===================================================================================== */
 #view.ag .cv{--cv-fon:#e9edf5;--cv-pan:#fff;--cv-ent:#fff;--cv-mio:#282e49;--cv-tx:#282e49;--cv-mu:#5f6475;--cv-gri:#efefef;--cv-bor:rgb(40 46 73/.12);--cv-vino:#ad103c;--cv-oro:#fabd4b;--cv-aviso:#ad103c;
-  --cv-vid:linear-gradient(160deg,rgb(255 255 255/.86),rgb(255 255 255/.68) 45%,rgb(255 255 255/.8));
+  --cv-vid:linear-gradient(160deg,rgb(255 255 255/.56),rgb(255 255 255/.41) 45%,rgb(255 255 255/.48));--cv-vif:blur(5px) contrast(.7) brightness(1.25) saturate(1.8);
+  --cv-vis:inset 1.5px 1.5px 1px -.5px #fff,inset -1.5px -1.5px 1px -.5px rgb(255 255 255/.85),inset 0 0 12px rgb(255 255 255/.55),0 0 0 .5px rgb(40 46 73/.2),0 10px 24px -10px rgb(40 46 73/.5);
   --cv-som:inset 0 1px 0 rgb(255 255 255/.95),0 0 0 .5px rgb(40 46 73/.14),0 8px 22px -12px rgb(40 46 73/.45)}
 :root[data-theme="dark"] #view.ag .cv{--cv-fon:#0e1424;--cv-pan:#0e1424;--cv-ent:#1d2538;--cv-mio:#2f3b66;--cv-tx:#fff;--cv-mu:#a5adc0;--cv-gri:#1d2538;--cv-bor:rgb(255 255 255/.14);--cv-aviso:#fabd4b;
-  --cv-vid:linear-gradient(160deg,rgb(52 60 88/.82),rgb(34 41 64/.74) 45%,rgb(44 52 78/.8));
+  --cv-vid:linear-gradient(160deg,rgb(74 84 120/.5),rgb(34 41 64/.46) 45%,rgb(56 65 96/.48));--cv-vif:blur(5px) contrast(.75) brightness(.7) saturate(1.8);
+  --cv-vis:inset 1.5px 1.5px 1px -.5px rgb(255 255 255/.5),inset -1.5px -1.5px 1px -.5px rgb(255 255 255/.32),inset 0 0 12px rgb(255 255 255/.1),0 0 0 .5px rgb(255 255 255/.14),0 12px 26px -10px rgb(0 0 0/.85);
   --cv-som:inset 0 1px 0 rgb(255 255 255/.2),0 0 0 .5px rgb(255 255 255/.16),0 10px 24px -12px rgb(0 0 0/.8)}
 #view#view#view.ag .cv .ch-WhatsApp{color:#1fa855}#view#view#view.ag .cv .ch-IG{color:#d62976}#view#view#view.ag .cv .ch-FB{color:#0a7cff}#view#view#view.ag .cv .ch-Email{color:#d93025}#view#view#view.ag .cv .ch-SMS{color:var(--cv-mu)}
 :root[data-theme="dark"] #view#view#view.ag .cv .ch-WhatsApp{color:#25d366}:root[data-theme="dark"] #view#view#view.ag .cv .ch-IG{color:#ff5fa8}:root[data-theme="dark"] #view#view#view.ag .cv .ch-FB{color:#4da3ff}:root[data-theme="dark"] #view#view#view.ag .cv .ch-Email{color:#ff7b6e}
@@ -236,16 +238,16 @@ body:has(#view.ag[data-view="inbox"] .cv) .ft{display:none}
   body:has(#view.ag .cv.chat-open) :is(#tb,#tabbar){visibility:hidden}
   main#app#app #view.ag:has(.cv.chat-open){transform:none!important;animation:none!important;filter:none!important}
   main#app#app #view#view.ag .cv.chat-open #live-messages{background:var(--cv-fon)!important}
-  #view#view#view.ag .cv .live-chat-header{position:absolute;inset:0 0 auto;height:auto;gap:9px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border:0;background:linear-gradient(var(--cv-fon) 62%,transparent);animation:none;pointer-events:none}
+  #view#view#view.ag .cv .live-chat-header{position:absolute;inset:0 0 auto;height:auto;gap:9px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border:0;background:linear-gradient(color-mix(in srgb,var(--cv-fon) 60%,transparent),transparent);animation:none;pointer-events:none}
   #view#view#view.ag .cv .live-chat-header>*{pointer-events:auto}
-  #view#view#view.ag .cv .live-chat-header>.cv-v,#view#view#view.ag .cv .cv-redondo.cv-v,#view#view#view.ag .cv .cv-campo{background:var(--cv-vid)!important;box-shadow:var(--cv-som)!important;-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6)}
+  #view#view#view.ag .cv .live-chat-header>.cv-v,#view#view#view.ag .cv .cv-redondo.cv-v,#view#view#view.ag .cv .cv-campo{background:var(--cv-vid)!important;box-shadow:var(--cv-vis)!important;-webkit-backdrop-filter:var(--cv-vif);backdrop-filter:var(--cv-vif) var(--lente,)}
   #view#view#view.ag .cv .live-chat-header>.cv-v{width:48px;height:48px}
   #view#view#view.ag .cv .live-chat-header>.cv-llamar{width:auto;gap:0;padding:0 4px;border-radius:24px}#view#view#view.ag .cv .cv-llamar>:is(a,button){width:44px;height:48px}
   #view#view#view.ag .cv .live-chat-header>.live-chat-identity{width:auto;gap:9px;padding:0 15px 0 5px}#view#view#view.ag .cv .live-chat-identity .contact-avatar{width:38px;height:38px}
   #view#view#view.ag .cv .cv-quien h2{font-size:16px;line-height:1.15}#view#view#view.ag .cv .cv-quien small{font-size:12.5px;line-height:1.2}#view#view#view.ag .cv .cv-resp+.cv-etapa{display:none}
   main#app#app #view#view.ag .cv.chat-open:not(.contact-open) #live-log{padding:calc(80px + env(safe-area-inset-top)) 17px calc(var(--cv-pie,76px) + 8px)!important;touch-action:pan-y}
   #view#view#view.ag .cv #live-bubbles .live-message-row>.bubble{max-width:82%}
-  #view#view#view.ag .cv .live-chat-footer{position:absolute;inset:auto 0 0;padding:8px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--cv-fon) 40%);animation:none}
+  #view#view#view.ag .cv .live-chat-footer{position:absolute;inset:auto 0 0;padding:8px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,color-mix(in srgb,var(--cv-fon) 60%,transparent));animation:none}
   #view#view#view.ag .cv .cv-redondo,#view#view#view.ag .cv .cv-campo{min-height:44px}#view#view#view.ag .cv .cv-redondo{width:44px;height:44px}#view#view#view.ag .cv .channel-current{height:34px}#view#view#view.ag .cv #live-reply{height:44px;min-height:44px;padding:11px 7px 10px}#view#view#view.ag .cv #live-template-toggle{height:44px;width:34px}
   #view#view#view.ag .cv .cv-mas-menu{left:14px}#view#view#view.ag .cv .channel-list{left:-53px;bottom:calc(100% + 8px);width:min(330px,calc(100vw - 28px));max-width:none}
   #view#view#view.ag .cv .live-composer .live-window-hint:not([hidden]){width:auto;max-width:none;margin-left:-53px}
@@ -285,3 +287,7 @@ body:has(#view.ag[data-view="inbox"] .cv) .ft{display:none}
 #view#view#view.ag .cv #live-mas svg{transition:transform .18s ease-out}#view#view#view.ag .cv #live-mas.cv-redondo[aria-expanded="true"]{background:var(--cv-vino)!important;border-color:var(--cv-vino)!important;color:#fff!important}#view#view#view.ag .cv #live-mas[aria-expanded="true"] svg{transform:rotate(45deg)}
 @media (prefers-reduced-motion:reduce){#view#view#view.ag .cv #live-mas svg{transition:none}}
 #view#view#view.ag .cv .out .msg-why,#view#view#view.ag .cv .out .msg-why :is(summary,p,span){color:#dfe2ee!important}
+
+/* ---------- 2.50.27 · vidrio más fuerte: sin él si el equipo pide menos transparencia ---------- */
+@media (max-width:1000px){#view#view#view.ag .cv .live-chat-header .cv-quien small,#view#view#view.ag .cv .live-chat-header .cv-quien small *,#view#view#view.ag .cv .cv-campo #live-reply::placeholder,#view#view#view.ag .cv .cv-campo .live-template-toggle{color:var(--cv-tx)}}
+@media (max-width:1000px) and (prefers-reduced-transparency:reduce){#view#view#view.ag .cv .live-chat-header>.cv-v,#view#view#view.ag .cv .cv-redondo.cv-v,#view#view#view.ag .cv .cv-campo{background:var(--cv-ent)!important;-webkit-backdrop-filter:none;backdrop-filter:none}}

@@ -1,5 +1,9 @@
 # Agora New App · novedades por versión
 
+- **2.50.27 · Vidrio más fuerte en el teléfono.** Los botones y la barra de escribir del chat, y la barra de abajo de Ágora, dejan ver mucho más lo que pasa por detrás, con brillo en los bordes.
+  - **En Android el borde dobla lo que pasa por debajo**, como una lente. En iPhone queda el vidrio transparente sin esa lente, porque Safari no la admite.
+  - **El texto sobre el vidrio es más oscuro** (más claro en modo oscuro) para que se lea sobre cualquier mensaje.
+  - Si el teléfono pide menos transparencia, todo queda de color sólido.
 - **2.50.26 · Chat redondeado y dos íconos para llamar.** En Conversaciones, los botones, la barra de escribir, los globos y los filtros de la lista son redondeados. El resto de Ágora no cambia.
   - **Videollamada y llamada a la vista**, también en el teléfono: un toque menos. Se retira el botón que las juntaba.
   - **La llamada usa el auricular clásico** en vez del teléfono de mesa.

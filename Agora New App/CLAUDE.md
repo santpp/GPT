@@ -2,10 +2,11 @@
 
 ## Comportamiento vigente
 
-La interfaz y la entrega del ERP 2.50.26 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
+La interfaz y la entrega del ERP 2.50.27 se documentan en `../AGENTS.md`, `../docs/DESIGN.md` y `../docs/roadmap.md`. Las notas por versión explican las decisiones que desembocaron en las reglas vigentes.
 
 ## Historial reciente
 
+- **2.50.27 · Vidrio (vigente).** Pedido del usuario: más fuerte. Chat del teléfono con `--cv-vid`, `--cv-vif` (filtro) y `--cv-vis` (brillo) en `conversaciones.css`; barra de abajo en el bloque 2.48.0 de `agora-new.css`. `assets/vidrio.js` pone `--lente` (mapa SVG por tamaño) solo en Chromium y hasta 1000 px. Sobre el vidrio no va texto gris (`--cv-mu`). `contrast()`+`brightness()` mantienen legible lo que pasa por debajo. Prueba `fixes-25027.py` (sirve con el modo de pruebas SQLite).
 - **2.50.26 · Chat redondeado (vigente).** Pedido del usuario; deroga las esquinas poco redondeadas y el botón único de contactar de 2.50.9, solo en `conversaciones.css`. Videollamada y llamada van en `.cv-llamar`, siempre a la vista, y `UI_ICONS.phone` es el auricular clásico. Prueba `fixes-25026.py`.
 - **2.50.25 · Unir productos duplicados (vigente).** Solo StreamingNet y solo desde Agencia (`agency/accounts/productos-streamingnet`, `Services/UnirProductos.php`, `agenciaUnirProductos` en `formato-venta.js`). Une lo seguro sin preguntar, devuelve lo dudoso y guarda lo anterior en `productos.uniones` para deshacer. El aviso de Productos y servicios sigue hasta que el usuario pida quitarlo. Prueba `fixes-25025.py`.
 - **2.50.24 · Producto de la venta (vigente).** Solo productos creados (`catalogo.productos`), nunca texto libre: lo exige `Ventas::leer()` y `Services/ProductosVenta.php` (buscar, sugerir, unir). Una venta vieja conserva su nombre escrito hasta que se une en Productos y servicios (`workspace/ventas/productos`). En el formulario general sigue siendo opcional; en StreamingNet es obligatorio. Prueba `fixes-25024.py`.
