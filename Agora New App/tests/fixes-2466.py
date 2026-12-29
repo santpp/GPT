@@ -63,12 +63,10 @@ with sync_playwright() as pw:
         assert re.fullmatch(r'\+?\d{6,15}', telefono)
         llamada = p.locator('#live-call')
         expect(llamada).to_have_attribute('href', 'tel:' + telefono)
-        p.locator('#live-contactar').click()
         expect(llamada).to_be_visible()
-        p.keyboard.press('Escape')
         p.locator('#live-bubbles .bubble').first.wait_for()
         p.wait_for_timeout(600)  # la entrada animada del chat termina antes de medir
-        # 2.50.9 · Volver, contacto y Contactar
+        # 2.50.26 · Volver, contacto, videollamada y llamada
         m = p.evaluate('''() => {
           const h = document.querySelector('.live-chat-header');
           const vis = [...h.querySelectorAll('button, a')].filter(b => b.offsetParent);
@@ -78,7 +76,7 @@ with sync_playwright() as pw:
             messages: document.querySelector('#live-log').getBoundingClientRect().height, scrollWidth: document.documentElement.scrollWidth,
             scale: visualViewport.scale, font: getComputedStyle(document.querySelector('#live-reply')).fontSize };
         }''')
-        assert m['ids'] == ['live-back', 'live-contact-toggle', 'live-contactar'], m
+        assert m['ids'] == ['live-back', 'live-contact-toggle', 'ag-video-call', 'live-call'], m
         assert m['alto'] >= 34 and m['toque'] >= 44, m  # 2.50.6: 34 px a la vista, 44 px de zona de toque
         assert m['composer'] <= m['viewport'] + 1 and m['messages'] > height / 3, m
         assert m['scrollWidth'] == width and m['scale'] == 1 and m['font'] == '16px', m

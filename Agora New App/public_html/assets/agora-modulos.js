@@ -1759,7 +1759,7 @@
   ];
   /* 2.50.11 · `ARCHIVOS`: nombre y peso de lo enviado desde Ágora, por dirección. `VISTAS`: la copia local de una foto recién enviada, para que no parpadee. */
   var ARCHIVOS = /* @__PURE__ */ new Map(), VISTAS = /* @__PURE__ */ new Map(), adjuntosJs = null;
-  var cargarAdjuntos = async () => adjuntosJs ||= await import("./adjuntos.js?v=2.50.25");
+  var cargarAdjuntos = async () => adjuntosJs ||= await import("./adjuntos.js?v=2.50.26");
   var chatVivo = null, ENVIOS = /* @__PURE__ */ new Map(); // envíos sin terminar, por conversación: siguen aunque se abra otro chat
   window.addEventListener("beforeunload", (e) => { if ([...ENVIOS.values()].some((l) => l.some((x) => x.corre))) e.preventDefault(); });
   ["agora:logout", "agora:account-changing"].forEach((ev) => window.addEventListener(ev, () => { for (const l of ENVIOS.values()) l.forEach((x) => x.corre?.abort()); ENVIOS.clear(); }));
@@ -2179,7 +2179,7 @@
     tag: svg('<path d="M3 4h8l10 10-7 7L3 10V4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.5" cy="8" r="1.2" fill="currentColor"/>'),
     mic: svg('<rect x="9" y="3" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
     back: svg('<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
-    phone: trazo('<path d="M3 9.600C3 3.200 21 3.200 21 9.600V11h-4.600V8.900H7.600V11H3zM7.300 12.200 4.600 17v3h14.800v-3l-2.700-4.800"/><circle cx="12" cy="15.300" r="2.200"/>'), /* 2.50.9 · teléfono de mesa */
+    phone: trazo('<path d="M5.200 3.500h2.700c.7 0 1.300.5 1.500 1.200l.8 3.100c.1.600-.1 1.200-.5 1.600L8.200 10.900a13.500 13.500 0 0 0 4.900 4.900l1.500-1.500c.4-.4 1-.6 1.600-.5l3.100.8c.7.200 1.200.8 1.200 1.500v2.700c0 1-.8 1.800-1.800 1.700C10.500 20 4 13.500 3.500 5.300c-.1-1 .7-1.800 1.700-1.800z"/>'), /* 2.50.26 · auricular clásico */
     ganada: trazo('<circle cx="12" cy="12" r="9"/><path d="M8 12.300l2.800 2.800L16 9.600"/>'),
     perdida: trazo('<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>'),
     alarma: trazo('<circle cx="12" cy="13" r="7.500"/><path d="M12 9v4.300l2.700 1.500M3.500 6.500L6.500 4M20.500 6.500L17.500 4"/>'),
@@ -2264,7 +2264,7 @@
   });
 
   // agora/live-inbox.js
-  /* 2.50.9 · menús del chat (Contactar, «+» y filtros): un botón con aria-controls y su panel [data-cv-menu]. */
+  /* 2.50.9 · menús del chat («+» y filtros): un botón con aria-controls y su panel [data-cv-menu]. */
   function cerrarMenuCv(menu, foco = false) {
     const boton = document.querySelector(`[aria-controls="${menu.id}"]`);
     menu.hidden = true;
@@ -3262,10 +3262,9 @@
             <button type="button" id="live-back" class="cv-v" aria-label="Volver a conversaciones">${UI_ICONS.back}</button>
             <button type="button" id="live-contact-toggle" class="live-chat-identity cv-v" data-chat-sender aria-expanded="false" aria-controls="live-contact-panel" aria-label="Abrir ficha de ${esc7(name(c))}"><span class="cv-foto">${contactAvatar(c, "live-chat-avatar")}${canalInsignia(c.lastMessageType)}</span><span class="cv-quien"><h2>${esc7(name(c))}</h2><small id="live-chat-sub"></small></span></button>
             <span class="cv-hueco"></span>
-            <button type="button" id="live-contactar" class="cv-v" aria-label="Contactar a ${esc7(name(c))}" title="Contactar" aria-haspopup="true" aria-expanded="false" aria-controls="live-contactar-panel">${UI_ICONS.phone}</button>
-            <div id="live-contactar-panel" class="cv-contactar" data-cv-menu hidden><small>Contactar a ${esc7(name(c).split(" ")[0])}</small>
-              <a class="ag-call" id="live-call" href="#llamar" data-call-notice="La ficha del contacto se está cargando." aria-haspopup="dialog" aria-label="Llamar al contacto" title="Llamar al contacto" data-cv-cierra>${UI_ICONS.phone}<span><b>Llamada</b><em id="live-call-number"></em></span></a>
-              <button type="button" class="ag-video-call" data-contact-video aria-label="Videollamada" title="Videollamada" aria-haspopup="dialog" data-cv-cierra>${UI_ICONS.video}<span><b>Videollamada</b><em>Google Meet</em></span></button></div>
+            <div class="cv-llamar cv-v" role="group" aria-label="Contactar">
+              <button type="button" class="ag-video-call" data-contact-video aria-label="Videollamada" title="Videollamada" aria-haspopup="dialog">${UI_ICONS.video}</button>
+              <a class="ag-call" id="live-call" href="#llamar" data-call-notice="La ficha del contacto se está cargando." aria-haspopup="dialog" aria-label="Llamar al contacto" title="Llamar al contacto">${UI_ICONS.phone}</a></div>
             <button type="button" id="live-tags" class="cv-solo-pc" aria-label="Etiquetas" title="Etiquetas">${UI_ICONS.etiqueta}</button>
           </header>
           <div class="live-history-actions"><button id="live-older" hidden>Cargar mensajes anteriores</button><p id="live-chat-status" role="status"></p><button id="live-retry" hidden>Reintentar</button></div>
@@ -3286,7 +3285,7 @@
         contactoChat = null;
         etapaChat = "";
         pintarSub(c);
-        for (const id of ["#live-contactar", "#live-mas"]) $(id).onclick = (event) => abrirMenuCv(event.currentTarget, event);
+        $("#live-mas").onclick = (event) => abrirMenuCv(event.currentTarget, event);
         const historyActions = $(".live-history-actions");
         const log = $("#live-log");
         const header = $(".live-chat-header");
@@ -4204,8 +4203,6 @@
         const link = $("#live-call");
         if (!link) return;
         const {href, notice} = contactCall(contact, unavailable);
-        const numero = $("#live-call-number");
-        if (numero) numero.textContent = contact ? contact.phone || "Sin número en la ficha" : unavailable ? "No se pudo consultar" : "Consultando…";
         link.setAttribute("href", href || "#llamar");
         if (notice) {
           link.dataset.callNotice = notice;
@@ -4267,7 +4264,7 @@
         }
         const headline = $(".live-chat-identity");
         if (headline) {
-          if (renamed) { $("#live-contactar")?.setAttribute("aria-label", `Contactar a ${freshName}`); headline.querySelector("h2").textContent = freshName; headline.setAttribute("aria-label", `Abrir ficha de ${freshName}`); }
+          if (renamed) { headline.querySelector("h2").textContent = freshName; headline.setAttribute("aria-label", `Abrir ficha de ${freshName}`); }
           headline.querySelector(".live-chat-avatar").outerHTML = contactAvatar(conversation, "live-chat-avatar");
           loadContactAvatars(headline);
         }

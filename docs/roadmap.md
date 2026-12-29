@@ -1,3 +1,4 @@
+- **ERP 2.50.26 · Chat redondeado (29 dic 2026).** Pedido del usuario: formas redondeadas en Conversaciones, videollamada y llamada a la vista y auricular clásico. Para pruebas.
 - **ERP 2.50.25 · Unir productos duplicados de StreamingNet (29 dic 2026).** Pedido del usuario: detector que trabaja solo, con un botón en Agencia. Une lo seguro, pregunta lo dudoso y se puede deshacer.
 - **ERP 2.50.24 · El producto se elige de los creados (27 dic 2026).** Pedido del usuario tras migrar la planilla de StreamingNet: desplegable en Venta ganada y Agregar manual, unión de los nombres escritos desde Productos y servicios, y filtros solo con productos creados.
 - **ERP 2.50.23 · Avisos de tareas encendidos para todos (26 dic 2026).** Pedido del usuario. Asignadas al momento; las de hoy y vencidas desde las 7:00 de Caracas; solo a quien puede abrir Tareas.

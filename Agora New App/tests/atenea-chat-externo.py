@@ -73,8 +73,6 @@ with sync_playwright() as pw:
     expect(dialog).to_be_hidden()
     call = page.locator('#live-call')
     expect(call).to_have_attribute('data-call-notice', NO_PHONE, timeout=25000)
-    if page.locator('#live-contactar').is_visible():
-        page.locator('#live-contactar').click()
     call.click()
     expect(dialog.get_by_text(NO_PHONE, exact=True)).to_be_visible()
     capture(page, 'llamada-sin-numero.png')

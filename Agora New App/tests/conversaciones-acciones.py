@@ -57,13 +57,11 @@ with sync_playwright() as pw:
         expect(header.locator('.contact-avatar img')).to_have_attribute('src', PHOTO, timeout=15000)
         expect(header.locator('.contact-avatar img')).to_have_attribute('referrerpolicy', 'no-referrer')
         expect(header.locator('#live-call')).to_have_attribute('href', 'tel:+584140000000')
-        if width == 390:  # 2.50.9 · en el teléfono, llamada y videollamada comparten un botón
-            header.locator('#live-contactar').click()
-        expect(header.locator('#live-call')).to_be_visible()
-        page.keyboard.press('Escape')
-        # 2.50.9 · Volver, contacto (abre la ficha), Contactar y Etiquetas arriba; el resto en el botón «+».
+        expect(header.locator('#live-call')).to_be_visible()  # 2.50.26 · los dos íconos a la vista, también en el teléfono
+        expect(header.locator('[data-contact-video]')).to_be_visible()
+        # 2.50.9 · Volver, contacto (abre la ficha), videollamada, llamada y Etiquetas arriba; el resto en el botón «+».
         assert header.locator('button[id]').evaluate_all('(buttons) => buttons.map(button => button.id)') == [
-            'live-back', 'live-contact-toggle', 'live-contactar', 'live-tags']
+            'live-back', 'live-contact-toggle', 'live-tags']
         page.locator('#live-mas').click()
         for boton in ['Venta ganada', 'Venta perdida', 'Recordatorio', 'Nota interna', 'Etiquetas']:
             expect(page.locator('#live-mas-menu').get_by_role('menuitem', name=boton)).to_be_visible()

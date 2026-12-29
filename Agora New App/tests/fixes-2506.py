@@ -58,12 +58,12 @@ with sync_playwright() as pw:
         p.wait_for_timeout(900)
         assert p.locator('#live-bubbles button.live-sender-contact').count() == 0   # sin avatar en píldora junto a cada burbuja
         expect(p.locator('#live-bubbles .bubble > .msg-por').first).to_contain_text('Automatización')
-        assert p.locator('#live-bubbles .bubble:not(.out)').first.evaluate('e => getComputedStyle(e).borderRadius') == '11px'
+        assert p.locator('#live-bubbles .bubble:not(.out)').first.evaluate('e => getComputedStyle(e).borderRadius') == '18px'
         if movil:
             assert caja(p.locator('.live-chat-header'))['height'] <= 80
             arriba = [caja(b) for b in p.locator('.live-chat-header :is(button, a):visible').all()]
             assert max(b['y'] for b in arriba) - min(b['y'] for b in arriba) <= 3 and all(b['x'] + b['width'] <= w for b in arriba), arriba
-            assert len(arriba) == 3, len(arriba)
+            assert len(arriba) == 4, len(arriba)
             assert caja(p.locator('.live-chat-header h2'))['width'] >= 40
         else:
             a, b = caja(p.locator('.live-sidebar')), caja(p.locator('#live-messages'))

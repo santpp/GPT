@@ -1,5 +1,8 @@
 # Agora New App · novedades por versión
 
+- **2.50.26 · Chat redondeado y dos íconos para llamar.** En Conversaciones, los botones, la barra de escribir, los globos y los filtros de la lista son redondeados. El resto de Ágora no cambia.
+  - **Videollamada y llamada a la vista**, también en el teléfono: un toque menos. Se retira el botón que las juntaba.
+  - **La llamada usa el auricular clásico** en vez del teléfono de mesa.
 - **2.50.25 · Unir productos duplicados (StreamingNet).** Botón en Agencia → la subcuenta de StreamingNet → «Productos duplicados». Solo lo ven los dueños. Un toque y trabaja solo:
   - **Une lo seguro:** nombres de ventas que son un producto tuyo escrito de otra forma («INTERNET 300 Mbps» y «Plan 300 Megas»; 1 giga y 1000 megas) y productos creados dos veces con el mismo precio y cobro. El repetido sale de la lista.
   - **Pregunta lo dudoso:** repetidos con distinto precio y nombres que podrían ser de varios productos.
