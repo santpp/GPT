@@ -112,7 +112,7 @@ const cargarTareas = async forzar => {
   return DATOS.tareas;
 };
 const tareasPendientes = () => (DATOS.tareas || []).filter(t => t.estado !== 'hecha').length || null;
-const hoyYMD = () => new Date().toISOString().slice(0, 10);
+const hoyYMD = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
 const ORIGEN = {recordatorio: 'Recordatorio de chat', manual: 'Creada a mano', sistema: 'Del sistema', convenio: 'Convenio'};
 
 V.tareas = {

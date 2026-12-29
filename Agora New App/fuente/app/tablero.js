@@ -999,7 +999,7 @@ function coAdsInyectar(root) {
   const sec = document.createElement('div'); sec.dataset.coAds = '1'; sec.className = 'vt-sec gc-graf co-ads';
   sec.innerHTML = '<section class="panel"><span class="sk w80"></span><span class="sk w60"></span></section>';
   cab.parentElement.append(sec);
-  const mes = (typeof VG !== 'undefined' && VG.mes && TB.estado !== 'listo' ? VG.mes : PERIODO) || mesActualYM(), hoy = new Date().toISOString().slice(0, 10);
+  const mes = (typeof VG !== 'undefined' && VG.mes && TB.estado !== 'listo' ? VG.mes : PERIODO) || mesActualYM(), hoy = hoyYMD();
   (async () => {
     let a = null;
     try { a = await agoraApi(`workspace/ads?period=${encodeURIComponent(mes)}&date=${hoy}`); } catch { a = null; }

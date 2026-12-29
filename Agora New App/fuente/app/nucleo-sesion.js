@@ -89,7 +89,7 @@ function responderAthena(texto) {
   }
   if (/tarea|pendiente|recordatorio/.test(q)) {
     const t = (DATOS.tareas || []).filter(x => x.estado !== 'hecha');
-    return `<p>Quedan <b>${int(t.length)}</b> tareas abiertas; ${int(t.filter(x => x.vence && x.vence < new Date().toISOString().slice(0, 10)).length)} están vencidas.</p>${ir('/tareas', 'Ver las tareas')}`;
+    return `<p>Quedan <b>${int(t.length)}</b> tareas abiertas; ${int(t.filter(x => x.vence && x.vence < hoyYMD()).length)} están vencidas.</p>${ir('/tareas', 'Ver las tareas')}`;
   }
   return `<p>De eso todavía no tengo dato. Puedo con el resumen del mes, la bandeja y el tiempo de respuesta, la inversión en anuncios, los convenios y las tareas.</p>`;
 }

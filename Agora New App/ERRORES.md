@@ -1,5 +1,6 @@
 # Agora New App · lista de errores
 
+- **2.49.19 · «Hoy» en hora de Londres.** `hoyYMD()` usaba `toISOString()`. La fecha de hoy se arma con las partes locales. Lo vio `fixes-21811.py` al correr de noche.
 - **2.49.18 · Productos que no existían.** La migración y las cargas guardaban el nombre del servicio como texto en cada venta, y los filtros se armaban con esos textos: parecían productos creados. Todo lo que escriba una venta pasa por `ProductosVenta`.
 - **2.49.18 · `vgInvalidar()` también vacía `CATALOGO`.** Una pantalla que lo use debe volver a pedirlo antes de `repaint()`, o se queda cargando.
 - **2.49.18 · Cadena de sellos bifurcada.** Dentro de una transacción, una lectura sin bloqueo ve la foto vieja de la base aunque el número ya se haya tomado. El sello anterior se lee con `forUpdate()`. Los sellos emitidos no se reescriben.

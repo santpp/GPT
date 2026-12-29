@@ -7,7 +7,7 @@ final class Api {
  public Auth $a;public Users $u;public Agency $ag;public Workspace $w;public Contracts $c;public Records $r;public Metrics $metrics;public Personalizar $per;
  public function __construct(public DB $db,public array $config){$this->a=new Auth($db,$config);$this->u=new Users($db,$this->a);$this->ag=new Agency($db,$this->a);$this->w=new Workspace($db,$this->a);$this->c=new Contracts($db,$this->a);$this->r=$this->w->records;$this->metrics=new Metrics($db,$this->a);$this->per=new Personalizar($db,$this->a);}
  public function dispatch(string $p,string $m,array $b):mixed{
-  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.49.18'];
+  if($m==='GET'&&$p==='health')return ['status'=>'ok','version'=>'2.49.19'];
   if($m==='GET'&&$p==='session/csrf')return ['csrf'=>$this->a->csrf()];
   if($m==='GET'&&$p==='status')return ['maintenance'=>false];
   if($m==='POST'&&$p==='login')return $this->a->login($b);
@@ -82,6 +82,9 @@ final class Api {
   // 2.49.15 · Clientes de StreamingNet desde su planilla: solo dueños y solo en la subcuenta con ese formulario de venta.
   if($p==='agency/accounts/clientes-streamingnet'&&in_array($m,['GET','POST'],true)){$this->a->agency();$id=Http::integer($b['id']??$_GET['id']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id,true);$this->a->tenant=$id;
    return (new MigracionStreamingNet($this->db,$this->a,$this->r))->route($m,$b);}
+  // 2.49.19 · Une productos duplicados de StreamingNet: solo dueños, desde Agencia.
+  if($p==='agency/accounts/productos-streamingnet'&&$m==='POST'){$this->a->agency();$id=Http::integer($b['id']??0,1,PHP_INT_MAX);$this->a->authorizeTenant($id,true);$this->a->tenant=$id;
+   return (new \Agora\Services\UnirProductos($this->db,$this->a,$this->r))->route($b);}
   if($p==='agency/accounts'&&in_array($m,['GET','POST','PUT']))return $this->ag->accounts($m,$b);
   if($p==='agency/billing'&&$m==='PUT')return $this->ag->billing($b);
   if($p==='agency/accounts/conexion/probar'&&$m==='POST')return $this->ag->ghlTest($b);

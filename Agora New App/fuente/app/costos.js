@@ -333,7 +333,7 @@ async function kpiValores(kpis, force) {
     if (ads && ads.estado !== 'sin-conexion') { v.inversionAds = n(ads.mes); v.costoLead = n(ads.costePorLead); v.retornoAds = n(ads.retornoPorCien); }
     if (efic) { v.ticketPromedio = n(efic.ticket) ?? v.ticketPromedio ?? null; v.tasaCierre = n(efic.tasaCierre); v.cicloVenta = n(efic.duracionPromedioDias); }
     if (tareas) {
-      const it = Array.isArray(tareas.items) ? tareas.items : [], hoy = new Date().toISOString().slice(0, 10), abiertas = it.filter(t => !['hecha', 'completada'].includes(t.estado));
+      const it = Array.isArray(tareas.items) ? tareas.items : [], hoy = hoyYMD(), abiertas = it.filter(t => !['hecha', 'completada'].includes(t.estado));
       v.tareasPendientes = n(tareas.resumen?.pendientes) ?? abiertas.length; v.tareasVencidas = n(tareas.resumen?.vencidas) ?? abiertas.filter(t => t.vence && t.vence < hoy).length;
     }
     if (Array.isArray(contratos)) v.conveniosPorFirmar = contratos.filter(c => c.estado === 'ENVIADO').length;
