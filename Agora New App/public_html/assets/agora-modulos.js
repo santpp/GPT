@@ -556,7 +556,7 @@
     const efi = container.querySelector("#arp-efi");
     if (dia) dia.innerHTML = cargando(2);
     if (ads) ads.innerHTML = cargando(2);
-    const hoy = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+    const hoy = new Date(Date.now() - (/* @__PURE__ */ new Date()).getTimezoneOffset() * 6e4).toISOString().slice(0, 10); // Agora New App: el día local, no el de Londres
     const q = `connectionId=${encodeURIComponent(connection)}&period=${encodeURIComponent(period)}&date=${hoy}`;
     const periodoTexto = (window.AgoraUI?.mesNombre ? window.AgoraUI.mesNombre(period) : period).toLowerCase();
     const traer = async (ruta) => {

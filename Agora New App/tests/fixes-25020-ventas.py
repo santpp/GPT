@@ -12,7 +12,7 @@ def ok(c,t):
     if not c:raise SystemExit(1)
 def db(q):return subprocess.run(['mysql','--socket=/tmp/mdb/run/mysql.sock','agora_erp','-N','-e',q],capture_output=True,text=True,check=True).stdout.strip()
 db('delete from agora_rate_limits');T=db("select id from agora_tenants where name='ASOCIM' limit 1")
-hoy=datetime.date.today().isoformat();marca=uuid4().hex[:12]
+hoy=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(hours=4)).date().isoformat();marca=uuid4().hex[:12]
 with sync_playwright() as pw:
     c=pw.request.new_context();csrf=c.get(B+'/api/session/csrf').json()['csrf']
     csrf=c.post(B+'/api/login',headers={'X-CSRF-Token':csrf},data={'correo':'admin.asocim@agora.test','clave':'Agora-Pruebas-2026!'}).json()['csrf']

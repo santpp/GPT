@@ -5,6 +5,7 @@
   - **Pregunta lo dudoso:** repetidos con distinto precio y nombres que podrían ser de varios productos.
   - **Se puede deshacer:** guarda las últimas cinco uniones. Si alguien cambió una venta después, esa se respeta.
   - Los montos, los cobros y lo pagado no cambian.
+  - **Tablero de noche:** desde las 8 de la noche en Venezuela, «Fuente de los leads» y «Leads por ejecutivo» pasaban al día siguiente y salían vacíos. Ya siguen la hora local.
 - **2.50.24 · El producto se elige de tu lista.** En «Venta ganada» y en «Agregar manual», el producto es un desplegable con los creados en Productos y servicios. Ya no se escribe.
   - **Ventas que ya traían otro nombre** (la planilla de StreamingNet, cargas de Excel, ventas viejas): en Productos y servicios sale un aviso con cada nombre y cuántas ventas lo tienen. Se elige a cuál de tus productos corresponde y se unen todas de una vez. El monto, los cobros y lo pagado no cambian.
   - **Migrar clientes de StreamingNet:** antes de guardar se dice a qué producto creado corresponde cada servicio de la planilla.
