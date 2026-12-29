@@ -23,6 +23,7 @@
 
 - **2.49.7 · Conversaciones (usuario).** Reducir la espera de la conversación abierta. El sondeo de 3–4 s mantiene el límite de la cuenta y se pausa al ocultar la app.
 
+- **2.50.25 · Duplicados de StreamingNet (usuario, 29 dic 2026).** «Un detector mejor que tenga productos duplicados y lo haga sólo como un script, sólo para StreamingNet, con un disparador desde Agencia». El aviso anterior de Productos y servicios se quita cuando el usuario avise.
 - **2.50.24 · Producto de la venta (usuario, 27 dic 2026).** «El campo de producto debe ser un desplegable mostrando únicamente los productos creados». Sigue pudiéndose dejar vacío en el formulario general; en StreamingNet es obligatorio.
 - **2.49.6 · Conversaciones y ventas (usuario).** El chat activo trae mensajes aunque haya una respuesta en curso. Se puede dejar la venta sin producto, con o sin catálogo.
 

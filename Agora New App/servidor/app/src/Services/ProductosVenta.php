@@ -22,9 +22,9 @@ final class ProductosVenta {
  /** A cuál se parece: el mismo nombre o, si es el único, el que lleva los mismos números («INTERNET 300 Mbps» → «Plan 300 megas»). Solo se sugiere. */
  public static function sugerir(string $nombre,array $cat):string{
   if($p=self::de('',$nombre,$cat))return (string)$p['id'];
-  $num=function(string $s):array{preg_match_all('/\d+/',$s,$m);$x=array_values(array_unique($m[0]));sort($x);return $x;};
-  $n=$num($nombre);if(!$n)return '';
-  $c=array_values(array_filter($cat['productos'],fn($p)=>($p['activo']??true)!==false&&$num((string)($p['nombre']??''))===$n));
+  $n=UnirProductos::firma($nombre);if($n===['',''])return '';$act=array_filter($cat['productos'],fn($p)=>($p['activo']??true)!==false);
+  $c=array_values(array_filter($act,fn($p)=>UnirProductos::firma((string)($p['nombre']??''))===$n));if($c||$n[0]==='')return count($c)===1?(string)$c[0]['id']:'';
+  $c=array_values(array_filter($act,fn($p)=>UnirProductos::firma((string)($p['nombre']??''))[0]===$n[0]));
   return count($c)===1?(string)$c[0]['id']:'';
  }
  public static function unir(array $v,array $p,array $cat):array{

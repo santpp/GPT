@@ -3073,7 +3073,7 @@ V.agencyConsumos = {
   },
   mounted(root) {
     const box = root.querySelector('#cons-root'); if (!box) return;
-    import('/assets/motor/consumption.js?v=2.50.24').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
+    import('/assets/motor/consumption.js?v=2.50.25').then(m => m.renderConsumption(box)).catch(() => { box.innerHTML = '<p class="empty">No se pudo abrir Consumos. Recarga la página.</p>'; });
   },
 };
 /* 2.18.0 · Consolidado de la agencia: las mismas cifras en todas las subcuentas (lo arma assets/widgets.js). */
@@ -4536,7 +4536,7 @@ const logDespues = l => l.nuevo ?? l.despues ?? '—';
 /* Acciones del registro en palabras sencillas (el servidor guarda códigos como "rol.cambiado"). */
 const ACCION_LEGIBLE = {
   'rol.cambiado': 'Cambió un rol', 'subcuenta.estado': 'Cambió el estado de una subcuenta', 'subcuenta.creada': 'Creó una subcuenta', 'subcuenta.conexion': 'Cambió la conexión con la cuenta', 'subcuenta.conexion.probada': 'Probó la conexión con la cuenta', 'agencia.conexion': 'Cambió la conexión de la agencia', 'subcuenta.cobros': 'Anotó cobros de una subcuenta', 'facturas.importadas': 'Importó facturas', 'usuario.enlace': 'Cambió el enlace de una persona con la cuenta', 'contacto.creado': 'Creó un contacto', 'equipo.actualizado': 'Actualizó el equipo de la cuenta', 'usuario.creado': 'Agregó una persona', 'usuario.actualizado': 'Cambió los datos de una persona', 'usuario.revocado': 'Quitó el acceso a una persona', 'perfil.actualizado': 'Actualizó su perfil', 'identidad.actualizada': 'Cambió la identidad de la subcuenta', creo: 'Creó', edito: 'Editó', elimino: 'Eliminó', envio: 'Envió', firmo: 'Firmó', entro: 'Entró', salio: 'Salió', asigno: 'Asignó', exporto: 'Exportó', bloqueo: 'Bloqueó', sesion: 'Inicio de sesión', agencia: 'Cambio de la agencia', invoice: 'Facturas', report: 'Reporte mensual', contact: 'Contacto', task: 'Tarea', 'agencia.conexion.probada': 'Probó la conexión de la agencia', 'agencia.conexion.quitada': 'Quitó el token de agencia',
-  'subcuenta.actualizada': 'Editó una subcuenta', 'subcuenta.cobros': 'Actualizó los cobros de una subcuenta', 'subcuenta.tipo': 'Cambió el tipo de cuenta de una subcuenta', 'productos.actualizados': 'Actualizó los productos y rubros', 'ventas.productos.unidos': 'Unió ventas con sus productos', 'personalizacion.actualizada': 'Personalizó el tablero y los módulos', 'etiquetas.actualizadas': 'Actualizó las etiquetas del CRM', 'usuario.creado': 'Agregó a una persona',
+  'subcuenta.actualizada': 'Editó una subcuenta', 'subcuenta.cobros': 'Actualizó los cobros de una subcuenta', 'subcuenta.tipo': 'Cambió el tipo de cuenta de una subcuenta', 'productos.actualizados': 'Actualizó los productos y rubros', 'ventas.productos.unidos': 'Unió productos duplicados', 'ventas.productos.separados': 'Deshizo la unión de productos', 'personalizacion.actualizada': 'Personalizó el tablero y los módulos', 'etiquetas.actualizadas': 'Actualizó las etiquetas del CRM', 'usuario.creado': 'Agregó a una persona',
   'usuario.editado': 'Editó a una persona', 'usuario.actualizado': 'Editó a una persona', 'usuario.revocado': 'Quitó el acceso a una persona',
   'clave.cambiada': 'Cambió una clave', 'permisos.actualizados': 'Cambió permisos', 'estado.actualizado': 'Cambió un estado',
   'texto.editado': 'Editó un texto del panel', 'textos.actualizados': 'Editó textos del panel', 'perfil.actualizado': 'Actualizó su perfil',
@@ -6842,6 +6842,38 @@ function agenciaClientesStreamingNet(a) {
     toast('Migración terminada.');
   };
   inicio();
+}
+
+/* 2.50.25 · «Unir productos duplicados»: un toque y trabaja solo. Une lo seguro y pregunta lo dudoso. Solo StreamingNet, desde Agencia. */
+function agenciaUnirProductos(a) {
+  const m = openModal(modalHead('Unir productos duplicados', esc(a.nombre || a.name || '')) + '<div data-upd></div>', {wide: true}), caja = m.querySelector('[data-upd]');
+  const pedir = body => agoraApi('agency/accounts/productos-streamingnet', {method: 'POST', body: {id: a.id, ...body}});
+  const vs = n => `${int(n)} ${n === 1 ? 'venta' : 'ventas'}`;
+  const correr = async () => {
+    caja.innerHTML = '<p class="bx-help" role="status">Buscando duplicados…</p>';
+    try { pintar(await pedir({modo: 'unir'})); }
+    catch (x) { caja.innerHTML = `<p class="fld-err" role="alert">${esc(x.message)}</p><div class="form-ft"><button class="btn" type="button" data-close>Cerrar</button><button class="btn btn-cta" type="button" data-upd-otra>Buscar otra vez</button></div>`; caja.querySelector('[data-upd-otra]').onclick = correr; }
+  };
+  const pintar = r => {
+    vgInvalidar(); if (typeof FA !== 'undefined') FA.datos = null;
+    if (!m.isConnected) return;
+    const nada = !r.ventas && !r.productos, faltan = r.dudas.length + r.repetidos.length;
+    const titulo = r.deshecho ? 'Todo volvió a como estaba' : nada ? (faltan ? 'No hay nada seguro que unir' : 'No hay productos duplicados') : `Listo: ${vs(r.ventas)}${r.productos ? ` y ${int(r.productos)} ${r.productos === 1 ? 'producto repetido' : 'productos repetidos'}` : ''}`;
+    const texto = r.deshecho ? 'Se separó lo que se había unido.' : nada ? (faltan ? 'Revisa lo de abajo.' : 'Todas las ventas tienen un producto de tu lista.') : 'Los montos, los cobros y lo pagado quedaron igual.';
+    const producto = p => `${esc(p.nombre)} · ${esc(vgMonto(p.precio, p.moneda))} · ${vs(p.ventas)}${p.activo ? '' : ' · pausado'}`;
+    caja.innerHTML = `<section class="snm-g"><h3>${titulo}</h3><p class="bx-help">${texto}</p>${r.hecho?.length ? `<ul>${r.hecho.map(x => `<li><div><b>${esc(x.de)}</b><p>Ahora es ${esc(x.a)}. ${x.ventas ? vs(x.ventas) + '.' : ''}${x.lista ? ' Se quitó de la lista porque estaba repetido.' : ''}</p></div></li>`).join('')}</ul>` : ''}</section>
+      ${r.repetidos.length ? `<section class="snm-g"><h3>Repetidos con distinto precio o cobro <span>${int(r.repetidos.length)}</span></h3><p class="bx-help">El que no conserves sale de la lista y sus ventas pasan al otro.</p><ul>${r.repetidos.map(([x, y], i) => `<li><div><b>${producto(x)}</b><b>${producto(y)}</b></div><select data-upd-par="${i}" aria-label="Qué hacer con ${esc(x.nombre)}"><option value="">Dejar los dos</option><option value="0">Conservar ${esc(x.nombre)} (${esc(vgMonto(x.precio, x.moneda))})</option><option value="1">Conservar ${esc(y.nombre)} (${esc(vgMonto(y.precio, y.moneda))})</option></select></li>`).join('')}</ul></section>` : ''}
+      ${r.dudas.length ? `<section class="snm-g"><h3>Decide tú <span>${int(r.dudas.length)}</span></h3><p class="bx-help">${r.lista.length ? 'Estos nombres no están en tu lista y no es seguro a cuál corresponden. Si falta el producto, créalo en Productos y servicios y vuelve a buscar.' : 'Esta subcuenta todavía no tiene productos. Créalos en Productos y servicios y vuelve a buscar.'}</p><ul>${r.dudas.map((x, i) => `<li><div><b>${esc(x.nombre)}</b><small>${vs(x.ventas)}</small></div><select data-upd-n="${i}" aria-label="Producto para ${esc(x.nombre)}"><option value="">Dejar para después</option>${r.lista.map(p => `<option value="${esc(p.id)}" ${p.id === x.sugerido && !r.deshecho ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></li>`).join('')}</ul></section>` : ''}
+      <p class="fld-err" role="alert"></p><div class="form-ft">${r.deshacer ? '<button class="btn" type="button" data-upd-des>Deshacer la última unión</button>' : ''}${faltan ? '<button class="btn btn-cta" type="button" data-upd-ok>Unir lo elegido</button>' : '<button class="btn btn-cta" type="button" data-close>Cerrar</button>'}</div>`;
+    const ok = caja.querySelector('[data-upd-ok]'), sel = [...caja.querySelectorAll('select')], des = caja.querySelector('[data-upd-des]');
+    const contar = () => { if (ok) ok.disabled = !sel.some(s => s.value); }; sel.forEach(s => { s.onchange = contar; }); contar();
+    const hacer = async (b, body, t) => { busy(b, true, t); try { pintar(await pedir(body)); } catch (x) { busy(b, false); caja.querySelector('.fld-err').textContent = x.message; } };
+    if (ok) ok.onclick = () => hacer(ok, {modo: 'elegidas',
+      uniones: [...caja.querySelectorAll('[data-upd-n]')].filter(s => s.value).map(s => ({nombre: r.dudas[+s.dataset.updN].nombre, productoId: s.value})),
+      pares: [...caja.querySelectorAll('[data-upd-par]')].filter(s => s.value).map(s => { const p = r.repetidos[+s.dataset.updPar], q = +s.value; return {queda: p[q].id, sobra: p[1 - q].id}; })}, 'Uniendo…');
+    if (des) des.onclick = () => hacer(des, {modo: 'deshacer'}, 'Deshaciendo…');
+  };
+  correr();
 }/* 2.50.16 · Idea del colega. Solo traduce la pantalla de entrada (y sus pasos: código, clave olvidada e invitación); dentro, Ágora sigue en español.
    El HTML se escribe siempre en español de Venezuela y aquí se cambian los textos ya puestos, así no hay que tocar cada paso.
    Lo que no esté en la lista se queda en español. */
@@ -12680,7 +12712,8 @@ V.agencyAccount = {
             agenciaModulosResumen(a),
             `<div class="row"><button type="button" class="btn btn-sm" data-acc-modulos>${icon('edit')}Elegir módulos</button>
               <button type="button" class="btn btn-sm" data-acc-flujo-firma>Automatización de firma</button></div>`)}
-          ${a.formatoVenta === 'streamingnet' ? seccion('upload', 'Clientes de StreamingNet', 'Trae su planilla de clientes. Los que ya están se completan, sin duplicarlos ni borrar nada.', '', `<button type="button" class="btn btn-sm" data-acc-clientes-sn>${icon('upload')}Migrar clientes</button>`) : ''}
+          ${a.formatoVenta === 'streamingnet' ? seccion('upload', 'Clientes de StreamingNet', 'Trae su planilla de clientes. Los que ya están se completan, sin duplicarlos ni borrar nada.', '', `<button type="button" class="btn btn-sm" data-acc-clientes-sn>${icon('upload')}Migrar clientes</button>`)
+            + seccion('split', 'Productos duplicados', 'Busca productos repetidos y nombres que trajo la planilla, y los une con tu lista. No cambia montos ni cobros, y se puede deshacer.', '', `<button type="button" class="btn btn-sm" data-acc-productos-sn>${icon('split')}Unir productos duplicados</button>`) : ''}
           ${seccion('video', 'Videollamadas', 'Google Meet para el botón de videollamada del chat.', '<div data-meet-caja><p class="bx-help" role="status">Cargando…</p></div>')}
           ${seccion('team', 'Personas', 'Quién entra a esta subcuenta y con qué rol.',
             `<div class="acc-stats"><div><b>${NI.format(usuarios)}</b><small>${usuarios === 1 ? 'usuario' : 'usuarios'}</small></div><div><b>${NI.format(activos)}</b><small>con acceso</small></div><div><b>${NI.format(Math.max(0, usuarios - activos))}</b><small>sin acceso</small></div></div>`,
@@ -12709,6 +12742,7 @@ V.agencyAccount = {
     root.querySelector('[data-acc-personas]')?.addEventListener('click', () => agenciaUsuarios(a.id, AGENCY_ACCOUNTS || []));
     root.querySelector('[data-acc-modulos]')?.addEventListener('click', () => agenciaModulosEditar(a));
     root.querySelector('[data-acc-clientes-sn]')?.addEventListener('click', () => agenciaClientesStreamingNet(a)); // 2.50.21
+    root.querySelector('[data-acc-productos-sn]')?.addEventListener('click', () => agenciaUnirProductos(a)); // 2.50.25
     root.querySelector('[data-acc-flujo-firma]')?.addEventListener('click', () => agenciaFlujoFirma(a));
     root.querySelector('[data-acc-estado]')?.addEventListener('click', () => agenciaCambiarEstado(a, agenciaEstado(a) === 'activa' ? 'inactiva' : 'activa'));
     root.querySelector('[data-acc-borrar]')?.addEventListener('click', () => agenciaBorrarSubcuenta(a));

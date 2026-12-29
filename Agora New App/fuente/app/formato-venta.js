@@ -157,3 +157,35 @@ function agenciaClientesStreamingNet(a) {
   };
   inicio();
 }
+
+/* 2.50.25 · «Unir productos duplicados»: un toque y trabaja solo. Une lo seguro y pregunta lo dudoso. Solo StreamingNet, desde Agencia. */
+function agenciaUnirProductos(a) {
+  const m = openModal(modalHead('Unir productos duplicados', esc(a.nombre || a.name || '')) + '<div data-upd></div>', {wide: true}), caja = m.querySelector('[data-upd]');
+  const pedir = body => agoraApi('agency/accounts/productos-streamingnet', {method: 'POST', body: {id: a.id, ...body}});
+  const vs = n => `${int(n)} ${n === 1 ? 'venta' : 'ventas'}`;
+  const correr = async () => {
+    caja.innerHTML = '<p class="bx-help" role="status">Buscando duplicados…</p>';
+    try { pintar(await pedir({modo: 'unir'})); }
+    catch (x) { caja.innerHTML = `<p class="fld-err" role="alert">${esc(x.message)}</p><div class="form-ft"><button class="btn" type="button" data-close>Cerrar</button><button class="btn btn-cta" type="button" data-upd-otra>Buscar otra vez</button></div>`; caja.querySelector('[data-upd-otra]').onclick = correr; }
+  };
+  const pintar = r => {
+    vgInvalidar(); if (typeof FA !== 'undefined') FA.datos = null;
+    if (!m.isConnected) return;
+    const nada = !r.ventas && !r.productos, faltan = r.dudas.length + r.repetidos.length;
+    const titulo = r.deshecho ? 'Todo volvió a como estaba' : nada ? (faltan ? 'No hay nada seguro que unir' : 'No hay productos duplicados') : `Listo: ${vs(r.ventas)}${r.productos ? ` y ${int(r.productos)} ${r.productos === 1 ? 'producto repetido' : 'productos repetidos'}` : ''}`;
+    const texto = r.deshecho ? 'Se separó lo que se había unido.' : nada ? (faltan ? 'Revisa lo de abajo.' : 'Todas las ventas tienen un producto de tu lista.') : 'Los montos, los cobros y lo pagado quedaron igual.';
+    const producto = p => `${esc(p.nombre)} · ${esc(vgMonto(p.precio, p.moneda))} · ${vs(p.ventas)}${p.activo ? '' : ' · pausado'}`;
+    caja.innerHTML = `<section class="snm-g"><h3>${titulo}</h3><p class="bx-help">${texto}</p>${r.hecho?.length ? `<ul>${r.hecho.map(x => `<li><div><b>${esc(x.de)}</b><p>Ahora es ${esc(x.a)}. ${x.ventas ? vs(x.ventas) + '.' : ''}${x.lista ? ' Se quitó de la lista porque estaba repetido.' : ''}</p></div></li>`).join('')}</ul>` : ''}</section>
+      ${r.repetidos.length ? `<section class="snm-g"><h3>Repetidos con distinto precio o cobro <span>${int(r.repetidos.length)}</span></h3><p class="bx-help">El que no conserves sale de la lista y sus ventas pasan al otro.</p><ul>${r.repetidos.map(([x, y], i) => `<li><div><b>${producto(x)}</b><b>${producto(y)}</b></div><select data-upd-par="${i}" aria-label="Qué hacer con ${esc(x.nombre)}"><option value="">Dejar los dos</option><option value="0">Conservar ${esc(x.nombre)} (${esc(vgMonto(x.precio, x.moneda))})</option><option value="1">Conservar ${esc(y.nombre)} (${esc(vgMonto(y.precio, y.moneda))})</option></select></li>`).join('')}</ul></section>` : ''}
+      ${r.dudas.length ? `<section class="snm-g"><h3>Decide tú <span>${int(r.dudas.length)}</span></h3><p class="bx-help">${r.lista.length ? 'Estos nombres no están en tu lista y no es seguro a cuál corresponden. Si falta el producto, créalo en Productos y servicios y vuelve a buscar.' : 'Esta subcuenta todavía no tiene productos. Créalos en Productos y servicios y vuelve a buscar.'}</p><ul>${r.dudas.map((x, i) => `<li><div><b>${esc(x.nombre)}</b><small>${vs(x.ventas)}</small></div><select data-upd-n="${i}" aria-label="Producto para ${esc(x.nombre)}"><option value="">Dejar para después</option>${r.lista.map(p => `<option value="${esc(p.id)}" ${p.id === x.sugerido && !r.deshecho ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select></li>`).join('')}</ul></section>` : ''}
+      <p class="fld-err" role="alert"></p><div class="form-ft">${r.deshacer ? '<button class="btn" type="button" data-upd-des>Deshacer la última unión</button>' : ''}${faltan ? '<button class="btn btn-cta" type="button" data-upd-ok>Unir lo elegido</button>' : '<button class="btn btn-cta" type="button" data-close>Cerrar</button>'}</div>`;
+    const ok = caja.querySelector('[data-upd-ok]'), sel = [...caja.querySelectorAll('select')], des = caja.querySelector('[data-upd-des]');
+    const contar = () => { if (ok) ok.disabled = !sel.some(s => s.value); }; sel.forEach(s => { s.onchange = contar; }); contar();
+    const hacer = async (b, body, t) => { busy(b, true, t); try { pintar(await pedir(body)); } catch (x) { busy(b, false); caja.querySelector('.fld-err').textContent = x.message; } };
+    if (ok) ok.onclick = () => hacer(ok, {modo: 'elegidas',
+      uniones: [...caja.querySelectorAll('[data-upd-n]')].filter(s => s.value).map(s => ({nombre: r.dudas[+s.dataset.updN].nombre, productoId: s.value})),
+      pares: [...caja.querySelectorAll('[data-upd-par]')].filter(s => s.value).map(s => { const p = r.repetidos[+s.dataset.updPar], q = +s.value; return {queda: p[q].id, sobra: p[1 - q].id}; })}, 'Uniendo…');
+    if (des) des.onclick = () => hacer(des, {modo: 'deshacer'}, 'Deshaciendo…');
+  };
+  correr();
+}

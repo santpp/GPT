@@ -1252,7 +1252,8 @@ V.agencyAccount = {
             agenciaModulosResumen(a),
             `<div class="row"><button type="button" class="btn btn-sm" data-acc-modulos>${icon('edit')}Elegir módulos</button>
               <button type="button" class="btn btn-sm" data-acc-flujo-firma>Automatización de firma</button></div>`)}
-          ${a.formatoVenta === 'streamingnet' ? seccion('upload', 'Clientes de StreamingNet', 'Trae su planilla de clientes. Los que ya están se completan, sin duplicarlos ni borrar nada.', '', `<button type="button" class="btn btn-sm" data-acc-clientes-sn>${icon('upload')}Migrar clientes</button>`) : ''}
+          ${a.formatoVenta === 'streamingnet' ? seccion('upload', 'Clientes de StreamingNet', 'Trae su planilla de clientes. Los que ya están se completan, sin duplicarlos ni borrar nada.', '', `<button type="button" class="btn btn-sm" data-acc-clientes-sn>${icon('upload')}Migrar clientes</button>`)
+            + seccion('split', 'Productos duplicados', 'Busca productos repetidos y nombres que trajo la planilla, y los une con tu lista. No cambia montos ni cobros, y se puede deshacer.', '', `<button type="button" class="btn btn-sm" data-acc-productos-sn>${icon('split')}Unir productos duplicados</button>`) : ''}
           ${seccion('video', 'Videollamadas', 'Google Meet para el botón de videollamada del chat.', '<div data-meet-caja><p class="bx-help" role="status">Cargando…</p></div>')}
           ${seccion('team', 'Personas', 'Quién entra a esta subcuenta y con qué rol.',
             `<div class="acc-stats"><div><b>${NI.format(usuarios)}</b><small>${usuarios === 1 ? 'usuario' : 'usuarios'}</small></div><div><b>${NI.format(activos)}</b><small>con acceso</small></div><div><b>${NI.format(Math.max(0, usuarios - activos))}</b><small>sin acceso</small></div></div>`,
@@ -1281,6 +1282,7 @@ V.agencyAccount = {
     root.querySelector('[data-acc-personas]')?.addEventListener('click', () => agenciaUsuarios(a.id, AGENCY_ACCOUNTS || []));
     root.querySelector('[data-acc-modulos]')?.addEventListener('click', () => agenciaModulosEditar(a));
     root.querySelector('[data-acc-clientes-sn]')?.addEventListener('click', () => agenciaClientesStreamingNet(a)); // 2.50.21
+    root.querySelector('[data-acc-productos-sn]')?.addEventListener('click', () => agenciaUnirProductos(a)); // 2.50.25
     root.querySelector('[data-acc-flujo-firma]')?.addEventListener('click', () => agenciaFlujoFirma(a));
     root.querySelector('[data-acc-estado]')?.addEventListener('click', () => agenciaCambiarEstado(a, agenciaEstado(a) === 'activa' ? 'inactiva' : 'activa'));
     root.querySelector('[data-acc-borrar]')?.addEventListener('click', () => agenciaBorrarSubcuenta(a));
