@@ -887,6 +887,18 @@ const iniCifras = ids => ids.length ? ids.map(id => { const r = iniDestino(id), 
   return r ? `<a class="inicio-resumen-c is-link" data-ir="${id}" data-ir-go="${id}" href="${href(MODS[r.mod].path)}" title="${esc(r.ayuda)}" aria-label="${esc(INI_TARJETAS[id].t)}: ${esc(r.ayuda)}">${dentro}</a>` : `<div class="inicio-resumen-c" data-ir="${id}">${dentro}</div>`; }).join('') : '<p class="inicio-resumen-x">No elegiste cifras. Usa «Elegir cifras» para agregar alguna.</p>';
 /* Catálogo de tarjetas de Ventas registradas: cada una se calcula con las ventas del mes que ya están en pantalla. */
 const vgSuma = (items, fn) => items.reduce((o, v) => { const n = Number(fn(v)) || 0; if (n) o[v.moneda || 'USD'] = (o[v.moneda || 'USD'] || 0) + n; return o; }, {});
+/** 2.50.28 · Montos por moneda → un solo total en US$ con la tasa BCV del día. `faltan` = monedas sin tasa: no se suman, se avisan. */
+function vgEnUsd(porMoneda) {
+  let usdT = 0; const otras = [], faltan = [];
+  for (const [m, n] of Object.entries(porMoneda || {})) {
+    if (!Number(n)) continue;
+    if (m === 'USD' || m === 'USDT') { usdT += Number(n); continue; }
+    const tasa = Number(finTasaSugerida(m)) || 0;
+    if (tasa > 0) { usdT += Number(n) / tasa; otras.push(m); } else faltan.push(m);
+  }
+  const nom = l => l.map(m => ({VES: 'bolívares', EUR: 'euros'})[m] || m).join(' y ');
+  return {usd: Math.round(usdT * 100) / 100, otras, faltan, nota: [otras.length ? `${nom(otras)} a la tasa BCV de hoy` : '', faltan.length ? `sin contar lo vendido en ${nom(faltan)}: falta la tasa del día` : ''].filter(Boolean).join('; ')};
+}
 const vgTop = (items, k) => { const m = new Map(); items.forEach(v => { const n = (typeof k === 'function' ? k(v) : v[k]) || ''; if (n) m.set(n, (m.get(n) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1])[0] || null; };
 const VG_TARJETAS = {
   cantidad: {t: 'Ventas del mes', ic: 'receipt', d: 'Cuántas ventas se registraron en el mes.', f: (d, r, mes) => ['', int(r.cantidad || 0), esc(mes)]},

@@ -536,8 +536,10 @@ async function bootAgora() {
   // En Agencia no hay subcuenta activa: la alerta de ventas se arranca al entrar a una.
   if (!(esSuperAdmin() && AGENCY_CONTEXT)) { try { AG.startWonAlert(); } catch { /* la alerta nunca estorba */ } }
 }
+/** Cambia al salir o al cambiar de subcuenta: una respuesta pedida con otra época se descarta (`const e = CUENTA_EPOCA; … if (e !== CUENTA_EPOCA) return`). */
+var CUENTA_EPOCA = 0;
 function resetAccountData() {
-  NAV_EPOCH++; GEN++;
+  NAV_EPOCH++; GEN++; CUENTA_EPOCA++;
   if(typeof GOV !== 'undefined') GOV={team:null,studio:null};
   if(typeof UI_TEXTS !== 'undefined') UI_TEXTS={global:{},tenant:{}};
   for (const controller of NAV_REQUESTS) controller.abort();
