@@ -45,6 +45,22 @@ const MODK = IS_MAC ? '⌘' : 'Ctrl';
 /* ---------- Formatos ---------- */
 const NF = new Intl.NumberFormat('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const NI = new Intl.NumberFormat('es-VE', {maximumFractionDigits: 0});
+/** Lector único de números escritos a mano (2.50.28): «1.234,56», «1,234.56», «1.500», «1,500», «3.5», «25,5».
+    null si está vacío, NaN si no es un número. Con los dos signos, el último separa los decimales. Con uno solo y tres cifras
+    detrás separa miles, salvo `tasa` (tasas y cantidades con tres decimales). `pct`: un solo signo siempre es decimal. */
+function numeroVE(v, {tasa = false, pct = false} = {}) {
+  if (typeof v === 'number') return v;
+  let s = String(v ?? '').replace(/US\$|USDT?|Bs\.?S?|VES|EUR|[$€%\s\u00a0]/gi, ''); if (s === '') return null;
+  if (!/^-?\d[\d.,]*$|^-?[.,]\d+$/.test(s)) return NaN;
+  const p = (s.match(/\./g) || []).length, c = (s.match(/,/g) || []).length;
+  if (p && c) {
+    const dec = s.lastIndexOf(',') > s.lastIndexOf('.') ? ',' : '.', mil = dec === ',' ? '.' : ',';
+    if ((dec === ',' ? c : p) > 1 || !new RegExp(`^-?\\d{1,3}(\\${mil}\\d{3})+\\${dec}\\d*$`).test(s)) return NaN;
+    s = s.split(mil).join('').replace(dec, '.');
+  } else if (p + c > 1) { if (!/^-?\d{1,3}([.,]\d{3})+$/.test(s)) return NaN; s = s.replace(/[.,]/g, ''); }
+  else if (p + c === 1) s = !tasa && !pct && /^-?[1-9]\d{0,2}[.,]\d{3}$/.test(s) ? s.replace(/[.,]/, '') : s.replace(',', '.');
+  const n = Number(s); return Number.isFinite(n) ? n : NaN;
+}
 const num = s => { const n = Number(String(s ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
 const money = s => s == null || s === '' ? '—' : '$' + NF.format(num(s));
 const int = n => n == null ? '—' : NI.format(n);
@@ -155,12 +171,7 @@ let CHAT_SIN_LEER = 0;
 let APR_PENDIENTES = 0; // 2.50.14 · solicitudes por aprobar (aprobaciones.js)
 let BUZON_SIN_LEER = 0; // 2.48.0 · comunicados sin leer (interno.js)
 /* 2.50.20 · Un solo criterio para leer un monto escrito: «1.500» y «1.500,50» son mil quinientos; «1.5» es uno y medio. */
-function montoTexto2(v) {
-  let s = String(v ?? '').trim().replace(/\s/g, '');
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-  else if ((s.match(/\./g) || []).length > 1 || /^[1-9]\d{0,2}\.\d{3}$/.test(s)) s = s.replace(/\./g, '');
-  return s;
-}
+function montoTexto2(v) { const n = numeroVE(v); return n === null ? '' : String(n); } // 2.50.28: lector único
 const MODS = {
   centro: {g: 'general', fijo: true, view: 'centro', name: 'Inicio', icon: 'home', path: '/centro', c: 'var(--brand)', desc: 'Todos los módulos de tu subcuenta.', ok: () => !!ME || agoraReady()},
   inicio: {g: 'ingresos', view: 'tc_resumen', name: 'Gestión Comercial', icon: 'trend', path: '/inicio', c: 'var(--brand)', periodo: true,
@@ -746,7 +757,7 @@ function tasaCerrar(volver = true) { const p = document.getElementById('tasa-pop
 /* 2.52.4 · Pedido del usuario: al tocar la tasa, debajo sale una calculadora para pasar de dólares (o euros, si eligió Euro BCV)
    a bolívares con la tasa marcada. Funciona en los dos sentidos: escribe en cualquiera de los dos campos y el otro se calcula.
    El monto se recuerda mientras la ventana está abierta, aunque cambie de tasa. */
-const tasaLeer = t => { let x = String(t || '').replace(/[^\d.,-]/g, ''); x = montoTexto2(x); const n = parseFloat(x); return Number.isFinite(n) ? n : null; };
+const tasaLeer = t => { const n = numeroVE(t, {tasa: true}); return Number.isFinite(n) ? n : null; };
 function tasaCalc() {
   const f = tasaFuente(), F = TASA_F[f], v = tasaDe(f);
   if (!v || !(+v.tasa > 0)) return `<div class="tasa-calc"><p class="tasa-t">Calculadora</p><p class="tasa-c-nota">Sin tasa de hoy para ${esc(F.nombre)}: elige otra para calcular.</p></div>`;
@@ -14341,13 +14352,8 @@ const finFld = (label, control, {req = false, cls = '', ayuda = ''} = {}) => `<l
 const finIn = (name, val = '', {ph = '', max = 160, type = 'text', mode = '', req = false, extra = ''} = {}) => `<input name="${name}" type="${type}" ${mode ? `inputmode="${mode}"` : ''} maxlength="${max}" value="${esc(val ?? '')}" ${ph ? `placeholder="${esc(ph)}"` : ''} ${req ? 'required' : ''} ${extra}>`;
 const finSel = (name, opts, val = '', extra = '') => `<select name="${name}" ${extra}>${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 const finMontoTxt = v => v == null || v === '' ? '' : NF.format(Number(v));
-/** «1.234,56», «1.500», «1234.56» o «25,5» → número; null si está vacío. 2.50.20: un punto con tres cifras detrás separa miles
-    («1.500» se guardaba como 1,50); en las tasas (`tasa`) el punto sigue siendo decimal, porque llevan tres o más. */
-function finNum(t, {vacio = null, tasa = false} = {}) {
-  let s = String(t ?? '').trim().replace(/\s|US\$|\$/g, ''); if (s === '') return vacio;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if ((s.match(/\./g) || []).length > 1 || (!tasa && /^-?[1-9]\d{0,2}\.\d{3}$/.test(s))) s = s.replace(/\./g, '');
-  return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
-}
+/** Número escrito en Finanzas: usa el lector único (numeroVE); `vacio` es lo que vale una casilla sin llenar. */
+const finNum = (t, {vacio = null, tasa = false} = {}) => { const n = numeroVE(t, {tasa}); return n === null ? vacio : n; };
 /** Tasa sugerida (unidades de la moneda por 1 US$) con las tasas del día que ya trae el cintillo. */
 function finTasaSugerida(mon) {
   if (mon === 'USD' || mon === 'USDT') return 1;

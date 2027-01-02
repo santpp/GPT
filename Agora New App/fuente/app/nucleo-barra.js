@@ -241,7 +241,7 @@ function tasaCerrar(volver = true) { const p = document.getElementById('tasa-pop
 /* 2.52.4 · Pedido del usuario: al tocar la tasa, debajo sale una calculadora para pasar de dólares (o euros, si eligió Euro BCV)
    a bolívares con la tasa marcada. Funciona en los dos sentidos: escribe en cualquiera de los dos campos y el otro se calcula.
    El monto se recuerda mientras la ventana está abierta, aunque cambie de tasa. */
-const tasaLeer = t => { let x = String(t || '').replace(/[^\d.,-]/g, ''); x = montoTexto2(x); const n = parseFloat(x); return Number.isFinite(n) ? n : null; };
+const tasaLeer = t => { const n = numeroVE(t, {tasa: true}); return Number.isFinite(n) ? n : null; };
 function tasaCalc() {
   const f = tasaFuente(), F = TASA_F[f], v = tasaDe(f);
   if (!v || !(+v.tasa > 0)) return `<div class="tasa-calc"><p class="tasa-t">Calculadora</p><p class="tasa-c-nota">Sin tasa de hoy para ${esc(F.nombre)}: elige otra para calcular.</p></div>`;

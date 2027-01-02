@@ -223,13 +223,8 @@ const finFld = (label, control, {req = false, cls = '', ayuda = ''} = {}) => `<l
 const finIn = (name, val = '', {ph = '', max = 160, type = 'text', mode = '', req = false, extra = ''} = {}) => `<input name="${name}" type="${type}" ${mode ? `inputmode="${mode}"` : ''} maxlength="${max}" value="${esc(val ?? '')}" ${ph ? `placeholder="${esc(ph)}"` : ''} ${req ? 'required' : ''} ${extra}>`;
 const finSel = (name, opts, val = '', extra = '') => `<select name="${name}" ${extra}>${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 const finMontoTxt = v => v == null || v === '' ? '' : NF.format(Number(v));
-/** «1.234,56», «1.500», «1234.56» o «25,5» → número; null si está vacío. 2.50.20: un punto con tres cifras detrás separa miles
-    («1.500» se guardaba como 1,50); en las tasas (`tasa`) el punto sigue siendo decimal, porque llevan tres o más. */
-function finNum(t, {vacio = null, tasa = false} = {}) {
-  let s = String(t ?? '').trim().replace(/\s|US\$|\$/g, ''); if (s === '') return vacio;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if ((s.match(/\./g) || []).length > 1 || (!tasa && /^-?[1-9]\d{0,2}\.\d{3}$/.test(s))) s = s.replace(/\./g, '');
-  return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
-}
+/** Número escrito en Finanzas: usa el lector único (numeroVE); `vacio` es lo que vale una casilla sin llenar. */
+const finNum = (t, {vacio = null, tasa = false} = {}) => { const n = numeroVE(t, {tasa}); return n === null ? vacio : n; };
 /** Tasa sugerida (unidades de la moneda por 1 US$) con las tasas del día que ya trae el cintillo. */
 function finTasaSugerida(mon) {
   if (mon === 'USD' || mon === 'USDT') return 1;
